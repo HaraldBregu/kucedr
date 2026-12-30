@@ -55,6 +55,38 @@ const routes = [
 	'/settings/agent',
 	'/settings/agent/chathistory',
 	'/settings/agent/permissions',
+	'/settings/account',
+	'/settings/coding',
+	'/settings/workspace',
+	'/settings/shortcuts',
+	'/settings/editor',
+	'/settings/privacy',
+	'/settings/usage',
+	'/settings/board',
+	'/settings/browser',
+	'/settings/browser/passwords',
+	'/settings/browser/addresses',
+	'/settings/browser/bookmarks',
+	'/settings/browser/history',
+	'/settings/cloud',
+	'/settings/models',
+	'/settings/knowledge',
+	'/settings/knowledge/skipped',
+	'/settings/providers',
+	'/settings/memory',
+	'/settings/voice',
+	'/settings/voice/history',
+	'/settings/messaging',
+	'/settings/channels',
+	'/settings/tasks/new',
+	'/settings/tasks/history',
+	'/settings/tasks/inbox',
+	'/settings/tools',
+	'/settings/permissions',
+	'/settings/apps',
+	'/settings/agent/compaction',
+	'/tasks/missing',
+	'/channels/missing',
 ];
 
 for (const route of routes) {
@@ -147,9 +179,9 @@ test('the navbar opens Search and Workspace keeps its sidebar footer', async () 
 	const actions = sidebar.locator('header [data-sidebar="menu-button"]');
 	await expect(actions).toHaveCount(3);
 	await expect(actions.nth(0)).toHaveAccessibleName('Switch workspace');
-	await expect(actions.nth(1)).toContainText('New Chat');
-	await expect(actions.nth(1).locator('kbd')).toHaveCount(0);
-	await expect(actions.nth(2)).toContainText('Library');
+	await expect(actions.nth(1)).toContainText('Library');
+	await expect(actions.nth(2)).toContainText('New Chat');
+	await expect(actions.nth(2).locator('kbd')).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Open Coder' })).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Open Workspace' })).toHaveCount(0);
 	await expect(page.getByRole('group', { name: 'View' })).toHaveCount(0);
@@ -196,7 +228,7 @@ test('the navbar opens Search and Workspace keeps its sidebar footer', async () 
 	const settingsHoverColor = await footerSettingsButton.evaluate(
 		(element) => getComputedStyle(element).backgroundColor
 	);
-	expect(settingsHoverColor).not.toBe(itemHoverColor);
+	expect(settingsHoverColor).toBe(itemHoverColor);
 	await accountMenuButton.click();
 	await expect(page.getByRole('menu')).toBeVisible();
 	await page.keyboard.press('Escape');
@@ -939,7 +971,7 @@ test('the empty home state and composer use the intended spacing', async () => {
 	await expect(attachmentButton.locator('svg')).toHaveCSS('width', '16px');
 	await expect(controls.getByText('Auto', { exact: true })).toHaveCount(0);
 	await expect(modelButton).toContainText('test-model');
-	await expect(modelButton.locator('svg')).toHaveCount(0);
+	await expect(modelButton.locator('.kucedr-icon-chevron-down')).toBeVisible();
 	await expect(modelButton).toHaveCSS('height', '28px');
 	await expect(modelButton).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
 	await expect(composer).toHaveAttribute('data-expanded', 'false');

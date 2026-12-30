@@ -43,9 +43,7 @@ test('reopening a selected model keeps the search field fully visible', async ({
 				const searchBounds = input.getBoundingClientRect();
 				const menuBounds = menu.getBoundingClientRect();
 				const selectedBounds = selected.getBoundingClientRect();
-				const searchVisible = content.dataset.side === 'top'
-					? searchBounds.top >= menuBounds.bottom && searchBounds.bottom <= bounds.bottom
-					: searchBounds.top >= bounds.top && searchBounds.bottom <= menuBounds.top;
+				const searchVisible = searchBounds.top >= bounds.top && searchBounds.bottom <= menuBounds.top;
 				return searchVisible && selectedBounds.top >= menuBounds.top - 1 && selectedBounds.bottom <= menuBounds.bottom + 1;
 			})).toBe(true);
 			await trigger.click();
