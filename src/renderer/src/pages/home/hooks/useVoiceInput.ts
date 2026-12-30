@@ -8,18 +8,23 @@ import { fileToSttAudioInput } from './stt';
 import { useInsertion } from './useInsertion';
 import { useSilence } from './useSilence';
 import type { useVoiceMode } from './useVoiceMode';
+import { giveDraft } from '../draft/give';
 import { APP_EVENTS } from '@/lib/events';
+import { active } from '@/spaces/active';
 
 // Dictation into the prompt: live, or recorded and then transcribed, as set in Settings.
 export function useVoiceInput({
 	voice,
 	editor,
+	sessionId,
 	loading,
 	onSettings,
 	model,
 }: {
 	readonly voice: ReturnType<typeof useVoiceMode>;
 	readonly editor: Editor | null;
+	// The chat the prompt belongs to.
+	readonly sessionId: string;
 	// A reply is being written, so dictation cannot start.
 	readonly loading: boolean;
 	// Opens the microphone settings, offered when the microphone is the problem.
@@ -29,7 +34,7 @@ export function useVoiceInput({
 }) {
 	const { t } = useTranslation();
 	const { mode, setMode, voiceMode, setVoiceMode, activeDictationMode, setActiveDictationMode, updateMode } = voice;
-	const insertion = useInsertion(editor);
+	const insertion = useInsertion(editor, sessionId);
 	const dictation = useRealtimeDictation({
 		onTranscript: insertion.write,
 		onClosed: () => {
@@ -135,6 +140,7 @@ export function useVoiceInput({
 		if (activeDictationMode === 'record') {
 			const runId = transcriptionRunRef.current + 1;
 			transcriptionRunRef.current = runId;
+			const workspace = active.id;
 			setTranscribingRecording(true);
 			setTranscriptionErrorMessage(null);
 
@@ -151,7 +157,8 @@ export function useVoiceInput({
 						language: dictationLanguage(),
 						...model,
 					});
-					if (transcriptionRunRef.current === runId) insertion.write(result.text.trim());
+					const text = result.text.trim();
+					if (transcriptionRunRef.current === runId && !insertion.write(text) && text) giveDraft(sessionId, text, workspace);
 				} finally {
 					if (recording.url) URL.revokeObjectURL(recording.url);
 				}

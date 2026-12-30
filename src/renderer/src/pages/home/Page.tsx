@@ -336,7 +336,7 @@ function PageContent(): ReactElement {
 		stream: activeVoiceStream,
 		setMuted: activeVoiceSetMuted,
 		status: voiceStatus,
-	} = useVoiceInput({ voice, editor, loading: agent.isLoading, onSettings: () => navigate('/settings/general/media/microphone'), model: (agent.bot ?? startedBot)?.transcription });
+	} = useVoiceInput({ voice, editor, sessionId: chatSessionId, loading: agent.isLoading, onSettings: () => navigate('/settings/general/media/microphone'), model: (agent.bot ?? startedBot)?.transcription });
 	const location = useLocation();
 	const libraryOpen = location.pathname === '/library';
 	const taskRoute = matchPath('/tasks/:taskId/:sessionId?', location.pathname)?.params;

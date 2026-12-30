@@ -821,6 +821,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 			window.dispatchEvent(new Event(APP_EVENTS.focusChatInput));
 		};
 		const askChat = (event: Event): void => {
+			event.preventDefault();
 			const { detail } = event as CustomEvent<string>;
 			if (readOnly) {
 				const id = crypto.randomUUID();
