@@ -92,6 +92,7 @@ import { awakeTimeout } from '../shared/timeout';
 import { currentWorkspace } from '../workspaces/current';
 import { resolveWorkspace } from '../workspaces/resolve';
 import { treeWorkspace } from '../git/place';
+import { runFolders } from '../git/work';
 import { workspaceScope } from '../workspaces/scope';
 import { sendToWorkspace } from '../workspaces/send';
 import type { Workspace } from '../workspaces/types';
@@ -286,6 +287,7 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 				// The run goes on with the picked model; only the chat's saved choice is missing.
 			}
 		}
+		runFolders.set(runId, tree?.files ?? folder ?? workspace.files);
 		const run = { sessionId, category, windowId: options.windowId, workspaceId: workspace.id };
 		this.onRun?.({ ...run, phase: 'started' });
 		this.onActivity?.();
@@ -303,6 +305,7 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 		record.completion = completion;
 		const cleanup = () => {
 			completeRun(this.runs, record);
+			runFolders.delete(runId);
 			this.onActivity?.();
 		};
 		void completion.then(cleanup, cleanup);

@@ -9,6 +9,6 @@ export async function git(folder: string, args: readonly string[], timeout = 10_
 		return (await promisify(execFile)('git', ['-C', folder, ...args], { env, timeout, maxBuffer: 32 * 1024 * 1024, windowsHide: true })).stdout;
 	} catch (error) {
 		const said = (error as { stderr?: string }).stderr?.trim();
-		throw said ? new Error(said.replace(/^fatal: /, ''), { cause: error }) : error;
+		throw said ? new Error(said.replace(/^(?:fatal|error): /, ''), { cause: error }) : error;
 	}
 }

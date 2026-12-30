@@ -3415,7 +3415,7 @@
 	},
 	"chat": {
 		"git": {
-			"open": "Branch {{branch}}: show details and worktrees",
+			"open": "Branch {{branch}}: details, switch or create",
 			"detached": "No branch",
 			"changed_one": "{{count}} changed file",
 			"changed_other": "{{count}} changed files",
@@ -3429,10 +3429,19 @@
 			"worktrees": "Worktrees",
 			"branches": "Branches",
 			"current": "This chat",
-			"create": "New branch \"{{branch}}\"",
-			"hint": "Opens a new chat in the branch's own worktree. Changes you have not committed stay here.",
-			"starting": "Preparing the worktree…",
-			"failed": "The worktree could not be opened.",
+			"create": {
+				"switch": "Create and switch to \"{{branch}}\"",
+				"chat": "New branch \"{{branch}}\" in a new chat"
+			},
+			"hint": {
+				"switch": "Switches this folder for every chat that works in it. Changes you have not committed come along.",
+				"chat": "Opens a new chat in the branch's own worktree. Changes you have not committed stay here."
+			},
+			"starting": {
+				"switch": "Switching…",
+				"chat": "Preparing the worktree…"
+			},
+			"failed": "That did not work. Try again.",
 			"pull": {
 				"open": "Open",
 				"draft": "Draft",
@@ -3443,7 +3452,12 @@
 				"passed": "checks passed",
 				"failed": "checks failed",
 				"pending": "checks running"
-			}
+			},
+			"mode": {
+				"switch": "Switch here",
+				"chat": "New chat"
+			},
+			"elsewhere": "open in a worktree"
 		},
 		"claims": {
 			"summary_one": "{{count}} claim, {{unverified}} unverified",
@@ -5412,6 +5426,8 @@
 		"botNameRule": "A bot needs a name of at most 60 characters.",
 		"botDetailRule": "A bot's detail must be at most 60 characters.",
 		"botDescriptionRule": "What the bot does must be at most 20,000 characters.",
+		"branchBusy": "A chat, bot or task is working in this folder. Switch the branch once it is done, or open the branch in a new chat.",
+		"gitFilters": "This repository changes its files with filters of its own, such as git-crypt, which Kucedr does not run. Switch the branch or add the worktree in a terminal.",
 		"worktreeFolderLink": "A chat cannot work in {{folder}}: it is reached through a link that commands could have made, so it could point anywhere.",
 		"worktreeFolderForbidden": "A chat cannot work in the worktree {{folder}}: it may not be the home folder or one above it, hold Kucedr's own data or overlap another workspace.",
 		"worktreeFolderExcluded": "A chat cannot work in the worktree {{folder}}: the folder is excluded from this workspace.",

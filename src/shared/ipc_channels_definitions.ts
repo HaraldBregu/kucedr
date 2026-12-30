@@ -20,6 +20,7 @@ export const AgentChannels = {
 	getRepository: 'agent:repository:get',
 	getPullRequest: 'agent:pull-request:get',
 	startWorktree: 'agent:worktree:start',
+	switchBranch: 'agent:branch:switch',
 	searchSessions: 'agent:search-sessions',
 	viewSession: 'agent:view-session',
 	openSession: 'agent:open-session',
