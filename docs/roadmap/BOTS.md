@@ -72,8 +72,8 @@ work and messages. The bots run on a harness of their own (`src/main/bots/harnes
   chats leaves one line in the bot's memory (`bots/log.ts`): what it was asked last, how the reply
   ended and the files it changed. The three latest are kept, a chat that goes on replaces its
   own line, and a new chat starts with them. Nothing is written while memory is switched off.
-  A message that starts with a slash and a command name goes to the agent as it is, so the agent's
-  own commands work in the chat (2026-12-13). Claude lists its commands (`goal`, `compact`,
+  A message of the user's that starts with a slash and a command name goes to the agent as it is, so the agent's
+  own commands work in the chat (2026-12-13); what another bot or the main agent sends stays plain text, and Pi's `share` asks first. Claude lists its commands (`goal`, `compact`,
   `context` and some fifty more, asked of its CLI without a model call) and the chat's slash menu
   shows them in place of Kucedr's skills and task commands; Codex lists `goal` and Pi `compact`, `export`, `fork`, `tree` and `share` (since 2026-12-15); Cline and OpenCode list none. `/clear`
   is Kucedr's for every agent: it drops the agent's session, and the next message opens a new
@@ -146,7 +146,8 @@ work and messages. The bots run on a harness of their own (`src/main/bots/harnes
   is still taken only by a bot that is free. It runs without the bot's memory, the session lines
   in it, the `bot` tool and the list of other bots, also in its subagents (2026-12-15), and runs
   no commands (`bash`, `process`), because the command sandbox reads files outside the workspace
-  where its file tools are refused (2026-12-16).
+  where its file tools are refused (2026-12-16). It changes no files (`write`, `edit`, `patch`) and
+  writes to no chat app (`channels`) either (2026-12-30).
 - Reporting back: when a bot finishes, fails or has a question, the caller is told. A calling chat
   is woken; a calling bot gets the report as its next turn (`BotHarness.runJob`,
   `BotHarness.notifyCaller`), a program in a terminal as a message typed into it.

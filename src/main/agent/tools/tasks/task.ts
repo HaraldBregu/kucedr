@@ -80,7 +80,7 @@ export const taskTool = tool({
 	category: 'task',
 	name: 'Task',
 	description:
-		'Manage persisted background tasks of this workspace that run by themselves or on demand. action list returns every task with its id and settings: call it first whenever a task is named but its id is not already known in the conversation. action create saves a new task from request (name and prompt required, every other field optional) when the user asks to create, schedule, automate or regularly repeat work. A task you create waits for the user\'s approval, given in the task\'s page under Background tasks after seeing its settings, and does not run before. action update changes task taskId with only the request fields the user asked to change; changing its prompt, start, toolsAllow, skills, mcp or folder makes it wait for the user\'s approval again. action delete permanently removes task taskId, only on an explicit deletion request. action run starts one immediate run of task taskId without changing it; a task waiting for approval cannot be run. Never use workspace files, profiles, skills, integrations or subagents as substitutes for task management.',
+		'Manage persisted background tasks of this workspace that run by themselves or on demand. action list returns every task with its id and settings: call it first whenever a task is named but its id is not already known in the conversation. action create saves a new task from request (name and prompt required, every other field optional) when the user asks to create, schedule, automate or regularly repeat work. A task you create waits for the user\'s approval, given in the task\'s page under Background tasks after seeing its settings, and does not run before. action update changes task taskId with only the request fields the user asked to change; changing its prompt, start, toolsAllow, skills, mcp, folder, model, ceilings or propose makes it wait for the user\'s approval again. action delete permanently removes task taskId, only on an explicit deletion request. action run starts one immediate run of task taskId without changing it; a task waiting for approval cannot be run. Never use workspace files, profiles, skills, integrations or subagents as substitutes for task management.',
 	inputSchema: z.object({
 		action: z.enum(['list', 'create', 'update', 'delete', 'run']),
 		taskId: z
@@ -134,7 +134,7 @@ export const taskTool = tool({
 			return runTaskNow(taskId);
 		}
 		if (!request || Object.keys(request).length === 0) throw new Error('update needs at least one field in request.');
-		const powers = ['prompt', 'start', 'toolsAllow', 'skills', 'mcp', 'folder'] as const;
+		const powers = ['prompt', 'start', 'toolsAllow', 'skills', 'mcp', 'folder', 'model', 'ceilings', 'propose'] as const;
 		return updateTask(taskId, powers.some((key) => request[key] !== undefined) ? { ...settings, pending: true } : settings);
 	},
 });

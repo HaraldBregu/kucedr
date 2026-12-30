@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { realPath } from '../../shared/real_path';
 import { promisify } from 'node:util';
 import {
 	Agent,
@@ -22,6 +23,7 @@ import { EXCLUDED, excluded } from './excluded';
 import { hidden } from './hidden';
 import { EFFORTS, nearest } from './nearest';
 import { shorten } from './shorten';
+import { shown } from './shown';
 import { skillsExecutor } from '../skills/executor';
 import { packageVersion } from '../version';
 import { phrase } from '../../phrase';
@@ -183,6 +185,17 @@ const runCline: SdkAdapter = async (run, io) => {
 	const efforts = EFFORTS.filter(
 		(effort) => effort !== 'none' && info?.reasoningOptions?.some((option) => option.type === 'effort' && option.values.some((value) => value === effort))
 	);
+	// The files a call names, a patch's too: Cline takes a patch in a shell wrapper, in a fence and with no first line as well.
+	const paths = (input: unknown): string[] => {
+		const value = (input ?? {}) as Record<string, unknown>;
+		const found = [value.path, value.file_path, ...(Array.isArray(value.paths) ? value.paths : [])];
+		const patch = typeof input === 'string' ? input : value.input;
+		if (typeof patch === 'string')
+			for (const match of patch.matchAll(/^\*\*\* (?:Add File|Update File|Delete File|Move to): ([^\n]+)/gm)) found.push(match[1].trim());
+		return found.filter((item): item is string => typeof item === 'string').map((item) => path.resolve(cwd, item));
+	};
+	// In a worktree the excluded folders are at its own places too.
+	const inside = { ...run, cwd, excluded: run.excluded?.flatMap((folder) => [folder, path.resolve(cwd, path.relative(realPath(run.cwd), realPath(folder)))]) };
 	const agent = new Agent({
 		providerId,
 		modelId,
@@ -199,20 +212,13 @@ const runCline: SdkAdapter = async (run, io) => {
 		]),
 		requestToolApproval: async (request) => {
 			// read_files also takes its paths bare, as one string or a list.
-			if (excluded({ ...run, cwd }, request.toolName === 'read_files' ? { files: request.input } : request.input))
-				return { approved: false, reason: EXCLUDED };
+			const named = request.toolName === 'read_files' ? { files: request.input } : request.toolName === 'apply_patch' ? { files: paths(request.input) } : request.input;
+			if (excluded(inside, named)) return { approved: false, reason: EXCLUDED };
 			if (READ_ONLY.includes(request.toolName))
 				return hidden({ ...run, cwd }, request.input) ? { approved: false, reason: 'Kucedr keeps keys and sign-ins there.' } : { approved: true };
-			const input = (request.input ?? {}) as Record<string, unknown>;
-			const commands = input.commands;
+			const commands = request.toolName === 'run_commands' && (request.input as { commands?: unknown } | null)?.commands;
 			const summary =
-				Array.isArray(commands) && commands.every((item) => typeof item === 'string')
-					? commands.join(' && ')
-					: typeof input.path === 'string'
-						? input.path
-						: typeof input.input === 'string'
-							? input.input
-							: JSON.stringify(request.input);
+				Array.isArray(commands) && commands.every((item) => typeof item === 'string') ? commands.join(' && ') : shown(request.toolName, request.input);
 			const approved = await io.approve(request.toolName, { command: summary });
 			return approved ? { approved } : { approved, reason: 'The user declined this.' };
 		},
@@ -231,13 +237,6 @@ const runCline: SdkAdapter = async (run, io) => {
 		return true;
 	});
 	io.signal.addEventListener('abort', () => agent.abort(new Error(phrase('harnessCancelled', { name: 'Cline' }))), { once: true });
-	const paths = (input: unknown): string[] => {
-		const value = (input ?? {}) as Record<string, unknown>;
-		const found = [value.path, value.file_path, ...(Array.isArray(value.paths) ? value.paths : [])];
-		if (typeof value.input === 'string')
-			for (const match of value.input.matchAll(/^\*\*\* (?:Add|Update|Delete) File: (.+)$/gm)) found.push(match[1]);
-		return found.filter((item): item is string => typeof item === 'string').map((item) => path.resolve(cwd, item));
-	};
 	// Each turn of the loop starts a new paragraph of the session's text.
 	let spoke = false;
 	let gap = false;

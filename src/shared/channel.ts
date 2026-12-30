@@ -82,6 +82,8 @@ export type ChannelEvent =
 			text: string;
 			/** When it was sent, in milliseconds. */
 			at?: number;
+			/** The sender passed the text on from someone else. */
+			forwarded?: boolean;
 	  };
 
 /** What the app tells a channel's script. */

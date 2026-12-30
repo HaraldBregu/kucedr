@@ -19,6 +19,70 @@ point was `dev` at `0924e4af7a`; version 1.3.0 has most of these faults.
 - **Medium:** wrong behaviour people meet, or a gap that needs an uncommon condition.
 - **Low:** small, but real.
 
+## Data security, 30 December 2026
+
+A second review followed the user's data only: where it is stored, who can read it, where it is sent, and
+what stays behind after it is deleted. Nine reviewers read the code of `dev` at `9527c5c3bc`, others tried to disprove
+each finding, and the fixes were reviewed twice.
+
+**Deleting really deletes**
+
+- Deleting or clearing a chat also removes its text from the event log, the bell, the white board, both memories'
+  transcripts and the saved output of its commands. Deleting a workspace also removes its notes, unsent
+  messages, browsing history and its name in the backup copy of the workspace list.
+- Deleting a memory also deletes the older records of its section that it replaced. Deleting a saved login also deletes the copy that still held it.
+- When a knowledge index gets another name or has no files left, its old text goes, in Pinecone too when no files are left.
+- Uninstalling a plugin stops its servers and channels, unlinks everyone, and deletes the keys saved for it.
+- Kept copies of watched pages are encrypted and go with their task.
+
+**What leaves the device**
+
+- A call of an MCP tool that names a full path in a place Kucedr protects or the user blocked is refused.
+- A message to a chat app, a note on the board or a bot's new task that would carry a hidden key or password is refused.
+- Prompts for images, sounds and videos made in the Files editor go out with placeholders, like chats.
+- A chat on a local model is not summarised by an online model.
+- Page triggers do not run in workspaces that connect through Tor, a proxy or a VPN: the check would go around it.
+- The backup leaves out the settings files that can hold keys, and says plainly when no passphrase is set.
+- A plugin that does not come with Kucedr cannot ask for the Kucedr account.
+
+**Who may do what**
+
+- In chat apps, a forwarded message is information, not an instruction. The reply to a group says so to the agent,
+  and a message the agent sends by itself goes to the private conversation.
+- A task from another Kucedr user runs no commands and changes no files.
+- A background task the assistant changes in its model, limits or proposals waits for approval too, and
+  approving covers only the version on screen. A task that waits cannot be run.
+- Excluded folders stay excluded when a folder above them is renamed or moved, and cannot be deleted, copied or
+  packed by accident with it. Coding agents keep out of them in more cases.
+- Approval cards of coding agents show what the call really touches.
+- The browser's suggestions for addresses and logins count a click only while the list is in plain sight, and ask first inside a frame.
+- Commands in the sandbox reach a name only at the address that was checked.
+- The dialog that deletes a workspace names its bots too.
+
+**What to know after updating**
+
+- After uninstalling and reinstalling a chat app's plugin, every phone links again.
+- A background task of a sealed case that is set to a coding agent stops with a message. Bots of a sealed case may still use one, and what they do there is not in the case log.
+- After a restore on a new computer, connectors have to be added again and plugins switched on.
+
+**Limits**
+
+- Bots with their descriptions, background tasks and run errors are not encrypted (`bots.json` stays editable by hand).
+- On Linux, and probably on Windows, a command can rename a folder two or more levels above an excluded one and so reach it.
+- Asking the assistant to forget a fact may leave it under Retired. Deleting it in Settings › Memory removes it.
+- If Kucedr was started with `HTTP_PROXY` or `HTTPS_PROXY`, that proxy looks up the names for sandboxed commands.
+- Excluded folders are part of a workspace's backup.
+- What git has committed from an excluded folder stays readable in the repository's `.git` folder.
+- The text of a deleted unsent message can stay for a while in the browser engine's own storage file, which it cleans at a time of its own.
+- The MCP check reads full paths only: not a relative path, a path inside a longer text, or a search that starts in a folder above.
+
+**What was checked, and what was not**
+
+- The result was built and run on macOS with hidden windows, a separate data folder and a scripted model: deleting and
+  clearing chats, deleting a workspace, approving a changed task, renaming above an excluded folder, sandboxed commands
+  through the new proxy, and the browser's suggestions, frames included. The rest was run as scripts on the real modules, or read.
+- Not run: the test suite, Windows, Linux, a signed build, real chat apps, real model accounts, real buckets and the coding agents.
+
 ## How it was done
 
 1. One reviewer per module read all its files. Three more followed personal data, concurrency, and the

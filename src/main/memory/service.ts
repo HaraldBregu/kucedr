@@ -27,6 +27,7 @@ import { privateContent } from './private';
 import { baseline } from './baseline';
 import { conflictingMemories } from './conflicts';
 import { expiredMemories } from './expire';
+import { withReplaced } from './replaced';
 import { retireMemories } from './retire';
 import { tidyMemory } from './tidy';
 import { LOGGED } from './unlogged';
@@ -281,7 +282,9 @@ export class Memory implements MemoryService {
 					(_line, bullet: string, markers: string) => `${bullet}${text}${markers}`
 				);
 			if (other) lines.splice((returns ? other : entry).lineIndex, 1);
-			await this.replace(stampMemories(lines.join('\n'), markdown), [id]);
+			// What the record replaced stays tied to it, so it goes with it when it is deleted.
+			const edited = lines.join('\n').replaceAll(`superseded:${id} `, `superseded:${next} `);
+			await this.replace(stampMemories(edited, markdown), [id]);
 		});
 	}
 	async forget(match: string): Promise<{ removed: number; facts: string[] }> {
@@ -294,17 +297,21 @@ export class Memory implements MemoryService {
 		);
 		return this.lock(async () => {
 			const markdown = await this.read();
-			const entries = parseMemories(markdown).filter((entry) =>
+			const all = parseMemories(markdown);
+			const entries = all.filter((entry) =>
 				/^memory-[a-f0-9]{16}$/.test(query) ? entry.id === query : words.test(entry.fact)
 			);
 			if (!entries.length) return { removed: 0, facts: [] };
-			const lines = new Set(entries.map((entry) => entry.lineIndex));
+			const gone = withReplaced(all, entries);
+			const lines = new Set(gone.map((entry) => entry.lineIndex));
 			await this.replace(
 				markdown
 					.split('\n')
 					.filter((_line, index) => !lines.has(index))
 					.join('\n'),
-				entries.map((entry) => entry.id)
+				entries.map((entry) => entry.id),
+				false,
+				gone.map((entry) => entry.id)
 			);
 			return { removed: entries.length, facts: [...new Set(entries.map((entry) => entry.fact))] };
 		});
@@ -328,7 +335,7 @@ export class Memory implements MemoryService {
 				await this.replace(retireMemories(markdown, new Map(ids.map((id) => [id, 'expired']))), []);
 		});
 	}
-	private async replace(markdown: string, suppressed: string[], reset = false): Promise<void> {
+	private async replace(markdown: string, suppressed: string[], reset = false, deleted = suppressed): Promise<void> {
 		const present = new Set(parseMemories(markdown).map((entry) => entry.id));
 		const state = {
 			...this.state,
@@ -359,7 +366,7 @@ export class Memory implements MemoryService {
 		if (reset) {
 			this.pending = 0;
 			await this.dependencies.writeCopy('');
-		} else await this.dropFromCopy(suppressed);
+		} else await this.dropFromCopy(deleted);
 	}
 	private invalidate(): void {
 		this.revision += 1;
@@ -613,7 +620,7 @@ export class Memory implements MemoryService {
 								stampMemories(next.markdown, markdown, undefined, source.id)
 							);
 						suppressed = [...new Set([...this.state.suppressed, ...next.suppressed])];
-						await this.dropFromCopy(next.suppressed);
+						await this.dropFromCopy(next.deleted);
 					}
 					const processed = new Set([
 						...(this.state.checkpoints[source.id] ?? []),

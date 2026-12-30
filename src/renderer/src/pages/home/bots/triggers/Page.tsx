@@ -19,7 +19,7 @@ export function PageTrigger({ trigger, onChange }: { readonly trigger: Extract<B
 				title={t('bots.page.address', 'Address')}
 				hint={t(
 					'bots.triggerPageHint',
-					'A page, feed or JSON address that anyone can read. The first check only keeps a copy; after that the task starts when the text changed, and gets the lines that were added and removed. It is checked only while the app is open. Pages built by JavaScript or behind a sign-in are not seen.'
+					'A page, feed or JSON address that anyone can read. The first check only keeps a copy; after that the task starts when the text changed, and gets the lines that were added and removed. It is checked only while the app is open. Pages built by JavaScript or behind a sign-in are not seen. In a workspace that connects through Tor, a proxy or a VPN it is not checked.'
 				)}
 				below
 			>

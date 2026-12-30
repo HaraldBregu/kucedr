@@ -4,8 +4,11 @@ import type { Agent } from './agent/agent';
 import type { Chats } from './agent/chats';
 import { sessionWorkspace } from './agent/session/session_session_workspace';
 import type { Config, RunSignal } from './agent/types';
+import { forgetReports } from './bots/board/forget';
 import type { BotHarness } from './bots/harness';
 import { sessionBot } from './bots/session';
+import { forgetEvents } from './events/forget';
+import { eraseTranscript } from './memory/erase';
 import { currentWorkspace } from './workspaces/current';
 import { withinWorkspace } from './workspaces/within';
 
@@ -62,11 +65,26 @@ export class EveryChat {
 
 	deleteSession(sessionId: string): Promise<void> {
 		return withinWorkspace(sessionWorkspace(currentWorkspace().sessions, sessionId), () => {
+			const bot = sessionBot(currentWorkspace().sessions, sessionId)?.id;
 			const deleted = this.of(sessionId).deleteSession(sessionId);
 			// After that: a bot's chat that waits for work it handed on still counts as open there, so its caller is told that nothing comes.
 			this.bots.hush(sessionId);
-			return deleted;
+			return deleted.then(() => this.forget(sessionId, bot));
 		});
+	}
+
+	clearMessages(sessionId: string): Promise<void> {
+		const bot = sessionBot(currentWorkspace().sessions, sessionId)?.id;
+		return this.of(sessionId)
+			.clearMessages(sessionId)
+			.then(() => this.forget(sessionId, bot));
+	}
+
+	// What is kept of a chat elsewhere than in its own folder.
+	private forget(sessionId: string, bot?: string): void {
+		eraseTranscript(currentWorkspace(), sessionId, bot);
+		forgetReports(sessionId);
+		forgetEvents(sessionId);
 	}
 
 	listActivity(): Record<string, { running: number; waiting: number }> {

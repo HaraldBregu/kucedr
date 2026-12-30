@@ -1,5 +1,6 @@
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import type { AgentToolUse } from '../../../shared/agent_tools';
+import { writeFileAtomic } from '../../browser/write';
 import { unsealLine } from '../../vault/unseal_line';
 import { usesFile } from './uses';
 
@@ -15,7 +16,7 @@ export function pruneUses(cutoff: number): void {
 			}
 		});
 		if (kept.length < lines.length)
-			writeFileSync(file, kept.length ? `${kept.join('\n')}\n` : '', { mode: 0o600 });
+			writeFileAtomic(file, kept.length ? `${kept.join('\n')}\n` : '');
 	} catch {
 		// ponytail: no use has been recorded yet.
 	}

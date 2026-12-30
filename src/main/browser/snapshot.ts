@@ -14,6 +14,11 @@ const last = new Map<string, string>();
 let timer: NodeJS.Timeout | undefined;
 let closed = false;
 
+// The folder of a workspace that was deleted is not written again.
+export function dropTabs(directory: string): void {
+	last.delete(directory);
+}
+
 export function saveTabs(final = false): void {
 	if (closed) return;
 	const write = (): void => {

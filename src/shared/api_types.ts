@@ -367,7 +367,7 @@ export interface TaskApi {
 	isRunning: (scheduleId: string) => Promise<boolean>;
 	stop: (scheduleId: string) => Promise<void>;
 	delete: (scheduleId: string) => Promise<void>;
-	approve: (scheduleId: string) => Promise<TaskSchedule>;
+	approve: (scheduleId: string, seen: string) => Promise<TaskSchedule>;
 	getRuntime: () => Promise<TaskRuntime | undefined>;
 	setRuntime: (
 		providerId: string,

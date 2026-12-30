@@ -15,6 +15,7 @@ todo/
 
 # Claude worktrees
 .claude/worktrees/
+.claude/settings.local.json
 
 # Supabase CLI state
 supabase/.temp/

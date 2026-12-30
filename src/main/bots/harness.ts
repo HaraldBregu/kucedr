@@ -55,6 +55,7 @@ import { getMessaging } from '../messaging/current';
 import { notifyMessage } from '../notifications/message';
 import { SELF_QUIET_MS } from '../tasks/tasks_limits';
 import type { TerminalCommand } from '../terminal/bot';
+import { handed } from '../terminal/handed';
 import { isVaultLocked } from '../vault/locked';
 import { sealLine } from '../vault/seal_line';
 import { registerVaultHook } from '../vault/state';
@@ -357,12 +358,12 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 	}
 
 	// Who a bot is, for its system prompt, and what kind of session it is in. channel: the user writes from that channel's chat app.
-	private role(bot: Bot, session: string, callers?: readonly string[], trigger?: BotRun['trigger'], windowed = true, channel?: string): string {
+	private role(bot: Bot, session: string, callers?: readonly string[], trigger?: BotRun['trigger'], windowed = true, channel?: { id: string; conversation: string }): string {
 		const terminal = this.isTerminal(session);
 		const coded = terminal || this.harness(session) !== undefined;
 		// A coding agent has tools of its own, which the app's rules do not all reach.
 		const excluded = coded ? excludedFolders(currentWorkspace().id) : [];
-		return `Your name is ${bot.name}.${bot.description ? `\n\n${bot.description}` : ''}\n\n${botSituation(bot.id, session, callers, trigger, windowed, channel !== undefined)}${channel ? `\n\n${channelBrief(channel)}` : ''}${isRemote(callers) ? '' : botPeers(bot, callers)}${coded ? `\n\nThe tools named above are Kucedr's. In your own list their names may start with that of its server, ${TOOLS_SERVER}.${terminal && !callers && !trigger ? '' : ' What you leave running in the background is stopped when your turn ends, so wait for it in the turn when your reply needs it.'}` : ''}${excluded.length ? `\n\nThe user excluded these folders from this workspace: ${JSON.stringify(excluded)}. Do not read, list, search or change anything in them, with any tool or command. When the work needs one of them, say so in your reply instead.` : ''}`;
+		return `Your name is ${bot.name}.${bot.description ? `\n\n${bot.description}` : ''}\n\n${botSituation(bot.id, session, callers, trigger, windowed, channel !== undefined)}${channel ? `\n\n${channelBrief(channel.id, channel.conversation)}` : ''}${isRemote(callers) ? '' : botPeers(bot, callers)}${coded ? `\n\nThe tools named above are Kucedr's. In your own list their names may start with that of its server, ${TOOLS_SERVER}.${terminal && !callers && !trigger ? '' : ' What you leave running in the background is stopped when your turn ends, so wait for it in the turn when your reply needs it.'}` : ''}${excluded.length ? `\n\nThe user excluded these folders from this workspace: ${JSON.stringify(excluded)}. Do not read, list, search or change anything in them, with any tool or command. When the work needs one of them, say so in your reply instead.` : ''}`;
 	}
 
 	protected plan(record: AgentRunRecord<BotRunOptions>): RunPlan {
@@ -408,7 +409,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		// What another user's bot sent is not kept: it could plant facts for every later run.
 		const memory = remote ? undefined : this.memories?.(botMemory(workspace, bot.id));
 		const windowed = options.windowId !== undefined && options.streamEvent !== undefined;
-		const role = this.role(bot, sessionId, chain, trigger, windowed, linked?.id);
+		const role = this.role(bot, sessionId, chain, trigger, windowed, linked);
 		const harness = this.harness(sessionId);
 		const own = this.jobs.get(sessionId);
 		const calls = this.calls(
@@ -429,6 +430,8 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 			...(starter || channel ? { type: 'background' as const } : {}),
 		};
 		const { providerId, model } = input;
+		// What an agent sends reaches a coding agent as words, never as one of its commands.
+		const sent = chain?.length && input.message ? { ...input, message: handed(input.message) } : input;
 		return {
 			input,
 			...(memory ? { memory } : {}),
@@ -443,7 +446,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 								input,
 								signal,
 								withTools(sessionId, this.offered(bot, sessionId, () => ({ user: sender || (options.windowId !== undefined && !options.internal), at: options.writtenAt ?? queuedAt })), (tools) =>
-									codingRun(session, input, signal, {
+									codingRun(session, sent, signal, {
 										harness,
 										of: 'bot',
 										system: role,
@@ -784,7 +787,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 	}
 
 	board(): Tool[] {
-		return boardTools('main', currentWorkspace().id, () => []);
+		return botToolOn() ? boardTools('main', currentWorkspace().id, () => []) : [];
 	}
 
 	ids(): ReadonlySet<string> {
@@ -1905,6 +1908,17 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 	override async archiveSession(sessionId: string, archived: boolean): Promise<void> {
 		await super.archiveSession(sessionId, archived);
 		if (archived) this.terminals.archive(sessionId);
+	}
+
+	override clearMessages(sessionId: string): Promise<void> {
+		const bot = sessionBot(currentWorkspace().sessions, sessionId);
+		if (bot && this.isTerminal(sessionId))
+			try {
+				noteSession(botNotes(bot), sessionId);
+			} catch {
+				// Its line stays until newer sessions push it out.
+			}
+		return super.clearMessages(sessionId);
 	}
 
 	override deleteSession(sessionId: string): Promise<void> {

@@ -11,7 +11,7 @@ export async function converse(
 	id: string,
 	from: { sender: string; conversation: string },
 	text: string,
-	at: number,
+	at: number | undefined,
 	run: ChannelIo['run']
 ): Promise<unknown> {
 	// Only a chat app's first channel talks to the main agent; each one added to it talks to a bot of its own.

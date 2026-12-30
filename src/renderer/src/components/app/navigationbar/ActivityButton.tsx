@@ -34,30 +34,31 @@ export function ActivityButton(): React.JSX.Element {
 	const { current, workspaces, select } = useSpaces();
 	const { sessions, approvals } = useActivity();
 	const runs = useRuns();
-	const board = useBoard();
 	const [open, setOpen] = useState(false);
+	const board = useBoard(open);
 	const tasks = useTasks(open);
 	const [reports, setReports] = useState<Awaited<ReturnType<typeof window.tasks.inbox>>>([]);
 	const finished = tasks.map((task) => task.runs?.[0]?.at ?? '').join();
 	const [shown, setShown] = useState<string>();
 	const [seenAt, setSeenAt] = useState(() => localStorage.getItem(SEEN_KEY) ?? '');
 	const wasOpen = useRef(false);
-	// What bots ended with or told; a sealed workspace's only while it is open.
-	const bots = board.filter(
-		(entry) => entry.kind === 'bot' && (entry.workspaceId === current || !workspaces.find((item) => item.id === entry.workspaceId)?.sealed)
-	);
+	// A sealed workspace's work shows only while it is open, and a deleted one's not at all.
+	const visible = (id: string): boolean => id === current || workspaces.some((item) => item.id === id && !item.sealed);
+	const listed = sessions.filter((session) => visible(session.workspaceId));
+	// What bots ended with or told.
+	const bots = board.filter((entry) => entry.kind === 'bot' && visible(entry.workspaceId));
 	const unseen = bots.some((entry) => (entry.endedAt ?? '') > seenAt);
 	const title = t('activity.title');
 	const live = (session: CodingActivitySession): boolean =>
 		session.status === 'running' || session.status === 'waiting';
 	// Queued sessions first: ending a running one would start the next in its queue.
-	const stoppable = [...sessions.filter((session) => session.status === 'queued'), ...sessions.filter(live)];
+	const stoppable = [...listed.filter((session) => session.status === 'queued'), ...listed.filter(live)];
 	const busy = sessions.some(live) || board.some((entry) => entry.state === 'running');
 	const working = sessions.some((session) => session.status === 'running') || board.some((entry) => entry.state === 'running' && entry.kind !== 'script');
 	const unread = tasks.flatMap((task) => task.runs ?? []).filter((run) => run.read === false).length;
 	// One list, newest first: sessions by their last event while live, runs by start, tasks by last run.
 	const items = [
-		...sessions.map((session) => ({
+		...listed.map((session) => ({
 			at: (live(session) || session.status === 'queued') && session.lastEventAt ? session.lastEventAt : session.startedAt,
 			node: (
 				<ActivityAgent
@@ -65,7 +66,7 @@ export function ActivityButton(): React.JSX.Element {
 					session={session}
 					ahead={
 						session.waitsFor
-							? (sessions.find((other) => other.id === session.waitsFor)?.task ?? session.waitsFor)
+							? (listed.find((other) => other.id === session.waitsFor)?.task ?? session.waitsFor)
 							: undefined
 					}
 					onOpenChat={(item) => void openChat(item)}
@@ -76,7 +77,7 @@ export function ActivityButton(): React.JSX.Element {
 				/>
 			),
 		})),
-		...runs.map((run) => ({
+		...runs.filter((run) => visible(run.workspaceId)).map((run) => ({
 			at: run.startedAt,
 			node: <ActivityRun key={`run:${run.id}`} run={run} onOpenChat={(item) => void openChat(item)} />,
 		})),

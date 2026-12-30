@@ -85,7 +85,7 @@ export async function pull(client, { provider, roots, protectedRoot, held }) {
 					}
 					opened = true;
 					const mode = /^[0-7]{1,3}$/.test(metadata?.mode ?? '')
-						? Number.parseInt(metadata.mode, 8)
+						? Number.parseInt(metadata.mode, 8) & 0o755
 						: current && current.mode & 0o777;
 					if (mode && process.platform !== 'win32') await fs.chmod(plain ?? temporary, mode);
 					await fs.rename(plain ?? temporary, destination);

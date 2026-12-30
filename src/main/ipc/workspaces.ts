@@ -14,6 +14,7 @@ import { workspaceBots } from '../bots/workspace';
 import type { EveryChat } from '../chats';
 import type { EventBus } from '../event_bus';
 import { leaveCase } from '../memory/leave';
+import { openFolder } from '../shared/open_folder';
 import type { WindowContextManager } from '../window_context';
 import { boundWorkspaces } from '../workspaces/bound';
 import { createWorkspace } from '../workspaces/create';
@@ -183,6 +184,7 @@ export class WorkspacesIpc implements IpcModule<WorkspacesIpcDeps> {
 						archived: summaries.get(sessionId)?.archived === true,
 					})),
 					tasks: listSchedules().map((schedule) => schedule.name),
+					bots: workspaceBots(workspaceId).map((bot) => bot.name),
 					browser: existsSync(workspace.browser),
 					case: existsSync(sealedWorkspace(workspaceId).case ?? ''),
 				};
@@ -194,8 +196,7 @@ export class WorkspacesIpc implements IpcModule<WorkspacesIpcDeps> {
 		});
 		registerCommandWithEvent(WorkspacesChannels.reveal, async (event, id) => {
 			trusted.assert(event);
-			const error = await shell.openPath(resolveWorkspace(identifier.parse(id)).files);
-			if (error) throw new Error(error);
+			await openFolder(resolveWorkspace(identifier.parse(id)).files);
 		});
 		registerCommandWithEvent(WorkspacesChannels.remove, async (event, id, deleteChats) => {
 			trusted.assert(event);

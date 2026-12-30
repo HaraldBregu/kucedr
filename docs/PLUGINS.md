@@ -143,7 +143,7 @@ Kucedr never runs `npm install` or lifecycle scripts, so a stdio MCP server must
   in Settings → MCP Servers.
 - `removePlugin()` deletes an installed plugin's folder with its settings and the MCP servers saved
   from it. `uninstallPlugin()`, which Settings and the agent call, also removes its provider key and
-  sign-in and closes its app windows. Built-in plugins can't be removed.
+  sign-in, switches its channels off, unlinks who wrote through them and closes its app windows. Built-in plugins can't be removed.
 - Deleting a plugin's app from Settings → Apps is refused; disable or remove the plugin instead.
 
 ## Apps

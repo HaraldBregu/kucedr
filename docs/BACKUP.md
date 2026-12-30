@@ -61,8 +61,8 @@ The storage form has an optional **Backup passphrase**. It is saved next to the 
 sealed with `safeStorage` like the secret key (`encryptedPassphrase`); the renderer only sees
 `hasPassphrase`, and saving with the field empty keeps the saved passphrase. It must be at least
 8 characters and is typed twice. **Remove the saved passphrase** clears it. A lost passphrase makes the
-encrypted backups unrecoverable. When data encryption is on and no passphrase is saved, both pages warn
-that the backup can only be restored on this device. When the system keystore no longer opens the saved
+encrypted backups unrecoverable. While no passphrase is saved, both pages warn that the files are readable
+in the bucket and that files encrypted by Kucedr can only be restored on this device. When the system keystore no longer opens the saved
 keys of a connection, it is still listed and asks for its secret key again; other connections are not
 affected.
 
@@ -96,7 +96,8 @@ backup, remove the passphrase first. After a restore, `fork.ts` seals restored p
 and rewrites the prompts of the scheduled tasks to match.
 
 On macOS and Linux each object keeps the file's permissions (`mode` metadata), and a restore sets
-them again. An object without them takes those of the file it replaces, or is readable only by its
+them again, but never lets the group or others write, since anyone who can write to the bucket can
+change them. An object without them takes those of the file it replaces, or is readable only by its
 owner.
 
 Not hidden: object keys still show folder and file names, and object sizes show file sizes
@@ -112,6 +113,8 @@ deleted for a folder:
   still backed up, and a subfolder that an exclude pattern matches with `/` at its end is passed over;
 - when it turns up empty while its backup still holds files. The run then reports a failure,
   since an unmounted or emptied folder would otherwise wipe the only copy;
+- when it was taken off the list, or its workspace was deleted. Its files stay in the bucket until you
+  delete them there;
 - when it keeps a bare name that another folder may share, see
   [Where each folder is stored](#where-each-folder-is-stored).
 
@@ -125,8 +128,11 @@ The script (`protected.mjs`, `walk.mjs`) never reads or writes these inside Kuce
 - `settings`, `providers`, `storage`, `credentials`, `agents`, `logs`, `terminal`, `browser` and
   `agent-browser`; a restore skips older objects under `logs` and `terminal`;
 - the `browser` folder of each workspace;
-- everything in `coder` except Kucedr's own `sessions`, `workspaces`, `projects.json` and
-  `settings.json`, since the homes of the coding agents hold sign-ins;
+- `mcp/settings.json`, `mcp/tools.json` and `plugins/settings.json`, which hold connectors, keys and
+  sign-ins sealed for this computer; on a new computer restored plugins are off until they are switched
+  on, and connectors are added again;
+- everything in `coder` except Kucedr's own `sessions`, `workspaces` and `projects.json`, since the
+  homes of the coding agents hold sign-ins and `coder/settings.json` says what they may do without asking;
 - the files of each app except its `data` folder.
 
 Symbolic links and `.kucedr-recovery` folders are skipped everywhere.

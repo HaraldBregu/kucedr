@@ -21,7 +21,7 @@ export const CHANNELS_SPLITS: readonly BotSplit[] = [
 		label: 'Channel state',
 		editor: 'Shows one channel: its state, the people linked to it and where it can post.',
 		description:
-			'Returns channel (an id from channel_list) whole: whether it is switched on, its state and error, the people linked to it with the conversation each writes from, and under places where it can post without anyone writing there first, such as Discord server channels, each with its conversation, name and server.',
+			'Returns channel (an id from channel_list) whole: whether it is switched on, its state and error, the people linked to it with the conversation that reaches each, marked shared when others read it too because that person has not written directly yet, and under places where it can post without anyone writing there first, such as Discord server channels, each with its conversation, name and server.',
 	},
 	{
 		id: 'channel_send',
@@ -32,6 +32,6 @@ export const CHANNELS_SPLITS: readonly BotSplit[] = [
 		label: 'Send to channel',
 		editor: 'Sends a message to a person linked to a channel, or posts it in one of its places.',
 		description:
-			"Sends text to channel (an id from channel_list), which must be ready: to conversation (from channel_state), a linked person's or a place's, or to the only one linked when conversation is left out. Everyone in a place reads what is sent there.",
+			"Sends text to channel (an id from channel_list), which must be ready: to conversation (from channel_state), a linked person's or a place's, or to the only one linked, directly, when conversation is left out. Everyone in a place or a shared conversation reads what is sent there.",
 	},
 ];

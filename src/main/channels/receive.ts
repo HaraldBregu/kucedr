@@ -6,6 +6,7 @@ import { linkCodes } from './code';
 import { channelCommands } from './commands';
 import { KeyedMutex } from '../agent/mutex';
 import { converse } from './converse';
+import { forwarded } from './forwarded';
 import { hello } from './hello';
 import { channelMenu } from './menu';
 import { channelRecord } from './record';
@@ -19,6 +20,7 @@ const inbound = z.object({
 	sender: z.object({ id, name: z.string().max(200).optional() }),
 	text: z.string(),
 	at: z.number().optional(),
+	forwarded: z.boolean().optional(),
 });
 
 const LATE_MS = 15 * 60_000;
@@ -34,8 +36,9 @@ const lines = new KeyedMutex();
 const stopped = new Set<string>();
 
 export interface ChannelIo {
-	/** bot: the bot whose chat it is, which answers in place of the main agent. */
-	run(sessionId: string, text: string, turn: { workspace: string; at: number; note?: string; bot?: string }): Promise<unknown>;
+	/** at: when the sender wrote it; none for a forwarded message, which is not their word. bot: the bot whose chat it is, which answers
+	 * in place of the main agent. */
+	run(sessionId: string, text: string, turn: { workspace: string; at?: number; note?: string; bot?: string }): Promise<unknown>;
 	/** reply: the id of the message the text answers. */
 	send(conversation: string, text: string, reply?: string): void;
 	typing(conversation: string): void;
@@ -50,6 +53,8 @@ export async function receive(channelId: string, raw: unknown, io: ChannelIo, no
 	if (!parsed.success) return;
 	const { id: messageId, conversation, sender, at } = parsed.data;
 	const text = parsed.data.text.trim();
+	const group = conversation.kind === 'group';
+	const wrote = { conversation: conversation.id, group, ...(group ? {} : { direct: conversation.id }) };
 	const record = channelRecord(channelId);
 	if (record.seen.includes(messageId)) return;
 	if (!Object.hasOwn(record.links, sender.id)) {
@@ -64,10 +69,10 @@ export async function receive(channelId: string, raw: unknown, io: ChannelIo, no
 		linkCodes.delete(channelId);
 		channelRecord(channelId, (next) => {
 			next.seen = [...next.seen, messageId].slice(-200);
-			next.links[sender.id] = { name: sender.name?.trim() || sender.id, since: new Date(now).toISOString(), conversation: conversation.id };
+			next.links[sender.id] = { name: sender.name?.trim() || sender.id, since: new Date(now).toISOString(), ...wrote };
 		});
 		channelsChanged();
-		io.send(conversation.id, phrase('channelLinked', { hello: hello(channelId) }), messageId);
+		io.send(conversation.id, phrase('channelLinked', { hello: hello(channelId, group) }), messageId);
 		channelMenu(channelId, conversation.id, true);
 		return;
 	}
@@ -103,11 +108,11 @@ export async function receive(channelId: string, raw: unknown, io: ChannelIo, no
 				delete next.workspace;
 				delete next.cases;
 			});
-		io.send(conversation.id, text === '/new' ? phrase(record.plugin ? 'channelStartedChat' : 'channelNewChat') : hello(channelId), messageId);
+		io.send(conversation.id, text === '/new' ? phrase(record.plugin ? 'channelStartedChat' : 'channelNewChat') : hello(channelId, group), messageId);
 		return;
 	}
 	if (text === '/help') {
-		io.send(conversation.id, [hello(channelId), ...channelCommands(channelId).map((item) => `/${item.command}: ${item.description}`)].join('\n'), messageId);
+		io.send(conversation.id, [hello(channelId, group), ...channelCommands(channelId).map((item) => `/${item.command}: ${item.description}`)].join('\n'), messageId);
 		return;
 	}
 	if (text === '/stop') {
@@ -136,13 +141,16 @@ export async function receive(channelId: string, raw: unknown, io: ChannelIo, no
 		// Answers and later reports go where the sender wrote last, which can be a group too.
 		channelRecord(channelId, (next) => {
 			const link = next.links[sender.id];
-			if (link) link.conversation = conversation.id;
+			if (link) Object.assign(link, wrote);
 		});
 		answering.set(place, messageId);
 		io.typing(conversation.id);
 		typing = setInterval(() => io.typing(conversation.id), TYPING_MS);
 		const run: ChannelIo['run'] = (chat, words, turn) => (stopped.has(channelId) ? Promise.resolve('') : io.run(chat, words, turn));
-		const reply = await converse(channelId, { sender: sender.id, conversation: conversation.id }, text, now - lag + usual, run);
+		const who = { sender: sender.id, conversation: conversation.id };
+		const reply = parsed.data.forwarded
+			? await converse(channelId, who, forwarded(text), undefined, run)
+			: await converse(channelId, who, text, now - lag + usual, run);
 		if (reply === '' && !stopped.has(channelId)) io.send(conversation.id, phrase('channelNoAnswer'), messageId);
 	} catch (error) {
 		if (!stopped.has(channelId))

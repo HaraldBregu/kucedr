@@ -65,15 +65,15 @@ Do not include secrets in app data, prompts, shared logs, or committed plugin ma
 
 ## Data on This Device
 
-Kucedr encrypts chats, memory, attachments, profiles, scheduled tasks, run records, browser history,
+Kucedr encrypts chats, memory, attachments, profiles, the assistant's scheduled tasks, run records, browser history,
 bookmarks, tabs, form data, addresses and saved passwords, coding session records, and a sealed case's
 log with AES-256-GCM. Packaged builds also encrypt the browser's cookies with a key from the system. The key is protected by `safeStorage`; if
 the system loses it, this data cannot be recovered. Encryption is on by default where secure storage
 is available, and **Settings › Privacy** turns it on or off.
 
 It does not cover workspace files, the Library, the knowledge index, unsent drafts, long command
-output, the rest of a site's data, app data, most settings, or the files a coding agent keeps for
-itself. Exports are readable, and a backup is encrypted for upload only
+output, the rest of a site's data, app data, most settings, bots with their descriptions, background tasks
+and run errors, or the files a coding agent keeps for itself. Exports are readable, and a backup is encrypted for upload only
 with a backup passphrase. Protect the Kucedr profile, exported files, and backups accordingly.
 
 The app lock hides Kucedr's windows behind a passphrase, Touch ID, or Windows Hello. It does not add
@@ -94,7 +94,9 @@ encryption: whoever can read the files of your computer account is not stopped b
   processes, and remote servers receive data supplied to their tools. Review servers and their
   approval settings before enabling them.
 - Coding agents and native terminal processes can execute with the desktop user's authority. A working
-  folder is not a security sandbox. See [Terminal](docs/TERMINAL.md).
+  folder is not a security sandbox. See [Terminal](docs/TERMINAL.md). In a sealed case
+  the assistant uses no coding agent, but bots can: what a bot does on one or in a terminal is not in
+  the case log.
 - Bots on a coding agent and bots' terminals run in a background process that outlives the app
   (`kucedr-agents`; not on Windows, and an AppImage runs coding agents in the app). It is reached
   over a Unix socket and a token only the user can read; what it takes on a loopback port needs the
@@ -105,10 +107,11 @@ encryption: whoever can read the files of your computer account is not stopped b
   The network and writes outside the bot's folder need the user's approval. A bot with full access has no
   sandbox. On Windows this holds where Codex's own `elevated` sandbox is set up; with its older sandbox, or
   none, commands can read those places too.
-- A coding agent in a terminal that a bot opened by itself asks before it changes files or runs commands,
-  whatever the bot's setting is. It runs with the desktop user's authority, its own sign-in and its own
-  tools: what you turned off for the bot does not bind it, and it sends the bot's description, memory and
-  notes to its own provider.
+- A coding agent in a terminal that a bot opened by itself changes files and runs commands without asking,
+  whatever the bot's setting is; opened from a chat that only plans, it only reads. It runs with the desktop
+  user's authority, its own sign-in and its own tools: what you turned off for the bot does not bind it, and
+  it sends the bot's description, memory and notes to its own provider. The program keeps every bot terminal
+  chat among its own sessions too; deleting the chat in Kucedr does not delete that copy.
 
 The renderer sandbox does not isolate every agent tool, installed app API, or local connector from
 the rest of the machine. Install trusted extensions and review permissions before enabling automation.

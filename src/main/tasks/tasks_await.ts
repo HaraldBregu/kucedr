@@ -10,7 +10,7 @@ import type { TaskStart } from './tasks_types';
 const REPORTED = 4000;
 
 export function awaitTask(
-	id: string,
+	{ id, workspace }: { readonly id: string; readonly workspace?: string },
 	trigger: Extract<TaskStart, { kind: 'task' }>,
 	fire: (detail?: string, chain?: readonly string[]) => void
 ): () => void {
@@ -20,6 +20,7 @@ export function awaitTask(
 		const chain = event.payload.chain ?? [];
 		if (chain.includes(id) || !exists(trigger.task)) return;
 		const other = requireSchedule(trigger.task);
+		if ((other.workspaceId ?? DEFAULT_WORKSPACE) !== (workspace ?? DEFAULT_WORKSPACE)) return;
 		const session = event.type === 'task.started' ? undefined : other.sessionIds.at(-1);
 		const reply = session ? lastReply(resolveWorkspace(other.workspaceId ?? DEFAULT_WORKSPACE).sessions, session) : '';
 		const how =

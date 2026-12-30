@@ -229,10 +229,10 @@ export class TaskIpc implements IpcModule<TaskIpcDependencies> {
 			if (typeof scheduleId !== 'string') throw new Error('Invalid task schedule id.');
 			return deleteSchedule(scheduleId);
 		});
-		registerCommandWithEvent(TaskChannels.approve, (event, scheduleId: string) => {
+		registerCommandWithEvent(TaskChannels.approve, (event, scheduleId: string, seen: string) => {
 			trusted.assert(event);
-			if (typeof scheduleId !== 'string') throw new Error('Invalid task schedule id.');
-			return approveSchedule(scheduleId);
+			if (typeof scheduleId !== 'string' || typeof seen !== 'string') throw new Error('Invalid task schedule id.');
+			return approveSchedule(scheduleId, seen);
 		});
 		registerQueryWithEvent(TaskChannels.getRuntime, (event) => {
 			trusted.assert(event);

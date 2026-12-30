@@ -13,7 +13,8 @@ export function markBot(id: string, session: string, status?: BotStatus): void {
 			.map((bot) => {
 				if (bot.id !== id) return bot;
 				const { status: _old, ...rest } = bot;
-				return loops[0] ? { ...rest, status: { ...loops[0], count: loops.length } } : rest;
+				// What it works on is the user's own words, so the file is kept without them; listBots adds them.
+				return loops[0] ? { ...rest, status: { ...loops[0], task: '', count: loops.length } } : rest;
 			})
 	);
 }

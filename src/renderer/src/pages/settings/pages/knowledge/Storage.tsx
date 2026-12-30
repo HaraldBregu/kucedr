@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { Database } from '@kucedr/icons';
 import { LOCAL_RAG_DATABASE_PROVIDER_ID, RAG_INDEX_NAME_MAX } from '@shared/rag_types';
 import { Button } from '@/components/ui/button';
+import { useConfirmation } from '@/components/ui/confirmation';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import {
@@ -30,6 +31,21 @@ export default function Storage({ knowledge }: { knowledge: KnowledgeState }): J
 	} = knowledge;
 	const [indexName, setIndexName] = useState(configuration?.indexName ?? '');
 	useEffect(() => setIndexName(configuration?.indexName ?? ''), [configuration]);
+	const { confirm, dialog } = useConfirmation();
+	const choose = async (value: string): Promise<void> => {
+		if (
+			remoteDatabase &&
+			!(await confirm({
+				title: t('settings.knowledge.leaveDatabaseTitle'),
+				description: t('settings.knowledge.leaveDatabaseDescription', { name: selectedDatabase?.databaseName }),
+				confirmLabel: t('settings.knowledge.leaveDatabaseConfirm'),
+				confirmVariant: 'default',
+			}))
+		)
+			return;
+		const [databaseProviderId, databaseId] = value.split(VALUE_SEPARATOR);
+		await save({ databaseProviderId, databaseId, mirrorConsent: null });
+	};
 	return (
 		<SettingsSection
 			title={t('settings.knowledge.storageTitle')}
@@ -70,11 +86,7 @@ export default function Storage({ knowledge }: { knowledge: KnowledgeState }): J
 										: null
 							}
 							disabled={disabled}
-							onValueChange={(value) => {
-								if (!value) return;
-								const [databaseProviderId, databaseId] = value.split(VALUE_SEPARATOR);
-								void save({ databaseProviderId, databaseId, mirrorConsent: null });
-							}}
+							onValueChange={(value) => value && void choose(value)}
 						>
 							<SelectTrigger
 								aria-label={t('settings.knowledge.databaseTitle')}
@@ -151,6 +163,7 @@ export default function Storage({ knowledge }: { knowledge: KnowledgeState }): J
 					/>
 				)}
 			</SettingsPanel>
+			{dialog}
 		</SettingsSection>
 	);
 }
