@@ -46,7 +46,7 @@ type SentRun = {
 	sessionId: string;
 	followUps: FollowUp[];
 	waiting?: string;
-	giveBack: (sessionId: string, text: string, replyTo?: Pick<AgentMessage, 'id' | 'content'>) => boolean;
+	giveBack: (sessionId: string, back: (current: string) => string, replyTo?: Pick<AgentMessage, 'id' | 'content'>) => boolean;
 };
 
 const sentRuns = new Map<string, SentRun>();
@@ -120,7 +120,7 @@ export function useHomeAgent({
 	const [followUps, setFollowUps] = useState<FollowUp[]>([]);
 	const followUpsRef = useRef<FollowUp[]>([]);
 	const sendPromptRef = useRef<
-		(prompt: string, files?: File[], options?: { preserveInput?: boolean }) => Promise<boolean>
+		(prompt: string, files?: File[], options?: { preserveInput?: boolean; back?: (current: string) => string }) => Promise<boolean>
 	>(undefined);
 	const updateFollowUps = useCallback((next: FollowUp[]): void => {
 		followUpsRef.current = next;
@@ -136,14 +136,15 @@ export function useHomeAgent({
 		const queued = followUpsRef.current.map((followUp) => followUp.text).join('\n\n');
 		if (!queued) return;
 		updateFollowUps([]);
+		const back = (current: string): string => [escapeMarkdown(queued), current].filter(Boolean).join('\n\n');
 		window.setTimeout(
-			() => void sendPromptRef.current?.(queued, [], { preserveInput: true }),
+			() => void sendPromptRef.current?.(queued, [], { preserveInput: true, back }),
 			0
 		);
 	}, [updateFollowUps]);
-	const giveBack = useCallback<SentRun['giveBack']>((id, text, reply) => {
+	const giveBack = useCallback<SentRun['giveBack']>((id, back, reply) => {
 		if (currentSessionIdRef.current !== id) return false;
-		setInput((current) => [text, current].filter(Boolean).join('\n\n'));
+		setInput(back);
 		if (reply) setReplyTo((current) => current ?? reply);
 		return true;
 	}, []);
@@ -233,6 +234,8 @@ export function useHomeAgent({
 			files: File[] = [],
 			sendOptions: {
 				preserveInput?: boolean;
+				// Puts what a person wrote elsewhere than in the prompt into it when it is refused.
+				back?: (current: string) => string;
 				onUnsent?: (shown: boolean) => void;
 				replyTo?: Pick<AgentMessage, 'id' | 'content'>;
 				replaceMessageId?: string;
@@ -263,11 +266,12 @@ export function useHomeAgent({
 			let ran = false;
 			// A run can also fail before it saved a message with files, after the draft was cleared.
 			const restoreDraft = (): void => {
-				if (sendOptions.preserveInput || (ran && run.waiting === undefined)) return;
+				if ((sendOptions.preserveInput && !sendOptions.back) || (ran && run.waiting === undefined)) return;
 				const kept = readDraft(sessionId, workspaceId);
-				const shown = run.giveBack(sessionId, held, sendOptions.replyTo);
-				const text = shown ? held : `${escapeMarkdown(formatReplyMessage('', sendOptions.replyTo?.content))}${held}`;
-				saveDraft(sessionId, [text, kept === run.waiting ? '' : kept].filter(Boolean).join('\n\n'), workspaceId);
+				const back = sendOptions.back ?? ((current: string): string => [held, current].filter(Boolean).join('\n\n'));
+				const shown = run.giveBack(sessionId, back, sendOptions.replyTo);
+				const quote = shown ? '' : escapeMarkdown(formatReplyMessage('', sendOptions.replyTo?.content));
+				saveDraft(sessionId, `${quote}${back(kept === run.waiting ? '' : kept)}`, workspaceId);
 				run.waiting = undefined;
 				sendOptions.onUnsent?.(shown);
 			};
@@ -553,7 +557,9 @@ export function useHomeAgent({
 			const [user, reply] = chatState.messages.slice(index, index + 2);
 			if (user?.role === 'user' && reply?.role === 'agent' && reply.unsent) {
 				const files = (user.attachments ?? []).flatMap((attachment) => attachment.file ?? []);
-				void sendPrompt(content, files, { replaceMessageId: messageId, preserveInput: true, resend: true });
+				const back = (current: string): string =>
+					[escapeMarkdown(content), trimMessage(unescapeMarkdown(current)) === user.content ? '' : current].filter(Boolean).join('\n\n');
+				void sendPrompt(content, files, { replaceMessageId: messageId, preserveInput: true, back, resend: true });
 				return true;
 			}
 			if (!(await editStored(messageId, content))) return false;
