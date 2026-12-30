@@ -48,8 +48,8 @@ for (const document of documents) {
 			if (!existsSync(path.join(root, target)) && !existsSync(path.join(root, path.dirname(document), target)))
 				claim(span, 'no such path');
 		}
-		if (!scripts || /--workspaces?\b|\s-w\s/.test(text)) return;
-		for (const [, name] of text.matchAll(/\bnpm run ([\w:.-]*\w)/g))
+		if (!scripts || /--workspaces?\b|--prefix\b|\s-w\s|\brun -C\s/.test(text)) return;
+		for (const [, name] of text.matchAll(/\bnpm run (?:-[\w=-]+ )*(?!-)([\w:.-]*\w)/g))
 			if (!scripts[name]) claim(`npm run ${name}`, 'no such script in package.json');
 	});
 }
