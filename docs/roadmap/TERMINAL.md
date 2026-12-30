@@ -89,7 +89,8 @@ Read from code on 2026-11-19; nothing here was run.
   recommendation stays no by default. It proposes, the
   user runs. Direct typing only with approval, under the same permission rules as its own commands.
 - **Where the panel lives.** Decided by the build of 2026-12-22: a drawer under the chat, in Home. The
-  recommendation was a bottom panel in Workspace first, since it opens in the workspace folder.
+  recommendation was a bottom panel in Workspace first, since it opens in the workspace folder. Since
+  2026-12-29 the terminal takes the place of the chat, and the Home sidebar lists the sessions.
 - **Order.** 14.1 and 14.4 before any screen is built on the back end.
 - **Network.** Commands the user types are the user's own and are not filtered; commands the agent
   runs follow the [Network shield](SHIELD.md), 13.4.
