@@ -32,8 +32,6 @@ import {
 import { cn } from './lib/utils';
 import HomePage from './pages/home/Page';
 import { useShells } from './pages/home/terminal/context';
-import { openBrowser } from './pages/home/browser/open';
-import { revealBrowser } from './pages/home/browser/reveal';
 import StartPage from './pages/start/StartPage';
 import { StartupGate } from './auth/Gate';
 import { OpenRoute } from './OpenRoute';
@@ -235,24 +233,18 @@ function RootRouteComponent(): React.JSX.Element {
 			.catch(() => undefined);
 	}, [selectSession]);
 	useEffect(() => {
-		// A web link clicked in the app opens in its browser: beside the chat, task or channel page, or on the chat page from
-		// the files and library pages. Settings and the start pages leave it to the system browser.
+		// A web link clicked in the app opens in its browser: beside the chat, task, channel or files page, or on the chat page
+		// from the library. Settings and the start pages leave it to the system browser.
 		if (!hasSidebar || isSettings) return;
 		const open = (event: Event): void => {
 			const url = (event as CustomEvent<string>).detail;
 			event.preventDefault();
-			if (isWorkspace) {
-				revealBrowser();
-				navigate('/home');
-				void openBrowser(chatSessionId, url).catch(() => undefined);
-				return;
-			}
 			if (location.pathname === '/library') navigate('/home');
 			window.dispatchEvent(new CustomEvent(APP_EVENTS.showBrowser, { detail: url, cancelable: true }));
 		};
 		window.addEventListener(APP_EVENTS.openLink, open);
 		return () => window.removeEventListener(APP_EVENTS.openLink, open);
-	}, [hasSidebar, isSettings, isWorkspace, location.pathname, navigate, chatSessionId]);
+	}, [hasSidebar, isSettings, location.pathname, navigate]);
 	const { open: terminalOpen } = useShells();
 	const [channelChat, setChannelChat] = useState<string | null>(null);
 	useEffect(() => {
