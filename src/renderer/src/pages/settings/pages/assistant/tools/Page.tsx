@@ -39,7 +39,7 @@ const ToolsPage: React.FC<{ profile?: AgentToolProfileId }> = ({ profile = 'chat
 		),
 	}));
 	const showSearchWeb = matches(t('agentTools.names.Search web', 'Search web'), 'search_web', t('settings.searchEngine.defaultDescription'));
-	const showMediaTool = matches(
+	const showMediaTool = isAgentToolAllowedForProfile(profile, { kind: 'builtin', id: 'media' }) && matches(
 		'media',
 		t('settings.modelServices.mediaToolName'),
 		t('settings.modelServices.mediaToolDescription')

@@ -1,3 +1,5 @@
+import { BOT_FUNCTIONS } from './bot_functions';
+
 export const TOOL_SEARCH_ID = 'tool_search';
 
 export const AGENT_TOOL_PROFILE_IDS = ['chat', 'voice', 'tasks'] as const;
@@ -75,9 +77,16 @@ export const TASKS_BUILTIN_TOOL_IDS = new Set([
 	'subagent',
 ]);
 
-const MODEL_BACKED_TOOL_IDS = new Set([
+// The tools a voice conversation is never given.
+const NO_VOICE_TOOL_IDS = new Set([
 	'media',
 	'knowledge',
+	'bot',
+	...BOT_FUNCTIONS,
+	'subagent',
+	'memory',
+	'skill',
+	'plugin_tool',
 ]);
 
 export function isAgentToolAllowedForProfile(
@@ -86,7 +95,7 @@ export function isAgentToolAllowedForProfile(
 ): boolean {
 	if (tool.kind !== 'builtin') return true;
 	if (profileId === 'tasks') return TASKS_BUILTIN_TOOL_IDS.has(tool.id);
-	if (profileId === 'voice' && (MODEL_BACKED_TOOL_IDS.has(tool.id) || tool.id.startsWith('mdl__')))
+	if (profileId === 'voice' && (NO_VOICE_TOOL_IDS.has(tool.id) || tool.id.startsWith('mdl__')))
 		return false;
 	if (tool.id === 'ask') return profileId === 'chat';
 	return true;
