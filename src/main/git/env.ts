@@ -14,6 +14,9 @@ export function gitEnv(keys: readonly GitKey[] = [], online = false): NodeJS.Pro
 		['core.fsmonitor', 'false'],
 		['log.showSignature', 'false'],
 		['submodule.recurse', 'false'],
+		// Git's own upkeep runs in processes that read settings anew, such as gc.recentObjectsHook, also ones a pull just brought.
+		['gc.auto', '0'],
+		['maintenance.auto', 'false'],
 		...[...hooks].map((hook): [string, string] => [`${hook}.enabled`, 'false']),
 		...repositoryFilters(keys).flatMap((filter): [string, string][] => [
 			[`${filter}.clean`, ''],
