@@ -80,6 +80,7 @@ export function Activity({ range }: { readonly range: ActivityRange }): React.JS
 						t('settings.activity.day', { date: day.date, count: day.value })
 					}
 					showLegend
+					legendLabels={{ less: t('settings.activity.less'), more: t('settings.activity.more') }}
 				/>}
 			</div>
 			{tooltip && (

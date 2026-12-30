@@ -293,28 +293,34 @@ export default function TaskForm({ id, spent, onClose }: { readonly id?: string;
 				t('settings.cron.ceilings.title'),
 				<div>
 					{spent}
-					<BotRow title={t('settings.cron.ceilings.runTokensLabel')} hint={t('settings.cron.ceilings.runTokensHint')}>
-						<Input
-							aria-label={t('settings.cron.ceilings.runTokensLabel')}
-							className="w-32"
-							type="number"
-							min={1}
-							step={1}
-							value={runTokens}
-							onChange={(event) => edit(setRunTokens)(event.target.value)}
-						/>
-					</BotRow>
-					<BotRow title={t('settings.cron.ceilings.monthCostLabel')} hint={t('settings.cron.ceilings.monthCostHint')}>
-						<Input
-							aria-label={t('settings.cron.ceilings.monthCostLabel')}
-							className="w-32"
-							type="number"
-							min={0.01}
-							step={0.01}
-							value={monthCost}
-							onChange={(event) => edit(setMonthCost)(event.target.value)}
-						/>
-					</BotRow>
+					{task.harness ? (
+						<p className="px-3 py-2 text-xs text-muted-foreground">{t('settings.cron.ceilings.harness')}</p>
+					) : (
+						<>
+							<BotRow title={t('settings.cron.ceilings.runTokensLabel')} hint={t('settings.cron.ceilings.runTokensHint')}>
+								<Input
+									aria-label={t('settings.cron.ceilings.runTokensLabel')}
+									className="w-32"
+									type="number"
+									min={1}
+									step={1}
+									value={runTokens}
+									onChange={(event) => edit(setRunTokens)(event.target.value)}
+								/>
+							</BotRow>
+							<BotRow title={t('settings.cron.ceilings.monthCostLabel')} hint={t('settings.cron.ceilings.monthCostHint')}>
+								<Input
+									aria-label={t('settings.cron.ceilings.monthCostLabel')}
+									className="w-32"
+									type="number"
+									min={0.01}
+									step={0.01}
+									value={monthCost}
+									onChange={(event) => edit(setMonthCost)(event.target.value)}
+								/>
+							</BotRow>
+						</>
+					)}
 				</div>
 			)}
 		</>
