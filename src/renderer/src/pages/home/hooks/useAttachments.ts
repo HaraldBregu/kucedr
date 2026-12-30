@@ -4,6 +4,7 @@ import type { AgentPromptInputCapabilities } from '@shared/agent_types';
 import { attachmentLimitError } from '@shared/attachment_limit';
 import type { LibraryFile } from '@shared/library_types';
 import { workspaceFileType } from '@shared/workspace';
+import { active as activeWorkspace } from '@/spaces/active';
 import { accepts } from '../attachments/accepts';
 import { appendDraftAttachments } from '../attachments/append';
 import { keepAttachment } from '../attachments/keep';
@@ -213,13 +214,15 @@ export function useAttachments({
 		}
 		const submitted = attachments;
 		const submittedFiles = attachments.map((attachment) => attachment.file);
+		const workspace = activeWorkspace.id;
 		setAttachmentError(null);
 		onSent?.();
 		saveDraftAttachments(sessionId, []);
 		clearAttachments();
-		await agent.handleSubmit(submittedFiles, () =>
-			setAttachments((current) => [...submitted, ...current])
-		);
+		await agent.handleSubmit(submittedFiles, (shown) => {
+			appendDraftAttachments(sessionId, submitted, workspace);
+			if (shown) setAttachments((current) => [...submitted, ...current]);
+		});
 	};
 
 	return { attachments, error: attachmentError, setError: setAttachmentError, accept: filesAccept, add: addFiles, addLibrary: addLibraryFiles, remove: removeAttachment, send };
