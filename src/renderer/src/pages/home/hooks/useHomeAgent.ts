@@ -17,6 +17,7 @@ import { expandTaskCommand } from './commands';
 import { filesToAgentInput } from './files';
 import { moveDraftAttachments } from '../attachments/move';
 import { attachmentPath } from '../attachments/path';
+import { keepUnsent } from '../bots/keep';
 import { DEFAULT_EFFORT } from '../effort/default';
 import { readEffort } from '../effort/read';
 import { readPick } from '../pick/read';
@@ -425,6 +426,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 				return false;
 			} finally {
 				sentRuns.delete(runId);
+				if (ran) keepUnsent(sessionId, { bot: undefined });
 				if (run.followUps.length > 0)
 					saveDraft(run.sessionId, [...run.followUps.map((followUp) => escapeMarkdown(followUp.text)), readDraft(run.sessionId, workspaceId)].filter(Boolean).join('\n\n'), workspaceId);
 				restoreDraft();

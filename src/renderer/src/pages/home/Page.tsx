@@ -837,7 +837,7 @@ function PageContent(): ReactElement {
 								{agent.historyError ? (
 									<Failed onRetry={agent.retryHistory} />
 								) : (
-									voiceCall ? null : <EmptyConversation avatar={startedBot?.avatar} />
+									voiceCall ? null : <EmptyConversation avatar={(agent.bot ?? startedBot)?.avatar} />
 								)}
 							</div>
 						</div>

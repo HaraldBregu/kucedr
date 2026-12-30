@@ -11,6 +11,7 @@ import { codingLevels } from './effort/coding';
 import { effortLevels as effortLevelsOf } from './effort/levels';
 import { readEffort } from './effort/read';
 import { saveEffort } from './effort/save';
+import { keepUnsent } from './bots/keep';
 import { readPick } from './pick/read';
 import { modelGroups } from './groups';
 import { savePick } from './pick/save';
@@ -139,6 +140,7 @@ export function Model({
 				const pick = { providerId: nextProviderId, modelId: nextModelId };
 				const saved = await window.agent.setSessionModel(sessionId, pick);
 				savePick(sessionId, saved ? undefined : pick);
+				keepUnsent(sessionId, { harness: undefined });
 				if (saved) own = (await window.agent.getSessionModel(sessionId))?.effort;
 			}
 			else {
@@ -172,6 +174,7 @@ export function Model({
 		try {
 			await window.agent.setSessionModel(sessionId, { harness: next });
 			savePick(sessionId);
+			keepUnsent(sessionId, { harness: next });
 			setHarness(next);
 		} catch {
 			setError(true);

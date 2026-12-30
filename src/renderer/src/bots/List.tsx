@@ -14,9 +14,8 @@ import { cn } from '@/lib/utils';
 import { BotEdit } from '@/pages/home/bots/Edit';
 import { BotRow } from '@/pages/home/bots/Row';
 import { BotItem } from '@/pages/home/bots/Item';
+import { restoreUnsent } from '@/pages/home/bots/restore';
 import { newChat } from '@/pages/home/bots/start';
-import { readDraftAttachments } from '@/pages/home/attachments/read';
-import { readDraft } from '@/pages/home/draft/read';
 import { active } from '@/spaces/active';
 import { useWorkspaces } from './spaces';
 import { APP_EVENTS } from '@/lib/events';
@@ -83,10 +82,7 @@ export function List({
 				active.id = workspace;
 				let sessionId = chat ?? newest(item)?.id;
 				// The chat the window was closed on: one never sent is in no list, and opens again when something waits in it.
-				if (chat && !item.chats.some(({ id }) => id === chat)) {
-					if (readDraft(chat) || readDraftAttachments(chat).length > 0) await window.bots.start(item.bot.id, chat);
-					else sessionId = newest(item)?.id;
-				}
+				if (chat && !item.chats.some(({ id }) => id === chat) && !(await restoreUnsent(chat, item.bot.id))) sessionId = newest(item)?.id;
 				sessionId ??= await newChat(item.bot);
 				localStorage.setItem('bots-window-bot', item.bot.id);
 				setError('');

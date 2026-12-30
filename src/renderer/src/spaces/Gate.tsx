@@ -4,6 +4,8 @@ import { DEFAULT_WORKSPACE, type WorkspacesState } from '@shared/workspaces_type
 import { active } from './active';
 import { SpacesContext } from './context';
 import { scoped } from './scoped';
+import { readPersistedChatSessionId } from '@/contexts/chat-session';
+import { restoreUnsent } from '@/pages/home/bots/restore';
 import { Shells } from '@/pages/home/terminal/Shells';
 
 export function SpacesGate({ children }: { readonly children: ReactNode }): ReactElement | null {
@@ -14,6 +16,8 @@ export function SpacesGate({ children }: { readonly children: ReactNode }): Reac
 			(window.workspaces?.list() ?? Promise.reject())
 				.then((next) => {
 					active.id = next.current;
+					// Asked for before the page opens the chat, so main knows its bot by then.
+					void restoreUnsent(readPersistedChatSessionId()).catch(() => undefined);
 					setState(next);
 				})
 				.catch(() => setState((value) => value ?? { current: DEFAULT_WORKSPACE, workspaces: [] })),

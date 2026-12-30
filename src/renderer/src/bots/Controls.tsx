@@ -5,6 +5,7 @@ import type { ChatHarness, CodingHarnessInfo, CodingModel, CodingToolMode } from
 import { PromptInputAction } from '@/components/ui/prompt-input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Toggle } from '@/components/ui/toggle';
+import { keepUnsent } from '@/pages/home/bots/keep';
 
 const GOAL = '/goal ';
 const RETRIES = [1, 3, 6, 10, 20];
@@ -61,6 +62,7 @@ export function Controls({ sessionId, input, onInput }: { readonly sessionId: st
 	const save = (next: ChatHarness): void => {
 		setError('');
 		setHarness(next);
+		keepUnsent(sessionId, { harness: next });
 		void window.agent.setSessionModel(sessionId, { harness: next }).catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)));
 	};
 
