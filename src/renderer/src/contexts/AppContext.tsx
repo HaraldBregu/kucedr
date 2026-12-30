@@ -136,9 +136,10 @@ export function AppProvider({ children, initialState }: AppProviderProps): React
 
 	// localStorage is the synchronous paint cache (avoids a theme/language flash);
 	// the app settings store is the durable source of truth, hydrated on mount.
-	const hydrated = useRef(false);
-
-	const setLanguage = useCallback((next: AppLanguage) => setLanguageState(next), []);
+	const setLanguage = useCallback((next: AppLanguage) => {
+		setLanguageState(next);
+		void window.app.setLanguage(next);
+	}, []);
 	const setTheme = useCallback((next: AppTheme) => {
 		if (next === theme) return;
 		playSound('theme');
@@ -199,7 +200,6 @@ export function AppProvider({ children, initialState }: AppProviderProps): React
 		void Promise.all([window.app.getLanguage(), window.app.getTheme()]).then(([lang, th]) => {
 			setLanguageState(lang);
 			setThemeState(th);
-			hydrated.current = true;
 		});
 	}, []);
 
@@ -211,7 +211,6 @@ export function AppProvider({ children, initialState }: AppProviderProps): React
 		} catch {
 			/* empty */
 		}
-		if (hydrated.current) void window.app.setLanguage(language);
 	}, [language]);
 
 	useEffect(() => {
@@ -249,6 +248,7 @@ export function AppProvider({ children, initialState }: AppProviderProps): React
 
 	useEffect(() => {
 		void window.app.getChatOutline().then(setChatOutlineState);
+		return window.app.onChatOutlineChanged(setChatOutlineState);
 	}, []);
 
 	useEffect(() => {

@@ -1,14 +1,12 @@
 import { app } from 'electron';
 import type { LoggerService } from '../shared';
+import { APP_INTERNAL } from './internal';
 import { readLoginEnvironment } from './login';
 
 type ShellEnvironmentReader = (shell: string) => Promise<Readonly<Record<string, string>>>;
 
 const loginEnvironmentTimeout = 5000;
 const loginEnvironmentRetry = 60_000;
-// Set by Electron, Node, the dev server or the app itself, not by the user.
-const APP_INTERNAL =
-	/^(?:ELECTRON_.*|CHROME_.*|VITE_.*|KUCEDR_.*|npm_.*|NODE_OPTIONS|NODE_PATH|NODE_ENV|NODE_CHANNEL_FD|INIT_CWD|ORIGINAL_XDG_CURRENT_DESKTOP)$/i;
 // Set by the editor terminal or Claude Code session the app was started from; a Claude Code in this terminal would
 // connect to that editor's IDE server instead and report it disconnected.
 const LAUNCHER = /^(?:VSCODE_.*|CLAUDE_CODE_SSE_PORT|CLAUDECODE|ENABLE_IDE_INTEGRATION|TERM_PROGRAM_VERSION)$/;

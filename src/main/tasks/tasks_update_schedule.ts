@@ -4,6 +4,7 @@ import { chatHarness } from '../../shared/harness';
 import { activate } from './tasks_activate';
 import { currentWorkspace } from '../workspaces/current';
 import { getSchedule } from './tasks_get_schedule';
+import { waiting, watchers } from './tasks_module_state';
 import { normalizeCeilings } from './tasks_normalize_ceilings';
 import { normalizeCron } from './tasks_normalize_cron';
 import { normalizeFolder } from './tasks_normalize_folder';
@@ -13,6 +14,7 @@ import { normalizeTrigger } from './tasks_normalize_trigger';
 import { normalizeModel } from './tasks_normalize_model';
 import { normalizeTools } from './tasks_normalize_tools';
 import { pageDir } from './tasks_page_dir';
+import { sameStart } from './tasks_same_start';
 import { starts } from './tasks_starts';
 import { stopRun } from './tasks_stop_run';
 import { unscheduleJob } from './tasks_unschedule_job';
@@ -66,8 +68,12 @@ export function updateSchedule(
 	if (request.trigger !== undefined)
 		Object.assign(patch, starts(request.trigger, scheduleId, files, current));
 	if (typeof request.catchUp === 'boolean') patch.catchUp = request.catchUp;
-	unscheduleJob(scheduleId);
 	if (request.pending) stopRun(scheduleId);
+	const same = sameStart(current, { ...current, ...patch });
+	// What listens goes on as it is, with the changed files it has gathered; a folder whose watch broke off is watched again.
+	if (same && (!current.fileTrigger || watchers.has(scheduleId))) return update(scheduleId, patch);
+	unscheduleJob(scheduleId);
+	if (!same) waiting.delete(scheduleId);
 	const next = update(scheduleId, patch);
 	if (next.trigger?.kind !== 'page') fs.rmSync(path.join(pageDir(), `${scheduleId}.json`), { force: true });
 	return activate(next);

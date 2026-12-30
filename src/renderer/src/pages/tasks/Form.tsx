@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState, type ReactElement, type ReactNode } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import i18next from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { X } from '@kucedr/icons';
@@ -9,7 +9,6 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
-import type { Task } from '@/hooks/tasks';
 import { loadable } from '@/lib/loadable';
 import { providerIdsFor, providerModels } from '@/lib/providers';
 import { Picker, type PickerGroup } from '@/pages/home/bots/Picker';
@@ -22,24 +21,24 @@ import { modelGroups, type ModelGroup } from '@/pages/home/groups';
 import { SettingsSection } from '@/pages/settings/components';
 import { DEFAULT_MONTH_COST, DEFAULT_RUN_TOKENS } from '@/pages/settings/pages/tasks/defaults';
 import { TASK_TOOLS } from '@/pages/settings/pages/tasks/tools';
-import { taskStart } from './start';
+import { taskSettings, type SavedTask } from './settings';
 import { taskTitle } from './title';
 
-const ALL_TOOLS = TASK_TOOLS.map((tool) => tool.id);
 const toolIds = (groups: readonly PickerGroup[]): string[] => groups.flatMap((group) => group.items.map((item) => item.id));
 
 // Every setting of a background task. A new one opens as a dialog with Save, as a new bot does; an existing one sits in its
-// page, each group folded until opened, and saves itself 400 ms after each change. Spent leads the ceilings on its page.
-// version: the updatedAt of the task as it is stored now; a newer one loads again. onShown is told the one on screen.
+// page, each group folded until opened, and saves itself 400 ms after each change. Spent leads the ceilings on its page; latest is
+// the task as it is now, which another window or the assistant can change while its page is open;
+// onShown is told the version of it on screen, or nothing while the user has changes that are not saved.
 export default function TaskForm({
 	id,
-	version,
+	latest,
 	spent,
 	onShown,
 	onClose,
 }: {
 	readonly id?: string;
-	readonly version?: string;
+	readonly latest?: SavedTask;
 	readonly spent?: ReactNode;
 	readonly onShown?: (version: string) => void;
 	readonly onClose?: (id?: string) => void;
@@ -50,7 +49,7 @@ export default function TaskForm({
 	const [tools, setTools] = useState<string[]>([]);
 	// The skills it may load; undefined is every skill, as on a task saved before skills could be picked.
 	const [skills, setSkills] = useState<string[] | undefined>(id ? undefined : []);
-	// Its MCP tools; undefined is every one, as on a task saved before tools could be picked.
+	// The MCP tools it may use; undefined is every one, as on a task saved before its tools could be picked.
 	const [mcp, setMcp] = useState<string[] | undefined>(id ? undefined : []);
 	// The folder the task works in; empty is the workspace files.
 	const [folder, setFolder] = useState('');
@@ -59,7 +58,9 @@ export default function TaskForm({
 	const [servers, setServers] = useState<PickerGroup[]>([]);
 	const [runTokens, setRunTokens] = useState(id ? '' : DEFAULT_RUN_TOKENS);
 	const [monthCost, setMonthCost] = useState(id ? '' : DEFAULT_MONTH_COST);
-	const [stored, setStored] = useState<Task>();
+	const [stored, setStored] = useState<SavedTask>();
+	// The settings as they were loaded or last saved: only one that differs from them is the user's, and only that is saved.
+	const kept = useRef<Partial<ReturnType<typeof taskSettings>>>({});
 	const [others, setOthers] = useState<BotTaskInput[]>([]);
 	const [bots, setBots] = useState<Bot[]>([]);
 	const [groups, setGroups] = useState<ModelGroup[]>([]);
@@ -71,6 +72,27 @@ export default function TaskForm({
 	const [asked, setAsked] = useState(0);
 	const { agents, loading: listing } = useAgents(true, asked ? undefined : '', asked);
 	const ask = (): void => setAsked((count) => (count && listing ? count : count + 1));
+	const show = useCallback((found: SavedTask): void => {
+		const settings = taskSettings(found);
+		const { ceilings, model, effort, harness, trigger } = settings;
+		kept.current = settings;
+		setStored(found);
+		setName(settings.name);
+		setTools(settings.toolsAllow);
+		setSkills(settings.skills);
+		setMcp(settings.mcp);
+		setFolder(settings.folder ?? '');
+		setPropose(settings.propose);
+		setRunTokens(ceilings.runTokens?.toString() ?? '');
+		setMonthCost(ceilings.monthMicros === undefined ? '' : String(ceilings.monthMicros / 1_000_000));
+		setTask({
+			id: found.id,
+			text: settings.prompt,
+			...(trigger ? { trigger } : {}),
+			...(harness ? { harness } : model ? { model, ...(effort ? { effort } : {}) } : {}),
+			...(found.webhook ? { hook: found.webhook.token } : {}),
+		});
+	}, []);
 
 	useEffect(() => {
 		void window.bots
@@ -88,55 +110,22 @@ export default function TaskForm({
 			.then((configured) => modelGroups(configured.find((provider) => provider.id === CUSTOM_PROVIDER_ID)))
 			.then(setGroups)
 			.catch(() => setGroups(providerIdsFor('llm').map((group) => ({ id: group, models: providerModels(group, 'llm') }))));
-	}, []);
-
-	// A task the assistant changed while its page is open loads again, unless the user has edits that are not saved.
-	useEffect(() => {
-		if (saving || pending.current || (stored && (!version || version <= stored.updatedAt))) return;
-		let live = true;
 		void window.tasks
 			.status()
 			.then((tasks) => {
-				if (!live || pending.current) return;
 				setOthers(tasks.filter((item) => item.id !== id).map((item) => ({ id: item.id, text: item.prompt })));
 				if (!id) return;
 				const found = tasks.find((item) => item.id === id);
 				if (!found) throw new Error(i18next.t('settings.cron.notFoundDescription'));
-				const trigger = taskStart(found);
-				setStored(found);
-				setName(found.name);
-				setTools(found.toolsAllow ?? ALL_TOOLS);
-				setSkills(found.skills ?? (found.toolsAllow && !found.toolsAllow.includes('skill') ? [] : undefined));
-				setMcp(found.mcp ?? (found.toolsAllow ? [] : undefined));
-				setFolder(found.folder ?? '');
-				setPropose(found.propose === true);
-				setRunTokens(found.ceilings?.runTokens?.toString() ?? '');
-				setMonthCost(found.ceilings?.monthMicros === undefined ? '' : String(found.ceilings.monthMicros / 1_000_000));
-				setTask({
-					id,
-					text: found.prompt,
-					...(trigger ? { trigger } : {}),
-					...(found.harness ? { harness: found.harness } : found.model ? { model: found.model, ...(found.effort ? { effort: found.effort } : {}) } : {}),
-					...(found.webhook ? { hook: found.webhook.token } : {}),
-				});
+				show(found);
 			})
 			.catch((caught: unknown) => setError(caught instanceof Error ? caught.message : String(caught)))
 			.finally(() => setLoading(false));
-		return () => {
-			live = false;
-		};
-	}, [id, version, stored, saving, changed]);
-	useEffect(() => {
-		if (stored && !pending.current) onShown?.(stored.updatedAt);
-	}, [stored, onShown]);
+	}, [id, show]);
 
 	const save = async (): Promise<void> => {
 		pending.current = false;
-		const prompt = task.text.trim();
-		if (stored && !prompt) {
-			pending.current = true;
-			return;
-		}
+		const prompt = task.text.trim() || (kept.current.prompt ?? '');
 		setSaving(true);
 		setError('');
 		const trigger = task.trigger ?? null;
@@ -149,31 +138,32 @@ export default function TaskForm({
 		};
 		try {
 			if (stored) {
-				const picked = stored.toolsAllow || tools.join() !== ALL_TOOLS.join();
-				const request = {
-					name: name.trim() || taskTitle(prompt),
-					prompt,
-					...(picked ? { toolsAllow: tools } : {}),
-					...(skills ? { skills } : {}),
-					...(mcp ? { mcp } : picked ? { mcp: toolIds(await mcpGroups()) } : {}),
-					...(folder === (stored.folder ?? '') ? {} : { folder: folder || null }),
-					propose,
-					ceilings,
-					model,
-					effort,
-					harness,
-					...(JSON.stringify(trigger) === JSON.stringify(taskStart(stored) ?? null) ? {} : { trigger }),
-				};
-				const saved = await window.tasks.update(stored.id, request);
-				// What was not sent and changed meanwhile is not on screen: the older version stays, so the task loads again.
-				const unseen =
-					(!skills && saved.skills) ||
-					(!('toolsAllow' in request) && saved.toolsAllow) ||
-					(!('mcp' in request) && saved.mcp) ||
-					(!('folder' in request) && saved.folder !== stored.folder) ||
-					(!('trigger' in request) && JSON.stringify(taskStart(saved)) !== JSON.stringify(taskStart(stored)));
-				const { spend, running, nextRun, held } = stored;
-				setStored({ ...saved, ...(unseen ? { updatedAt: stored.updatedAt } : {}), spend, running, ...(nextRun ? { nextRun } : {}), ...(held ? { held } : {}) });
+				// A pick of tools counts for the MCP tools too, so an old task that has all of them names them from then on.
+				const every = !mcp && JSON.stringify(tools) !== JSON.stringify(kept.current.toolsAllow) ? toolIds(servers.length > 0 ? servers : await mcpGroups()) : mcp;
+				if (every !== mcp) setMcp((current) => current ?? every);
+				const settings = { name: name.trim() || taskTitle(prompt), prompt, toolsAllow: tools, skills, mcp: every, folder: folder || null, propose, ceilings, model, effort, harness, trigger };
+				const keys = Object.keys(settings) as (keyof typeof settings)[];
+				const last = kept.current;
+				const changed = keys.filter((key) => JSON.stringify(settings[key]) !== JSON.stringify(last[key]));
+				if (!changed.length) {
+					if (latest && latest.updatedAt > stored.updatedAt) show(latest);
+					else setStored({ ...stored });
+					return;
+				}
+				const own = Object.fromEntries(changed.map((key) => [key, settings[key]]));
+				kept.current = { ...last, ...own };
+				const saved = await window.tasks.update(stored.id, own).catch((reason: unknown) => {
+					kept.current = { ...kept.current, ...Object.fromEntries(changed.map((key) => [key, last[key]])) };
+					throw reason;
+				});
+				const before = taskSettings(stored);
+				const after = taskSettings(saved);
+				// A setting not sent from here that is another one now was changed elsewhere meanwhile.
+				const elsewhere = keys.some((key) => !changed.includes(key) && JSON.stringify(before[key]) !== JSON.stringify(after[key]));
+				if (!elsewhere) {
+					setStored(saved);
+					setTask((current) => ({ ...current, hook: saved.webhook?.token }));
+				} else if (!pending.current) show(saved);
 				return;
 			}
 			const made = await window.tasks.create({
@@ -198,19 +188,35 @@ export default function TaskForm({
 		}
 	};
 
-	// An existing task saves 400 ms after the last change, and at once when its page closes.
+	// Approve on the page approves the version told here, so it is one whose every setting is on screen.
+	const tell = useEffectEvent((): void => {
+		if (stored && !pending.current && task.text.trim()) onShown?.(stored.updatedAt);
+	});
+	useEffect(() => tell(), [stored]);
+
+	// An existing task saves 400 ms after the last change, and at once when its page or the window closes.
 	const persist = useEffectEvent(() => void save());
 	useEffect(() => {
 		if (!changed) return;
 		const timer = setTimeout(() => persist(), 400);
 		return () => clearTimeout(timer);
 	}, [changed]);
-	useEffect(
-		() => () => {
+	useEffect(() => {
+		const leave = (): void => {
 			if (pending.current) persist();
-		},
-		[]
-	);
+		};
+		window.addEventListener('beforeunload', leave);
+		return () => {
+			window.removeEventListener('beforeunload', leave);
+			leave();
+		};
+	}, []);
+	const refresh = useEffectEvent((next: SavedTask): void => {
+		if (stored && !saving && !pending.current && next.updatedAt > stored.updatedAt) show(next);
+	});
+	useEffect(() => {
+		if (latest) refresh(latest);
+	}, [latest, saving, stored]);
 	const edit =
 		<T,>(set: (value: T) => void) =>
 		(value: T): void => {
@@ -345,35 +351,42 @@ export default function TaskForm({
 				t('settings.cron.ceilings.title'),
 				<div>
 					{spent}
-					<BotRow title={t('settings.cron.ceilings.runTokensLabel')} hint={t('settings.cron.ceilings.runTokensHint')}>
-						<Input
-							aria-label={t('settings.cron.ceilings.runTokensLabel')}
-							className="w-32"
-							type="number"
-							min={1}
-							step={1}
-							value={runTokens}
-							onChange={(event) => edit(setRunTokens)(event.target.value)}
-						/>
-					</BotRow>
-					<BotRow title={t('settings.cron.ceilings.monthCostLabel')} hint={t('settings.cron.ceilings.monthCostHint')}>
-						<Input
-							aria-label={t('settings.cron.ceilings.monthCostLabel')}
-							className="w-32"
-							type="number"
-							min={0.01}
-							step={0.01}
-							value={monthCost}
-							onChange={(event) => edit(setMonthCost)(event.target.value)}
-						/>
-					</BotRow>
+					{task.harness ? (
+						<p className="px-3 py-2 text-xs text-muted-foreground">{t('settings.cron.ceilings.harness')}</p>
+					) : (
+						<>
+							<BotRow title={t('settings.cron.ceilings.runTokensLabel')} hint={t('settings.cron.ceilings.runTokensHint')}>
+								<Input
+									aria-label={t('settings.cron.ceilings.runTokensLabel')}
+									className="w-32"
+									type="number"
+									min={1}
+									step={1}
+									value={runTokens}
+									onChange={(event) => edit(setRunTokens)(event.target.value)}
+								/>
+							</BotRow>
+							<BotRow title={t('settings.cron.ceilings.monthCostLabel')} hint={t('settings.cron.ceilings.monthCostHint')}>
+								<Input
+									aria-label={t('settings.cron.ceilings.monthCostLabel')}
+									className="w-32"
+									type="number"
+									min={0.01}
+									step={0.01}
+									value={monthCost}
+									onChange={(event) => edit(setMonthCost)(event.target.value)}
+								/>
+							</BotRow>
+						</>
+					)}
 				</div>
 			)}
 		</>
 	);
-	const problem = error && (
+	const notice = error || (stored && !task.text.trim() ? t('settings.cron.form.promptMissing') : '');
+	const problem = notice && (
 		<p role="alert" className="px-3 text-sm text-destructive">
-			{error}
+			{notice}
 		</p>
 	);
 

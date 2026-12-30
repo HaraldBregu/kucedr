@@ -9,6 +9,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { APP_EVENTS } from '@/lib/events';
 import { openExternalUrl } from '@/lib/external-links';
 import { ago } from '../bots/ago';
+import { keepUnsent } from '../bots/keep';
 import { Lines } from './Lines';
 
 const BRANCHES_MAX = 50;
@@ -100,6 +101,7 @@ export function Branch({
 			.then((chat) => {
 				setOpen(false);
 				if (!chat) return;
+				if (chat.botId) keepUnsent(chat.sessionId, { bot: chat.botId });
 				if (chat.botId) window.dispatchEvent(new CustomEvent(APP_EVENTS.botChat, { detail: chat }));
 				// The user went on to another chat meanwhile.
 				if (shown.current === sessionId) onStart?.(chat.sessionId, chat.botId);

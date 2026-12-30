@@ -343,6 +343,7 @@ export interface CodingApi {
 	cancelLogin: () => Promise<boolean>;
 	answerLogin: (answer: string, provider?: string) => Promise<boolean>;
 	disconnect: (runtime?: CoderHarness, account?: string) => Promise<void>;
+	onAccountChanged: (listener: (runtime: string) => void) => () => void;
 	activity: () => Promise<import('./coding_types').CodingActivity>;
 	onActivityChanged: (listener: () => void) => () => void;
 	respondActivity: (requestId: string, approved: boolean) => Promise<boolean>;
@@ -365,7 +366,6 @@ export interface TaskApi {
 	discardProposal: (scheduleId: string, proposalId: string) => Promise<TaskProposal>;
 	inspectProposal: (scheduleId: string, proposalId: string, file: string) => Promise<string>;
 	runNow: (scheduleId: string) => Promise<TaskScheduledTask>;
-	isRunning: (scheduleId: string) => Promise<boolean>;
 	stop: (scheduleId: string) => Promise<void>;
 	delete: (scheduleId: string) => Promise<void>;
 	approve: (scheduleId: string, seen: string) => Promise<TaskSchedule>;
@@ -737,6 +737,7 @@ export interface AppApi extends AppStorageApi {
 	getNotificationsEnabled: () => Promise<boolean>;
 	setChatOutline: (enabled: boolean) => Promise<void>;
 	getChatOutline: () => Promise<boolean>;
+	onChatOutlineChanged: (callback: (enabled: boolean) => void) => () => void;
 	setAnonymousMode: (sessionId: string, enabled: boolean) => Promise<void>;
 	getAnonymousMode: (sessionId: string) => Promise<boolean>;
 	setChatTextSize: (size: import('./app_types').ChatTextSize) => Promise<void>;

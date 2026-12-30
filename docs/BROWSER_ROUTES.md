@@ -13,7 +13,7 @@ Not in this pass: ad blocking (the ad part of 13.1, built separately 2026-11-27)
 | Route | Session | Connection | Saved |
 | --- | --- | --- | --- |
 | `direct` | The workspace's permanent session (`persist:agent-browser` in the default workspace), shared by its direct tabs | Direct | Logins, history, restored after restart |
-| `private` | Its own in-memory session per tab (popups share it) | Direct | Nothing. Wiped when its last tab closes |
+| `private` | Its own in-memory session per tab (popups share it) | Direct | Nothing. Wiped when its last tab closes, or once a download from it that you agreed to has ended |
 | `tor` | Same as private | `socks5://` to Tor, no fallback, loopback not bypassed | Nothing |
 | `proxy` | Same as private | The proxy from Settings, no fallback | Nothing |
 | `vpn` | Same as private | The connected VPN provider's local proxy, no fallback; blocked when the connection drops | Nothing |
@@ -49,6 +49,7 @@ Blocked requests are listed per tab (last 50, cleared on each new page) and coun
 Since 2026-11-27 it asks the same rules as the pane (`src/main/agent/tools/web/use_web_browser.ts`):
 
 - Every request (`context.route`) and every WebSocket a page or frame opens (`context.routeWebSocket`) goes through `verdict` (`src/main/shield/verdict.ts`), then the existing `publicUrl` check, which blocks every private target, also after a name lookup. A check that throws blocks.
+- Since 2026-12-30 Chrome itself also holds every page load, each redirect included, until its address passed the same checks (`Fetch.enable` on the browser). Playwright's `context.route` does not see a redirect, nor the first load of a tab opened by a middle or Ctrl click. Tracking parameters stay on that first load.
 - A top-level `GET` page load with tracking parameters is answered with a 307 to the stripped address (`strip.ts`).
 - Trackers: the top page is the request's page address (none for service-worker requests); WebSockets have no page, so a listed WebSocket host is blocked even as first party.
 - WebRTC: `default_public_interface_only`, the policy of direct pane tabs, from `src/main/shield/webrtc.ts` (shared with the pane). Chrome 158 ignores `--force-webrtc-ip-handling-policy`; it honours `--webrtc-ip-handling-policy`, which is what the launch passes.

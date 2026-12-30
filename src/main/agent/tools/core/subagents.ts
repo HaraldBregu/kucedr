@@ -253,7 +253,8 @@ export function subagentTool(config: Config, tools: () => Tool[], runtime: Child
 		}),
 		execute: async ({ tasks }, signal, call) => {
 			const parentSignal = signal ?? new AbortController().signal;
-			const deadline = AbortSignal.any([parentSignal, AbortSignal.timeout(CHILD_TIME_MS)]);
+			const limit = new AbortController();
+			const deadline = AbortSignal.any([parentSignal, limit.signal]);
 			const parallel = tasks.length > 1;
 			const chars = Math.min(CHILD_SUMMARY_MAX_CHARS, Math.floor(REPORTS_MAX_CHARS / tasks.length));
 			const eligible = tools()
@@ -291,6 +292,8 @@ export function subagentTool(config: Config, tools: () => Tool[], runtime: Child
 				if (call && !parentSignal.aborted) runtime.progress?.({ toolCallId: call.id, taskId, ...progress });
 			};
 			const pool = runtime.subagentLimiter ?? fallbackPool;
+			// Ends with the subagents: a command one of them left running in the background goes on.
+			const timer = setTimeout(() => limit.abort(new DOMException('Subagents timed out.', 'TimeoutError')), CHILD_TIME_MS);
 			const settled = await Promise.allSettled(
 				tasks.map(async (task, index) => {
 					const beat = setInterval(() => runtime.alive?.(), ALIVE_MS);
@@ -316,6 +319,7 @@ export function subagentTool(config: Config, tools: () => Tool[], runtime: Child
 					}
 				})
 			);
+			clearTimeout(timer);
 			const late = deadline.reason instanceof DOMException && deadline.reason.name === 'TimeoutError';
 			const results = settled.map((result, index) =>
 				result.status === 'fulfilled'

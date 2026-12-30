@@ -13,6 +13,8 @@ import { removeCase } from '../case/remove';
 import { forgetEvents } from '../events/forget';
 import type { LeftIndex } from '../../shared/workspaces_types';
 import { workspaceTabs } from '../agent/tools/web/browser/local';
+import { paneDownloads, paneWindows } from '../agent/tools/web/browser/pane';
+import { answerDownload } from '../agent/tools/web/browser/release';
 import { deleteSchedule } from '../tasks/tasks_delete_schedule';
 import { listSchedules } from '../tasks/tasks_list_schedules';
 import { workspacesFile } from './file';
@@ -36,6 +38,9 @@ export async function removeWorkspace(id: string): Promise<LeftIndex | null> {
 		for (const schedule of listSchedules()) deleteSchedule(schedule.id);
 		for (const tab of workspaceTabs()) closeTab(tab);
 	});
+	for (const download of [...paneDownloads])
+		if (download.workspace.id === id) answerDownload(download, download.retry ? 'dismiss' : 'cancel');
+	paneWindows.get(id)?.close();
 	for (const bot of workspaceBots(id)) await removeBot(bot.id);
 	listenBots();
 	// A sealed case's memory, knowledge and Library leave with it.

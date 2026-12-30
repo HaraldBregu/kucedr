@@ -144,10 +144,12 @@ export interface BotChange {
 	readonly tasks?: readonly string[];
 }
 
-// A bot with the chats the user has with it, latest first.
+// A bot with the chats the user has with it, latest first. needs: what the first of all its chats that waits for the user waits
+// for, its background ones too.
 export interface BotChats {
 	readonly bot: Bot;
 	readonly chats: readonly AgentSessionSummary[];
+	readonly needs?: string;
 }
 
 export interface BotsApi {

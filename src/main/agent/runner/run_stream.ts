@@ -621,7 +621,8 @@ async function* loop(
 				},
 				budget,
 				compactable ? compactHistory : undefined,
-				chatBudget
+				chatBudget,
+				options.alive
 			));
 			if (!turn) continue;
 
@@ -676,7 +677,7 @@ async function* loop(
 					outputTokens: turn.usage?.outputTokens ?? 0,
 					cachedTokens: turn.usage?.cachedTokens,
 					cacheWriteTokens: turn.usage?.cacheWriteTokens,
-				}, input.runId, turn.stopReason === 'max_tokens');
+				}, input.runId, turn.stopReason === 'max_tokens' || turn.stopReason === 'cut');
 				if (signal.aborted) return;
 				if (
 					!synthesisOnly &&
@@ -834,16 +835,15 @@ async function* loop(
 						.map((tool) => ({ id: tool.id, name: tool.name })),
 				};
 			}
-			const last = turn.toolCalls.at(-1)?.result;
 			if (
 				!warned &&
-				last &&
-				typeof last.content === 'string' &&
 				(budget.callsLeft() <= Math.min(10, Math.floor((budget.limits.calls ?? 100) / 4)) ||
 					session.maxTurns - session.numTurns <= 5)
 			) {
 				warned = true;
-				last.content += `\n\n[This run ends in ${Math.max(budget.callsLeft(), 0)} tool calls or ${session.maxTurns - session.numTurns} turns, whichever comes first. Stop gathering and finish now: write what must be saved, then answer.]`;
+				notes.push(
+					`This run is close to its end: when this was added it had ${Math.max(budget.callsLeft(), 0)} tool calls and ${session.maxTurns - session.numTurns} turns left. Stop gathering and finish now: write what must be saved, then answer.`
+				);
 			}
 			if (!recovered) addToolResults(session, turn.toolCalls);
 			if (budget.exhausted) {

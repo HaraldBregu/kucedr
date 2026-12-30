@@ -1,3 +1,4 @@
+import { utimes } from 'node:fs/promises';
 import path from 'node:path';
 import type { Bot, BotStatus } from '../../../shared/bot';
 import { botTools } from '../../../shared/bot_tools';
@@ -184,6 +185,7 @@ export class TerminalChats {
 		if (!bot) return undefined;
 		// ponytail: a program adopted after a restart runs on; switching the bot off closed all of its, so one left is from a crash.
 		if (bot.disabled && !adopted) throw new Error(phrase('botDisabled'));
+		if (bot.folder && !adopted) checkFolder(bot.folder);
 		// One the bot opened by itself changes files and runs commands without asking, whatever the bot is set to; in plan it only reads.
 		const starter = sessionStarter(workspace.sessions, sessionId);
 		const opened = starter === bot.id;
@@ -223,6 +225,8 @@ export class TerminalChats {
 		};
 		const since = adopted ? new Promise<number>((resolve) => (chat.hear = resolve)) : undefined;
 		this.open.set(sessionId, chat);
+		// A program that tells no turns, such as OpenCode 2, shows that its chat is used only by running.
+		void utimes(path.join(workspace.sessions, sessionId), new Date(), new Date()).catch(() => undefined);
 		const gone = (runs: (id: string) => boolean): void => {
 			try {
 				noteGone(notes, runs);

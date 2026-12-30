@@ -1,5 +1,5 @@
 import { BrowserWindow, Notification } from 'electron';
-import { AgentChannels, CodingChannels, WindowChannels } from '../../shared/ipc_channels_definitions';
+import { AgentChannels, CodingChannels } from '../../shared/ipc_channels_definitions';
 import { isCodingSettings } from '../../shared/coding_types';
 import type { Coding } from '../coding';
 import type { CodingSessions } from '../coding/background';
@@ -21,12 +21,13 @@ interface CodingIpcDependencies {
 	readonly sessions: CodingSessions;
 	readonly appRegistry: AppRegistry;
 	readonly windows: WindowContextManager;
+	readonly showRoute?: (route: string) => void;
 }
 
 export class CoderIpc implements IpcModule<CodingIpcDependencies> {
 	readonly name = 'coder';
 
-	register({ coding, sessions, appRegistry, windows }: CodingIpcDependencies, eventBus: EventBus): void {
+	register({ coding, sessions, appRegistry, windows, showRoute }: CodingIpcDependencies, eventBus: EventBus): void {
 		const trusted = new TrustedRenderer(windows, appRegistry);
 		const assertCodingCaller = (event: Electron.IpcMainInvokeEvent): void => {
 			if (appRegistry.has(event.sender)) {
@@ -127,6 +128,7 @@ export class CoderIpc implements IpcModule<CodingIpcDependencies> {
 			trusted.assert(event);
 			return sessions.log(String(sessionId));
 		});
+		coding.onAccount = (runtime) => eventBus.broadcastToWindows(CodingChannels.accountChanged, runtime);
 		sessions.onChange = () => eventBus.broadcastToWindows(CodingChannels.activityChanged, null);
 		sessions.onApproval = (approval) => {
 			// A bot chat on a coding agent lists what it waits for.
@@ -141,13 +143,7 @@ export class CoderIpc implements IpcModule<CodingIpcDependencies> {
 					}
 				).notifications.run.approval,
 			});
-			notification.on('click', () => {
-				const window = BrowserWindow.getAllWindows().find((item) => !item.isDestroyed());
-				if (!window) return;
-				window.show();
-				window.focus();
-				window.webContents.send(WindowChannels.openRoute, 'activity');
-			});
+			notification.on('click', () => showRoute?.('activity'));
 			notification.show();
 		};
 	}

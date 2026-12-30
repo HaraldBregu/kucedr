@@ -14,14 +14,20 @@ import { APP_EVENTS } from '@/lib/events';
 export function useVoiceInput({
 	voice,
 	editor,
+	sessionId,
 	loading,
+	onSend,
 	onSettings,
 	model,
 }: {
 	readonly voice: ReturnType<typeof useVoiceMode>;
 	readonly editor: Editor | null;
+	// The chat the prompt belongs to.
+	readonly sessionId: string;
 	// A reply is being written, so dictation cannot start.
 	readonly loading: boolean;
+	// Sends what the prompt holds.
+	readonly onSend: () => void;
 	// Opens the microphone settings, offered when the microphone is the problem.
 	readonly onSettings?: () => void;
 	// The speech-to-text model of the chat's bot; without it the one in Settings writes.
@@ -29,17 +35,20 @@ export function useVoiceInput({
 }) {
 	const { t } = useTranslation();
 	const { mode, setMode, voiceMode, setVoiceMode, activeDictationMode, setActiveDictationMode, updateMode } = voice;
-	const insertion = useInsertion(editor);
-	const dictation = useRealtimeDictation({ onTranscript: insertion.write });
-	const recorder = useAudioRecorder();
+	const insertion = useInsertion(editor, sessionId);
+	const dictation = useRealtimeDictation({
+		onTranscript: insertion.write,
+		onClosed: () => {
+			if (activeDictationMode === 'dictate') returnToChat();
+		},
+	});
+	const recorder = useAudioRecorder({ onEnded: () => void confirmDictation() });
 	const voiceButtonMode = useVoiceButtonMode(model);
 	const [transcriptionErrorMessage, setTranscriptionErrorMessage] = useState<string | null>(null);
 	const [transcribingRecording, setTranscribingRecording] = useState(false);
 	const transcriptionRunRef = useRef(0);
 	const dictationStatus = dictation.status;
-	const cancelDictationSession = dictation.cancel;
 	const recorderStatus = recorder.status;
-	const cancelRecordingSession = recorder.cancel;
 	const dictationBusy =
 		dictationStatus === 'checking-permission' ||
 		dictationStatus === 'connecting' ||
@@ -72,41 +81,52 @@ export function useVoiceInput({
 					? t('composer.dictation.waitForReply', 'Wait for the current response to finish.')
 					: undefined;
 
-	useEffect(() => {
-		if (mode !== 'chat') return;
-		if (
-			dictationStatus === 'checking-permission' ||
-			dictationStatus === 'connecting' ||
-			dictationStatus === 'recording'
-		) {
-			void cancelDictationSession();
-		}
-		if (
-			recorderStatus === 'checking-permission' ||
-			recorderStatus === 'recording' ||
-			recorderStatus === 'stopping'
-		) {
-			void cancelRecordingSession();
-		}
-	}, [cancelDictationSession, cancelRecordingSession, dictationStatus, mode, recorderStatus]);
+	const live = activeDictationMode === 'dictate' || dictationStatus === 'finishing';
+	const sendingRef = useRef(false);
 
-	useEffect(() => () => setMode('chat'), [setMode]);
+	// Words cannot follow into another chat's prompt, so opening one ends the dictation; what was said stays in its chat.
+	const dictatedChatRef = useRef(sessionId);
+	useEffect(() => {
+		if (dictatedChatRef.current === sessionId) return;
+		dictatedChatRef.current = sessionId;
+		sendingRef.current = false;
+		if (activeDictationMode) updateMode('chat');
+	}, [activeDictationMode, sessionId, updateMode]);
+
+	useEffect(() => {
+		if (!sendingRef.current || live) return;
+		sendingRef.current = false;
+		if (dictationStatus !== 'error') onSend();
+	});
+
+	// The mode is shared, so a transcription that ends after its page was left must not end a dictation started on the next one.
+	const leftRef = useRef(false);
+	useEffect(() => {
+		leftRef.current = false;
+		return () => {
+			leftRef.current = true;
+			setMode('chat');
+		};
+	}, [setMode]);
 
 	const returnToChat = (): void => {
-		updateMode('chat');
+		if (!leftRef.current) updateMode('chat');
 	};
 
+	const startedModelRef = useRef(model);
 	const startDictation = async (): Promise<void> => {
 		setTranscriptionErrorMessage(null);
 		const buttonMode =
 			voiceButtonMode === 'disabled'
 				? await readVoiceButtonMode(model).catch(() => voiceButtonMode)
 				: voiceButtonMode;
+		if (leftRef.current) return;
 		if (buttonMode === 'disabled') {
 			setTranscriptionErrorMessage(t('composer.dictation.choose', 'Choose a speech-to-text provider and model in Settings.'));
 			return;
 		}
 		insertion.begin();
+		startedModelRef.current = model;
 		setActiveDictationMode(buttonMode);
 		setVoiceMode('dictation');
 		updateMode('voice');
@@ -115,6 +135,7 @@ export function useVoiceInput({
 	};
 
 	const cancelDictation = async (): Promise<void> => {
+		sendingRef.current = false;
 		transcriptionRunRef.current += 1;
 		setTranscribingRecording(false);
 		if (activeDictationMode === 'record') {
@@ -126,7 +147,8 @@ export function useVoiceInput({
 	};
 
 	const confirmDictation = async (): Promise<void> => {
-		if (activeDictationMode === 'record') {
+		if (recorderStatus === 'stopping' || transcribingRecording || dictationStatus === 'finishing') return;
+		if (activeDictationMode === 'record' || recorderStatus === 'recording') {
 			const runId = transcriptionRunRef.current + 1;
 			transcriptionRunRef.current = runId;
 			setTranscribingRecording(true);
@@ -143,7 +165,7 @@ export function useVoiceInput({
 					const result = await window.models.transcribe.transcribe({
 						audio: await fileToSttAudioInput(recording.file),
 						language: dictationLanguage(),
-						...model,
+						...startedModelRef.current,
 					});
 					if (transcriptionRunRef.current === runId) insertion.write(result.text.trim());
 				} finally {
@@ -167,6 +189,22 @@ export function useVoiceInput({
 		await dictation.finish();
 		returnToChat();
 	};
+
+	// Each live word writes the whole dictated text again, so a message waits for the last one, else its text would come back after it.
+	const send = (): void => {
+		if (!live) return onSend();
+		sendingRef.current = true;
+		void confirmDictation();
+	};
+
+	// Only Cancel throws away what was said: a reply, a shortcut or another chat ends the dictation as Confirm does.
+	useEffect(() => {
+		if (mode !== 'chat') return;
+		// The service can report an error and listen on, so the open microphone counts, not the status.
+		if (dictation.stream || recorderStatus === 'recording') void confirmDictation();
+		else if (dictationStatus === 'checking-permission' || dictationStatus === 'connecting') void dictation.cancel();
+		else if (recorderStatus === 'checking-permission') void recorder.cancel();
+	});
 
 	useSilence(voiceMode === 'dictation' ? activeVoiceStream : null, (heard) =>
 		void (heard ? confirmDictation() : cancelDictation())
@@ -197,6 +235,7 @@ export function useVoiceInput({
 		start: startDictation,
 		cancel: cancelDictation,
 		confirm: confirmDictation,
+		send,
 		elapsedMs: activeVoiceElapsedMs,
 		muted: activeVoiceMuted,
 		stream: activeVoiceStream,

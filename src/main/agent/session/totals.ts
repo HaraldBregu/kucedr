@@ -23,7 +23,9 @@ export function totals(
 						: by === 'model'
 							? `${event.providerId}/${event.modelId}`
 							: (event.runId ?? '');
-		groups.set(key, [...(groups.get(key) ?? []), event]);
+		const group = groups.get(key);
+		if (group) group.push(event);
+		else groups.set(key, [event]);
 	}
 	return [...groups].map(([key, calls]) => {
 		const priced = calls.filter((call) => call.costMicros !== undefined);
@@ -50,7 +52,10 @@ export function totals(
 				? 'unknown'
 				: priced.length
 					? SOURCES[
-							Math.max(...priced.map((call) => SOURCES.indexOf(call.reportedBy ?? 'estimated')))
+							priced.reduce(
+								(highest, call) => Math.max(highest, SOURCES.indexOf(call.reportedBy ?? 'estimated')),
+								-1
+							)
 						]
 					: 'local',
 		};

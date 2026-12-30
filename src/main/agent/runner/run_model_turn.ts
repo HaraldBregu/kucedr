@@ -50,7 +50,8 @@ export async function* runModelTurn(
 	compactHistory?: () => Promise<
 		{ summary: string; userIndex: number; messages: Message[] } | undefined
 	>,
-	chatBudget?: ChatRunBudget
+	chatBudget?: ChatRunBudget,
+	alive?: () => void
 ): AsyncGenerator<RuntimeEvent, ModelTurn> {
 	const maxRetries = 2;
 	const free = local(provider.id, modelId);
@@ -131,6 +132,7 @@ export async function* runModelTurn(
 		messageCount: context.messages.length,
 		toolCount: context.tools.length,
 	});
+	let bounded = outputLimit === undefined;
 	for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
 		let timing: { durationMs?: number; firstTokenLatencyMs?: number } = {};
 		let visibleOutput = false;
@@ -147,6 +149,7 @@ export async function* runModelTurn(
 			: undefined;
 		let retryDelay: number | undefined;
 		let busy = false;
+		let again = false;
 		let refused = false;
 		let overflow: LlmContextOverflowError | undefined;
 		let settleUsage: ((usage?: import('../types').SessionUsage, cost?: number) => void) | undefined;
@@ -162,6 +165,14 @@ export async function* runModelTurn(
 		const left = budget?.left(context.estimatedTokens) ?? Number.POSITIVE_INFINITY;
 		const outputTokens =
 			asked ?? (left < DEFAULT_MODEL_OUTPUT_TOKENS ? maxTokens : Math.min(maxTokens, left));
+		// A model that declares no maximum is told what the ceiling leaves, so one reply cannot pass it.
+		const ceiling =
+			bounded && asked === undefined && Number.isFinite(left)
+				? Math.max(
+						outputTokens,
+						Math.floor(Math.min(left, (contextWindow ?? Infinity) - context.estimatedTokens - MODEL_CONTEXT_SAFETY_TOKENS))
+					)
+				: undefined;
 
 		try {
 			signal.throwIfAborted();
@@ -183,10 +194,11 @@ export async function* runModelTurn(
 				systemPrompt: context.systemPrompt,
 				messages: context.messages,
 				tools: context.tools,
-				maxTokens: outputLimit === undefined && outputTokens === maxTokens ? undefined : outputTokens,
+				maxTokens: ceiling ?? (outputLimit === undefined && outputTokens === maxTokens ? undefined : outputTokens),
 				options: modelOptions,
 				signal,
 				streaming,
+				...(alive ? { alive } : {}),
 				...(input.sessionId ? { sessionId: input.sessionId } : {}),
 			})) {
 				if (event.type === 'model_call_start') {
@@ -287,11 +299,17 @@ export async function* runModelTurn(
 				yield event;
 			}
 
+			// A reply can also stop at the model's own maximum, long before the run's ceiling.
+			const spent =
+				ceiling !== undefined &&
+				stopReason === 'max_tokens' &&
+				(usage?.context?.outputTokens ?? 0) >= Math.floor(left);
+			if (budget && spent) budget.exhausted = true;
 			const turn: ModelTurn = {
 				content,
 				model,
 				stopReason,
-				...(outputTokens < maxTokens ? { budgetCapped: true } : {}),
+				...(outputTokens < maxTokens || spent ? { budgetCapped: true } : {}),
 				usage,
 				providerItems: mergeProviderItems(providerItems),
 				toolCalls: [...pending].map(([id, toolCall]) => ({
@@ -324,8 +342,17 @@ export async function* runModelTurn(
 		} catch (error) {
 			// A call the provider turned away for load was not billed, so its reservation is given back unspent.
 			const status = (error as { status?: unknown } | undefined)?.status;
-			refused = !visibleOutput && (status === 429 || status === 529);
+			// A provider may refuse a cap above the model's own maximum, or count it against a rate limit or a balance: then none is sent.
+			const unwanted =
+				invoked &&
+				ceiling !== undefined &&
+				!visibleOutput &&
+				!signal.aborted &&
+				(status === 429 || !isTransientModelError(error));
+			if (unwanted) bounded = false;
+			refused = !visibleOutput && (status === 429 || status === 529 || unwanted);
 			if (error instanceof ModelCallBusy && !signal.aborted) busy = true;
+			else if (unwanted && status !== 429) again = true;
 			else if (signal.aborted || budget?.exhausted || visibleOutput || attempt >= maxRetries) throw error;
 			else if (compactHistory && error instanceof LlmContextOverflowError) overflow = error;
 			else if (error instanceof LlmContextOverflowError || !isTransientModelError(error)) throw error;
@@ -346,8 +373,8 @@ export async function* runModelTurn(
 			lease?.release();
 		}
 		// Sibling subagents' calls fill the run's token room for now: wait for one to settle, without using up a retry.
-		if (busy) {
-			await budget?.settled(signal);
+		if (busy || again) {
+			if (busy) await budget?.settled(signal);
 			attempt -= 1;
 			continue;
 		}

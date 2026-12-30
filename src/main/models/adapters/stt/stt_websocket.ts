@@ -55,10 +55,10 @@ export function createWebsocketSttAdapter(provider: SttProviderSpec): SttAdapter
 			const socket = privacyWebSocket(endpoint, { headers: { 'X-API-Key': provider.apiKey } });
 			let transcript = '';
 			let closed = false;
-			const emitClosed = (): void => {
+			const emitClosed = (code?: number, reason?: Buffer): void => {
 				if (!closed) {
 					closed = true;
-					emit({ type: 'closed', sessionId: request.sessionId });
+					emit({ type: 'closed', sessionId: request.sessionId, code, reason });
 				}
 			};
 			socket.on('message', (message) => {

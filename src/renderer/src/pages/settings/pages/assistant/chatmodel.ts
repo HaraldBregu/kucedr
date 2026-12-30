@@ -97,7 +97,17 @@ export function useChatModel() {
 		let mounted = true;
 		void loadAssistantState()
 			.then((nextState) => {
-				if (mounted) setState(nextState);
+				if (!mounted) return;
+				setState((current) => ({
+					...nextState,
+					modelGroups: nextState.modelGroups.map(
+						(group) =>
+							(group.provider.id === CUSTOM_PROVIDER_ID &&
+								current.modelGroups.find((item) => item.provider.id === group.provider.id)) ||
+							group
+					),
+				}));
+				setHasLoadedLocalModels(false);
 			})
 			.catch((error) => {
 				if (!mounted) return;

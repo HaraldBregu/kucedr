@@ -273,7 +273,7 @@ const asking = async (client: OpencodeClient, permission: Readonly<Record<string
 // at its next step.
 const runOpencode: SdkAdapter = async (run, io) => {
 	const plugin = run.fullAccess && !run.plan ? undefined : opencodeFolderPlugin(run.cwd);
-	if (plugin) throw new Error(`OpenCode would run a plugin of the folder it works in without asking: ${plugin}. Move it out of the folder, or set the bot to Allow edits and commands, without Plan.`);
+	if (plugin) throw new Error(phrase('openCodeFolderPlugin', { plugin }));
 	// OpenCode finds Kucedr's skills in their folder under its home.
 	const skills = await mountSkills('opencode', run.home, run.skills ?? []);
 	const permission = rules(run);

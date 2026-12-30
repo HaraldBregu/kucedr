@@ -7,6 +7,7 @@ import type { Config, RunSignal } from './agent/types';
 import { forgetReports } from './bots/board/forget';
 import type { BotHarness } from './bots/harness';
 import { sessionBot } from './bots/session';
+import { relist } from './relist';
 import { forgetEvents } from './events/forget';
 import { eraseTranscript } from './memory/erase';
 import { currentWorkspace } from './workspaces/current';
@@ -69,7 +70,7 @@ export class EveryChat {
 			const deleted = this.of(sessionId).deleteSession(sessionId);
 			// After that: a bot's chat that waits for work it handed on still counts as open there, so its caller is told that nothing comes.
 			this.bots.hush(sessionId);
-			return deleted.then(() => this.forget(sessionId, bot));
+			return deleted.then(() => this.forget(sessionId, bot)).then(relist);
 		});
 	}
 

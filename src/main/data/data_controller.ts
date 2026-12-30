@@ -22,6 +22,7 @@ import type { VectorPublication } from '../agent/knowledge/rag/types';
 import { ragVectorStore } from '../agent/knowledge/rag/vector';
 import { DataArchive, type DataArchiveFile } from './data_archive';
 import { purgeRemoteRagNamespaces } from './data_purge_remote';
+import { unseal } from '../vault/unseal';
 import { isLocalRagDatabase } from '../../shared/rag_database';
 import { ragJob } from '../agent/knowledge/rag/job';
 import { userDataLocation } from '../shared/user_data_location';
@@ -36,7 +37,7 @@ import { withinWorkspace } from '../workspaces/within';
 import { phrase } from '../phrase';
 
 // The vault key stays on the machine: it never leaves in an export.
-const PRIVATE_SETTINGS = ['vault.json', 'mask.json', 'lock.json', 'picked-files.json'];
+const PRIVATE_SETTINGS = ['vault.json', 'mask.json', 'lock.json', 'picked-files.json', 'worktrees.json'];
 
 interface AgentDataPort {
 	memory?: Pick<MemoryService, 'clear'>;
@@ -107,7 +108,7 @@ export class DataController {
 		await saveExport(
 			filePath,
 			scope.kind === 'memory'
-				? Buffer.from(files[0]?.data ?? '', 'base64')
+				? unseal(Buffer.from(files[0]?.data ?? '', 'base64'))
 				: exportPieces({ version: 1, exportedAt: new Date().toISOString(), scope }, files)
 		);
 		return { scope, filePath, files: files.length, bytes: archive.bytes() };

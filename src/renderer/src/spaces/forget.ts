@@ -1,10 +1,14 @@
-import { DEFAULT_WORKSPACE } from '@shared/workspaces_types';
+import { frames } from '@/pages/home/terminal/frames';
+import type { Layout } from '@/pages/home/terminal/layout';
+import { stored } from '@/pages/home/stored';
 import { holdAttachments } from '@/pages/home/attachments/hold';
-import { moveDrafts } from './drafts';
 
-// What the app window keeps of a deleted workspace goes with it. The unsent messages of the chats that moved to Personal go there with them.
-export function forgetSpace(id: string, moved: readonly string[]): void {
-	moveDrafts(moved, id, DEFAULT_WORKSPACE);
+// Takes out what the windows kept for a workspace that was deleted, such as its terminals, drafts and open chat.
+export function forgetSpace(id: string): void {
+	// Main ends the workspace's shells itself, except those an earlier version of the app started and none has shown since.
+	const terminals = stored<{ groups: string[]; layouts: Record<string, Layout> } | null>('terminal-drawer', null, id);
+	for (const group of terminals?.groups ?? [])
+		for (const pane of frames(terminals?.layouts[group] ?? group)) void window.terminalAPI.kill({ id: pane.id }).catch(() => undefined);
 	for (const key of Object.keys(localStorage)) if (key.endsWith(`@${id}`)) localStorage.removeItem(key);
 	holdAttachments();
 }

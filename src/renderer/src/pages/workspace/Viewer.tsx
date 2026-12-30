@@ -24,6 +24,7 @@ import { formatFileSize } from '@/pages/home/attachments/size';
 import type { CodeMirrorEditorHandle } from './Editor';
 import { importWorkspaceAssets } from './Assets';
 import { WorkspaceViewActions } from './Actions';
+import { label } from './Label';
 import { rawOnly } from './Raw';
 import { ReaderOption } from './Reader';
 import { workspaceResourceUrl } from './Resource';
@@ -98,7 +99,7 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, r
 	const media = kind === 'image' || kind === 'audio' || kind === 'video' || kind === 'pdf';
 	const mediaUrl = file && media ? new URL(LOCAL_AGENT_URL) : null;
 	if (mediaUrl && file) {
-		mediaUrl.pathname = `/${file.path.replaceAll('\\', '/')}`;
+		mediaUrl.pathname = `/${file.path.replaceAll('\\', '/').replaceAll('%', '%25')}`;
 		spaced(mediaUrl);
 		mediaUrl.searchParams.set('revision', String(revision));
 	}
@@ -117,7 +118,7 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, r
 		event.preventDefault();
 		event.stopPropagation();
 		void imported.then((items) => {
-			editorRef.current?.wrapSelection(items.map(({ file: asset, src, image }) => `${image ? '!' : ''}[${asset.name.replace(/\.[^.]+$/, '')}](${src})`).join('\n\n'), '');
+			editorRef.current?.wrapSelection(items.map(({ file: asset, src, image }) => `${image ? '!' : ''}[${label(asset.name.replace(/\.[^.]+$/, ''))}](${src})`).join('\n\n'), '');
 		}).catch((cause: unknown) => setSaveError(cause instanceof Error ? cause.message : t('workspaceEditor.addFileFailed', 'Unable to add file.')));
 	};
 	const openLink = (href: string): void => {
@@ -277,6 +278,7 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, r
 		};
 		const handler = (event: KeyboardEvent): void => {
 			if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== 'f') return;
+			if (event.target instanceof Element && event.target.closest('.xterm')) return;
 			event.preventDefault();
 			event.stopPropagation();
 			if (!event.repeat) find();

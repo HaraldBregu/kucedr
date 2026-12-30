@@ -121,7 +121,7 @@ const worktree = async (home: string, sessionId: string, cwd: string, io: HostIO
 	const tree = path.join(home, 'worktrees', sessionId.replace(/[^\w-]/g, ''));
 	if (!existsSync(tree)) {
 		const ignored = (file: string): Promise<boolean> => git(cwd, ['check-ignore', file]).then(Boolean, () => false);
-		if ((await ignored(cwd)) || ((await ignored(path.join(cwd, 'new'))) && !(await ignored(path.join(root, 'new'))))) throw new Error("This bot's folder is one that git ignores, so a worktree would not keep its work. Turn Worktree off, or pick another folder.");
+		if ((await ignored(cwd)) || ((await ignored(path.join(cwd, 'new'))) && !(await ignored(path.join(root, 'new'))))) throw new Error(phrase('clineWorktreeIgnored'));
 		await git(root, ['worktree', 'add', '--detach', tree]);
 		io.emit({ type: 'text-delta', delta: `${phrase('clineWorktree', { tree })}\n\n` });
 	}
@@ -135,7 +135,7 @@ const runCline: SdkAdapter = async (run, io) => {
 	const ids = signedIn(manager);
 	if (!ids.length) throw new Error(phrase('agentSignInFirst', { name: 'Cline' }));
 	const [chosen, ...rest] = (run.modelId ?? '').split('/');
-	if (run.modelId && !(ids.includes(chosen) && rest.length)) throw new Error(phrase('clineModelGone', { model: run.modelId }));
+	if (run.modelId && !(ids.includes(chosen) && rest.length)) throw new Error(phrase('agentModelGone', { name: 'Cline', model: run.modelId }));
 	const providerId = run.modelId ? chosen : ids[0];
 	const modelId = rest.join('/') || (await Llms.getProvider(providerId))?.defaultModelId;
 	if (!modelId) throw new Error(phrase('clineNoModel', { providerId }));

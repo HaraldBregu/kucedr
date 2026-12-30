@@ -114,14 +114,16 @@ export function configureLocalMcpServer(
 
 	const configured = readLocalMcpServer(serverPath);
 	if (configured.data.type !== 'stdio') throw new Error(phrase('mcpExpectedLocal'));
-	// Values left empty, or no env at all, keep what is stored while the program stays the same.
-	const same = localMcpIdentity(configured.data) === localMcpIdentity(serverData);
-	const stored = same ? serverData.env : undefined;
+	// Values left empty, or no env at all, keep what is stored while the program stays the same; a copy made just now has another folder than the plugin's own.
+	const identity = localMcpIdentity(configured.data);
+	const stored = [serverData, discovered.data].find(
+		(data): data is McpStdioData => data.type === 'stdio' && localMcpIdentity(data) === identity
+	)?.env;
 	const env =
 		input.env === undefined
 			? stored
 			: Object.fromEntries(Object.entries(input.env).map(([key, value]) => [key, value || (stored?.[key] ?? '')]));
-	setLocalMcpEnvironment(server.id, localMcpIdentity(configured.data), env);
+	setLocalMcpEnvironment(server.id, identity, env);
 	setMcpServerInstalled(server.id, configured.data.enabled !== false);
 	return readLocalMcpServer(serverPath);
 }

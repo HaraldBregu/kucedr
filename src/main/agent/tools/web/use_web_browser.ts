@@ -1,4 +1,4 @@
-import type { BrowserContext, Page } from 'playwright-core';
+import type { BrowserContext, Frame, Page, Request } from 'playwright-core';
 import { z } from 'zod';
 import { BROWSER_ROUTES } from '../../../../shared/browser';
 import { dangerous } from '../../../shield/dangerous';
@@ -108,20 +108,17 @@ function trackPage(page: Page, session: BrowserSession = browserSession()): stri
 		page.on('request', (request) => {
 			if (request.redirectedFrom() && dangerous(new URL(request.url()).hostname)) void page.close().catch(() => undefined);
 		});
-	page.on('request', (request) => {
-		if (!request.redirectedFrom() || !request.isNavigationRequest()) return;
-		void shielded(
-			{
-				url: request.url(),
-				method: request.method(),
-				resourceType: request.frame().parentFrame() ? request.resourceType() : 'mainFrame',
-			},
-			page.url()
-		)
-			.then((allowed) => (allowed ? undefined : page.close()))
-			.catch(() => undefined);
-	});
 	return id;
+}
+
+// The first page of a new tab is asked for before Playwright has the frame it opens in.
+function frameOf(request: Request): Frame | undefined {
+	try {
+		return request.frame();
+	} catch (error) {
+		if (!request.isNavigationRequest()) throw error;
+		return undefined;
+	}
 }
 
 async function ensureStarted(signal?: AbortSignal): Promise<BrowserContext> {
@@ -155,17 +152,18 @@ async function ensureStarted(signal?: AbortSignal): Promise<BrowserContext> {
 				let navigation = false;
 				let allowed: boolean;
 				try {
-					navigation =
-						request.isNavigationRequest() && request.method() === 'GET' && !request.frame().parentFrame();
+					const frame = request.serviceWorker() ? undefined : frameOf(request);
+					const opening = !frame && request.isNavigationRequest();
+					navigation = request.isNavigationRequest() && request.method() === 'GET' && !frame?.parentFrame();
 					const body = request.postDataBuffer();
 					allowed = await shielded(
 						{
 							url: request.url(),
 							method: request.method(),
-							resourceType: navigation ? 'mainFrame' : request.resourceType(),
+							resourceType: opening ? 'popup' : navigation ? 'mainFrame' : request.resourceType(),
 							uploadData: body ? [{ bytes: body }] : undefined,
 						},
-						request.serviceWorker() ? undefined : request.frame().page().url()
+						opening ? request.headers().referer : frame?.page().url()
 					);
 				} catch {
 					allowed = false;
@@ -179,6 +177,21 @@ async function ensureStarted(signal?: AbortSignal): Promise<BrowserContext> {
 							: route.continue()
 				).catch(() => undefined);
 			});
+			// Playwright does not see the first load of some tabs, such as one opened by a middle click, nor stops a redirect: Chrome
+			// itself holds every page load until its address is checked.
+			const loads = await launched.browser()!.newBrowserCDPSession();
+			loads.on('Fetch.requestPaused', ({ requestId, request }) => {
+				const uploadData = request.postDataEntries?.map(({ bytes }) => ({ bytes: Buffer.from(bytes ?? '', 'base64') }));
+				void shielded({ url: request.url, method: request.method, resourceType: 'mainFrame', uploadData }, undefined)
+					.catch(() => false)
+					.then((allowed) =>
+						allowed
+							? loads.send('Fetch.continueRequest', { requestId })
+							: loads.send('Fetch.failRequest', { requestId, errorReason: 'BlockedByClient' })
+					)
+					.catch(() => undefined);
+			});
+			await loads.send('Fetch.enable', { patterns: [{ urlPattern: '*', resourceType: 'Document' }] });
 			await launched.routeWebSocket(/.*/, async (socket) => {
 				const allowed = await shielded(
 					{ url: socket.url(), method: 'GET', resourceType: 'webSocket' },
@@ -194,6 +207,24 @@ async function ensureStarted(signal?: AbortSignal): Promise<BrowserContext> {
 					const owner = opener && pageOwners.get(opener);
 					if (owner) pageOwners.set(page, owner);
 				}, () => undefined);
+			});
+			launched.on('request', (request) => {
+				if (!request.redirectedFrom() || !request.isNavigationRequest()) return;
+				const frame = frameOf(request);
+				void shielded(
+					{
+						url: request.url(),
+						method: request.method(),
+						resourceType: frame?.parentFrame() ? request.resourceType() : 'mainFrame',
+					},
+					frame?.page().url()
+				)
+					.then(async (allowed) => {
+						if (allowed) return;
+						while (!frameOf(request)) await launched.waitForEvent('page', { timeout: 0 });
+						await request.frame().page().close();
+					})
+					.catch(() => undefined);
 			});
 			launched.on('close', () => {
 				session.context = null;
@@ -334,7 +365,10 @@ async function runAct(params: {
 		case 'drag':
 			if (!params.startRef || !params.endRef)
 				throw new Error('act "drag" requires startRef and endRef.');
-			await locator(params.startRef).dragTo(locator(params.endRef), { timeout });
+			await locator(params.startRef).dragTo(locator(params.endRef), { timeout }).catch(async (error: unknown) => {
+				await page.mouse.move(-1, -1).then(() => page.mouse.up()).catch(() => undefined);
+				throw error;
+			});
 			return 'dragged';
 		case 'select': {
 			if (!params.values?.length) throw new Error('act "select" requires values.');

@@ -21,7 +21,7 @@ This document describes the feature set present in the current source tree, grou
 Kucedr provides:
 
 - Persistent, streaming conversations with multiple local chat sessions.
-- An agent loop that can use files, patches, commands, long-running processes, the web, a browser, the desktop, skills, MCP tools, media generation, schedules, and one-level subagents, with relevant memory supplied automatically to chat and voice.
+- An agent loop that can use files, patches, commands, long-running processes, the web, a browser, skills, MCP tools, media generation, schedules, and one-level subagents, with relevant memory supplied automatically to chat and voice.
 - Bots with their own instructions, tools, memory and background tasks. Each chat of a bot answers through the bot's model, or through a coding agent named when the chat starts.
 - Image and PDF attachments for multimodal requests, live or recorded dictation, realtime voice, and text-to-speech playback.
 - Independent provider and model selection for chat, transcription, speech, image, video, audio, memory, compaction, and scheduled work.
@@ -102,7 +102,7 @@ agent answers, the menu lists that agent's commands and `/clear` in place of ski
 - Web links in chats, documents and Activity open in the app's browser, except in the bots window. Mail links and other addresses open outside the application.
 - Assistant messages can be copied, read aloud, replied to, regenerated, and rated, and show their timing, tokens, and cost. User messages can be copied and edited.
 - Tool calls are shown in a single activity section per response. While the response runs, its header shows the live status (Thinking…, Reading file…) and its steps; afterwards it is closed, and opening it shows each call's state, input, output, and duration.
-- The chat sidebar lists the web pages, workspace files, and media the chat names, and opens a workspace file in the document editor beside the chat. Link previews, and images from other sites, load only after a click.
+- The files, media, and links that a chat names are listed in a sidebar at its right, which the title bar shows and hides; in a chat with a bot they show when the pointer is at the right side. A workspace file opens from there in the document editor beside the chat. Link previews, and images from other sites, load only after a click.
 - Generated images, video, and audio appear inline. Local media can be played without leaving the conversation.
 - Image context menus can open the file, open its location, copy the image, copy its path, or save a copy. Video and audio menus can do the same except copy the content.
 - User messages include their submitted attachments, including after transcript restoration.
@@ -131,11 +131,11 @@ Kucedr uses an iterative tool-calling loop:
 3. Run requested tools, stream their activity into the conversation, and append results to the transcript.
 4. Continue until the model returns no tool calls, the request is cancelled, an error occurs, or 100 model turns are used; the model is then asked for a final answer without tools.
 
-A run is also limited to 100 tool calls, 2,000,000 bytes of tool output, and 3 paid tool calls other than images. It stops after 10 minutes without progress; waiting for an approval or an answer does not count. **Settings › Chat** can limit the turns and tokens of a run, with a warning at 80% and a question whether to go on at the limit.
+A run is also limited to 100 tool calls, 2,000,000 bytes of tool output, and 3 paid tool calls other than images. It stops after 11 minutes without progress; waiting for an approval or an answer does not count, and a run on a coding agent has no such limit. **Settings › Chat** can limit the turns and tokens of a run, with a warning at 80% and a question whether to go on at the limit.
 
-Three runs work at once, one per chat, and chats start before voice, tasks, and subagents. Bots have a limit of their own: eight answer at once through a model and eight more on a coding agent, and a bot in a terminal is not counted. The main agent and the bots each send at most nine model calls to the same provider at a time.
+Three runs on a model and three more on a coding agent work at once, one per chat, and chats start before voice, tasks, and subagents. A run that waits for the user's approval or answer takes no place meanwhile. Bots have a limit of their own: eight answer at once through a model and eight more on a coding agent, and a bot in a terminal is not counted. The main agent and the bots each send at most nine model calls to the same provider at a time.
 
-The output limit of a model turn is the one set for the model, else the one of its manifest, up to a quarter of its context window. When neither sets one, no limit is sent, except to Anthropic, which needs one and gets 8,192. A temporary provider failure before any visible output is retried up to twice.
+The output limit of a model turn is the one set for the model, else the default of its manifest, else the maximum declared there, up to a quarter of its context window. For a model with none of these no limit is sent, so the provider's own applies; only the Anthropic Messages API, which needs one, gets 8,192 tokens. A temporary provider failure before any visible output is retried up to twice.
 
 Input is fitted to the model's context window, which counts as 128,000 tokens when it is unknown and never more than 1,000,000. Old tool results are replaced by a note first, then the oldest turns are left out. A main chat is also compacted automatically, at 80% of the input limit or 200,000 tokens: the model then sees a summary in place of the earlier messages, while the stored transcript stays.
 
@@ -156,12 +156,13 @@ Home sends each prompt at the reasoning effort the user saved for the model, or 
 | Knowledge  | `knowledge` searches the indexed documents. It is there when Knowledge is on and its consents are given.                                                                                                             |
 | Skills     | `skill` lists skills and loads or unloads one for the chat. See [Skills](#skills).                                                                                                                                  |
 | MCP        | Server tools appear as `mcp__<server>__<tool>`. See [MCP servers](#mcp-servers).                                                                                                                                     |
-| Schedules  | `task` lists, creates, updates, deletes, and runs background tasks. See [Background tasks](#background-tasks) for the limits.                                                                                         |
+| Schedules  | `task` lists, creates, updates, deletes, and runs background tasks. See [Background tasks](#background-tasks) for the limits.                                                                                        |
 | Memory     | `memory` searches, saves, and forgets facts in main chats. `profile` reads and writes the identity, soul, and user profiles, and ends the first-chat setup.                                                         |
 | Questions  | `ask` puts up to three questions, each with two or three options, to the user.                                                                                                                                      |
 | Subagents  | `subagent` runs one to nine independent tasks with a fresh conversation. A single one gets the parent's tools without the ones that spawn agents or ask the user; two or more run at once with read-only tools.     |
-| Bots       | `bot` lists, creates, changes, runs, and messages bots, and a board holds notes that name the bots they are for. See [Bots](#bots).                                                                                 |
-| Channels   | `channels` lists the chat channels and sends messages to them. See [Channels](#channels).                                                                                                                           |
+| Bots       | `bot` lists, creates, changes, runs, and messages bots. See [Bots](#bots).                                                                                                                                          |
+| Board      | `board_post` leaves a note for the bots it names on the white board of the workspace, and `board_read` reads the notes.                                                                                             |
+| Channels   | `channels` lists the channels, shows the state of one, and sends a message to a linked person or a place the channel can post in. See [Channels](CHANNELS.md).                                                      |
 | Extensions | `plugin_tool` lists, installs, updates, and removes plugins. `workspace` lists workspaces, and in a channel chat switches between them.                                                                              |
 
 A run starts with the file, command, web, subagent, skill, and question tools. The others are found by description or by name with `tool_search` and stay loaded for the rest of the chat.
@@ -237,6 +238,7 @@ Important boundaries:
 - On Windows Kucedr can open or close a place only when the user may change its rights and the drive keeps rights, which exFAT does not. A trusted folder that Windows does not let it open, such as one in `C:\Program Files`, stays as open to commands as it is to any user of the PC. When a place that must be closed cannot be, no command runs, and the assistant gets the name of the place unless closing it took more than a minute. A settings folder or file directly in a trusted folder or the workspace, such as `.git/config`, is one of those places, so no command runs while a git project on an exFAT drive is trusted or is the workspace.
 - On Windows, closing a place inside an opened folder or outside the home folder also writes an entry through the whole folder around it. With 100,000 files there that takes about 11 seconds for each closed place, at the first command after a start of the app, a change of the permissions, a switch of the workspace, or when another program replaced a trusted or blocked place or a settings file. The app stands still meanwhile, and commands fail when it takes more than a minute.
 - On macOS and Linux, permission edits apply to newly wrapped commands without stopping already-running sandbox sessions. Windows sandbox policy changes require reinitialization and may stop active sandboxed commands; so does a trusted or blocked place, or a settings file such as `.git/config`, that another program replaced, as git does when it saves one.
+- On Windows the opened folders belong to the whole sandbox, so commands of different folders cannot run at the same time. A command from a chat, bot or task with another folder does not end the running ones: it waits until they end or it is stopped itself, and after a minute it is refused with a message that a command of another chat or folder is still running and that the user can stop it. A dev server left in the background therefore holds back the commands of every other folder until it is stopped. Saving the permissions in Settings still ends every running sandboxed command at once.
 - A command that reads or lists an outside directory, or reads a single outside file, must declare it in `readRoots`; an outside working directory counts as one. On Windows the shell's `type`, `copy`, `findstr` and `dir` look into the folder first, so a single trusted file is not enough for them; other programs can read it. Kucedr asks before spawning the command, and a read approval grants no write access. Undeclared outside reads and writes are blocked by the sandbox; retry with the directory in `readRoots` or `additionalRoots`.
 - Commands in the sandbox never reach this computer, the local network, or cloud metadata addresses. When the app was started with a proxy of the user's own (`HTTP_PROXY`, `HTTPS_PROXY`), their connections go through it and it looks the names up again. With **Only allowed sites** in **Settings › Privacy**, a command in a chat asks before it reaches another site, and in a task it is refused.
 - A tool call that would send a hidden key out of the computer is blocked.
@@ -313,26 +315,26 @@ Current limits:
 Kucedr persists schedule records with:
 
 - A name, an optional description, and an agent prompt.
-- A trigger: a cron expression, the start of the app, a change in a workspace folder, a webhook on this computer, a change of a web page, feed or JSON address, the end of a bot's work, the start or end of another task, or the computer waking, unlocking, coming online, or switching to battery. A task without one runs by hand.
-- A model or a coding agent, the tools, skills and MCP tools the task may use, and the folder it works in.
-- Limits: tokens per run and cost per month. The form for a new task starts with 200,000 tokens and $5; a task the agent creates has none unless they are named.
-- Whether it waits for approval, created and updated timestamps, and its last 20 runs.
+- A start: a cron expression, a change in a workspace folder, the start of the app, a webhook on this computer, a change of a web page, feed or JSON address, the end of a bot's work, the start or end of another task, or the computer waking, being unlocked, coming online, or switching to battery. Without one, the task runs only by hand.
+- A provider and model, or a coding agent; and the folder, tools, skills, and MCP tools the task may use.
+- Limits: tokens per run and cost per month. The form for a new task starts with 200,000 tokens and $5; a task the agent creates has only the limits the agent gives it, and a task on a coding agent has none.
+- Whether it waits for the user's approval, created and updated timestamps, and its last 20 runs.
 
-A cron task runs at most once every 5 minutes, and at most 3 tasks run at once; a scheduled, caught-up or folder run that comes due meanwhile waits for a free place. A folder task waits until the folder has been
+A cron task runs at most once every 5 minutes, and at most 3 tasks on a model and 3 on a coding agent run at once; a run that comes due meanwhile waits for a free place, except that a run by hand and a webhook are refused, and a watched page is looked at again at its next check. A folder task waits until the folder has been
 quiet for 5 to 3,600 seconds, 30 by default. A webhook accepts a `POST` with a bearer token and a JSON or text body of up to
 64 KB, at most 10 a minute. A task can also work through a queue of up to 100 items, with up to 5 retries for each.
 
-The Home sidebar lists the tasks under **Background tasks**. A task's page offers **Run now** or **Stop**, its settings, which are saved as they change, the run history with the chat of each run, and confirmed deletion. **Settings › Background tasks** selects the default task model and tools, and lists each task with the spend of the
-month. Its **Reports** page shows what each run reported. A task can be set to
+The Background tasks settings screen selects the default task model and tools, and lists each task with its start and the spend of the
+month. Its **Reports** page shows what each run reported. Task details offer **Run now** or **Stop**, **Edit**, the run history, and confirmed deletion. The Home sidebar lists the
+tasks too; a task opens there with its settings, which save as they change, and the chats of its runs. A task can be set to
 propose its file changes, which wait up to 14 days to be accepted or discarded.
 
 Tasks run as background agents with only the tools ticked for them. Tasks saved before tool choices were recorded keep every
-tool that is on for tasks. A task the agent creates waits for the user's approval, has only the tools the agent names, and reports to the chat it was made in;
-when the agent changes the prompt, start, tools, skills, MCP tools, folder, model, limits or **Propose changes** of a task,
-the task waits again. Only the user can approve it, on the task's page and for the version shown there, and the agent cannot run a task that waits.
+tool that is on for tasks. A task the agent creates waits for the user's approval, has only the tools, skills, and MCP tools the agent named for it, and reports to the chat it was
+made in; when the agent changes the prompt, start, tools, skills, MCP tools, folder, model, limits or **Propose changes** of a task, the task waits again. Only the user can approve it, on the task's page and for the version shown there, and the agent cannot run a task that waits.
 
-A failed run is shown on the task and raises a notification; a queue item is tried again first and counts only once it is set aside. Commands that a task leaves running stop when its run ends. A run missed
-while Kucedr was closed can be made up once at the next start.
+A failed run is shown on the task and raises a notification; a queue item is tried again first and counts only once it is set aside. A task has no switch and no pause: it goes on starting after failed runs, and **Activity** shows how many failed in a row. Commands that a task leaves running stop when its run ends. A run missed
+while Kucedr was closed or the computer slept can be made up once, at the next start or after the computer wakes.
 
 ### Personalization, workspace, and memory
 
@@ -359,23 +361,26 @@ model list of the chat. A plain message runs on the bot's model. The user chats 
 work. By default it works in the workspace; it can be given another folder.
 
 A bot can have background tasks, each in a chat of its own. A task starts by hand, on a cron schedule, when a file in a
-workspace folder changes, when the app starts, on a webhook, when another bot ends its work, when another background task
-of the same bot, of another bot or of the assistant starts or ends, when a web page, feed or JSON address changes, or when the computer wakes, unlocks, comes online, or switches to battery. The last 20 runs of a bot are kept.
+workspace folder changes, when a web page, feed or JSON address changes, when the app starts, on a webhook, when another bot ends its work, when another background task
+of the same bot, of another bot or of the assistant starts or ends, or when the computer wakes, unlocks, comes online, or switches to battery. The last 20 runs of a bot are kept.
 
-The user can switch a bot off with **Enabled** in its settings: what it works on stops, none of its background tasks start, and it
-takes no messages and no work. One background task can be paused from its menu, and then starts only with **Run now**. One terminal can be paused by itself, in its header or in the bot's list of chats, and goes on when
+A bot cannot be paused as a whole, but its **Enabled** switch turns it off: what it works on stops, none of its tasks start, and it
+takes no messages and no work until it is on again. A background task that starts by itself can be paused from its menu, and
+**Run now** still goes ahead; one also pauses after three failed runs in a row, until a run started by hand works.
+One terminal can be paused by itself, in its header or in the bot's list of chats, and goes on when
 it is resumed or written in.
 
-Bots and the main agent can leave notes on the workspace's board for the bots they name. Each of those reads a note once and decides
-whether to work on it. **Settings › Agent white board** lists the notes.
+Bots and the main agent can leave notes for named bots on the white board of the workspace. Each bot reads a note once and decides
+whether to take it on. **Settings › Agent white board** lists the notes and deletes them.
 
 **Settings › Bot network** can offer a bot to other users and use theirs. It is off by default and needs a Kucedr account. No bot can be found there yet: the public registry it reads did not exist on 2026-12-23.
 
 ### Channels
 
-A channel plugin, such as Telegram, lets linked phones write to the assistant while Kucedr runs. Each channel added to a chat app talks to one bot instead. The user gets a six-digit
+A channel plugin, such as Telegram, lets linked phones write to the assistant while Kucedr runs. The first channel of a chat app
+talks to the assistant; each one added to it talks to one bot. The user gets a six-digit
 code in **Settings › Channels** and sends `/link` with it within ten minutes. Only linked senders are
-answered, in direct messages and in groups. `/new` starts a new chat, `/stop` ends the reply at work, and `/help` lists what can be written. See [Channels](CHANNELS.md).
+answered, in direct messages and in groups. `/new` starts a new chat, the assistant's in the Personal workspace, `/stop` ends the reply at work, and `/help` lists what can be written. See [Channels](CHANNELS.md).
 
 ## 3. Providers and model catalogs
 
@@ -470,8 +475,8 @@ window opens, and deletes it. The built-in Workspace is a main-window route, not
 - Open the application-data folder and the data folder.
 - Select English or Italian.
 - Select light, dark, or system theme, or an appearance theme from a plugin; system mode follows OS theme changes.
-- Set the font, chat text size, interface size, window size, chat outline, sound feedback, and sidebar translucency on macOS.
-- Get a notification when a reply is ready, a chat needs the user, a task finishes, or a bot has something to tell. Work a bot finishes in the background shows in Activity. On macOS the Dock icon counts the chats with one.
+- Set the font, chat text size, interface size, window size, chat width, chat outline, icon stroke, sound feedback, and sidebar translucency on macOS.
+- Get a notification when a reply is ready, a chat needs the user, a task finishes, or a bot has something to tell. What a bot finishes in the background is listed in **Activity** instead. On macOS the Dock icon counts the chats with one.
 
 ### Media permissions and tests
 
@@ -506,14 +511,14 @@ window opens, and deletes it. The built-in Workspace is a main-window route, not
 
 ### Browser pane
 
-- A browser beside the chat or in a window of its own, shared by the user and the assistant. See [Browser](roadmap/BROWSER.md) for its import, passwords, history and restore, and [Browser routes](BROWSER_ROUTES.md) for private, Tor, proxy and VPN tabs.
+- A browser beside the chat, or in a window of its own, shared by the user and the assistant. See [Browser](roadmap/BROWSER.md) for its import, passwords, history and restore, and [Browser routes](BROWSER_ROUTES.md) for private, Tor, proxy and VPN tabs.
 - Tabs can be dragged, pinned, muted, duplicated, closed together and reopened. A new tab shows the most visited sites and bookmarks. Windows a page opens are tabs it can reach, except in Tor, proxy and VPN tabs.
 - Pages have find, zoom, print, save as one MHTML file, full screen, developer tools and right-click menus. Settings → Shortcuts lists the keys.
 - Several downloads run at once, each after the user agrees, and a sign-in window opens for sites that ask for a name and password. Settings → Browser chooses the search engine, manages passwords, addresses, bookmarks and history, and clears cookies and site data.
 
 ### Terminal
 
-- Shells listed in the Home sidebar under **Terminal sessions** and shown in place of the chat, opened there, with the `/` menu or Ctrl+`, and the coding agents of bots in their own programs. Any bot can have such terminals beside its chats: the user starts one from the bot's chat list, or the bot opens one itself for a task, which then changes files and runs commands without asking. Both split into panes, search their output and open the files and links printed in them. In zsh and bash each command shows how it ended, and its output can be copied or put in the chat's message. See [Terminal](TERMINAL.md#in-the-window).
+- Shells in the place of the chat, opened from **Terminal sessions** in the Home sidebar, the `/` menu or Ctrl+`, and the coding agents of bots in their own programs. Any bot can have such terminals beside its chats: the user starts one from the bot's chat list, or the bot opens one itself for a task, and its program then changes files and runs commands without asking. Both split into panes, search their output and open the files and links printed in them. In zsh and bash each command shows how it ended, and its output can be copied or put in the chat's message. See [Terminal](TERMINAL.md#in-the-window).
 
 ## 6. Privacy, storage, and security
 

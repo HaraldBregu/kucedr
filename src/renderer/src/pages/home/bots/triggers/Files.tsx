@@ -31,7 +31,7 @@ export function FilesTrigger({
 			title={t('bots.triggerFolder', 'Folder')}
 			hint={
 				error ||
-				t('bots.triggerFilesHint', 'A folder inside the one the bot works in; leave it empty for all of it. The task starts once the folder has been quiet for 30 seconds, at most every 5 minutes.')
+				t('bots.triggerFilesHint', 'A folder inside the one the task works in; leave it empty for all of it. The task starts once the folder has been quiet for 30 seconds, at most every 5 minutes.')
 			}
 			below
 		>

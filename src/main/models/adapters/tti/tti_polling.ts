@@ -49,7 +49,7 @@ export function createPollingImageAdapter(
 					return result.result.sample;
 				}
 				if (['Error', 'Failed', 'Request Moderated', 'Content Moderated'].includes(result.status ?? '')) {
-					throw new ImageProviderRequestError(phrase('generationEnded', { name: spec.name }));
+					throw new ImageProviderRequestError(phrase('generationEnded', { name: spec.name, status: result.status }));
 				}
 				return undefined;
 			});

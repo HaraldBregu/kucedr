@@ -38,6 +38,7 @@ import { describeStarter } from './starter';
 import { PauseToggle } from './Toggle';
 import { pausable } from './pausable';
 import { useFreshChat } from '@/chat/fresh';
+import { openChat } from '@/chat/open';
 import { botPath } from '@/chat/path';
 import { APP_EVENTS } from '@/lib/events';
 
@@ -89,7 +90,7 @@ export const BotPanel = memo(function BotPanel({
 					(pending?.sessionId === sessionId
 						? entries.find((item) => item.bot.id === pending.botId)
 						: entries.find((item) => item.bot.id === botId));
-				setFound(entry && { ...entry, chats: entry.chats.filter((chat) => !chat.archived || chat.id === sessionId), bots: list });
+				setFound(entry && { ...entry, chats: entry.chats.filter((chat) => chat.id === sessionId || (!chat.archived && (!chat.channelId || chat.needs))), bots: list });
 				setSetup((current) =>
 					current?.id === entry?.bot.id &&
 					(JSON.stringify({ ...current, status: undefined, runs: undefined }) === JSON.stringify({ ...entry?.bot, status: undefined, runs: undefined }))
@@ -134,10 +135,9 @@ export const BotPanel = memo(function BotPanel({
 	// The chats with ids were archived or deleted.
 	const leave = (ids: string[]): void => {
 		selection.clear();
-		if (ids.includes(sessionId)) {
-			const next = chats.find((other) => !ids.includes(other.id));
-			if (next) navigate(botPath(bot.id, next.id), { replace: true });
-			else freshChat();
+		if (openChat.id && ids.includes(openChat.id)) {
+			const next = chats.find((other) => !ids.includes(other.id) && !other.channelId);
+			freshChat(next && { bot: bot.id, session: next.id });
 		}
 		reload();
 	};
@@ -327,6 +327,7 @@ export const BotPanel = memo(function BotPanel({
 				bot={setup}
 				runs={bot.runs}
 				onSaved={(saved) => setSetup((current) => (current?.id === saved.id ? saved : current))}
+				onRefused={setError}
 				toolbar={toggle}
 				top={
 					<>

@@ -24,6 +24,7 @@ import type { EnvironmentManager } from './environment';
 import { integrate } from './integrate';
 import { removeLeftover } from './leftover';
 import { screenText } from './screen';
+import { shellWorkspace } from './workspace';
 import type { TerminalSession } from './session';
 import type { ShellDetector } from './shell';
 import { scrub } from '../shield/scrub';
@@ -56,6 +57,7 @@ interface Kept {
 	readonly createdAt: number;
 	readonly session: string;
 	readonly launch?: TerminalLaunch;
+	readonly workspace?: string;
 }
 
 export class PtyManager {
@@ -104,7 +106,10 @@ export class PtyManager {
 			await waiting.catch(() => undefined);
 			return this.create(owner, request);
 		}
-		if (running?.session && request.session) return this.attach(running, owner, request);
+		if (running?.session && request.session) {
+			running.workspace ??= shellWorkspace(request);
+			return this.attach(running, owner, request);
+		}
 		requireUnrestrictedNetwork();
 		if (running || creating) {
 			throw new Error(`Terminal session already exists: ${request.id}`);
@@ -208,6 +213,13 @@ export class PtyManager {
 		if (session) session.closing ??= new Promise<void>((resolve) => this.end(session, () => resolve()));
 	}
 
+	// Ends the shells of a workspace that is removed, with those the agents daemon kept from an earlier start of the app.
+	async closeWorkspace(workspace: string): Promise<void> {
+		await this.adopting;
+		await Promise.allSettled(this.pending.values());
+		for (const session of this.sessions.values()) if (session.workspace === workspace) this.close(session.id);
+	}
+
 	// A window stops showing a bot chat; a create shows it there again.
 	detach(viewerId: number, id: string): void {
 		const session = this.sessions.get(id);
@@ -275,6 +287,7 @@ export class PtyManager {
 				process,
 				createdAt: kept.createdAt,
 				session: kept.session,
+				...(kept.workspace ? { workspace: kept.workspace } : {}),
 				dispose,
 				held: true,
 				buffer: scrub(item.buffer),
@@ -308,13 +321,14 @@ export class PtyManager {
 		const marks = program ? undefined : integrate(shell, environment);
 		const detectedShell = program ? { executable: program, args: bot?.args ?? [] } : { executable: shell.executable, args: marks?.args ?? [] };
 		const createdAt = Date.now();
+		const workspace = shellWorkspace(request);
 		let process: Pty;
 		try {
 			const spawnPty = daemon ? undefined : (this.spawnPty ?? (await import('node-pty')).spawn);
 			if (gone()) throw new Error(phrase('terminalWindowGone'));
 			const options = { name: 'xterm-256color', cols: request.cols, rows: request.rows, cwd, env: { ...environment, ...bot?.env, ...marks?.env } };
 			if (daemon) {
-				const kept: Kept = { shell: detectedShell.executable, args: detectedShell.args, cwd, createdAt, session: request.id, ...(bot?.launch ? { launch: bot.launch } : {}) };
+				const kept: Kept = { shell: detectedShell.executable, args: detectedShell.args, cwd, createdAt, session: request.id, ...(bot?.launch ? { launch: bot.launch } : {}), ...(workspace ? { workspace } : {}) };
 				// An id of its own for each program: one closed for a restart of its chat may still be ending.
 				process = await daemon.spawn(randomUUID(), detectedShell.executable, detectedShell.args, options, kept, bot?.launch);
 			} else process = spawnPty!(detectedShell.executable, detectedShell.args, options);
@@ -335,6 +349,7 @@ export class PtyManager {
 			createdAt,
 			owner,
 			...(request.session ? { session: request.session } : {}),
+			...(workspace ? { workspace } : {}),
 			...(bot ? { dispose: bot.dispose } : {}),
 			held: Boolean(daemon),
 		});
@@ -359,6 +374,7 @@ export class PtyManager {
 		readonly createdAt: number;
 		readonly owner?: WebContents;
 		readonly session?: string;
+		readonly workspace?: string;
 		readonly dispose?: (code?: number, last?: string) => void;
 		readonly held: boolean;
 		readonly buffer?: string;

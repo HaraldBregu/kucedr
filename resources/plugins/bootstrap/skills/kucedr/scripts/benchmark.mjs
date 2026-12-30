@@ -107,7 +107,7 @@ transcript.end();
 const ended = new Date();
 
 git(repo, 'add', '--all');
-writeFileSync(artifact('diff'), `${git(repo, 'diff', '--cached', '--binary', commit)}\n`);
+git(repo, 'diff', '--cached', '--binary', `--output=${artifact('diff')}`, commit);
 const changes = git(repo, 'diff', '--cached', '--numstat', commit).split('\n').filter(Boolean).map((line) => line.split('\t'));
 let pass = null;
 if (values.accept) {

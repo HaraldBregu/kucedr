@@ -27,10 +27,10 @@ import { unseal } from '../vault/unseal';
 import { currentWorkspace } from '../workspaces/current';
 import { excludedFolders } from '../workspaces/excluded';
 import { follow } from '../workspaces/follow';
-import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
 import { samePathOrWithin } from '../agent/permissions/same_path_or_within';
 import { checkHolds } from '../workspaces/holds';
 import { sessionStarter } from '../agent/session/session_starter';
+import { infoFile } from '../agent/session/session_info_file';
 import { sessionWorkspace } from '../agent/session/session_session_workspace';
 import { isAnonymous } from '../agent/session/session_is_anonymous';
 import type { IpcModule } from './core/module';
@@ -54,6 +54,7 @@ import { createNotifier } from '../notifications/notifier';
 import { eventListeners } from '../events';
 import { sessionBot } from '../bots/session';
 import { sessionFolder } from '../folder';
+import { relist } from '../relist';
 import { pullRequest } from '../git/pull';
 import { restoreTrees } from '../git/restore';
 import { startTree } from '../git/start';
@@ -62,6 +63,8 @@ import { switchBranch } from '../git/switch';
 import type { RunSignal } from '../agent/types';
 import { isLocked } from '../lock/state';
 import { listSchedules } from '../tasks';
+import { exists } from '../tasks/tasks_exists';
+import { requireSchedule } from '../tasks/tasks_require_schedule';
 import type {
 	AgentContextMode,
 	AgentMediaModelSettings,
@@ -95,6 +98,7 @@ import {
 	writeCategories,
 } from '../agent/session';
 import { workspacePath } from '../agent/system';
+import { presentWorkspace } from '../workspaces/present';
 import { readWorkspaces } from '../workspaces/read';
 import { resolveWorkspace } from '../workspaces/resolve';
 import { existsSync } from 'node:fs';
@@ -102,6 +106,7 @@ import { workspaceContents } from '../workspaces/contents';
 import { sendToWorkspace } from '../workspaces/send';
 import { withinWorkspace } from '../workspaces/within';
 import { listWorkspaces } from '../workspaces/list';
+import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
 import { CUSTOM_PROVIDER_ID } from '../../shared/providers/custom';
 import {
 	getPermissions,
@@ -156,6 +161,7 @@ import {
 	type RagMatch,
 } from '../agent/knowledge/rag';
 import type { RagConfiguration } from '../../shared/rag_types';
+import { trimMessage } from '../../shared/trim';
 import type { WorkspaceAsset } from '../../shared/workspace';
 import { readWorkspaceAsset } from './asset';
 import { createWorkspaceEntry } from './create';
@@ -191,6 +197,7 @@ export interface AgentIpcDeps {
 	chats: EveryChat;
 	windows: WindowContextManager;
 	apps: AppRegistry;
+	showRoute?: (route: string, workspaceId?: string) => void;
 }
 
 const TOOL_PERMISSION_DECISIONS: readonly AgentToolPermissionDecision[] = [
@@ -255,6 +262,11 @@ function optionalTrimmedString(value: unknown): string | undefined {
 	if (typeof value !== 'string') return undefined;
 	const trimmed = value.trim();
 	return trimmed || undefined;
+}
+
+// A file is named by its path to the last character: a name may start or end with a space.
+function optionalPath(value: unknown): string | undefined {
+	return typeof value === 'string' && value ? value : undefined;
 }
 
 function toToolModelKind(value: unknown): AgentToolModelKind {
@@ -430,7 +442,7 @@ export function normalizeAgentSendRuntimeOptions(options: unknown): AgentRunOpti
 export class AgentIpc implements IpcModule<AgentIpcDeps> {
 	readonly name = 'agent';
 
-	register({ logger, agent, bots, chats, windows, apps }: AgentIpcDeps, eventBus: EventBus): void {
+	register({ logger, agent, bots, chats, windows, apps, showRoute }: AgentIpcDeps, eventBus: EventBus): void {
 		restoreTrees();
 		const renderer = new AgentRenderer(windows, apps);
 		const mainAccess = renderer.assert.bind(renderer);
@@ -445,8 +457,8 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 					if (isLocked() || scoped.case || isAnonymous(scoped.sessions, signal.sessionId)) return app.name;
 					const title =
 						signal.category === 'task'
-							? listSchedules().find((schedule) =>
-									schedule.sessionIds.includes(signal.sessionId)
+							? listSchedules().find(
+									(schedule) => schedule.id === signal.sessionId || schedule.sessionIds.includes(signal.sessionId)
 								)?.name
 							: chats.listSessions().find((session) => session.id === signal.sessionId)?.title;
 					const workspace = readWorkspaces().find((record) => record.id === signal.workspaceId);
@@ -458,8 +470,10 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 						notifications: { run: Record<string, string> };
 					}
 				).notifications.run[key],
-			open: (windowId, sessionId, workspaceId) =>
-				eventBus.sendTo(windowId, AgentChannels.openSession, { sessionId, workspaceId }),
+			open: (windowId, sessionId, workspaceId) => {
+				if (exists(sessionId)) showRoute?.(`tasks/${sessionId}`, workspaceId);
+				else eventBus.sendTo(windowId, AgentChannels.openSession, { sessionId, workspaceId });
+			},
 			resolve: (sessionId, workspaceId) =>
 				resolveStoredSessionId(
 					sessionId,
@@ -480,13 +494,30 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			sessionBot(resolveWorkspace(signal.workspaceId).sessions, signal.sessionId) !== undefined;
 		chats.onRun = (signal) => {
 			if (forwardRun(signal)) notifier.clear(signal.sessionId);
-			else if (!quiet(signal)) notifier.run(signal);
+			else if (signal.category !== 'task' && !quiet(signal)) notifier.run(signal);
 			// The chat lists show which chats are at work, so they reload when a chat starts and ends.
 			// A channel's chat is listed in every workspace, so every window hears of it.
 			if (signal.category !== 'main') return;
 			if (channelSessions().has(signal.sessionId)) eventBus.broadcastToWindows(AgentChannels.sessionsChanged);
 			else sendToWorkspace(signal.workspaceId, AgentChannels.sessionsChanged);
 		};
+		// A background task tells how it ended from its record, since a run can fail before it has a chat; the task's id then stands for one.
+		eventListeners.add((event) => {
+			if (event.type !== 'task.finished' && event.type !== 'task.failed') return;
+			const id = event.source.slice('task/'.length);
+			if (!exists(id)) return;
+			const { workspaceId: works = DEFAULT_WORKSPACE, runs } = requireSchedule(id);
+			const workspaceId = presentWorkspace(works);
+			const session = runs?.[0]?.sessionId;
+			notifier.run({
+				sessionId: session && existsSync(infoFile(resolveWorkspace(workspaceId).sessions, session)) ? session : id,
+				category: 'task',
+				workspaceId,
+				phase: 'finished',
+				stopReason: event.type === 'task.failed' ? 'error' : 'end_turn',
+				text: '',
+			});
+		});
 		// What a bot asked to tell the user; only its name in a locked app or a sealed workspace.
 		eventListeners.add((event) => {
 			if (event.type !== 'bot.notified') return;
@@ -526,7 +557,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 				const watcher = watch(root, { recursive: true }, (type, file) => {
 					if (!file || file.split(path.sep).some((part) => part === '.git' || part === 'node_modules')) return;
 					if (excluded.some((folder) => isPathWithin(folder, path.join(root, file)))) return;
-					const event: WorkspaceChangeEvent = { type, path: file };
+					const event: WorkspaceChangeEvent = { type, path: file.split(path.sep).join('/') };
 					for (const contents of workspaceContents(id))
 						if (renderer.seesWorkspace(contents)) contents.send(AgentChannels.workspaceChanged, event);
 				}).on('error', () => {
@@ -548,12 +579,14 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 					const workspaceId = isRecord(options)
 						? optionalTrimmedString(options.workspaceId)
 						: undefined;
+					const bot = isRecord(options) ? optionalTrimmedString(options.bot) : undefined;
 					let finished: AgentSendResult['finished'];
 					const send = async (): Promise<string> => {
 						const { sessionId } = runtimeOptions;
 						const target = sessionId ? chats.of(sessionId) : agent;
 						// A bot's chat may first have to follow the turn its coding agent went on with while the app was closed.
 						if (target === bots) await bots.restored;
+						if (bot && sessionId && sessionBot(currentWorkspace().sessions, sessionId)?.id !== bot) throw new Error(phrase('botChatGone'));
 						if (sessionId && sessionStarter(currentWorkspace().sessions, sessionId) && !bots.asks(sessionId))
 							throw new Error(phrase('botWorkReadOnly'));
 						return target.send(message, 'main', {
@@ -639,7 +672,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 				const runId = optionalTrimmedString(value);
 				const { id, text } = (followUp ?? {}) as { id?: unknown; text?: unknown };
 				const followUpId = optionalTrimmedString(id);
-				const followUpText = optionalTrimmedString(text);
+				const followUpText = typeof text === 'string' ? trimMessage(text) : undefined;
 				if (!runId) throw new Error('Invalid assistant run id.');
 				if (!followUpId || !followUpText) throw new Error('Invalid follow-up.');
 				return chats.run(runId)?.followUp(runId, { id: followUpId, text: followUpText }, window.id) ?? false;
@@ -992,7 +1025,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			wrapAgentHandler(
 				mainAccess,
 				(sessionId: unknown, archived: unknown): Promise<void> =>
-					chat(sessionId).archiveSession(requireUuidSessionId(sessionId), archived === true),
+					chat(sessionId).archiveSession(requireUuidSessionId(sessionId), archived === true).then(relist),
 				AgentChannels.archiveSession
 			)
 		);
@@ -1035,7 +1068,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 				(sessionId: unknown, userOffsetFromEnd: unknown, content: unknown): Promise<boolean> => {
 					if (!Number.isSafeInteger(userOffsetFromEnd) || Number(userOffsetFromEnd) < 0)
 						throw new Error('Invalid user message offset.');
-					const normalizedContent = optionalTrimmedString(content);
+					const normalizedContent = typeof content === 'string' ? trimMessage(content) : undefined;
 					if (content !== undefined && !normalizedContent)
 						throw new Error('Invalid user message content.');
 					return chat(sessionId).editUserMessage(
@@ -1115,7 +1148,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			wrapAgentHandler(
 				workspaceAccess,
 				async (filePath: unknown, workspaceId: unknown): Promise<string> => {
-					const normalizedFilePath = optionalTrimmedString(filePath);
+					const normalizedFilePath = optionalPath(filePath);
 					if (!normalizedFilePath) throw new Error('Invalid workspace file path.');
 					return withinWorkspace(optionalTrimmedString(workspaceId) ?? currentWorkspace().id, () =>
 						readWorkspaceTextFile(workspacePath(agent.config), normalizedFilePath)
@@ -1196,7 +1229,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			wrapAgentHandler(
 				workspaceAccess,
 				async (filePath: unknown): Promise<WorkspaceAsset> => {
-					const normalizedFilePath = optionalTrimmedString(filePath);
+					const normalizedFilePath = optionalPath(filePath);
 					if (!normalizedFilePath) throw new Error('Invalid workspace file path.');
 					return readWorkspaceAsset(workspacePath(agent.config), normalizedFilePath);
 				},
@@ -1210,7 +1243,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			wrapAgentHandler(
 				workspaceAccess,
 				async (filePath: unknown, content: unknown, workspaceId: unknown): Promise<void> => {
-					const normalizedFilePath = optionalTrimmedString(filePath);
+					const normalizedFilePath = optionalPath(filePath);
 					if (!normalizedFilePath) throw new Error('Invalid workspace file path.');
 					if (typeof content !== 'string') throw new Error('Invalid workspace file content.');
 					written = withinWorkspace(optionalTrimmedString(workspaceId) ?? currentWorkspace().id, () =>
@@ -1235,7 +1268,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 					) {
 						throw new Error('Workspace IPC is unavailable to this renderer.');
 					}
-					const normalizedFilePath = optionalTrimmedString(filePath);
+					const normalizedFilePath = optionalPath(filePath);
 					if (!normalizedFilePath) throw new Error('Invalid workspace file path.');
 					if (typeof content !== 'string') throw new Error('Invalid workspace file content.');
 					await written.catch(() => undefined);
@@ -1264,7 +1297,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			wrapAgentHandler(
 				workspaceAccess,
 				async (filePath: unknown, content: unknown): Promise<void> => {
-					const normalizedFilePath = optionalTrimmedString(filePath);
+					const normalizedFilePath = optionalPath(filePath);
 					if (!normalizedFilePath) throw new Error('Invalid workspace file path.');
 					if (typeof content !== 'string') throw new Error('Invalid workspace file content.');
 					await writeWorkspaceMarkdown(workspacePath(agent.config), normalizedFilePath, content);
@@ -1278,7 +1311,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			wrapAgentHandler(
 				workspaceAccess,
 				async (documentPath: unknown, name: unknown, data: unknown): Promise<string> => {
-					const normalizedDocumentPath = optionalTrimmedString(documentPath);
+					const normalizedDocumentPath = optionalPath(documentPath);
 					if (!normalizedDocumentPath) throw new Error('Invalid workspace file path.');
 					const normalizedName = optionalTrimmedString(name);
 					if (!normalizedName) throw new Error('Invalid workspace file name.');
@@ -1299,7 +1332,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			wrapAgentHandler(
 				workspaceAccess,
 				async (documentPath: unknown): Promise<number> => {
-					const normalizedDocumentPath = optionalTrimmedString(documentPath);
+					const normalizedDocumentPath = optionalPath(documentPath);
 					if (!normalizedDocumentPath) throw new Error('Invalid workspace file path.');
 					return cleanWorkspaceAssets(
 						workspacePath(agent.config),
@@ -1321,7 +1354,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 					if (!normalizedName) throw new Error('Invalid workspace file name.');
 					return createWorkspaceEntry(
 						workspacePath(agent.config),
-						parentPath.trim(),
+						parentPath,
 						normalizedName,
 						'file'
 					);
@@ -1340,7 +1373,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 					if (!normalizedName) throw new Error('Invalid workspace folder name.');
 					return createWorkspaceEntry(
 						workspacePath(agent.config),
-						parentPath.trim(),
+						parentPath,
 						normalizedName,
 						'directory'
 					);
@@ -1354,7 +1387,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			wrapAgentHandler(
 				workspaceAccess,
 				async (filePath: unknown): Promise<string> => {
-					const normalizedFilePath = optionalTrimmedString(filePath);
+					const normalizedFilePath = optionalPath(filePath);
 					if (!normalizedFilePath) throw new Error('Invalid workspace file path.');
 					return duplicateWorkspaceFile(workspacePath(agent.config), normalizedFilePath);
 				},
@@ -1367,7 +1400,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			wrapAgentHandler(
 				workspaceAccess,
 				async (entryPath: unknown, action: unknown): Promise<string> => {
-					const normalizedEntryPath = optionalTrimmedString(entryPath);
+					const normalizedEntryPath = optionalPath(entryPath);
 					if (!normalizedEntryPath) throw new Error('Invalid workspace file path.');
 					const { archiveWorkspaceEntry } = await import('./archive');
 					if (action === 'export-downloads' || action === 'export-choose') {
@@ -1414,7 +1447,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 						}
 						return copyIntoWorkspace(
 							workspacePath(agent.config),
-							destinationDirectoryPath.trim(),
+							destinationDirectoryPath,
 							sourcePaths
 						);
 					}
@@ -1428,7 +1461,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 					if (result.canceled) return [];
 					return copyIntoWorkspace(
 						workspacePath(agent.config),
-						destinationDirectoryPath.trim(),
+						destinationDirectoryPath,
 						result.filePaths
 					);
 				},
@@ -1441,7 +1474,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			wrapAgentHandler(
 				workspaceAccess,
 				async (sourcePath: unknown, workspaceId: unknown, mode: unknown, collision?: unknown): Promise<'done' | 'exists'> => {
-					const normalizedSourcePath = optionalTrimmedString(sourcePath);
+					const normalizedSourcePath = optionalPath(sourcePath);
 					if (!normalizedSourcePath) throw new Error('Invalid workspace source path.');
 					if (mode !== 'move' && mode !== 'copy') throw new Error('Invalid workspace transfer mode.');
 					if (collision !== undefined && collision !== 'keep' && collision !== 'replace') {
@@ -1463,7 +1496,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			wrapAgentHandler(
 				workspaceAccess,
 				async (sourcePath: unknown, destinationDirectoryPath: unknown): Promise<string> => {
-					const normalizedSourcePath = optionalTrimmedString(sourcePath);
+					const normalizedSourcePath = optionalPath(sourcePath);
 					if (!normalizedSourcePath) throw new Error('Invalid workspace source path.');
 					if (typeof destinationDirectoryPath !== 'string') {
 						throw new Error('Invalid workspace destination path.');
@@ -1472,7 +1505,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 						agent.config.workspace,
 						normalizedSourcePath,
 						destinationDirectoryPath,
-						() => moveWorkspaceEntry(workspacePath(agent.config), normalizedSourcePath, destinationDirectoryPath.trim()),
+						() => moveWorkspaceEntry(workspacePath(agent.config), normalizedSourcePath, destinationDirectoryPath),
 						exclusionsChanged
 					);
 				},
@@ -1485,7 +1518,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			wrapAgentHandler(
 				workspaceAccess,
 				async (filePath: unknown): Promise<void> => {
-					const normalizedFilePath = optionalTrimmedString(filePath);
+					const normalizedFilePath = optionalPath(filePath);
 					if (!normalizedFilePath) throw new Error('Invalid workspace file path.');
 					await deleteWorkspaceFile(workspacePath(agent.config), normalizedFilePath);
 				},
@@ -1498,7 +1531,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			wrapAgentHandler(
 				workspaceAccess,
 				async (sourcePath: unknown, name: unknown): Promise<string> => {
-					const normalizedSourcePath = optionalTrimmedString(sourcePath);
+					const normalizedSourcePath = optionalPath(sourcePath);
 					if (!normalizedSourcePath) throw new Error('Invalid workspace source path.');
 					const normalizedName = optionalTrimmedString(name);
 					if (!normalizedName) throw new Error('Invalid workspace entry name.');
@@ -1519,7 +1552,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			wrapAgentHandler(
 				workspaceAccess,
 				async (entryPath: unknown): Promise<void> => {
-					const normalizedEntryPath = optionalTrimmedString(entryPath);
+					const normalizedEntryPath = optionalPath(entryPath);
 					if (!normalizedEntryPath) throw new Error('Invalid workspace entry path.');
 					await revealWorkspaceEntry(workspacePath(agent.config), normalizedEntryPath);
 				},
@@ -1532,7 +1565,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			wrapAgentHandler(
 				workspaceAccess,
 				async (directoryPath: unknown): Promise<void> => {
-					const normalizedDirectoryPath = optionalTrimmedString(directoryPath);
+					const normalizedDirectoryPath = optionalPath(directoryPath);
 					if (!normalizedDirectoryPath) throw new Error('Invalid workspace folder path.');
 					checkHolds(agent.config.workspace.id, workspacePath(agent.config), normalizedDirectoryPath, 'deleteExcluded');
 					await deleteWorkspaceDirectory(workspacePath(agent.config), normalizedDirectoryPath);

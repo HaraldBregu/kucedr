@@ -3,14 +3,17 @@ import type { AppState } from './app_state';
 import type { RendererContentOptions, WindowFactory } from './window_factory';
 import type { WindowContextManager } from './window_context';
 import { attachWindowHandlers } from './window_events';
+import { detachTabs } from './agent/tools/web/browser/detach';
 import { isLocked } from './lock/state';
 import { bindWorkspace } from './workspaces/bind';
 import { boundWorkspaces } from './workspaces/bound';
 import { readWorkspaces } from './workspaces/read';
+import { switchWorkspace } from './workspaces/switch';
 import { getPlatformTranslucencyOptions } from './translucency';
 import { attachRouteNavigation } from './attach_route_navigation';
 import { reloadAfterCrash } from './reload_after_crash';
 import { hide } from './shared/hide';
+import { mainWindows } from './mains';
 import { getLastWorkspace, getWindowBounds, getWindowMaximized, setLastWorkspace, setWindowBounds } from './settings_store';
 import { DEFAULT_WORKSPACE } from '../shared/workspaces_types';
 import { WindowChannels } from '../shared/ipc_channels_definitions';
@@ -114,6 +117,7 @@ export class Main {
 		const win = this.windowFactory.create(this.createWindowOptions(), content);
 		win.setBackgroundColor(TRANSPARENT_WINDOW_BACKGROUND);
 		this.appWindows.add(win);
+		mainWindows.add(win);
 
 		// Create window context for isolated services
 		this.windowContextManager.create(win);
@@ -123,6 +127,7 @@ export class Main {
 		win.on('close', () => {
 			const { width, height } = win.getNormalBounds();
 			setWindowBounds(width, height, win.isMaximized());
+			if (!closeToTray && !this.appState.isQuitting) detachTabs(win);
 		});
 
 		attachWindowHandlers(win);
@@ -186,6 +191,7 @@ export class Main {
 		}
 
 		const win = this.windowFactory.create(this.createStartWindowOptions(), { hash: 'start' });
+		mainWindows.add(win);
 		win.setBackgroundColor(TRANSPARENT_WINDOW_BACKGROUND);
 		this.windowContextManager.create(win);
 		const workspaceId = this.lastWorkspace();
@@ -209,7 +215,10 @@ export class Main {
 		}
 
 		this.create();
-		this.getOpenAppWindows().forEach((win) => win.destroy());
+		this.getOpenAppWindows().forEach((win) => {
+			detachTabs(win);
+			win.destroy();
+		});
 	}
 
 	openMain(): void {
@@ -241,14 +250,20 @@ export class Main {
 		preferredWindow.focus();
 	}
 
-	showRoute(route: string): void {
-		const win = this.getPreferredWindow();
-		if (!win) {
+	// workspaceId: opens the route in a window of that workspace, or else moves the main one there.
+	showRoute(route: string, workspaceId?: string): void {
+		const shows = (win: BrowserWindow): boolean =>
+			workspaceId === undefined || (boundWorkspaces.get(win.webContents.id) ?? DEFAULT_WORKSPACE) === workspaceId;
+		const preferred = this.getPreferredWindow();
+		if (!preferred) {
+			if (workspaceId !== undefined) setLastWorkspace(workspaceId);
 			this.route = route;
 			this.create();
 			return;
 		}
 
+		const win = [preferred, ...this.getOpenAppWindows()].find(shows) ?? preferred;
+		if (!shows(win) && workspaceId !== undefined) switchWorkspace(win.webContents, workspaceId);
 		if (win.webContents.isLoading()) this.windowFactory.loadContent(win, { hash: route });
 		else win.webContents.send(WindowChannels.openRoute, route);
 		if (win.isMinimized()) win.restore();

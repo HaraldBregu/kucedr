@@ -1,15 +1,17 @@
 # 16. Automation: scheduled tasks and health checks
 
-Part of the [Roadmap](README.md). Status: 16.1–16.5 built; 16.7 in part; 16.6 dropped and 16.8 built 2026-12-02. 16.9–16.12 and 16.14 added 2026-12-09 and built that day, not run in the app (16.12 already worked); 16.13 dropped 2026-12-10.
+Part of the [Roadmap](README.md). Status: 16.1–16.5 built; 16.7 in part; 16.6 dropped and 16.8 built 2026-12-02. 16.9–16.12 and 16.14 added 2026-12-09 and built that day, not run in the app (16.12 already worked); 16.13 dropped 2026-12-10. Since 2026-12-28 a task has no on/off switch and no pause: it no longer stops after three failed runs (16.14), and one that the agent creates or changes waits for the user's approval instead of being saved switched off (16.1). Since 2026-12-29 a task can run on a coding agent.
 
 ## What exists today
 
-- Scheduled tasks run on a timer while the app is open, and Settings has a Tasks page.
-- Tasks are created and edited in a form, or by the agent (16.1).
+- Scheduled tasks run on a timer or on another start while the app is open. Settings has a Background
+  tasks page, and the Home sidebar lists the tasks.
+- Tasks are created and edited in a form, or by the agent (16.1); one the agent made waits for approval.
 - A task record keeps its last 20 runs with their result and chat (16.2, since 2026-11-28).
 - A failed run is shown on the task and raises a notification (16.3).
 - A task can catch up a run missed while the app was closed (16.4, since 2026-11-28).
-- A task runs at most once every 5 minutes, and at most 3 run at once (16.5).
+- A task runs at most once every 5 minutes, and at most 3 on a model and 3 on a coding agent run at once
+  (16.5).
 - The health check, its page and its settings were removed on 2026-12-02 (16.8); scheduled tasks
   cover periodic checks.
 

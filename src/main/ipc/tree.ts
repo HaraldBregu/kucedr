@@ -21,7 +21,7 @@ export async function readWorkspaceTree(
 		) {
 			continue;
 		}
-		const relativePath = path.relative(root, absolutePath) || entry.name;
+		const relativePath = (path.relative(root, absolutePath) || entry.name).split(path.sep).join('/');
 		if (entry.isDirectory()) {
 			result.push({
 				name: entry.name,

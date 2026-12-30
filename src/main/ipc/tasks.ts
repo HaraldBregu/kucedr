@@ -20,7 +20,6 @@ import {
 	readHook,
 	inbox,
 	inspectProposal,
-	isRunning,
 	listSchedules,
 	listStatus,
 	markRead,
@@ -155,7 +154,8 @@ export class TaskIpc implements IpcModule<TaskIpcDependencies> {
 		registerCommandWithEvent(TaskChannels.update, (event, scheduleId: string, request: unknown) => {
 			trusted.assert(event);
 			if (typeof scheduleId !== 'string') throw new Error('Invalid task schedule id.');
-			return updateSchedule(scheduleId, parseRequest(request));
+			const { name, prompt } = getSchedule(scheduleId);
+			return updateSchedule(scheduleId, parseRequest({ name, prompt, ...(request as object) }));
 		});
 		registerQueryWithEvent(TaskChannels.history, (event, scheduleId: string) => {
 			trusted.assert(event);
@@ -213,11 +213,6 @@ export class TaskIpc implements IpcModule<TaskIpcDependencies> {
 			trusted.assert(event);
 			if (typeof scheduleId !== 'string') throw new Error('Invalid task schedule id.');
 			return runScheduleNow(scheduleId);
-		});
-		registerQueryWithEvent(TaskChannels.isRunning, (event, scheduleId: string) => {
-			trusted.assert(event);
-			if (typeof scheduleId !== 'string') throw new Error('Invalid task schedule id.');
-			return isRunning(getSchedule(scheduleId).id);
 		});
 		registerCommandWithEvent(TaskChannels.stop, (event, scheduleId: string) => {
 			trusted.assert(event);

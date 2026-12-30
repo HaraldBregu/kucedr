@@ -71,7 +71,8 @@ export class BotsIpc {
 					const workspace = resolveWorkspace(bot.workspace ?? DEFAULT_WORKSPACE);
 					const chats = listed.get(workspace.id) ?? workspaceScope.run(workspace, () => bots.listSessions());
 					listed.set(workspace.id, chats);
-					return [{ bot, chats: chats.filter((chat) => chat.bot === bot.id && !chat.delegatedBy && !chat.channelId) }];
+					const own = chats.filter((chat) => chat.bot === bot.id);
+					return [{ bot, chats: own.filter((chat) => !chat.delegatedBy && !chat.channelId), needs: own.find((chat) => !chat.archived && chat.needs)?.needs }];
 				} catch {
 					// Its workspace is gone, so the bot cannot be talked to.
 					return [];

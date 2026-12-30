@@ -13,7 +13,7 @@ export function updateBot(id: string, input: BotInput): Bot {
 	const bots = botStore().get('bots');
 	const current = bots.find((bot) => bot.id === id);
 	if (!current) throw new Error(phrase('botNotFound'));
-	const checked = checkBot(input);
+	const checked = checkBot(input, current.folder);
 	// Only the user's pause and resume change which tasks are paused, not a save of the bot; one that no longer starts by itself is not.
 	const paused = new Set(current.tasks?.filter((task) => task.paused).map((task) => task.id));
 	// Switched on again, its schedules count from now: a time that came while it was off is not caught up at the next start.

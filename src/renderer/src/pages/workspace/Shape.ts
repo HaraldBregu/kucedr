@@ -11,7 +11,7 @@ const parser = new Marked({
 		});
 	},
 });
-const MARKS = new Set(['A', 'CODE', 'DEL', 'EM', 'STRONG']);
+const MARKS = new Set(['A', 'CODE', 'DEL', 'EM', 'STRONG', 'U']);
 
 export function markdownShape(markdown: string): string {
 	const { body } = new DOMParser().parseFromString(parser.parse(markdown, { async: false }), 'text/html');

@@ -172,6 +172,7 @@ export interface VectorStore {
 		paths: string[];
 		byPath: Array<{ path: string; chunks: number }>;
 	};
+	files(indexName: string): Array<{ sourceId: string; path: string; chunks: number }>;
 	exportIndex(indexName: string, generation?: string): VectorPublication | undefined;
 	purge(indexName: string, generation?: string): { records: number; indexRemoved: boolean };
 	close(): void;

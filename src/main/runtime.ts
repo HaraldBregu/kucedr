@@ -2,7 +2,7 @@ import { app, crashReporter, dialog, ipcMain, nativeTheme, shell } from 'electro
 import { interruptRuns, removeOutputs } from './runs';
 import { guardQuit } from './bots/guard';
 import { quitHold } from './quit/held';
-import { whenQuitting } from './quit/when';
+import { quitWork, whenQuitting } from './quit/when';
 import { mkdirSync } from 'node:fs';
 import { Main } from './create_window';
 import { Tray } from './tray';
@@ -67,7 +67,7 @@ import { pluginLinkId, pluginLinks } from './plugins/plugins_link';
 import { loadLocalEnvironment } from './cloud/environment';
 import { BotsWindow } from './bots_window';
 import { findBrowserProfiles } from './agent/permissions/browsers';
-import { paneEvents, paneTabs } from './agent/tools/web/browser/pane';
+import { paneEvents, paneTabs, paneWindows } from './agent/tools/web/browser/pane';
 import { history } from './browser/history';
 import { configurePrivacy } from './privacy/configure';
 import { privacyChanged } from './privacy/state';
@@ -159,7 +159,7 @@ registerIpcHandlers(services, eventBus, {
 		mainWindow.openMain();
 		eventBus.emit('main:opened', {});
 	},
-	showRoute: (route) => (isLocked() ? mainWindow.showOrCreate() : mainWindow.showRoute(route)),
+	showRoute: (route, workspaceId) => (isLocked() ? mainWindow.showOrCreate() : mainWindow.showRoute(route, workspaceId)),
 	openStart: () => mainWindow.openStart(),
 	openBots,
 	openWorkspaceWindow: (workspaceId) => void mainWindow.createAdditionalWindow(workspaceId),
@@ -238,6 +238,8 @@ const menuManager = new Menu({
 		menuManager.create();
 	},
 	onBrowse: (id) => {
+		const browser = [...paneWindows.values()].find((win) => win.isFocused());
+		if (browser) return browser.webContents.send(AppChannels.shortcut, id);
 		if (!mainWindow.getFocusedAppWindow()) mainWindow.showOrCreate();
 		mainWindow.getFocusedAppWindow()?.webContents.send(AppChannels.shortcut, id);
 	},
@@ -397,6 +399,7 @@ app.whenReady().then(async () => {
 		const { language } = event.payload as { language: AppLanguage };
 		menuManager.updateLanguage(language);
 		trayManager.updateLanguage(language);
+		eventBus.broadcast(AppChannels.languageChanged, language);
 	});
 
 	openWorkspace(resolveWorkspace(DEFAULT_WORKSPACE));
@@ -441,11 +444,11 @@ app.on('before-quit', (event) => {
 	event.preventDefault();
 	if (shutdownPromise) return;
 	shutdownPromise = Promise.resolve().then(async () => {
+		await destroyAllApps();
 		interruptRuns();
-		destroyAllApps();
 		stopStorageSync();
 		stopRagSchedule();
-		await cleanup(services);
+		await cleanup(services).finally(() => Promise.allSettled(quitWork));
 	});
 	void shutdownPromise
 		.catch((error) => {

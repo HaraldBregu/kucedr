@@ -1,3 +1,4 @@
+import { check } from '../check';
 import { phrase } from '../../../phrase';
 
 type Job = {
@@ -38,7 +39,7 @@ export async function generateJobMedia(
 		if (job.status === 'completed') {
 			const url = job.output?.audio?.url ?? job.output?.video?.url;
 			if (!url) throw new errors.request(phrase('noMedia', { name: provider.name }));
-			const media = await fetch(url, { signal });
+			const media = await check(url, { signal });
 			if (!media.ok)
 				throw new errors.request(phrase('mediaNotDownloaded', { name: provider.name, status: media.status }));
 			return {
@@ -49,7 +50,7 @@ export async function generateJobMedia(
 		if (!job.id) throw new errors.request(phrase('generationRefused', { name: provider.name }));
 		signal?.throwIfAborted();
 		if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, 5000));
-		response = await fetch(`${baseURL}/v1/media/jobs/${encodeURIComponent(job.id)}`, {
+		response = await check(`${baseURL}/v1/media/jobs/${encodeURIComponent(job.id)}`, {
 			headers,
 			signal,
 		});

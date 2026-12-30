@@ -3,7 +3,7 @@ import { executionScope } from '../../execution/scope';
 import { commandEnvironment } from '../../execution/environment';
 import { QUIET } from '../../execution/quiet';
 import { terminateProcessTree } from '../../execution/terminate';
-import { spawn } from 'node:child_process';
+import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { createWriteStream, mkdirSync, statSync, type WriteStream } from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -171,8 +171,6 @@ async function runExec(
 	const spawnArgs = wrapped?.args ?? [];
 	const shell = !wrapped;
 	Object.assign(env, wrapped?.env);
-	// Runs only after the permission check, so these hosts are listed or were approved for this call.
-	if (wrapped && input.allowHosts?.length) opened.set(commandId, input.allowHosts);
 	let sandboxCleaned = false;
 	const cleanupSandbox = (): void => {
 		if (executionMode !== 'sandbox' || sandboxCleaned) return;
@@ -181,17 +179,28 @@ async function runExec(
 		sandbox.cleanup(commandId);
 	};
 
-	const child = spawn(spawnCommand, spawnArgs, {
-		cwd,
-		env,
-		shell,
-		detached: process.platform !== 'win32',
-	});
+	const start = (): ChildProcessWithoutNullStreams => {
+		try {
+			return spawn(spawnCommand, spawnArgs, {
+				cwd,
+				env,
+				shell,
+				detached: process.platform !== 'win32',
+			});
+		} catch (error) {
+			cleanupSandbox();
+			throw error;
+		}
+	};
+	const child = start();
 
 	superviseProcess(child, abortSignal);
 	if (executionMode === 'sandbox') sandbox.track(child);
 	registry.track(scope, child);
 	child.stdin.on('error', () => undefined);
+	// Runs only after the permission check, so these hosts are listed or were approved for this call. A command without its pipes
+	// was not started, and ends here.
+	if (wrapped && input.allowHosts?.length) opened.set(commandId, input.allowHosts);
 	if (!pty) child.stdin.end();
 	child.stdout.setEncoding('utf8');
 	child.stderr.setEncoding('utf8');
@@ -314,7 +323,7 @@ async function runExec(
 				...shown(output),
 				durationMs: Date.now() - startedAt,
 			});
-		}, yieldMs);
+		}, Math.min(yieldMs, MAX_WAIT_MS - (Date.now() - startedAt)));
 		const abort = (): void => {
 			aborted = true;
 			terminateProcessTree(child);

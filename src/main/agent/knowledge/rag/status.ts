@@ -5,6 +5,8 @@ import { getRagConfiguration } from './rag_store';
 import { ragVectorStore } from './vector';
 import { adoptRagManifest } from './adopt';
 import { ragService } from './service';
+import { identifyRagSource } from './identify';
+import { knowledgeRoot } from '../root';
 import path from 'node:path';
 import { phrase } from '../../../phrase';
 
@@ -56,12 +58,25 @@ export function getRagStatus(): RagStatus {
 				: null,
 			sources: configuration.folders.map((folder) => {
 				const name = path.basename(folder);
-				const matching = sourceStats.filter(
+				let matching = sourceStats.filter(
 					(source) => source.path === name || source.path.startsWith(`${name}${path.sep}`)
 				);
-				const skipped = job.result?.skippedFiles.filter(
+				let skipped = job.result?.skippedFiles.filter(
 					(file) => file.path === name || file.path.startsWith(`${name}${path.sep}`)
 				);
+				if (configuration.folders.filter((other) => path.basename(other) === name).length > 1) {
+					let root = path.resolve(folder);
+					try {
+						root = knowledgeRoot(folder);
+					} catch {
+						// The folder is gone; what was read from it before still counts.
+					}
+					if (index)
+						matching = store
+							.files(configuration.indexName)
+							.filter((source) => source.sourceId === identifyRagSource(root, source.path.slice(name.length + 1)));
+					skipped = skipped?.filter((file) => file.source === root);
+				}
 				return {
 					folder,
 					files: new Set(matching.map((source) => source.path)).size,

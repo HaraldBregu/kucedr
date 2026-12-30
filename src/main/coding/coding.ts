@@ -71,6 +71,8 @@ export class Coder {
 	private readonly answers = new Map<number, (answer: string) => void>();
 	private readonly signedIn = new Set<string>();
 	private readonly versions = new Map<string, string>();
+	// Told which agent the user signed in to or gave a key.
+	onAccount?: (runtime: string) => void;
 	constructor(private readonly dependencies: CodingDependencies) {
 		this.sessions = dependencies.sessions ?? new CoderSessions();
 		this.credentials = dependencies.credentials ?? new CoderCredentials();
@@ -109,7 +111,9 @@ export class Coder {
 	setApiKey(key: string, runtime?: CoderHarness, provider?: string): void {
 		const value = provider ? this.savedKey(provider) : key;
 		if (typeof value !== 'string') throw new Error('Invalid Coder API key.');
-		this.credentials.set(this.entry(this.getSettings(runtime).runtime).credentialKey, value);
+		const selected = this.getSettings(runtime).runtime;
+		this.credentials.set(this.entry(selected).credentialKey, value);
+		this.onAccount?.(selected);
 	}
 	// Providers with a key in Settings > Providers. Only their names leave the main process. A Kucedr account's sign-in token
 	// is no API key for another vendor, so account providers are left out.
@@ -154,15 +158,22 @@ export class Coder {
 	async deleteSession(projectId: string, id: string) {
 		this.assertIdle(id);
 		const session = this.sessions.read(id);
-		if (!session) return false;
-		this.assertProject(session, projectId);
-		if (session.nativeSessionId)
+		if (session) this.assertProject(session, projectId);
+		if (session?.nativeSessionId)
 			try {
 				await this.requireHarness(session.runtime).deleteSession?.(session.nativeSessionId);
 			} catch (error) {
 				console.warn('[coding]', "The agent's own copy of a session could not be deleted.", error);
 			}
 		return this.sessions.delete(id);
+	}
+	// Deletes a session by its id alone, for one whose place in the list of sessions was lost.
+	async dropSession(id: string) {
+		const session = this.sessions.read(id);
+		return this.deleteSession(session?.projectId ?? '', id);
+	}
+	hasSession(id: string): boolean {
+		return this.sessions.read(id) !== undefined;
 	}
 	private canonicalDirectory(directory: string): string {
 		if (!path.isAbsolute(directory)) throw new Error('Working directory must be absolute.');
@@ -432,6 +443,7 @@ export class Coder {
 			if (apiKey) this.credentials.set(entry.credentialKey, apiKey);
 			else if (entry.authentication === 'oauth2' && status.configured && this.credentials.get(entry.credentialKey))
 				this.credentials.set(entry.credentialKey, '');
+			this.onAccount?.(selected);
 			return status;
 		} finally {
 			clearTimeout(timer);

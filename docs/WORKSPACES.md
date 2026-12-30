@@ -341,8 +341,9 @@ because `settings.workspace.*` already means the Files page.
 - **Renaming the default workspace.**
 - **A system-folder check** when picking a folder (the root, home and its ancestors, Kucedr's data
   and other workspaces are refused).
-- **Windows sandbox:** the session-level policy differs per workspace, so a command in another
-  workspace re-initialises the sandbox and stops running commands. Not built and not tested.
+- **Commands of two folders at once on Windows:** the sandbox has one policy for all its commands, so
+  a command in another workspace, or in another folder of a bot or task, waits up to a minute for the
+  running ones to end and is then refused. Checked with stand-ins, not on Windows.
 - **Coder storage per workspace:** harness homes and Coder sessions stay in `~/.kucedr/coder`.
 - **A prompt sent in the instant before a switch** (while its attachments are read) is not sent,
   as when switching chats; since 2026-12-09 its text comes back as that chat's draft. Follow-ups

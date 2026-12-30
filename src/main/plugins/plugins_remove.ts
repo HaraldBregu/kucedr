@@ -10,6 +10,7 @@ import { deleteMcpServer } from '../mcp/mcp_server_delete';
 import { getMcpServersState } from '../mcp/mcp_store_state';
 import { readPluginMcpServers } from './plugins_mcp_read';
 import { scanPlugins, refreshPlugins } from './plugins_scan';
+import { stopPlugin } from './plugins_stop';
 import { pluginsStore } from './plugins_store';
 import { phrase } from '../phrase';
 
@@ -17,6 +18,9 @@ export async function removePlugin(id: string): Promise<void> {
 	const plugin = scanPlugins().find((item) => item.id === id);
 	if (!plugin) throw new Error(phrase('pluginNotInstalled', { id }));
 	if (plugin.builtIn) throw new Error(phrase('pluginBuiltIn'));
+	// Switched off first, so nothing starts in the folder again while it is deleted.
+	pluginsStore.set('enabled', pluginsStore.get('enabled').filter((item) => item !== id));
+	await stopPlugin(id, plugin.directory);
 	const address = (url: string): string | undefined =>
 		URL.canParse(url)
 			? new URL(url).href.replace(/\/agents\/tenants\/[^/]+\//, '/agents/tenants/-/')

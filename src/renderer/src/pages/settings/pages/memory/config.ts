@@ -33,6 +33,7 @@ export function useMemoryConfig() {
 		let active = true;
 		const save = (): void => {
 			pending.current = null;
+			persistedConfig.current = null;
 			setError(null);
 			saving = window.memory
 				.configure(config)

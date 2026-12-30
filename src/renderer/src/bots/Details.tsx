@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { useConfirmation } from '@/components/ui/confirmation';
 import { Input } from '@/components/ui/input';
 import { SidebarMenuButton } from '@/components/ui/sidebar';
+import { openChat } from '@/chat/open';
 import { useChatSession } from '@/contexts/chat-session';
 import { cn } from '@/lib/utils';
 import { BotRow } from '@/pages/home/bots/Row';
@@ -87,16 +88,15 @@ export function Details({ bot, onSaved, toolbar }: { readonly bot: Bot; readonly
 	}, []);
 
 	const workspace = bot.workspace ?? DEFAULT_WORKSPACE;
-	const chats = listed.filter((chat) => !chat.archived || chat.id === sessionId);
+	const chats = listed.filter((chat) => chat.id === sessionId || (!chat.archived && (!chat.channelId || chat.needs)));
 	const selection = useChatSelection(chats, sessionId);
 	const start = (harness?: string): void => void newChat(bot, undefined, harness).then(setSessionId).catch(() => setError(t('bots.errors.start', 'The chat could not be started.')));
 	// The chats with ids were archived or deleted.
 	const leave = (ids: string[]): void => {
 		selection.clear();
-		const rest = chats.filter((item) => !ids.includes(item.id));
-		setChats(rest);
-		if (!ids.includes(sessionId)) return;
-		const next = rest.find((item) => !item.delegatedBy);
+		setChats((current) => current.filter((item) => !ids.includes(item.id)));
+		if (!openChat.id || !ids.includes(openChat.id)) return;
+		const next = chats.find((item) => !ids.includes(item.id) && !item.delegatedBy && !item.channelId);
 		if (next) setSessionId(next.id);
 		else start();
 	};
@@ -113,6 +113,10 @@ export function Details({ bot, onSaved, toolbar }: { readonly bot: Bot; readonly
 		void Promise.all(targets.map((chat) => window.agent.archiveSession(chat.id, true)))
 			.then(() => leave(targets.map((chat) => chat.id)))
 			.catch(() => setError(t('settings.chatHistory.errors.archive')));
+	};
+	const edit = (page: 'about' | { readonly task: string }): void => {
+		setError('');
+		setOpened({ bot, page });
 	};
 	const shown = opened?.page;
 	const editing = opened?.bot.id === bot.id && (shown === 'about' || bot.tasks?.some((task) => task.id === shown?.task)) ? opened : undefined;
@@ -211,6 +215,7 @@ export function Details({ bot, onSaved, toolbar }: { readonly bot: Bot; readonly
 						setOpened((current) => current && current.bot.id === saved.id ? { ...current, bot: saved } : current);
 						onSaved(saved);
 					}}
+					onRefused={setError}
 				/>
 			)}
 			{!editing && (
@@ -232,7 +237,7 @@ export function Details({ bot, onSaved, toolbar }: { readonly bot: Bot; readonly
 						className="shrink-0 text-muted-foreground"
 						aria-label={t('bots.editAbout', 'Edit name and description')}
 						title={t('bots.editAbout', 'Edit name and description')}
-						onClick={() => setOpened({ bot, page: 'about' })}
+						onClick={() => edit('about')}
 					>
 						<Pencil />
 					</Button>
@@ -389,13 +394,13 @@ export function Details({ bot, onSaved, toolbar }: { readonly bot: Bot; readonly
 								task={task}
 								tasks={bot.tasks ?? []}
 								paused={Boolean(task.trigger && taskPaused(bot.runs, task.id))}
-								onOpen={() => setOpened({ bot, page: { task: task.id } })}
+								onOpen={() => edit({ task: task.id })}
 								onMenu={() =>
 									openTaskMenu({
 										canRun: true,
 										paused: task.paused,
 										t,
-										onOpen: () => setOpened({ bot, page: { task: task.id } }),
+										onOpen: () => edit({ task: task.id }),
 										onRun: () => runTask(task.id),
 										onPause: task.trigger ? () => pauseTask(task.id, !task.paused) : undefined,
 										onRemove: () => removeTask(task.id),

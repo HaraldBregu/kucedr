@@ -1,4 +1,5 @@
 import { fire } from './tasks_fire';
+import { full } from './tasks_full';
 import { getSchedule } from './tasks_get_schedule';
 import { held } from './tasks_held';
 import { MAX_RUNNING_TASKS } from './tasks_limits';
@@ -12,7 +13,7 @@ export function runScheduleNow(scheduleId: string): TaskScheduledTask {
 	if (schedule?.pending) throw new Error(phrase('taskPending'));
 	const hold = held(schedule);
 	if (running.has(scheduleId)) throw new Error(phrase('taskRunning', { scheduleId }));
-	if (running.size >= MAX_RUNNING_TASKS)
+	if (full(schedule))
 		throw new Error(phrase('tasksFull', { MAX_RUNNING_TASKS }));
 	if (hold === 'month')
 		throw new Error(

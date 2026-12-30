@@ -9,8 +9,11 @@ import { phrase } from '../phrase';
 export function createBot(input: BotInput): Bot {
 	const bots = botStore().get('bots');
 	const workspace = currentWorkspace().id;
+	const checked = checkBot(input);
 	const bot: Bot = {
-		...checkBot(input),
+		...checked,
+		// A copy of a bot keeps the tasks paused that the user had paused.
+		...(checked.tasks ? { tasks: checked.tasks.map((task, index) => (task.trigger && input.tasks?.[index]?.paused === true ? { ...task, paused: true as const } : task)) } : {}),
 		id: randomUUID(),
 		workspace,
 		createdAt: new Date().toISOString(),

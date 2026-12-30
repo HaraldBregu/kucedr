@@ -15,12 +15,14 @@ import { workspaceFileType } from '@shared/workspace';
 import { editorMarked } from '@/lib/marked';
 import { isRemoteUrl } from '@/lib/remote';
 import { libraryFileUrl } from '@/pages/library/url';
+import { linkAddresses } from './Addresses';
 import { importWorkspaceAssets } from './Assets';
 import { WorkspaceAudio } from './Audio';
 import { WorkspaceCodeBlock } from './CodeBlock';
 import { AI_DRAFT } from './Draft';
 import type { CodeMirrorEditorHandle } from './Editor';
 import { separateImages } from './Images';
+import { label } from './Label';
 import { searchKey, WorkspaceSearch } from './Search';
 import { markdownShape } from './Shape';
 import { workspaceResourceUrl } from './Resource';
@@ -112,6 +114,9 @@ export function WorkspaceMarkdownEditor({
 						return { dom };
 					};
 				},
+				renderMarkdown(node, helpers, context) {
+					return this.parent?.({ ...node, attrs: { ...node.attrs, alt: label(String(node.attrs?.alt ?? '')) } }, helpers, context) ?? '';
+				},
 			}),
 			Placeholder.configure({ placeholder: ({ node, pos, hasAnchor }) => node.type.name !== 'paragraph' ? '' : pos === 0 ? t('workspaceEditor.startWritingSlash', 'Start writing, or type / for options…') : hasAnchor ? t('workspaceEditor.slashHint', 'Type / for options…') : '', showOnlyCurrent: false }),
 			SelectionHighlight.configure({ className: 'workspace-selection' }),
@@ -149,10 +154,10 @@ export function WorkspaceMarkdownEditor({
 		content: separateImages(value),
 		contentType: 'markdown',
 		onCreate: ({ editor: created }) => {
-			if (markdownShape(separateImages(value)) !== markdownShape(created.getMarkdown())) onLossy();
+			if (markdownShape(separateImages(value)) !== markdownShape(separateImages(created.markdown!.serialize(linkAddresses(created.getJSON()))))) onLossy();
 		},
 		onUpdate: ({ editor: updatedEditor, transaction }) => {
-			if (transaction.docChanged && !transaction.getMeta(AI_DRAFT)) onChangeRef.current(() => updatedEditor.getMarkdown() + (value.endsWith('\n') ? '\n' : ''));
+			if (transaction.docChanged && !transaction.getMeta(AI_DRAFT)) onChangeRef.current(() => updatedEditor.markdown!.serialize(linkAddresses(updatedEditor.getJSON())) + (value.endsWith('\n') ? '\n' : ''));
 		},
 		editorProps: {
 			attributes: {

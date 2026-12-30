@@ -68,6 +68,14 @@ const randomAvatar = (): BotAvatar => {
 
 const ENGINE: BotChange['fields'] = ['model', 'effort', 'voice'];
 
+// A change apart, as each field and each task can be refused; the model goes with its effort and voice.
+const parts = ({ fields, tasks = [] }: BotChange): BotChange[] =>
+	[
+		{ fields: fields.filter((field) => ENGINE.includes(field)) },
+		...fields.filter((field) => !ENGINE.includes(field)).map((field) => ({ fields: [field] })),
+		...tasks.map((id) => ({ fields: [], tasks: [id] })),
+	].filter((part) => part.fields.length > 0 || 'tasks' in part);
+
 // Creates a bot, or edits one when bot is given, or creates a copy of from; inline, the form sits in the page instead of a dialog
 // and every change to the bot is saved as it is made.
 export function BotEdit({
@@ -81,6 +89,7 @@ export function BotEdit({
 	onBack,
 	onOpenChange,
 	onSaved,
+	onRefused,
 	toolbar,
 	top,
 	children,
@@ -96,6 +105,8 @@ export function BotEdit({
 	readonly onBack?: () => void;
 	readonly onOpenChange?: (open: boolean) => void;
 	readonly onSaved: (bot: Bot, created: boolean) => void;
+	// Inline, why a change saved as the form closed was refused, with the bot's name, since the form is gone by then.
+	readonly onRefused?: (reason: string) => void;
 	// Inline, shown in the top bar.
 	readonly toolbar?: ReactNode;
 	// Shown before the settings.
@@ -152,6 +163,8 @@ export function BotEdit({
 	const pending = useRef({ fields: new Set<BotChange['fields'][number]>(), tasks: new Set<string>() });
 	const flush = useRef<() => void>(undefined);
 	const closed = useRef(false);
+	// Goes up each time the dialog opens or closes, so a picture for a form no longer shown is dropped.
+	const opening = useRef(0);
 	const touch = (fields: BotChange['fields'], ids: readonly (string | undefined)[] = []): void => {
 		if (!live) return;
 		for (const field of fields) pending.current.fields.add(field);
@@ -177,7 +190,14 @@ export function BotEdit({
 		void mcpGroups()
 			.then(setServers)
 			.catch(() => setServers([]));
-		setTasks((current) => mergeTasks((source?.tasks ?? []).map((task) => (bot ? task : { ...task, id: crypto.randomUUID() })), current, [...ids]));
+		// A copied task that waits for another task of the bot waits for that one's copy.
+		const copies = new Map(bot ? [] : source?.tasks?.map((task) => [task.id, crypto.randomUUID()] as const));
+		const listed = (source?.tasks ?? []).map((task) => ({
+			...task,
+			id: copies.get(task.id) ?? task.id,
+			...(task.trigger?.kind === 'task' ? { trigger: { ...task.trigger, task: copies.get(task.trigger.task) ?? task.trigger.task } } : {}),
+		}));
+		setTasks((current) => mergeTasks(listed, current, [...ids]));
 		if (free('skills')) setSkills(source ? botSkills(source) : []);
 		void window.skills
 			.list()
@@ -216,7 +236,12 @@ export function BotEdit({
 				.catch(() => undefined);
 		return window.agent.onSessionsChanged(check);
 	}, [run, bot]);
-	useEffect(() => setAsked(0), [open]);
+	useEffect(() => {
+		opening.current += 1;
+		setAsked(0);
+		setDrawing(false);
+		setLook('');
+	}, [open]);
 
 	const picture = (file: string): void => {
 		const next = { ...(avatar ?? randomAvatar()), file };
@@ -224,14 +249,15 @@ export function BotEdit({
 		else pick(next);
 	};
 	const upload = (): void => {
+		const started = opening.current;
 		setError('');
 		void window.library
 			.select()
 			.then((files) => {
 				const file = files?.find((entry) => BOT_PICTURE.test(entry.name))?.path;
-				if (file) picture(file);
+				if (file && opening.current === started) picture(file);
 			})
-			.catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)));
+			.catch((reason: unknown) => opening.current === started && setError(reason instanceof Error ? reason.message : String(reason)));
 	};
 	// The coding agents a task can run on: signed in, or the one it runs on already.
 	const offered = (used?: string) => agents.filter((group) => group.models.length > 0 || group.id === used);
@@ -244,6 +270,7 @@ export function BotEdit({
 		setTools((current) => (enabled ? [...new Set([...current, ...withNeeds(ids)])] : current.filter((id) => !ids.includes(id))));
 	// Uses the image model picked in the editor; without one the app's default image model draws it.
 	const draw = (): void => {
+		const started = opening.current;
 		setDrawing(true);
 		setError('');
 		void window.app
@@ -256,10 +283,10 @@ export function BotEdit({
 			)
 			.then((result) => {
 				if (!result.path) throw new Error(t('bots.imageNotSaved', 'Unable to save the generated image.'));
-				picture(result.path);
+				if (opening.current === started) picture(result.path);
 			})
-			.catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)))
-			.finally(() => setDrawing(false));
+			.catch((reason: unknown) => opening.current === started && setError(reason instanceof Error ? reason.message : String(reason)))
+			.finally(() => opening.current === started && setDrawing(false));
 	};
 	const save = (): void => {
 		const named = name.trim();
@@ -284,25 +311,39 @@ export function BotEdit({
 			mcp,
 			tasks,
 		};
+		const send = (part?: BotChange): Promise<Bot> => (bot ? window.bots.update(bot.id, input, part) : window.bots.create(input, space));
+		const keep = (part: BotChange, reason: unknown): undefined => {
+			for (const field of part.fields) pending.current.fields.add(field);
+			for (const id of part.tasks ?? []) pending.current.tasks.add(id);
+			const message = reason instanceof Error ? reason.message : String(reason);
+			setError(message);
+			if (closed.current && bot) onRefused?.(`${bot.name}: ${message}`);
+		};
 		setSaving(true);
 		setError('');
-		void (bot ? window.bots.update(bot.id, input, live ? change : undefined) : window.bots.create(input, space))
+		void send(live ? change : undefined)
+			.catch(async (reason: unknown) => {
+				// What is refused, such as a task not filled in yet, waits for the next change; the rest is saved without it.
+				const rest = live ? parts(change) : [];
+				if (rest.length < 2) return keep(change, reason);
+				const sent = await Promise.all(rest.map((part) => send(part).catch((refused: unknown) => keep(part, refused))));
+				return sent.findLast(Boolean);
+			})
 			.then((saved) => {
+				if (!saved) return;
 				if (live) {
 					own.current = saved;
 					setTasks((current) =>
 						current.map((task) => {
-							const hook = saved.tasks?.find((item) => item.id === task.id)?.hook;
-							return hook ? { ...task, hook } : task;
+							const stored = saved.tasks?.find((item) => item.id === task.id);
+							if (!stored) return task;
+							// The app's own: a task that no longer starts by itself is not paused any more.
+							const { paused: _paused, ...rest } = task;
+							return { ...rest, ...(stored.hook ? { hook: stored.hook } : {}), ...(stored.paused ? { paused: true } : {}) };
 						})
 					);
 				}
 				onSaved(saved, !bot);
-			})
-			.catch((reason: unknown) => {
-				for (const field of change.fields) pending.current.fields.add(field);
-				for (const id of change.tasks ?? []) pending.current.tasks.add(id);
-				setError(reason instanceof Error ? reason.message : String(reason));
 			})
 			.finally(() => setSaving(false));
 	};
@@ -348,7 +389,16 @@ export function BotEdit({
 		touch([], [next.id]);
 	};
 	const removeTask = (id?: string): void => {
-		setTasks((current) => current.filter((item) => item.id !== id));
+		setTasks((current) =>
+			current
+				.filter((item) => item.id !== id)
+				.map((item) => {
+					// A task that waited for it is then started by hand, as it is saved.
+					if (item.trigger?.kind !== 'task' || item.trigger.task !== id) return item;
+					const { trigger: _trigger, ...rest } = item;
+					return rest;
+				})
+		);
 		touch([], [id]);
 	};
 	const pauseTask = (id: string, paused: boolean): void => {

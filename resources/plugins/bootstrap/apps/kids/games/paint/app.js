@@ -36,9 +36,13 @@ function snapshot() {
 function save() {
 	if (!files) return
 	clearTimeout(saving)
-	saving = setTimeout(() => canvas.toBlob(async (blob) => {
-		await window.app.writeAppStoreFile(FILE, new Uint8Array(await blob.arrayBuffer())).catch(() => {})
+	const timer = setTimeout(() => canvas.toBlob(async (blob) => {
+		const data = new Uint8Array(await blob.arrayBuffer())
+		if (saving !== timer) return
+		saving = null
+		await window.app.writeAppStoreFile(FILE, data).catch(() => {})
 	}, 'image/png'), 500)
+	saving = timer
 }
 
 function select(value) {
@@ -104,6 +108,12 @@ $('clear').onclick = () => {
 	sfx('place')
 	save()
 }
+
+addEventListener('beforeunload', () => {
+	if (!files || !(saving || canvas.onpointermove)) return
+	const data = atob(canvas.toDataURL('image/png').split(',')[1])
+	window.app.writeAppStoreFile(FILE, Uint8Array.from(data, (char) => char.charCodeAt(0)))
+})
 
 for (const colour of COLOURS) button($('colours'), colour, 'Colour').style.background = colour
 for (const stamp of STAMPS) button($('stamps'), stamp, 'Stamp').textContent = stamp

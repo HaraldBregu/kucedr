@@ -119,6 +119,7 @@ export interface CodingInvokeChannelMap {
 
 export interface CodingEventChannelMap {
 	[CodingChannels.authEvent]: { data: import('./coding_types').CodingAuthEvent };
+	[CodingChannels.accountChanged]: { data: string };
 	[CodingChannels.activityChanged]: { data: null };
 }
 
@@ -453,7 +454,6 @@ export interface TaskInvokeChannelMap {
 		args: [scheduleId: string];
 		result: import('../main/tasks').TaskScheduledTask;
 	};
-	[TaskChannels.isRunning]: { args: [scheduleId: string]; result: boolean };
 	[TaskChannels.stop]: { args: [scheduleId: string]; result: void };
 	[TaskChannels.delete]: { args: [scheduleId: string]; result: void };
 	[TaskChannels.approve]: {
@@ -1797,6 +1797,7 @@ export interface AppEventChannelMap {
 	[AppChannels.updateAvailable]: { data: string | null };
 	[AppChannels.privacyChanged]: { data: import('./privacy').PrivacyState };
 	[AppChannels.chatFullWidthChanged]: { data: boolean };
+	[AppChannels.chatOutlineChanged]: { data: boolean };
 	[AppChannels.keepAwakeChanged]: { data: boolean };
 	[AppChannels.lockChanged]: { data: import('./lock').LockState };
 	[AppChannels.soundFeedbackEnabledChanged]: { data: boolean };

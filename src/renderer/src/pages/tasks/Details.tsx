@@ -40,7 +40,14 @@ export function TaskDetails({
 					<h1 className="truncate text-lg font-medium leading-7 text-foreground">{task.name}</h1>
 					{task.description && <p className="text-sm text-muted-foreground">{task.description}</p>}
 					<p className="text-xs text-muted-foreground">
-						{[starts, `${t('settings.cron.detail.createdAt')} ${new Date(task.createdAt).toLocaleDateString(i18n.language)}`].join(' · ')}
+						{[
+							starts,
+							task.cronExpression && task.catchUp ? t('settings.cron.form.catchUp') : '',
+							task.propose ? t('settings.cron.proposal.label') : '',
+							`${t('settings.cron.detail.createdAt')} ${new Date(task.createdAt).toLocaleDateString(i18n.language)}`,
+						]
+							.filter(Boolean)
+							.join(' · ')}
 					</p>
 				</div>
 			</header>
@@ -80,7 +87,7 @@ export function TaskDetails({
 			<TaskForm
 				key={task.id}
 				id={task.id}
-				version={task.updatedAt}
+				latest={task}
 				spent={<BotRow title={t('settings.cron.ceilings.spent')} hint={describeSpend(task.spend, t, i18n.language)} />}
 				onShown={setSeen}
 			/>

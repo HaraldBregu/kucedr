@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import type { ChannelsState } from '@shared/channel';
 import { HistoryPage } from '@/pages/home/History';
 import { ChannelDetails } from './Details';
@@ -17,6 +17,7 @@ export function ChannelsPanel({
 }): ReactElement | null {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
+	const location = useLocation();
 	const [state, setState] = useState<ChannelsState>();
 	const [error, setError] = useState('');
 	useEffect(() => {
@@ -33,9 +34,10 @@ export function ChannelsPanel({
 	}, []);
 
 	const selected = state?.channels.find((channel) => channel.id === picked);
+	// Under Settings going home waits until they close, as it would close them; the location here changes only then.
 	useEffect(() => {
-		if (state && !selected) navigate('/home', { replace: true });
-	}, [state, selected, navigate]);
+		if (state && !selected && !window.location.hash.startsWith('#/settings')) navigate('/home', { replace: true });
+	}, [state, selected, navigate, location]);
 	if (!state || !selected) return null;
 
 	const run = (action: () => Promise<ChannelsState | void>): void => {

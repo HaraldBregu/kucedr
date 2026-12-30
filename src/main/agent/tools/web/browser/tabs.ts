@@ -5,6 +5,7 @@ import { dismissed } from './dismissed';
 import { acting, paneDownloads, paneTabs, paneWindows } from './pane';
 import { signin } from './signin';
 import { strip } from './strip';
+import { unfinished } from './unfinished';
 
 function hostname(url: string): string {
 	return URL.canParse(url) ? new URL(url).hostname : '';
@@ -64,8 +65,8 @@ export function tabs(): BrowserPaneState {
 		tabs: list,
 		acting: [...acting.keys()],
 		downloads: paneDownloads
-			.filter((item) => item.workspace.id === id && (item.route === 'direct' || paneTabs.has(item.targetId)))
-			.map(({ item, workspace: _workspace, route: _route, path: _path, received: _received, ...download }) => ({
+			.filter((item) => item.workspace.id === id && (item.route === 'direct' || paneTabs.has(item.targetId) || unfinished(item)))
+			.map(({ item, workspace: _workspace, route: _route, partition: _partition, path: _path, received: _received, ...download }) => ({
 				...download,
 				...(download.state === 'saving' && item.getTotalBytes() > 0
 					? { progress: item.getReceivedBytes() / item.getTotalBytes() }

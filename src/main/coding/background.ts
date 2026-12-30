@@ -138,6 +138,8 @@ export class CodingSessions {
 	private refreshed = 0;
 	onChange?: () => void;
 	onApproval?: (approval: CodingActivityApproval) => void;
+	// Told when a session begins to wait for an approval in Activity, so that what is queued behind its chat starts.
+	readonly waits = new Set<() => void>();
 	onSettled?: (chatId: string, workspaceId: string, report: string) => void;
 
 	constructor(
@@ -185,7 +187,7 @@ export class CodingSessions {
 		const folder = this.folder(request.folder);
 		const agent = this.agent(request.name, request.type);
 		if (request.model && !(await this.models(agent.id)).some((model) => model.id === request.model))
-			throw new Error(`${agent.name} has no model ${request.model}. Pick another for this bot.`);
+			throw new Error(phrase('agentModelGone', { name: agent.name, model: request.model }));
 		const saved = this.coder.getSettings(agent.id);
 		const settings: CodingSettings = {
 			...saved,
@@ -252,9 +254,15 @@ export class CodingSessions {
 		if (
 			known &&
 			!request.attach &&
-			(known.harness !== request.name || known.workspaceId !== request.workspaceId || known.folder !== this.folder(request.folder))
+			(known.harness !== request.name ||
+				known.workspaceId !== request.workspaceId ||
+				known.folder !== this.folder(request.folder) ||
+				// Its record was damaged or lost, so it can only start over.
+				(known.projectId && !this.coder.hasSession(known.id)))
 		)
 			await this.delete(known.workspaceId, known.id);
+		// A record that lost its entry here, as when the saved list was damaged, would refuse the new session.
+		if (!known && this.loaded) await this.coder.dropSession(request.id);
 		this.taps.set(request.id, chat);
 		try {
 			const { note, attach, ...start } = request;
@@ -430,13 +438,13 @@ export class CodingSessions {
 		if (!entry) return false;
 		this.checkHeld(entry);
 		if (!entry.bot) await this.send(entry.chatId, entry.workspaceId, id, text);
-		else if (!this.active(entry) || !(await this.steer(entry, text))) throw new Error('This turn is over. Write in the chat it belongs to.');
+		else if (!this.active(entry) || !(await this.steer(entry, text))) throw new Error(phrase('codingNotTaken'));
 		return true;
 	}
 
 	async remove(id: string): Promise<boolean> {
 		const entry = this.live.get(id);
-		if (!entry) return false;
+		if (!entry) return this.loaded !== undefined && this.coder.dropSession(id);
 		await this.delete(entry.workspaceId, id);
 		return true;
 	}
@@ -706,6 +714,7 @@ export class CodingSessions {
 			this.approvals.set(event.requestId, approval);
 			entry.status = 'waiting';
 			this.onApproval?.(approval);
+			for (const told of this.waits) told();
 		} else if (event.type === 'interaction-resolved') {
 			const approval = this.approvals.get(event.requestId);
 			this.approvals.delete(event.requestId);

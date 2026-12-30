@@ -203,10 +203,15 @@ function rename(item, path) {
 		renaming = false
 		const name = input.value.trim()
 		if (!commit || !name || name === label(path)) return render()
-		await save()
-		const renamed = await workspace.renameWorkspaceEntry(path, `${name}.md`)
-		if (current === path) current = renamed
-		await list()
+		try {
+			await save()
+			const renamed = await workspace.renameWorkspaceEntry(path, `${name}.md`)
+			if (current === path) current = renamed
+			await list()
+		} catch (error) {
+			render()
+			throw error
+		}
 	}
 	input.onkeydown = (event) => {
 		event.stopPropagation()

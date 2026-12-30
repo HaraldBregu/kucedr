@@ -47,9 +47,11 @@ export function UserInputCard({
 	const [submitting, setSubmitting] = useState(false);
 	const [error, setError] = useState('');
 	const resolvedRef = useRef<HTMLDivElement>(null);
+	const answeredRef = useRef(false);
 	const legendRef = useRef<HTMLParagraphElement>(null);
 	useEffect(() => {
-		if (result) resolvedRef.current?.focus();
+		if (result && answeredRef.current) resolvedRef.current?.focus({ preventScroll: true });
+		if (result) answeredRef.current = false;
 	}, [result]);
 	useEffect(() => {
 		if (step > 0) legendRef.current?.focus();
@@ -96,10 +98,12 @@ export function UserInputCard({
 	};
 
 	const sendAnswers = async (answers: AgentUserInputAnswer[]): Promise<void> => {
+		answeredRef.current = true;
 		setSubmitting(true);
 		setError('');
 		try {
 			const accepted = await window.agent.respondUserInput(pending, answers);
+			answeredRef.current &&= accepted;
 			if (!accepted) setError(t('chat.questions.expired', 'These questions are no longer active. Stop and retry.'));
 		} catch (cause) {
 			setError(cause instanceof Error ? cause.message : t('chat.questions.failed', 'Could not submit these answers.'));

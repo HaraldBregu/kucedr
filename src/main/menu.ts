@@ -4,7 +4,7 @@ import { loadTranslations } from './i18n';
 import { openAppWindows } from './apps/app_render';
 import { getWindowSize, setWindowSize } from './settings_store';
 import { forward } from './agent/tools/web/browser/forward';
-import { paneTabs, type BrowserTab } from './agent/tools/web/browser/pane';
+import { paneTabs, paneWindows, type BrowserTab } from './agent/tools/web/browser/pane';
 import { zoom as zoomPage } from './agent/tools/web/browser/zoom';
 import { WINDOW_SIZES, type WindowSize } from '../shared/window_size';
 import {
@@ -135,10 +135,11 @@ export class Menu {
 				settings: { shortcuts: { keys: Record<ShortcutId, string> } };
 			}
 		).settings.shortcuts;
+		const inBrowser = [...paneWindows.values()].some((win) => win.isFocused());
 		const browse = (id: ShortcutId): Electron.MenuItemConstructorOptions => ({
 			label: keys[id],
 			accelerator: getShortcutAccelerator(id),
-			enabled: currentWorkspace !== undefined,
+			enabled: inBrowser || currentWorkspace !== undefined,
 			click: (_item, _window, { triggeredByAccelerator, ctrlKey, metaKey }): void => {
 				const host = pageTab()?.host;
 				if (host) void forward(host, { id });

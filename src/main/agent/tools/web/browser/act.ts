@@ -131,9 +131,15 @@ export async function act(tab: BrowserTab, params: BrowserAct, signal?: AbortSig
 			const from = await find(params.startRef);
 			await travel(from);
 			await mouse('mousePressed', from, { button: 'left', buttons: 1, clickCount: 1 });
-			const to = await find(params.endRef);
-			await travel(to, { buttons: 1 });
-			await mouse('mouseReleased', to, { button: 'left', clickCount: 1 });
+			try {
+				const to = await find(params.endRef);
+				await travel(to, { buttons: 1 });
+				await mouse('mouseReleased', to, { button: 'left', clickCount: 1 });
+			} catch (error) {
+				// Let go outside the page: at the start it would count as a click on what was dragged.
+				await mouse('mouseReleased', { x: -1, y: -1 }, { button: 'left', clickCount: 1 }).catch(() => undefined);
+				throw error;
+			}
 			return 'dragged';
 		}
 		case 'select': {

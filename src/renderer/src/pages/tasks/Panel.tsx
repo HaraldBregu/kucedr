@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type ReactElement } from 'react';
 import type { Bot } from '@shared/bot';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useConfirmation } from '@/components/ui/confirmation';
 import type { Task } from '@/hooks/tasks';
 import { describeTrigger } from '@/pages/home/bots/triggers/describe';
@@ -28,8 +28,11 @@ export function TasksPanel({
 }): ReactElement | null {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
+	const location = useLocation();
 	const { confirm, dialog } = useConfirmation();
 	const [tasks, setTasks] = useState<Task[]>();
+	// The task picked when the list was last read: one just made, or of the workspace the window moved to, is in no earlier list.
+	const [listed, setListed] = useState<string>();
 	const [bots, setBots] = useState<Bot[]>([]);
 	const [error, setError] = useState('');
 
@@ -42,20 +45,23 @@ export function TasksPanel({
 	const load = useCallback((): Promise<void> => window.tasks.status().then(setTasks), []);
 	useEffect(() => {
 		const poll = (): void =>
-			void load().catch((caught: unknown) => {
-				setTasks((current) => current ?? []);
-				setError(caught instanceof Error ? caught.message : String(caught));
-			});
+			void load()
+				.catch((caught: unknown) => {
+					setTasks((current) => current ?? []);
+					setError(caught instanceof Error ? caught.message : String(caught));
+				})
+				.then(() => setListed(picked));
 		poll();
 		const timer = window.setInterval(poll, 2000);
 		return () => window.clearInterval(timer);
 	}, [load, picked]);
 
 	const selected = tasks?.find((task) => task.id === picked);
-	// The page shows one task only: without one, as after its delete, it goes home.
+	// The page shows one task only: without one, as after its delete, it goes home. Under Settings that waits until they close, as it
+	// would close them; the location here changes only then.
 	useEffect(() => {
-		if (tasks && !selected) navigate('/home', { replace: true });
-	}, [tasks, selected, navigate]);
+		if (listed === picked && !selected && !window.location.hash.startsWith('#/settings')) navigate('/home', { replace: true });
+	}, [listed, picked, selected, navigate, location]);
 
 	const opened = selected?.runs?.find((run) => run.sessionId === session);
 	const own = (tasks ?? []).map((task) => ({ id: task.id, text: task.prompt }));

@@ -407,17 +407,19 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 		let copied: { text: string; written?: string } | undefined;
 		const uncopy = async (copy: typeof copied): Promise<void> => {
 			if (!copy) return;
-			if (copied === copy) copied = undefined;
 			const now = await copies();
 			if (copy.written && now ? now === copy.written : (await clipboard.readText()) === copy.text) clipboard.clear();
+			if (copied === copy) copied = undefined;
 		};
 		trusted.command(BrowserChannels.passwordsCopy, async (loginId, passphrase) => {
 			const text = await secret(loginId, passphrase);
 			await clipboard.write([concealed(text)]);
-			copied = { text, written: await copies() };
-			setTimeout(uncopy, 30_000, copied).unref();
+			const copy: typeof copied = { text };
+			copied = copy;
+			copy.written = await copies();
+			setTimeout(uncopy, 30_000, copy).unref();
 		});
-		whenQuitting(() => void uncopy(copied));
+		whenQuitting(() => uncopy(copied));
 		trusted.commandWithEvent(BrowserChannels.passwordsExport, async ({ sender }, passphrase) => {
 			await verifyUser(z.string().max(1024).optional().parse(passphrase));
 			const window = BrowserWindow.fromWebContents(sender);
@@ -574,6 +576,8 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 				return;
 			}
 			void wake(tab).catch(() => undefined);
+			const { pendingFill } = tab;
+			if (pendingFill && !pendingFill.asked) void fillOrUnlock(tab, pendingFill.id, pendingFill.frame).catch(() => undefined);
 			const wished = Date.now() - (wishes.get(sender) ?? 0) <= WISH_MS;
 			wishes.delete(sender);
 			if (wished || tab.keyboard || lost || tab.full) void tab.ready.then(() => tab.view.webContents.focus()).catch(() => undefined);

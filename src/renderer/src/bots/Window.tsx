@@ -8,7 +8,9 @@ import { useWindowState } from '@/components/app/navigationbar/hooks/useWindowSt
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { ChatModeContext, type ChatMode } from '@/contexts/chat-mode';
+import { useZoom } from '@/hooks/zoom';
 import { cn } from '@/lib/utils';
+import { openChat } from '@/chat/open';
 import { ChatSessionContext } from '@/contexts/chat-session';
 import { Provider } from '@/pages/home/context';
 import { Chat } from './Chat';
@@ -23,6 +25,7 @@ export function Window(): ReactElement {
 	const sessionId = open?.sessionId;
 	const [mode, setMode] = useState<ChatMode>('chat');
 	const { isMaximized } = useWindowState();
+	useZoom();
 	const [details, setDetails] = useState(() => localStorage.getItem('bots-window-details') !== '0');
 	const saved = (bot: Bot): void => setOpen((current) => (current && current.bot.id === bot.id ? { ...current, bot } : current));
 	const select = useCallback((bot: Bot, id: string): void => setOpen({ bot, sessionId: id }), []);
@@ -61,6 +64,7 @@ export function Window(): ReactElement {
 	);
 
 	useEffect(() => {
+		openChat.id = sessionId;
 		void window.agent.viewSession(sessionId ?? null).catch(() => undefined);
 		if (sessionId) localStorage.setItem('bots-window-chat', sessionId);
 	}, [sessionId]);

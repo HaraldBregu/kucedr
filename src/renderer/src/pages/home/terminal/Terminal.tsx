@@ -188,6 +188,7 @@ export function Terminal({
 						first={(pane) => starts.current[pane] ?? first?.(pane)}
 						act={act}
 						closable={id !== session || Boolean(onAct)}
+						several={several}
 						bar={Boolean(bot) && several}
 						alone={alone === id}
 						paused={chats.find((chat) => chat.id === id)?.paused}

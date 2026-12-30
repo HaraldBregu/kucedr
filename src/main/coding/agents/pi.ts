@@ -187,7 +187,7 @@ const runPi: SdkAdapter = async (run, io) => {
 	const [provider, ...rest] = (run.modelId ?? '').split('/');
 	// ponytail: without a "provider/model" id, Pi picks its default model of a signed-in provider.
 	const model = runtime.getModel(provider, rest.join('/'));
-	if (run.modelId && !model) throw new Error(`The model ${run.modelId} is not available. Pick another for this bot.`);
+	if (run.modelId && !model) throw new Error(phrase('agentModelGone', { name: 'Pi', model: run.modelId }));
 
 	const { tools } = run;
 	const own = (tools?.list ?? []).map(({ name, description, inputSchema }): ToolDefinition => ({
@@ -294,8 +294,9 @@ const runPi: SdkAdapter = async (run, io) => {
 			}
 		}
 	});
-	// Corrections reach Pi while it works; one that comes between its turns waits for the next turn.
-	let accepting = true;
+	const command = /^\/(compact|export|fork|tree|share)(?:\s+([\s\S]*))?$/.exec(run.input);
+	// Corrections reach Pi while it works; one that comes between its turns waits for the next turn. A command has no next turn, so it takes none.
+	let accepting = !command;
 	const later: string[] = [];
 	const steers = new Set<Promise<unknown>>();
 	io.onSteer((text) => {
@@ -309,7 +310,6 @@ const runPi: SdkAdapter = async (run, io) => {
 	});
 	io.signal.addEventListener('abort', () => void session.abort().catch(() => undefined), { once: true });
 	try {
-		const command = /^\/(compact|export|fork|tree|share)(?:\s+([\s\S]*))?$/.exec(run.input);
 		if (command) {
 			// What is said while a command waits for an answer starts the next turn.
 			accepting = false;

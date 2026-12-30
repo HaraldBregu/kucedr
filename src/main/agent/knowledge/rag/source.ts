@@ -87,6 +87,7 @@ export async function* collectRagSources(
 		else
 			skipped.push({
 				path: path.join(path.basename(listed[done].source), listed[done].file),
+				source: listed[done].source,
 				reason: loaded,
 			});
 	}

@@ -22,7 +22,8 @@ const SHADOWS = ['none', 'soft', 'hard', 'glow'];
 const COLOR = /^#[0-9a-f]{6}$/i;
 const IMAGE = /^[a-z]{1,40}$/;
 
-export function checkBot(input: BotInput): Omit<Bot, 'id' | 'createdAt' | 'workspace' | 'status' | 'runs'> {
+// saved: the folder the bot has already. Left as it is, it may be gone or no longer allowed by now, which every run checks for itself.
+export function checkBot(input: BotInput, saved?: string): Omit<Bot, 'id' | 'createdAt' | 'workspace' | 'status' | 'runs'> {
 	const name = typeof input?.name === 'string' ? input.name.trim() : '';
 	if (!name || name.length > BOT_NAME_MAX) throw new Error(phrase('botNameRule'));
 	const detail = input.detail === undefined ? '' : typeof input.detail === 'string' ? input.detail.trim() : undefined;
@@ -53,13 +54,15 @@ export function checkBot(input: BotInput): Omit<Bot, 'id' | 'createdAt' | 'works
 		throw new Error('Invalid bot tools.');
 	if (input.mcp !== undefined && (!Array.isArray(input.mcp) || input.mcp.some((id) => typeof id !== 'string')))
 		throw new Error('Invalid bot MCP tools.');
+	const kept = saved !== undefined && input.folder === saved;
 	if (
+		!kept &&
 		input.folder !== undefined &&
 		(typeof input.folder !== 'string' || !path.isAbsolute(input.folder) || !existsSync(input.folder) || !statSync(input.folder).isDirectory())
 	)
 		throw new Error(phrase('botFolderRule'));
-	const folder = input.folder ? realPath(input.folder) : undefined;
-	if (folder) checkFolder(folder);
+	const folder = kept ? saved : input.folder ? realPath(input.folder) : undefined;
+	if (folder && !kept) checkFolder(folder);
 	if (input.tasks !== undefined && (!Array.isArray(input.tasks) || input.tasks.length > 20))
 		throw new Error(phrase('botTaskLimit'));
 	const listed = (input.tasks ?? []).map((task) => checkTask(task, folder));

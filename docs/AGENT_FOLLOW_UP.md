@@ -62,7 +62,7 @@ Nothing like this exists today (no queue, steer or inject code). The main proces
 
 - Attachments, `/skill` commands and reply-to on follow-ups: text only. Add when asked.
 - Editing a queued follow-up: remove and retype.
-- Resetting the turn/tool budget on delivery: a follow-up shares the run's budget (32 model turns).
+- Resetting the turn/tool budget on delivery: a follow-up shares the run's budget (32 model turns, 100 since 2026-12-27).
 - Queued chips surviving a reload of the window: the delivery event still rebuilds the transcript, only the "waiting" chip is lost.
 - Follow-ups for Voice, tasks and subagents.
 

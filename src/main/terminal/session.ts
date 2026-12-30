@@ -19,6 +19,8 @@ export interface TerminalSession {
 	readonly viewers: Set<WebContents>;
 	// The bot chat it runs, which is its id too; it keeps running when its windows go, unless it was opened only to read.
 	readonly session?: string;
+	// The workspace a shell of no bot was started in, which it ends with.
+	workspace?: string;
 	// A bot chat's output so far, replayed to a window that opens it later.
 	buffer?: string;
 	// A bot chat's DEC private modes set by output trimmed from its buffer, each at its last state (h or l) and in the order of

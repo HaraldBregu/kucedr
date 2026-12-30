@@ -114,12 +114,4 @@ export class WindowContextManager {
 	has(windowId: number): boolean {
 		return this.contexts.has(windowId);
 	}
-
-	async destroyAll(): Promise<void> {
-		this.logger.info('WindowContextManager', `Destroying ${this.contexts.size} window contexts`);
-		for (const context of this.contexts.values()) {
-			await context.destroy();
-		}
-		this.contexts.clear();
-	}
 }

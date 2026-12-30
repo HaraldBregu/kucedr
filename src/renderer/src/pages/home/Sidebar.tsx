@@ -43,6 +43,7 @@ import { forgetDraft } from './draft/forget';
 import { stored } from './stored';
 import { transcript } from './transcript';
 import { useFreshChat } from '@/chat/fresh';
+import { openChat } from '@/chat/open';
 import { isChatPath } from '@/chat/path';
 import { APP_EVENTS } from '@/lib/events';
 import { useTasks } from '@/hooks/tasks';
@@ -91,7 +92,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 	const [categories, setCategories] = useState<ChatCategory[]>([]);
 	const [assignments, setAssignments] = useState<Record<string, string>>({});
 	const [collapsed, setCollapsed] = useState<string[]>([]);
-	const tasks = useTasks(!collapsed.includes('tasks'));
+	const tasks = useTasks(rail || !collapsed.includes('tasks'));
 	const [newTask, setNewTask] = useState(false);
 	const [categoriesLoaded, setCategoriesLoaded] = useState(false);
 	const savedCategories = useRef<string>(undefined);
@@ -295,7 +296,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 		void Promise.all(targets.map((item) => window.agent.archiveSession(item.id, true)))
 			.then(() => {
 				setSessions((current) => current.filter((item) => !ids.has(item.id)));
-				if (currentSessionId && ids.has(currentSessionId)) freshChat();
+				if (openChat.id && ids.has(openChat.id)) freshChat();
 				setUndo({ action: 'archive', ids: [...ids] });
 			})
 			.catch(() => setActionError(t('settings.chatHistory.errors.archive')));
@@ -372,7 +373,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 					setAssignments((current) => Object.fromEntries(Object.entries(current).filter(([id]) => !moved.has(id))));
 				}
 				setSessions((current) => current.filter((item) => !moved.has(item.id)));
-				if (currentSessionId && moved.has(currentSessionId)) freshChat();
+				if (openChat.id && moved.has(openChat.id)) freshChat();
 			})
 			.catch(() => setActionError(t('spaces.errors.move', 'The chat could not be moved.')));
 	};
@@ -409,7 +410,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 		const name = workspaceId === DEFAULT_WORKSPACE ? t('spaces.personal') : (workspace?.name ?? workspaceId);
 		if (!(await window.win.confirmSwitch(t('activity.switchTitle', { name }), t('activity.switchDetail')))) return;
 		localStorage.setItem(scoped('chat-session-id', workspaceId), id);
-		navigate('/home');
+		navigate('/home', { state: { workspace: workspaceId } });
 		void selectWorkspace(workspaceId);
 	};
 
@@ -599,7 +600,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 						: [
 								{ id: 'rename', label: t('common.rename', 'Rename') },
 								{ id: 'clear', label: t('settings.chatHistory.clear') },
-								{ id: 'compact', label: t('settings.chatHistory.compact') },
+								...(session.harness ? [] : [{ id: 'compact', label: t('settings.chatHistory.compact') }]),
 								{ id: 'open-location', label: t('navigationBar.openLocation', 'Open location') },
 								{ id: 'export:md', label: t('settings.chatHistory.exportMarkdown'), enabled: !session.runStatus },
 								{ id: 'export:html', label: t('settings.chatHistory.exportHtml'), enabled: !session.runStatus },
@@ -862,16 +863,22 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 			}}
 			onContextMenu={(event) => {
 				event.preventDefault();
-				const running = tasks.filter((task) => task.running);
-				void choose([
-					{ label: t('settings.cron.form.newTitle'), run: () => setNewTask(true) },
-					'separator',
-					{
-						label: t('settings.cron.stopAll', 'Stop all running tasks'),
-						enabled: running.length > 0,
-						run: () => void Promise.all(running.map((task) => window.tasks.stop(task.id))).catch(() => undefined),
-					},
-				]).catch(() => undefined);
+				void window.tasks
+					.status()
+					.catch(() => tasks)
+					.then((current) => {
+						const running = current.filter((task) => task.running);
+						return choose([
+							{ label: t('settings.cron.form.newTitle'), run: () => setNewTask(true) },
+							'separator',
+							{
+								label: t('settings.cron.stopAll', 'Stop all running tasks'),
+								enabled: running.length > 0,
+								run: () => void Promise.all(running.map((task) => window.tasks.stop(task.id))).catch(() => undefined),
+							},
+						]);
+					})
+					.catch(() => undefined);
 			}}
 		>
 			<Avatar className="size-5.5 shrink-0 rounded-full">

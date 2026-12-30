@@ -402,6 +402,14 @@ export class SqliteVectorStore implements VectorStore {
 		return { chunks: count, paths: rows.map((row) => row.path), byPath };
 	}
 
+	files(indexName: string): Array<{ sourceId: string; path: string; chunks: number }> {
+		return this.database
+			.prepare(
+				`SELECT c.source_id AS sourceId, min(c.path) AS path, count(*) AS chunks ${ACTIVE} WHERE c.index_name = ? GROUP BY c.source_id`
+			)
+			.all(indexName) as unknown as Array<{ sourceId: string; path: string; chunks: number }>;
+	}
+
 	exportIndex(indexName: string, generation?: string): VectorPublication | undefined {
 		const index = this.getIndex(indexName);
 		if (!index || (generation && generation !== index.generation)) return undefined;

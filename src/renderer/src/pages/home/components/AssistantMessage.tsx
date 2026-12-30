@@ -55,7 +55,7 @@ function localResourceUrl(path: string): string {
 	const posixPath = path.replace(/\\/g, '/');
 	if (!isLocalImagePath(path)) {
 		const url = new URL(LOCAL_AGENT_URL);
-		url.pathname = `/${posixPath.replace(/^\/+/, '')}`;
+		url.pathname = `/${posixPath.replace(/^\/+/, '').replaceAll('%', '%25')}`;
 		return spaced(url).toString();
 	}
 	return libraryFileUrl(path);
@@ -309,10 +309,10 @@ export const AssistantMessage = memo(function AssistantMessage({
 	const [viewer, setViewer] = useState<{ images: ViewerImage[]; index: number | null }>({ images: [], index: null });
 	const openImage = (event: MouseEvent<HTMLDivElement>): void => {
 		const target = event.target as HTMLElement;
-		if (!(target instanceof HTMLImageElement) || target.closest('button') || !event.currentTarget.contains(target)) return;
+		if (!(target instanceof HTMLImageElement) || target.closest('button, [aria-hidden="true"]') || !event.currentTarget.contains(target)) return;
 		const images = [
 			...new Map(
-				[...event.currentTarget.querySelectorAll('img')].map((img) => [img.src, { src: img.src, alt: img.alt }])
+				[...event.currentTarget.querySelectorAll('img')].filter((img) => !img.closest('[aria-hidden="true"]')).map((img) => [img.src, { src: img.src, alt: img.alt }])
 			).values(),
 		];
 		setViewer({ images, index: images.findIndex((image) => image.src === target.src) });
@@ -348,7 +348,7 @@ export const AssistantMessage = memo(function AssistantMessage({
 		</>
 	);
 	return (
-		<Message data-chat-response={message.id} className={cn('flex w-full flex-col [&_:not(button)>img]:cursor-zoom-in', className)} onClick={openImage}>
+		<Message data-chat-response={message.id} className={cn('flex w-full flex-col [&_:not(button,[aria-hidden=true])>img:not([aria-hidden=true])]:cursor-zoom-in', className)} onClick={openImage}>
 			<ImageViewer
 				images={viewer.images}
 				index={viewer.index}

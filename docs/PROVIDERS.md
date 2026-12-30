@@ -27,7 +27,7 @@ See [Settings UI](ui/SETTINGS.md) for the complete Settings navigation.
 
 1. Open **Settings → Plugins** and install the provider's plugin.
 2. Open the plugin and save its API key under **Configuration**. A provider with EU Login shows a sign-in instead, and the built-in Kucedr provider uses the Kucedr account. A local provider such as Ollama needs no key. xAI's plugin has no key field, so save its key on the **Providers** page.
-3. Choose the models. **Settings → Chat** has the chat, compaction, speech synthesis, transcription, music, image and video models. Realtime voice is in **Settings → Voice**, scheduled work in **Settings → Tasks**, memory in **Settings → Memory** and embeddings in **Settings → Knowledge**.
+3. Choose the models. **Settings → Chat** has the chat, compaction, speech synthesis, transcription, music, image and video models. Realtime voice is in **Settings → Voice**, scheduled work in **Settings → Background tasks**, memory in **Settings → Memory** and embeddings in **Settings → Knowledge**.
 4. Save a web search key in **Settings → Services**.
 
 The **Providers** page shows the same model and search keys on one page, together with the custom provider and the default MCP servers. Open it from the command menu. When a chat model has no key, or the provider refuses the saved one, the chat shows a card to enter it and try again.
@@ -80,7 +80,7 @@ The tables below name the plugins in the registry that offer each type. The regi
 | `responses` | OpenAI |
 | `chat-completions` | Cheaper Inference, DeepSeek, EU (Genesis), FreeAI, Google, Hugging Face, Inception, IteraCompute, Kimi, MiniMax, Mistral AI, Ollama, OpenRouter, Venice, xAI |
 
-Cheaper Inference, EU, Hugging Face, IteraCompute, Ollama, OpenRouter and Venice list their chat models from the provider's API. Kucedr saves each list in `~/.kucedr/cache/models/<provider>.json` and reads it again with **Refresh models** on the plugin's page. After a failed read it waits an hour before it tries again by itself.
+Cheaper Inference, EU, Hugging Face, IteraCompute, Ollama, OpenRouter and Venice list their chat models from the provider's API. Kucedr saves each list in `~/.kucedr/cache/models/<provider>.json` and reads it again with **Refresh models** on the plugin's page. After a failed read it waits an hour before it tries again by itself, unless the key or the sign-in changes.
 
 A saved chat whose model left the catalog fails with "The model "X" is no longer offered by `<provider>`. Choose another model."
 

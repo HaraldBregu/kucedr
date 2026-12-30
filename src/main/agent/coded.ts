@@ -76,6 +76,7 @@ export function codedRun(session: SessionState, input: RuntimeInput, signal: Abo
 				own.opening ??
 					"You answer as the user's personal assistant in the main chat of Kucedr, a desktop app on their own computer. They read your replies as you write them; ask them when something is theirs to decide.",
 				profile.trim(),
+				'What you leave running in the background is stopped when your turn ends, so wait for it in the turn when your reply needs it.',
 				offered.length
 					? `Beside your own tools you have Kucedr's: ${offered.map((tool) => tool.id).join(', ')}. In your own list their names may start with that of its server, ${TOOLS_SERVER}. When a call of one needs the user's yes, the app asks them in the chat itself, so make the call instead of asking for permission in your reply.`
 					: '',

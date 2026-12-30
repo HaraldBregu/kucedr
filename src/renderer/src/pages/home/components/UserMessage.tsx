@@ -8,6 +8,7 @@ import {
 	X,
 } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
+import { trimMessage } from '@shared/trim';
 import { Button } from '@/components/ui/button';
 import { Markdown } from '@/components/prompt-kit/markdown';
 import { Message, MessageActions } from '@/components/prompt-kit/message';
@@ -70,7 +71,7 @@ export function UserMessage({
 
 	const submitEdit = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
 		event.preventDefault();
-		const nextContent = draft.trim();
+		const nextContent = trimMessage(draft);
 		if (!nextContent || isSaving || !onEdit) return;
 		if (nextContent === content) {
 			setIsEditing(false);

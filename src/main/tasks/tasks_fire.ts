@@ -4,10 +4,11 @@ import { emit } from '../events/emit';
 import { charge } from './tasks_charge';
 import { exists } from './tasks_exists';
 import { held } from './tasks_held';
-import { MAX_RUNNING_TASKS, MAX_TRIGGER_PATHS } from './tasks_limits';
+import { full } from './tasks_full';
+import { MAX_TRIGGER_PATHS } from './tasks_limits';
 import { propose } from './tasks_propose';
 import { requireSchedule } from './tasks_require_schedule';
-import { chains, ended as endedAt, runner, running, waiting } from './tasks_module_state';
+import { chains, coded, ended as endedAt, runner, running, waiting } from './tasks_module_state';
 import { settleQueue } from './tasks_settle_queue';
 import { strike } from './tasks_strike';
 import { unscheduleJob } from './tasks_unschedule_job';
@@ -41,13 +42,17 @@ export function fire(
 	} else if (running.has(scheduleId)) {
 		console.warn('[Task]', `Schedule ${scheduleId} skipped: previous run still in progress.`);
 		return 'running';
-	} else if (running.size >= MAX_RUNNING_TASKS) {
-		const waits = by === 'schedule' || by === 'files';
+	} else if (full(schedule)) {
+		// The sender of a web request is told to try again, and a watched page is read again: those two would run twice.
+		const waits = by !== 'manual' && by !== 'webhook' && by !== 'page';
 		if (waits) {
-			const names = new Set([...(waiting.get(scheduleId)?.changed ?? []), ...(changed ?? [])]);
+			const before = waiting.get(scheduleId);
+			const names = new Set([...(before?.changed ?? []), ...(changed ?? [])]);
 			waiting.set(scheduleId, {
+				...before,
 				by,
 				...(names.size > 0 ? { changed: [...names].slice(0, MAX_TRIGGER_PATHS) } : {}),
+				...(detail === undefined ? {} : { detail, chain }),
 			});
 		}
 		console.warn(
@@ -61,9 +66,18 @@ export function fire(
 	} else if (schedule.queue && schedule.queue.items.length === 0) {
 		console.warn('[Task]', `Schedule ${scheduleId} skipped: its queue is empty.`);
 		return 'empty';
+	} else if (waiting.has(scheduleId)) {
+		// A task moved to the other kind of place starts while a run of it still waits: one run does both.
+		const owed = waiting.get(scheduleId);
+		waiting.delete(scheduleId);
+		const names = owed?.changed && [...new Set([...owed.changed, ...(changed ?? [])])].slice(0, MAX_TRIGGER_PATHS);
+		return detail === undefined
+			? fire(scheduleId, by, names ?? changed, body, owed?.detail, owed?.chain)
+			: fire(scheduleId, by, names ?? changed, body, detail, chain);
 	} else {
 		const controller = new AbortController();
 		running.set(scheduleId, controller);
+		if (schedule.harness) coded.add(scheduleId);
 		const led = [...chain, scheduleId];
 		chains.set(scheduleId, led);
 		const startedAt = Date.now();
@@ -134,6 +148,7 @@ export function fire(
 			)
 			.finally(() => {
 				running.delete(scheduleId);
+				coded.delete(scheduleId);
 				chains.delete(scheduleId);
 				endedAt.set(scheduleId, Date.now());
 				emit(ended.cancelled ? 'task.stopped' : failed ? 'task.failed' : 'task.finished', `task/${scheduleId}`, {
@@ -150,10 +165,9 @@ export function fire(
 						: {}),
 				});
 				for (const [id, next] of waiting) {
-					if (running.size >= MAX_RUNNING_TASKS) break;
-					if (running.has(id)) continue;
+					if (running.has(id) || (exists(id) && full(requireSchedule(id)))) continue;
 					waiting.delete(id);
-					fire(id, next.by, next.changed);
+					fire(id, next.by, next.changed, undefined, next.detail, next.chain);
 				}
 			})
 			.catch((error) => console.error('[Task]', `The run of schedule ${scheduleId} could not be recorded.`, error));

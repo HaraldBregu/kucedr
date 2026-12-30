@@ -15,6 +15,7 @@ import type { EveryChat } from '../chats';
 import type { EventBus } from '../event_bus';
 import { leaveCase } from '../memory/leave';
 import { openFolder } from '../shared/open_folder';
+import type { PtyManager } from '../terminal/manager';
 import type { WindowContextManager } from '../window_context';
 import { boundWorkspaces } from '../workspaces/bound';
 import { createWorkspace } from '../workspaces/create';
@@ -52,6 +53,7 @@ import { phrase } from '../phrase';
 export interface WorkspacesIpcDeps {
 	chats: EveryChat;
 	bots: BotHarness;
+	terminals: Pick<PtyManager, 'closeWorkspace'>;
 	windows: WindowContextManager;
 	apps: AppRegistry;
 	openWindow?: (workspaceId: string) => void;
@@ -61,7 +63,7 @@ export interface WorkspacesIpcDeps {
 export class WorkspacesIpc implements IpcModule<WorkspacesIpcDeps> {
 	readonly name = 'workspaces';
 
-	register({ chats, bots, windows, apps, openWindow, onChanged }: WorkspacesIpcDeps, _eventBus: EventBus): void {
+	register({ chats, bots, terminals, windows, apps, openWindow, onChanged }: WorkspacesIpcDeps, _eventBus: EventBus): void {
 		const trusted = new TrustedRenderer(windows, apps);
 		const identifier = z.string().max(64);
 		const changed = (): void => trusted.broadcast(WorkspacesChannels.changed, undefined);
@@ -155,6 +157,7 @@ export class WorkspacesIpc implements IpcModule<WorkspacesIpcDeps> {
 			withinWorkspace(workspaceId, () => listSchedules().forEach(activate));
 			listenBots();
 			changed();
+			trusted.broadcast(AgentChannels.workspaceChanged, { type: 'rename', path: '' });
 			return true;
 		});
 		registerCommandWithEvent(WorkspacesChannels.openWindow, (event, id) => {
@@ -211,6 +214,7 @@ export class WorkspacesIpc implements IpcModule<WorkspacesIpcDeps> {
 				await bots.stopBot(bot.id, undefined, true);
 				await withinWorkspace(workspaceId, () => bots.dropShells(bot.id));
 			}
+			await terminals.closeWorkspace(workspaceId);
 			const { chats: kept } = contents(workspaceId);
 			await withinWorkspace(workspaceId, () =>
 				Promise.all(

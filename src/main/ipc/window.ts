@@ -11,6 +11,7 @@ import { wrapIpcHandler } from './core/error_handler';
 import { WindowChannels } from '../../shared/ipc_channels_definitions';
 import type { LoggerService } from '../shared';
 import type { ContextMenuDescriptor, ContextMenuRole } from '../../shared/window_types';
+import { paneWindows } from '../agent/tools/web/browser/pane';
 import type { AppRegistry } from '../apps/app_registry';
 import { openAppWindows } from '../apps/app_render';
 import { isAppNavigationBarOptions } from '../../shared/navigationbar_validate';
@@ -18,6 +19,7 @@ import { setAppNavigationBar } from '../apps/app_navigationbar_set';
 import { dispatchAppNavigationBarButton } from '../apps/app_navigationbar_click';
 import { getWindowSize, setWindowSize } from '../settings_store';
 import { WINDOW_SIZES, type WindowSize } from '../../shared/window_size';
+import { senderWorkspace } from '../workspaces/sender';
 import { phrase } from '../phrase';
 
 const contextMenuRoles = new Set<ContextMenuRole>([
@@ -38,7 +40,7 @@ export interface WindowIpcDeps {
 	logger: LoggerService;
 	appRegistry: AppRegistry;
 	openMain?: () => void;
-	showRoute?: (route: string) => void;
+	showRoute?: (route: string, workspaceId?: string) => void;
 	openStart?: () => void;
 	openBots?: () => void;
 }
@@ -99,7 +101,10 @@ export class WindowIpc implements IpcModule<WindowIpcDeps> {
 		});
 
 		ipcMain.on(WindowChannels.showRoute, (event, route: unknown) => {
-			if (trusted(event) && typeof route === 'string' && /^[\w/-]{1,200}$/.test(route)) showRoute?.(route);
+			if (!trusted(event) || typeof route !== 'string' || !/^[\w/-]{1,200}$/.test(route)) return;
+			// The browser's own window asks for a page of its workspace, which the main window may have left.
+			const browser = [...paneWindows.values()].some((win) => win.webContents === event.sender);
+			showRoute?.(route, browser ? senderWorkspace(event.sender)?.id : undefined);
 		});
 
 		ipcMain.on(WindowChannels.openStart, (event) => {

@@ -17,9 +17,9 @@ Use disposable data. File writes and commands can request permission outside the
 ## Create and run a scheduled task
 
 1. Send: “Create a scheduled task named `Kucedr task <RUN>` that asks for a one-line greeting every day at 09:00 in my local time zone. Show the cron expression and prompt before saving.”
-2. Open the task under **Background tasks** in the sidebar, check its settings and choose **Approve**: a task the assistant makes waits for that. Run it with the play button, then open **Reports**.
+2. Open the task under **Background tasks** in the sidebar, check its settings and choose **Approve**. Run it with the play button. Then open **Reports**.
 
-**Pass:** The task appears with its prompt and schedule, and its run appears in **Reports** as **Run by hand** with the greeting. Tasks use the chat model until you choose another under **LLM Model** on the Tasks page or in the task itself. Delete the disposable task after testing. Background runs cannot pause for interactive tool approval.
+**Pass:** The task appears with its prompt and schedule, and its run appears in **Reports** as **Run by hand** with the greeting. A task the assistant saves shows **Needs your approval** and does not run until you approve it. Tasks use the chat model until you choose another under **LLM Model** on the Background tasks page or in the task itself. Delete the disposable task after testing. Background runs cannot pause for interactive tool approval.
 
 ## Create a bot
 

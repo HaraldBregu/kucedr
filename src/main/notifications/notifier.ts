@@ -1,6 +1,6 @@
 import { app, BrowserWindow, Notification } from 'electron';
 import type { RunSignal } from '../agent/types';
-import { transientContents } from '../workspaces/transient';
+import { mainWindows } from '../mains';
 import { notificationLine } from './line';
 
 export function createNotifier(deps: {
@@ -40,8 +40,7 @@ export function createNotifier(deps: {
 		const notification = new Notification({ title, body });
 		// ponytail: a click does nothing when every window is closed; reopen through the window factory if that matters
 		notification.on('click', () => {
-			const main = (window: BrowserWindow | null): boolean =>
-				window !== null && !transientContents.has(window.webContents.id);
+			const main = (window: BrowserWindow | null): boolean => window !== null && mainWindows.has(window);
 			const window =
 				BrowserWindow.fromId(signal.windowId ?? -1) ??
 				BrowserWindow.fromId([...views.keys()].findLast((id) => main(BrowserWindow.fromId(id))) ?? -1) ??

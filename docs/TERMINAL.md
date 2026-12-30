@@ -1,7 +1,7 @@
 # Terminal IPC Architecture
 
 Kucedr shows terminals backed by real operating-system pseudoterminals in two places: the user's own
-shells, in the drawer under the chat, and a coding agent's own program or the user's shell, in the terminal chats of bots. One set of components draws both; see [In the window](#in-the-window).
+shells, in the drawer that takes the place of the chat, and a coding agent's own program or the user's shell, in the terminal chats of bots. One set of components draws both; see [In the window](#in-the-window).
 
 ## Data flow
 
@@ -236,7 +236,8 @@ terminal: xterm, its link to the pty, and what the interface shows of it.
 - **Commands.** `Blocks.tsx` draws over the rows of a shell: a line between commands, a dot that tells how
   each ended, the exit code of a failed one, the time of a long one, the actions of the one under the
   pointer, and the command at the top while its output scrolls. A full-screen program has none of it.
-- **Drawer.** `Drawer.tsx` lists the shells at the right. Shells, panes, names and sizes are kept for each
+- **Drawer.** `Drawer.tsx` shows a shell in the place of the chat and lists the shells under **Terminal
+  sessions** in the Home sidebar. Shells, panes, names and sizes are kept for each
   workspace in `localStorage`, with the folder and shell each was in, so after a restart of the computer
   they start there anew.
 - **Bots.** A split starts a new terminal session of the bot on the same program, listed with the bot's

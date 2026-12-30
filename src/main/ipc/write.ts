@@ -24,5 +24,8 @@ export async function writeWorkspaceFile(
 	if (!editableKinds.has(workspaceFileType(resolvedPath).kind)) {
 		throw new Error(phrase('typeNotEditable'));
 	}
-	await atomicWrite(resolvedPath, content, undefined, stats.mode & 0o7777);
+	const handle = await fs.open(resolvedPath);
+	const { buffer } = await handle.read(Buffer.alloc(3), 0, 3, 0).finally(() => handle.close());
+	const mark = buffer.equals(Buffer.from('\ufeff')) ? '\ufeff' : '';
+	await atomicWrite(resolvedPath, `${mark}${content}`, undefined, stats.mode & 0o7777, stats);
 }

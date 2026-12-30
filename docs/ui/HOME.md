@@ -2,7 +2,7 @@
 
 Home is the main view of Kucedr, on `/home`. It holds the chats and bots of the workspace, the
 composer, dictation, realtime voice, streamed replies, tool activity, permission requests, and
-generated media. The browser pane and the terminal open next to the chat.
+generated media. The browser pane opens next to the chat, and the terminal in its place.
 
 See [Start Page Flow](START.md) for the setup that comes before Home.
 
@@ -32,9 +32,10 @@ Home is a split layout with a sidebar and the chat. Each side has a header of it
 - The sidebar header has **Toggle Sidebar**, **Search**, **Go back**, and **Go forward**. Search opens
   the [command menu](SETTINGS.md#command-menu). [Settings](SETTINGS.md) is in the sidebar footer.
 - The title bar of the chat shows **Chat**, or the name of the bot, and the title of the chat. While
-  the sidebar is closed, **Chat** opens a list of the chats. On the right are **Activity**, with the
-  coding agents, scripts, and scheduled tasks that run, and **Privacy**, with the main privacy
-  switches. Outside macOS the title bar also has the application menu and the window controls.
+  the sidebar is closed, **Chat** opens a list of the chats. On the right are **Privacy**, with the main
+  privacy switches, and **Activity**, with the coding agents, scripts, and background tasks that run,
+  what waits for an answer, and what tasks and bots finished. Outside macOS the title bar also has the
+  application menu and the window controls.
 - In a window of 1000 pixels or more, the sidebar collapses to a rail of icons and can be resized by
   pointer or with the arrow keys. `Cmd/Ctrl+B` toggles it. Its width and state are kept in local
   storage. In a narrower window the sidebar opens as a sheet from the left.
@@ -42,12 +43,17 @@ Home is a split layout with a sidebar and the chat. Each side has a header of it
   appears when the user is away from the newest message. A chat with two or more turns has an outline
   at its left edge, which **Chat outline** in Settings → General turns off.
 - The browser pane opens on the right with its first tab. It can be hidden and brought back with
-  **Show browser**. In a window narrower than 1000 pixels it covers the chat. See
+  **Show browser**, or moved into a window of its own from its toolbar. In a window narrower than 1000
+  pixels it covers the chat. See
   [Browser control](../BROWSER_CONTROL.md) and [Browser restore](../BROWSER_RESTORE.md).
-- `` Ctrl+` `` opens and closes the terminal of the workspace below the chat. Its shells run on while it
-  is closed. See [Terminal](../TERMINAL.md).
-- **Sources**, at the top right of a chat, lists the links and files of the conversation. **Coding**
-  lists the coding-agent sessions the chat started.
+- `` Ctrl+` `` opens and closes the terminal of the workspace in the place of the chat. Its shells run on
+  while it is closed. See [Terminal](../TERMINAL.md).
+- A chat that names files or links has a sidebar at its right, which a button in the title bar shows and
+  hides. It lists the coding-agent sessions the chat started under **Coding**, and the workspace files,
+  the Library files, and the links it names. A file opens in an editor beside the chat, a link in the
+  browser. While the browser covers the chat, **Sources** in the title bar lists the same files and links.
+- In a chat with a bot, the files and links show when the pointer is at the right side of the chat, and
+  **Coding** is a button at the top right.
 
 ## Empty chat
 
@@ -70,8 +76,11 @@ The placeholder is **Ask anything** in an empty chat, **Send follow-up** while a
 **Reply** otherwise. Attachments appear in a tray above the input. Below the input are:
 
 - **Add attachment** and the microphone menu, with the input device and the dictation language;
-- the model of the chat with its effort levels, or the coding agent that answers;
-- a ring with the share of the context window in use.
+- the model of the chat with its effort levels, or the coding agent that answers. One list has the models
+  of every provider with a search, and those marked as favorites first; a Model / Harness switch in it
+  changes to the coding agents;
+- the folder the chat works in, and its git branch, which can be switched there or opened in a worktree;
+- the share of the context window in use, for a chat on a model.
 
 **Voice** and **Dictate** are at the end of the input. **Send** joins them when there is text or a file.
 
@@ -125,8 +134,8 @@ running agent takes it up or the reply ends. Stop and a failure put the queued t
 composer. See [Agent follow-up messages](../AGENT_FOLLOW_UP.md).
 
 A failed reply offers **Retry**. When the provider key is missing or refused, a card asks for the key
-or for a new sign-in and then sends the message again. A reply that was cut off at the output limit
-offers **Continue**. A run that reaches a budget from Settings → Chat pauses, and the user stops it or
+or for a new sign-in and then sends the message again. A reply that was cut off, at the output limit or
+because the connection ended, offers **Continue**. A run that reaches a budget from Settings → Chat pauses, and the user stops it or
 lets it go on for one model call.
 
 ## Messages and generated media
@@ -142,7 +151,8 @@ lets it go on for one model call.
 ### Assistant messages
 
 - Stream Markdown, headings, lists, tables, blockquotes, links, inline code, and highlighted code.
-- Open external links outside the application. A remote image is shown as a link.
+- Open web links in the app's browser, and other links, such as mail addresses, outside the
+  application. A remote image is shown as a link.
 - Show **Copy message**, **Read message aloud**, and **Reply** when message text exists. Reply quotes
   the message in the composer.
 - **Regenerate** asks first when it would discard later messages. Files that the discarded replies
@@ -178,13 +188,12 @@ submits all of them. Answered and interrupted questions stay in the transcript a
 
 ## Sidebar and sessions
 
-From top to bottom the sidebar has the workspace switcher, **New Chat** with the **Workspace** button,
-**Library**, the chat search, the chats, and the bots. The footer has the account menu, the terminal,
-Settings, and the usage of the Kucedr account.
+From top to bottom the sidebar has the workspace switcher, **Library**, **New Chat** with the
+**Workspace** button, the chats, **Background tasks**, **Terminal sessions**, and the bots. The footer has
+the account menu, Settings, **Channels**, and the usage of the Kucedr account.
 
 - Switch, create, and edit workspaces, or open one in its own window. See
   [Multiple workspaces](../WORKSPACES.md).
-- Search the text of all chats of the workspace, archived ones too. A result opens at the match.
 - Persist the selected session ID in local storage.
 - Refresh the list when a session, message, or run changes.
 - Show loading skeletons, empty-history copy, or a load error with **Refresh**.
@@ -193,7 +202,7 @@ Settings, and the usage of the Kucedr account.
 - Create and select a UUID immediately when the user starts a new chat.
 - Restore the selected session's stored transcript and active-run snapshot.
 - Offer Rename, Clear, Compact, Open location, and export as Markdown, HTML, or PDF from a session's
-  context menu.
+  context menu. A chat that a coding agent answers has no Compact.
 - Pin chats to the top, archive them, and sort them into user-made categories (drag and drop or
   the menu); several chats can be selected at once. "Move to workspace" moves chats to another
   workspace.
@@ -203,6 +212,13 @@ Settings, and the usage of the Kucedr account.
 Delete and Archive act at once and can be undone for six seconds. Clear, Compact, and
 **Delete all chats** ask first. Failures appear inline in the sidebar.
 
+### Background tasks
+
+The section lists the tasks of the workspace, and its + makes a new one. A task opens on a page of its
+own: its state, **Run now** or **Stop**, the chats of its runs, and its settings, which save as they
+change. A task that the assistant made or changed waits there for **Approve**. See
+[Background tasks](../FEATURES.md#background-tasks).
+
 ### Bots
 
 A bot is an agent with its own prompt, model, tools, and chats. The **Bots** section lists the bots of
@@ -210,11 +226,14 @@ the workspace and shows which one works, needs the user, or failed its last run.
 its chat.
 
 In a window of 1000 pixels or more, a panel to the right of that chat shows what waits for the user, the
-chats of the bot, and its setup. The + of the chats starts a new one on the bot's model or on a coding
-agent that is signed in. The model list of a bot's chat has a Model / Harness switch: a coding
-agent picked there answers in that chat in place of the bot's model, and its switches (Auto, Plan, Goal
-and the like) show beside the list. A chat can also be a terminal, and then the program of a coding
-agent takes the place of the chat. Chats for background work are read-only and have no composer.
+chats of the bot, its background tasks, and its settings. **Enabled** there switches the bot off, and a
+background task that starts by itself can be paused from its menu.
+
+The + of the chats starts a new one on the bot's model or on a coding agent that is signed in. The model
+list of a bot's chat has a Model / Harness switch: a coding agent picked there answers in that chat in
+place of the bot's model, and its switches (Auto, Plan, Goal and the like) show beside the list. A chat can
+also be a terminal, and then the program of a coding agent takes the place of the chat. Chats for background
+work are read-only and have no composer.
 
 ## Voice input and playback
 
@@ -233,8 +252,9 @@ The dictation panel shows its state (Connecting…, Listening, Finishing…, or 
 for batch models), a recording indicator, the waveform, the elapsed time, **Cancel**, and **Confirm**.
 Cancel (or Escape) discards the dictation. Confirm keeps the transcript at the cursor and returns to
 the chat. `Cmd/Ctrl+Shift+D` starts dictation and confirms it; it also confirms itself after about 2.5
-seconds of silence, and cancels if nothing is heard for 10 seconds. Capture respects both Kucedr's
-microphone setting and system permission.
+seconds of silence, and cancels if nothing is heard for 10 seconds. **Reply**, a shortcut, and opening
+another chat or page end it as Confirm does, and what was said goes to the prompt of the chat it was
+said in. Capture respects both Kucedr's microphone setting and system permission.
 
 ### Realtime Voice
 

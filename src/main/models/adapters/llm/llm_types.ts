@@ -13,6 +13,8 @@ export interface LlmRequest {
 	tools?: Tool[];
 	signal?: AbortSignal;
 	streaming?: boolean;
+	/** Called for every piece the provider sends, also the ones no event is made of. */
+	alive?: () => void;
 	sessionId?: string;
 }
 
@@ -117,7 +119,7 @@ export type LlmProviderEvent =
 			status?: string;
 			item?: unknown;
 	  }
-	| { type: 'message_end'; stopReason: string; usage: LlmUsage };
+	| { type: 'message_end'; stopReason?: string; usage: LlmUsage };
 
 export type LlmContentBlock =
 	| { type: 'text'; text: string }
@@ -183,6 +185,8 @@ export interface LlmStreamRequest {
 	maxTokens?: number;
 	signal?: AbortSignal;
 	streaming?: boolean;
+	/** Called for every piece the provider sends, also the ones no event is made of. */
+	alive?: () => void;
 	sessionId?: string;
 }
 

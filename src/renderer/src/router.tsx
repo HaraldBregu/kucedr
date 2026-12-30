@@ -4,6 +4,7 @@ import {
 	Outlet,
 	UNSAFE_LocationContext,
 	createHashRouter,
+	matchPath,
 	useLocation,
 	useNavigate,
 	useNavigationType,
@@ -30,11 +31,13 @@ import {
 } from './contexts/chat-session';
 import { cn } from './lib/utils';
 import HomePage from './pages/home/Page';
+import { useShells } from './pages/home/terminal/context';
 import StartPage from './pages/start/StartPage';
 import { StartupGate } from './auth/Gate';
 import { OpenRoute } from './OpenRoute';
 import { active } from './spaces/active';
 import { SpacesGate } from './spaces/Gate';
+import { openChat } from './chat/open';
 import { isChatPath } from './chat/path';
 import { useChatRoute } from './chat/route';
 import { APP_EVENTS } from '@/lib/events';
@@ -214,7 +217,10 @@ function RootRouteComponent(): React.JSX.Element {
 		setChatSessionTitle(undefined);
 		setChatSessionTitleSessionId(undefined);
 	});
-	useEffect(() => persistChatSessionId(chatSessionId), [chatSessionId]);
+	useEffect(() => {
+		openChat.id = chatSessionId;
+		persistChatSessionId(chatSessionId);
+	}, [chatSessionId]);
 	useEffect(() => {
 		if (startChecked) return;
 		startChecked = true;
@@ -239,7 +245,18 @@ function RootRouteComponent(): React.JSX.Element {
 		window.addEventListener(APP_EVENTS.openLink, open);
 		return () => window.removeEventListener(APP_EVENTS.openLink, open);
 	}, [hasSidebar, isSettings, location.pathname, navigate]);
-	const visibleSessionId = isHome ? chatSessionId : null;
+	const { open: terminalOpen } = useShells();
+	const [channelChat, setChannelChat] = useState<string | null>(null);
+	useEffect(() => {
+		const view = (event: Event): void => setChannelChat((event as CustomEvent<string | null>).detail);
+		window.addEventListener(APP_EVENTS.channelChat, view);
+		return () => window.removeEventListener(APP_EVENTS.channelChat, view);
+	}, []);
+	// A task's page shows the run open in it, else the task itself, which stands for its runs that have no chat.
+	const task = matchPath('/tasks/:taskId/:sessionId?', location.pathname)?.params;
+	const taskSettings = matchPath('/settings/tasks/:taskId/detail', location.pathname)?.params;
+	const pageSessionId = isHome ? (terminalOpen ? undefined : chatSessionId) : (task?.sessionId ?? task?.taskId);
+	const visibleSessionId = (isSettings ? taskSettings?.taskId : (channelChat ?? pageSessionId)) ?? null;
 	useEffect(() => {
 		void window.agent.viewSession(visibleSessionId).catch(() => undefined);
 	}, [visibleSessionId]);
@@ -342,6 +359,10 @@ const routes: RouteObject[] = [
 			},
 			{
 				path: 'config',
+				element: <Navigate to="/home" replace />,
+			},
+			{
+				path: 'activity',
 				element: <Navigate to="/home" replace />,
 			},
 			{

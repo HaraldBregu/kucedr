@@ -15,6 +15,7 @@ import {
 	VideoProviderUnsupportedError,
 } from '../adapters/ttv';
 import { getModelId, getProviderId, resolveOptions } from '../selection';
+import { phrase } from '../../phrase';
 
 export async function createVideo(
 	request: VideoRequest,
@@ -26,13 +27,12 @@ export async function createVideo(
 	const providerId = resolveProviderId(
 		request.providerId ?? getProviderId('video') ?? defaultProviderId('text-to-video') ?? ''
 	);
-	const modelId = resolveModelId(providerId, request.modelId ?? getModelId('video'));
+	const chosen = normalizeProviderId(getProviderId('video') ?? '') === providerId ? getModelId('video') : undefined;
+	const modelId = resolveModelId(providerId, request.modelId ?? chosen);
 	const apiKey = resolveApiKey(providerId);
 	const model = findModel(providerId, 'text-to-video', modelId);
 	if (!model)
-		throw new VideoProviderUnsupportedError(
-			`Unknown text-to-video model: ${providerId}/${modelId}`
-		);
+		throw new VideoProviderUnsupportedError(phrase('videoUnknownModel', { providerId, modelId }));
 	const stored = getProvider(providerId);
 	const baseUrl =
 		stored?.baseUrl && stored.baseUrl !== model.provider.baseUrl ? stored.baseUrl : model.url;
@@ -56,10 +56,8 @@ function resolveProviderId(providerId: string): string {
 }
 
 function resolveModelId(providerId: string, modelId: string | undefined): string {
-	const models = providerModels(providerId, 'text-to-video');
-	const selected = modelId?.trim();
-	if (selected && models.some((model) => model.id === selected)) return selected;
-	const fallback = models[0]?.id;
+	if (modelId?.trim()) return modelId.trim();
+	const fallback = providerModels(providerId, 'text-to-video')[0]?.id;
 	if (!fallback) {
 		throw new VideoProviderUnsupportedError(
 			`No text-to-video models available for provider: ${providerId}`

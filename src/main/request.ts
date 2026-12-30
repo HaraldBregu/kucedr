@@ -1,7 +1,18 @@
 import { request as httpRequest } from 'node:http';
 import { request as httpsRequest } from 'node:https';
-import { Readable } from 'node:stream';
+import { pipeline, Readable, type Transform } from 'node:stream';
+import { constants, createBrotliDecompress, createGunzip, createInflate } from 'node:zlib';
 import { publicUrl } from './public';
+
+const LENIENT = { flush: constants.Z_SYNC_FLUSH, finishFlush: constants.Z_SYNC_FLUSH };
+
+// None is asked for, but some servers send compressed data anyway. As in a browser, data that is cut off gives what came of it.
+const DECODERS = new Map<string, () => Transform>([
+	['gzip', () => createGunzip(LENIENT)],
+	['x-gzip', () => createGunzip(LENIENT)],
+	['deflate', () => createInflate(LENIENT)],
+	['br', () => createBrotliDecompress({ flush: constants.BROTLI_OPERATION_FLUSH, finishFlush: constants.BROTLI_OPERATION_FLUSH })],
+]);
 
 export async function publicRequest(
 	value: string,
@@ -28,11 +39,18 @@ export async function publicRequest(
 						if (Array.isArray(value)) value.forEach((item) => headers.append(name, item));
 						else if (value !== undefined) headers.set(name, value);
 					}
+					const decoder = DECODERS.get(headers.get('content-encoding')?.trim().toLowerCase() ?? '')?.();
+					if (decoder) {
+						headers.delete('content-encoding');
+						headers.delete('content-length');
+						// With its code, a web stream gives a zlib error on as a TypeError without a message.
+						decoder.once('error', (error: NodeJS.ErrnoException) => delete error.code);
+					}
 					resolve({
 						response: new Response(
 							[204, 205, 304].includes(incoming.statusCode ?? 500)
 								? null
-								: (Readable.toWeb(incoming) as unknown as BodyInit),
+								: (Readable.toWeb(decoder ? pipeline(incoming, decoder, () => undefined) : incoming) as unknown as BodyInit),
 							{
 								status: incoming.statusCode ?? 500,
 								statusText: incoming.statusMessage,

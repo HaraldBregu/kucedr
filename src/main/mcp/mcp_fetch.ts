@@ -1,7 +1,7 @@
 import { createBoundedFetch } from '../shared/bounded_fetch';
 import { phrase } from '../phrase';
 
-const MAX_MCP_WIRE_BYTES = 1_000_000;
+const MAX_MCP_WIRE_BYTES = 21_000_000;
 const refreshes = new Map<string, Promise<Response>>();
 
 export function createMcpFetch(fetchImplementation: typeof fetch = fetch): typeof fetch {

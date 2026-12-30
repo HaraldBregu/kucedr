@@ -1,8 +1,10 @@
-import type { Rectangle } from 'electron';
+import { screen, type Rectangle } from 'electron';
 import type { AppState } from './app_state';
 import type { WindowFactory } from './window_factory';
 import type { WindowContextManager } from './window_context';
-import { paneEvents, paneTabs, paneWindows } from './agent/tools/web/browser/pane';
+import { detachTabs } from './agent/tools/web/browser/detach';
+import { paneEvents, paneWindows } from './agent/tools/web/browser/pane';
+import { attachRouteNavigation } from './attach_route_navigation';
 import { attachWindowHandlers } from './window_events';
 import { reloadAfterCrash } from './reload_after_crash';
 import { bindWorkspace } from './workspaces/bind';
@@ -22,6 +24,19 @@ export class DetachedBrowser {
 		private readonly windowContextManager: WindowContextManager
 	) {}
 
+	private bounds(place?: Rectangle) {
+		if (!place) return { width: 1100, height: 800, center: true };
+		const width = Math.max(place.width, MINIMUM_WIDTH);
+		const height = Math.max(place.height, MINIMUM_HEIGHT);
+		const { workArea } = screen.getDisplayMatching(place);
+		return {
+			width,
+			height,
+			x: Math.max(workArea.x, Math.min(place.x, workArea.x + workArea.width - width)),
+			y: Math.max(workArea.y, Math.min(place.y, workArea.y + workArea.height - height)),
+		};
+	}
+
 	open(workspaceId: string, place?: Rectangle): void {
 		const existing = paneWindows.get(workspaceId);
 		if (existing && !existing.isDestroyed()) {
@@ -33,9 +48,7 @@ export class DetachedBrowser {
 		const isMac = process.platform === 'darwin';
 		const win = this.windowFactory.create(
 			{
-				...(place
-					? { ...place, width: Math.max(place.width, MINIMUM_WIDTH), height: Math.max(place.height, MINIMUM_HEIGHT) }
-					: { width: 1100, height: 800, center: true }),
+				...this.bounds(place),
 				minWidth: MINIMUM_WIDTH,
 				minHeight: MINIMUM_HEIGHT,
 				frame: false,
@@ -53,16 +66,9 @@ export class DetachedBrowser {
 		transientContents.add(win.webContents.id);
 		bindWorkspace(win.webContents, workspaceId);
 		attachWindowHandlers(win);
+		attachRouteNavigation(win);
 		reloadAfterCrash(win, () => this.appState.isQuitting);
-		// The pages are views of this window; they are taken off it first, so they live on for the chat's window.
-		win.on('close', () => {
-			for (const tab of paneTabs.values()) {
-				if (tab.host !== win) continue;
-				tab.view.setVisible(false);
-				win.contentView.removeChildView(tab.view);
-				tab.host = undefined;
-			}
-		});
+		win.on('close', () => detachTabs(win));
 		win.on('closed', () => {
 			if (paneWindows.get(workspaceId) === win) paneWindows.delete(workspaceId);
 			paneEvents.emit('change');

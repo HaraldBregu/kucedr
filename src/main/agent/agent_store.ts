@@ -144,6 +144,8 @@ export function getModelOptions(): Record<string, unknown> {
 	return chatModel().options;
 }
 export function setModelOptions(options: Record<string, unknown>): void {
+	// A workspace's first model of its own keeps the coding agent it took from the default.
+	setHarness(getHarness());
 	setChatModel({ options });
 }
 export function getChatbotModel(kind: AgentChatbotModelKind): AgentMediaModelSettings {

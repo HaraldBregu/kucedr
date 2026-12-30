@@ -14,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { BROWSER_ROUTES, type BrowserRoute } from '@shared/browser';
 import { useSpaces } from '@/spaces/context';
 import { Excluded } from '@/spaces/Excluded';
-import { forgetSpace } from '@/spaces/forget';
+import { moveDrafts } from '@/spaces/drafts';
 import { DEFAULT_WORKSPACE, WORKSPACE_NAME_MAX, WORKSPACE_SHAPES, type WorkspaceContents, type WorkspaceShape } from '@shared/workspaces_types';
 import type { CaseInfo } from '@shared/case';
 import {
@@ -89,8 +89,13 @@ const WorkspaceDetailsPage: React.FC = () => {
 		setDeleting(false);
 		void attempt(
 			window.workspaces.contents(workspace.id).then(async ({ chats }) => {
-				const left = await window.workspaces.remove(workspace.id, deleteChats);
-				forgetSpace(workspace.id, deleteChats ? [] : chats.map((chat) => chat.id));
+				// The unsent messages of the chats that move to Personal go first: every window forgets the rest once the workspace is gone.
+				const moved = deleteChats ? [] : chats.map((chat) => chat.id);
+				moveDrafts(moved, workspace.id, DEFAULT_WORKSPACE);
+				const left = await window.workspaces.remove(workspace.id, deleteChats).catch((reason: unknown) => {
+					moveDrafts(moved, DEFAULT_WORKSPACE, workspace.id);
+					throw reason;
+				});
 				navigate('/settings/workspaces', { state: { left } });
 			})
 		);

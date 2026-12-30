@@ -192,7 +192,7 @@ export function useAttachments({
 
 	const send = async (agent: Pick<ReturnType<typeof useHomeAgent>, 'isLoading' | 'input' | 'handleSubmit'>, onSent?: () => void): Promise<void> => {
 		if (agent.isLoading) {
-			if (agent.input.trim().length > 0 && attachments.length > 0) {
+			if (attachments.length > 0) {
 				setAttachmentError(i18next.t('attachments.waitForReply', 'Wait for the reply to finish to send files.'));
 				return;
 			}

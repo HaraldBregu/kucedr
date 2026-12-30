@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { answering } from './answering';
+import { askers } from './askers';
 import { channelsChanged } from './changed';
 import { linkCodes } from './code';
 import { channelCommands } from './commands';
@@ -116,10 +117,10 @@ export async function receive(channelId: string, raw: unknown, io: ChannelIo, no
 		return;
 	}
 	if (text === '/stop') {
-		// Every chat of the channel, its sealed cases' too: a report can be at work in any of them.
-		const { session, cases = {} } = channelRecord(channelId);
-		const chats = [session, ...Object.values(cases)].filter((chat) => chat !== undefined);
-		const ended = chats.map((chat) => io.stop(chat)).includes(true);
+		// Every chat of the channel, its sealed cases' and the ones /new ended too: a report can be at work in any of them.
+		const { session, cases = {}, chats = {} } = channelRecord(channelId);
+		const all = [...new Set([session, ...Object.values(cases), ...Object.keys(chats)])].filter((chat) => chat !== undefined);
+		const ended = all.map((chat) => io.stop(chat)).includes(true);
 		if (ended) stopped.add(channelId);
 		io.send(conversation.id, phrase(ended ? 'channelRunStopped' : 'channelNothingRunning'), messageId);
 		return;
@@ -146,7 +147,11 @@ export async function receive(channelId: string, raw: unknown, io: ChannelIo, no
 		answering.set(place, messageId);
 		io.typing(conversation.id);
 		typing = setInterval(() => io.typing(conversation.id), TYPING_MS);
-		const run: ChannelIo['run'] = (chat, words, turn) => (stopped.has(channelId) ? Promise.resolve('') : io.run(chat, words, turn));
+		const run: ChannelIo['run'] = (chat, words, turn) => {
+			if (stopped.has(channelId)) return Promise.resolve('');
+			askers.set(chat, sender.id);
+			return io.run(chat, words, turn).finally(() => askers.delete(chat));
+		};
 		const who = { sender: sender.id, conversation: conversation.id };
 		const reply = parsed.data.forwarded
 			? await converse(channelId, who, forwarded(text), undefined, run)

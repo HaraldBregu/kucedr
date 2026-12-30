@@ -118,7 +118,9 @@ import { useAttachments } from './hooks/useAttachments';
 import { useVoiceInput } from './hooks/useVoiceInput';
 import { useLatest } from './hooks/useLatest';
 import { useVoiceMode } from './hooks/useVoiceMode';
+import { useFreshChat } from '@/chat/fresh';
 import { botPath, botPathSession, isChatPath } from '@/chat/path';
+import { placeOf } from '@/chat/place';
 import { APP_EVENTS } from '@/lib/events';
 import { useSpaces } from '@/spaces/context';
 import { workspaceFileType } from '@shared/workspace';
@@ -219,7 +221,7 @@ function PageContent(): ReactElement {
 	const workspaceRef = useRef<HTMLDivElement>(null);
 	const composerRef = useRef<HTMLDivElement>(null);
 	const chatScrollRef = useRef<StickToBottomContext>(null);
-	const agent = useHomeAgent({ setMode: updateMode });
+	const agent = useHomeAgent({ setMode: updateMode, bot: startedBot?.id, leave: useFreshChat() });
 	useLatest(chatScrollRef, chatSessionId, agent.historyLoading);
 	const [focusRequest, setFocusRequest] = useState(0);
 	useEffect(() => {
@@ -303,9 +305,17 @@ function PageContent(): ReactElement {
 		},
 		[space]
 	);
+	const location = useLocation();
+	const [openExtension, setOpenExtension] = useState<OpenExtension | null>(
+		(location.state as { openExtension?: OpenExtension } | null)?.openExtension ?? null
+	);
 	useEffect(() => {
-		const show = (): void => setShellOpen(true);
-		const toggle = (): void => setShellOpen((open) => !open);
+		// The terminal shows in the place of an app's page, never under it.
+		const show = (): void => {
+			setOpenExtension(null);
+			setShellOpen(true);
+		};
+		const toggle = (): void => (openExtension && isChatPath(location.pathname) ? show() : setShellOpen((open) => !open));
 		const key = (event: KeyboardEvent): void => {
 			if (!event.ctrlKey || event.key !== '`') return;
 			event.preventDefault();
@@ -317,7 +327,7 @@ function PageContent(): ReactElement {
 			window.removeEventListener(APP_EVENTS.showTerminal, show);
 			window.removeEventListener('keydown', key, true);
 		};
-	}, [setShellOpen]);
+	}, [openExtension, location.pathname, setShellOpen]);
 	const [modelContext, setModelContext] = useState<{ providerId: string; modelId: string; contextWindow?: number; harness?: { id: string; name: string } }>();
 	// The coding agent that answers in the chat: the one picked in its prompt, which a bot's chat also has from whoever started it.
 	const coder = agent.harness ?? modelContext?.harness;
@@ -332,20 +342,13 @@ function PageContent(): ReactElement {
 		start: startDictation,
 		cancel: cancelDictation,
 		confirm: confirmDictation,
+		send: submitPrompt,
 		elapsedMs: activeVoiceElapsedMs,
 		muted: activeVoiceMuted,
 		stream: activeVoiceStream,
 		setMuted: activeVoiceSetMuted,
 		status: voiceStatus,
-	} = useVoiceInput({ voice, editor, loading: agent.isLoading, onSettings: () => navigate('/settings/general/media/microphone'), model: (agent.bot ?? startedBot)?.transcription });
-	const location = useLocation();
-	// A navigation that asks for the terminal shows it; any other, to a chat or another page, gives the chat back.
-	const navigated = useRef(location.key);
-	useEffect(() => {
-		if (navigated.current === location.key) return;
-		navigated.current = location.key;
-		setShellOpen(Boolean((location.state as { terminal?: boolean } | null)?.terminal));
-	}, [location.key, location.state, setShellOpen]);
+	} = useVoiceInput({ voice, editor, sessionId: chatSessionId, loading: agent.isLoading, onSend: () => void files.send(agent, () => setChatSearch({ query: '' })), onSettings: () => navigate('/settings/general/media/microphone'), model: (agent.bot ?? startedBot)?.transcription });
 	const libraryOpen = location.pathname === '/library';
 	const taskRoute = matchPath('/tasks/:taskId/:sessionId?', location.pathname)?.params;
 	const channelRoute = matchPath('/channels/:channelId', location.pathname)?.params;
@@ -356,18 +359,26 @@ function PageContent(): ReactElement {
 	// A task page has a container on the right only for the session open; a channel page always shows its chat there.
 	// Beside it, or beside a document or the browser, the page's settings start narrow and keep their width as the window changes.
 	const historySide = Boolean(channelRoute ?? taskRoute?.sessionId);
-	const [openExtension, setOpenExtension] = useState<OpenExtension | null>(
-		(location.state as { openExtension?: OpenExtension } | null)?.openExtension ?? null
-	);
 	// The terminal fills the page where the chat would show, and the navigation bar names it and holds its actions.
 	const shellPage = shellShown && !pageOpen && !openExtension;
-	const voiceCall = (location.state as { voice?: string } | null)?.voice === chatSessionId;
 	useEffect(() => {
-		const requested = (location.state as { openExtension?: OpenExtension } | null)?.openExtension;
+		// With its prompt out of sight a dictation ends as Confirm does, and the microphone goes off.
+		if (pageOpen || openExtension || shellShown) updateMode('chat');
+	}, [pageOpen, openExtension, shellShown, updateMode]);
+	// The call in the chat, which ends when the page goes anywhere else. The history keeps nothing of it, so only Voice starts one.
+	const [call, setCall] = useState<{ readonly chat: string; readonly place: string }>();
+	const place = placeOf(location);
+	const voiceCall = call?.chat === chatSessionId && call.place === place;
+	if (call && !voiceCall) setCall(undefined);
+	const shown = useRef(place);
+	useEffect(() => {
+		const { openExtension: requested, terminal } = (location.state ?? {}) as { openExtension?: OpenExtension; terminal?: boolean };
+		if (terminal && shown.current !== place) setOpenExtension(null);
+		shown.current = place;
 		if (!requested) return;
 		setOpenExtension(requested);
 		navigate(location, { replace: true, state: null });
-	}, [location, navigate]);
+	}, [location, navigate, place]);
 
 	useEffect(() => {
 		const open = (event: Event): void =>
@@ -382,11 +393,13 @@ function PageContent(): ReactElement {
 		};
 		window.addEventListener(APP_EVENTS.openExtension, open);
 		window.addEventListener(APP_EVENTS.focusChatInput, close);
+		window.addEventListener(APP_EVENTS.dictate, close);
 		window.addEventListener(APP_EVENTS.showChat, show);
 		window.addEventListener(APP_EVENTS.searchChat, search);
 		return () => {
 			window.removeEventListener(APP_EVENTS.openExtension, open);
 			window.removeEventListener(APP_EVENTS.focusChatInput, close);
+			window.removeEventListener(APP_EVENTS.dictate, close);
 			window.removeEventListener(APP_EVENTS.showChat, show);
 			window.removeEventListener(APP_EVENTS.searchChat, search);
 		};
@@ -395,15 +408,16 @@ function PageContent(): ReactElement {
 	const botId = (agent.bot ?? startedBot)?.id;
 	const botKnown = Boolean(botId) || (agent.known && !agent.opening);
 	useEffect(() => {
-		if (!botKnown || !isChatPath(location.pathname)) return;
+		// Settings over the page keeps the address; the chat moves once it is closed.
+		if (!botKnown || !isChatPath(location.pathname) || window.location.hash.startsWith('#/settings')) return;
 		const named = botPathSession(location.pathname);
 		if (named && named !== chatSessionId) return;
 		// What a navigation asks for is taken out of its state first.
 		const state = location.state as { event?: string; newBot?: boolean; openExtension?: OpenExtension } | null;
 		if (state?.event || state?.newBot || state?.openExtension) return;
 		const path = botId ? botPath(botId, chatSessionId) : '/home';
-		if (path !== location.pathname) navigate(path, { replace: true, state });
-	}, [botId, botKnown, chatSessionId, location.pathname, location.state, navigate]);
+		if (path !== location.pathname) navigate(path, { replace: true, state: { ...state, place } });
+	}, [botId, botKnown, chatSessionId, location, place, navigate]);
 	useEffect(() => {
 		// A chat that cannot be written in hands what is asked to a new one, which opens at /home.
 		if (!agent.readOnly) return;
@@ -518,8 +532,6 @@ function PageContent(): ReactElement {
 	}, [showEmptyConversation, voiceCall, composerShown]);
 	const attachmentDisabled = voiceMode !== null || voiceBusy;
 
-	const submitPrompt = (): Promise<void> => files.send(agent, () => setChatSearch({ query: '' }));
-
 	const attachmentButton =
 		voiceMode === 'dictation' ? undefined : (
 			<AttachmentButton
@@ -609,7 +621,7 @@ function PageContent(): ReactElement {
 						history={promptHistory}
 						isLoading={agent.isLoading}
 						maxHeight={360}
-						onSubmit={() => void submitPrompt()}
+						onSubmit={submitPrompt}
 						textareaRef={agent.inputRef}
 						onEditorReady={setEditor}
 						header={agent.replyTo || attachments.length > 0 ? (
@@ -637,11 +649,11 @@ function PageContent(): ReactElement {
 						className="w-full"
 						trailingAction={
 							<PromptInputActions className="justify-end gap-1.5">
-								<Talk disabled={voiceBusy} />
+								<Talk disabled={voiceBusy} onStart={() => setCall({ chat: chatSessionId, place })} />
 								{voiceButton}
 								{agent.isLoading ? <PromptSubmit isLoading onAction={agent.stopResponse} /> : null}
 								{!agent.isLoading || agent.input.trim() ? (
-									<PromptSubmit isLoading={false} disabled={!agent.input.trim() && !attachments.length} onAction={() => void submitPrompt()} />
+									<PromptSubmit isLoading={false} disabled={!agent.input.trim() && !attachments.length} onAction={submitPrompt} />
 								) : null}
 							</PromptInputActions>
 						}
@@ -862,7 +874,7 @@ function PageContent(): ReactElement {
 								{agent.historyError ? (
 									<Failed onRetry={agent.retryHistory} />
 								) : (
-									voiceCall ? null : <EmptyConversation avatar={startedBot?.avatar} />
+									voiceCall ? null : <EmptyConversation avatar={(agent.bot ?? startedBot)?.avatar} />
 								)}
 							</div>
 						</div>
@@ -920,7 +932,7 @@ function PageContent(): ReactElement {
 						<div ref={composerRef} className="absolute inset-x-0 bottom-0 z-20">
 							<VoicePanel
 								chatSessionId={chatSessionId}
-								onClosed={() => navigate(location.pathname, { replace: true, state: null })}
+								onClosed={() => setCall(undefined)}
 							/>
 						</div>
 					) : (

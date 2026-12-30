@@ -1,4 +1,5 @@
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { keepTrees } from '../../git/keep';
 import { seal } from '../../vault/seal';
 import type { SessionState } from './session_types';
 import { infoFile } from './session_info_file';
@@ -35,7 +36,7 @@ export function ensureSession(state: SessionState): void {
 			)
 		);
 	pendingModels.delete(state.id);
-	pendingWorktrees.delete(state.id);
+	if (pendingWorktrees.delete(state.id)) keepTrees();
 	if (!existsSync(messagesFilePath(state)))
 		writeMessagesFile(messagesFilePath(state), messagesBackupFilePath(state), '[]\n');
 	if (!existsSync(runFilePath(state))) writeFileSync(runFilePath(state), '', 'utf8');

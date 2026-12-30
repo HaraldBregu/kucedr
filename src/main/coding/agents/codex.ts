@@ -439,8 +439,13 @@ const runCodex: SdkAdapter = async (run, io) => {
 				})
 				.then(({ turn }) => begin(turn.id), fail);
 		};
+		// /goal gives the thread a goal and Codex starts on it; /goal pause, resume and clear act on it and /goal alone tells what it is.
+		const aim = /^\/goal(?:\s+([\s\S]*))?$/.exec(run.input);
+		const objective = aim?.[1]?.trim() ?? '';
+		// Those that only act on the goal or tell it end without a turn, so they take no correction.
+		const told = Boolean(aim) && ['', 'clear', 'pause'].includes(objective);
 		io.onSteer((text) => {
-			if (closed) return false;
+			if (closed || told) return false;
 			if (active && turnId) steer(text);
 			else queued.push(text);
 			return true;
@@ -582,9 +587,6 @@ const runCodex: SdkAdapter = async (run, io) => {
 			if (method === 'mcpServer/elicitation/request') return { action: 'decline', content: null, _meta: null };
 			throw new Error(`Kucedr does not answer ${method}.`);
 		};
-		// /goal gives the thread a goal and Codex starts on it; /goal pause, resume and clear act on it and /goal alone tells what it is.
-		const aim = /^\/goal(?:\s+([\s\S]*))?$/.exec(run.input);
-		const objective = aim?.[1]?.trim() ?? '';
 		const say = (text: string): void => {
 			output = text;
 			io.emit({ type: 'text-delta', delta: text });

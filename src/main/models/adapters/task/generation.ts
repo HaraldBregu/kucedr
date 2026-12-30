@@ -1,3 +1,4 @@
+import { check } from '../check';
 import { accessKeyToken } from '../jwt';
 import { phrase } from '../../../phrase';
 
@@ -65,7 +66,7 @@ export async function generateTaskMedia(
 						? task?.task_result?.audios?.[0]?.url_mp3
 						: task?.task_result?.videos?.[0]?.url);
 			if (!url) throw new errors.request(phrase('noMediaType', { name: provider.name, mediaType }));
-			const media = await fetch(url, { signal });
+			const media = await check(url, { signal });
 			if (!media.ok)
 				throw new errors.request(
 					phrase('mediaTypeNotDownloaded', { name: provider.name, mediaType, status: media.status })
@@ -79,7 +80,7 @@ export async function generateTaskMedia(
 		}
 		signal?.throwIfAborted();
 		if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, 5000));
-		response = await fetch(
+		response = await check(
 			`${baseURL}${path.startsWith('/v1/') ? `${path}/${encodeURIComponent(id)}` : `/tasks?task_ids=${encodeURIComponent(id)}`}`,
 			{ headers, signal }
 		);

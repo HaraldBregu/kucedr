@@ -54,7 +54,7 @@ export function BrowserPane({
 	const root = useRef<HTMLElement>(null);
 	const address = useRef<HTMLInputElement>(null);
 	const finder = useRef<HTMLInputElement>(null);
-	const held = useRef(false);
+	const held = useRef(Boolean(detached));
 	const signed = useRef(false);
 	const request = active.login?.id;
 	const [finding, setFinding] = useState<string>();

@@ -66,8 +66,9 @@ export interface BrowserTab {
 	frameWorlds?: Map<string, FrameWorld>;
 	// The secure frames' worlds as last listed; dropped when a frame or its session changes.
 	frameList?: FrameWorld[];
-	// A login picked while the saved passwords were locked, filled once they are opened.
-	pendingFill?: { id: string; frame?: FrameWorld };
+	// A login picked while the saved passwords were locked, filled once they are opened. asked: a window asked for the primary
+	// password; until one did, the next pane that shows the tab does.
+	pendingFill?: { id: string; frame?: FrameWorld; asked: boolean };
 }
 
 export interface FrameWorld {
@@ -83,7 +84,8 @@ export interface PaneDownload {
 	readonly id: string;
 	readonly targetId: string;
 	readonly route: BrowserRoute;
-	readonly workspace: Workspace;
+	readonly partition: string;
+	workspace: Workspace;
 	readonly item: DownloadItem;
 	readonly site: string;
 	file: string;

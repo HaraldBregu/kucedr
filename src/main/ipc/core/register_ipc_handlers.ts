@@ -40,7 +40,7 @@ export function registerIpcHandlers(
 	eventBus: EventBus,
 	options: {
 		openMain?: () => void;
-		showRoute?: (route: string) => void;
+		showRoute?: (route: string, workspaceId?: string) => void;
 		openStart?: () => void;
 		openBots?: () => void;
 		openWorkspaceWindow?: (workspaceId: string) => void;
@@ -97,6 +97,7 @@ export function registerIpcHandlers(
 			{
 				chats,
 				bots: botHarness,
+				terminals: terminalManager,
 				windows: windowContextManager,
 				apps: appRegistry,
 				openWindow: options.openWorkspaceWindow,
@@ -120,6 +121,7 @@ export function registerIpcHandlers(
 				chats,
 				windows: windowContextManager,
 				apps: appRegistry,
+				showRoute: options.showRoute,
 			},
 			eventBus
 		)
@@ -136,7 +138,7 @@ export function registerIpcHandlers(
 	);
 	safeRegister('coder', () =>
 		new CoderIpc().register(
-			{ coding: codingService, sessions: codingSessions, appRegistry, windows: windowContextManager },
+			{ coding: codingService, sessions: codingSessions, appRegistry, windows: windowContextManager, showRoute: options.showRoute },
 			eventBus
 		)
 	);

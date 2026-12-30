@@ -82,11 +82,7 @@ export class PluginsIpc implements IpcModule<PluginsIpcDependencies> {
 		});
 		registerCommandWithEvent(PluginsChannels.remove, async (event, id: string) => {
 			trusted.assert(event);
-			try {
-				await uninstallPlugin(id);
-			} finally {
-				changed();
-			}
+			await uninstallPlugin(id).finally(changed);
 		});
 		registerCommandWithEvent(PluginsChannels.open, (event, id: string) => {
 			trusted.assert(event);

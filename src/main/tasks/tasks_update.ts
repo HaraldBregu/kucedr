@@ -17,6 +17,10 @@ export function update(scheduleId: string, patch: Partial<TaskSchedule>): TaskSc
 		for (const [key, value] of Object.entries(patch)) {
 			if (value === undefined) delete next[key as keyof TaskSchedule];
 		}
+		if (patch.updatedAt) {
+			const same = (['pending', 'cronExpression', 'catchUp'] as const).every((key) => next[key] === current[key]);
+			next.since = same ? (current.since ?? current.updatedAt) : patch.updatedAt;
+		}
 		state.schedules[index] = next;
 		return clone(next);
 	});
