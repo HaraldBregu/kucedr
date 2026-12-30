@@ -1,8 +1,9 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import type { WorkspaceChangeEvent } from '../../../src/shared/agent_types';
 import { WorkspaceSidebar } from '../../../src/renderer/src/pages/workspace/Sidebar';
+import { SpacesContext } from '../../../src/renderer/src/spaces/context';
 
 jest.mock('react-i18next', () => ({
 	useTranslation: () => ({
@@ -26,6 +27,9 @@ const deleteWorkspaceFile = jest.fn();
 const deleteWorkspaceDirectory = jest.fn();
 const showContextMenu = jest.fn();
 const confirmDelete = jest.fn();
+const confirmSwitch = jest.fn();
+const transferWorkspaceEntry = jest.fn();
+const moveWorkspaceEntry = jest.fn();
 let workspaceChanged: ((event: WorkspaceChangeEvent) => void) | undefined;
 
 beforeEach(() => {
@@ -41,6 +45,8 @@ beforeEach(() => {
 			revealWorkspaceEntry,
 			deleteWorkspaceFile,
 			deleteWorkspaceDirectory,
+			transferWorkspaceEntry,
+			moveWorkspaceEntry,
 			onWorkspaceChanged: (callback: (event: WorkspaceChangeEvent) => void) => {
 				workspaceChanged = callback;
 				return () => { workspaceChanged = undefined; };
@@ -49,7 +55,7 @@ beforeEach(() => {
 	});
 	Object.defineProperty(window, 'win', {
 		configurable: true,
-		value: { showContextMenu, confirmDelete },
+		value: { showContextMenu, confirmDelete, confirmSwitch },
 	});
 	confirmDelete.mockResolvedValue(true);
 });
@@ -184,4 +190,118 @@ it('reveals the right-clicked file or folder', async () => {
 	fireEvent.contextMenu(await screen.findByRole('button', { name: 'plan.md' }));
 	await waitFor(() => expect(revealWorkspaceEntry).toHaveBeenCalledWith('Notes/plan.md'));
 	expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+});
+
+describe('several entries', () => {
+	const file = (path: string): object => ({ type: 'file', name: path.split('/').at(-1), path });
+	const onEntryDeleted = jest.fn();
+	const work = { id: 'work', name: 'Work', folder: '/work', missing: false, route: 'direct' as const };
+	const show = async (beforeEntryChange?: () => Promise<void>): Promise<ReturnType<typeof userEvent.setup>> => {
+		listWorkspaceFiles.mockResolvedValue([file('a.md'), file('b.md'), file('c.md')]);
+		render(
+			<SpacesContext.Provider value={{ current: 'default', workspaces: [{ ...work, id: 'default', name: 'Personal' }, work, { ...work, id: 'gone', name: 'Gone', missing: true }], select: jest.fn() }}>
+				<MemoryRouter>
+					<WorkspaceSidebar onFileSelect={jest.fn()} onEntryRenamed={jest.fn()} onEntryDeleted={onEntryDeleted} selectedPath={null} beforeEntryChange={beforeEntryChange} />
+				</MemoryRouter>
+			</SpacesContext.Provider>
+		);
+		await screen.findByRole('button', { name: 'a.md' });
+		return userEvent.setup();
+	};
+	const pick = async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
+		await user.click(screen.getByRole('button', { name: 'a.md' }));
+		fireEvent.click(screen.getByRole('button', { name: 'c.md' }), { ctrlKey: true });
+	};
+
+	beforeEach(() => confirmSwitch.mockResolvedValue(true));
+
+	it('are deleted with one question, and none when it is refused', async () => {
+		const user = await show();
+		await pick(user);
+		confirmDelete.mockResolvedValue(false);
+		fireEvent.keyDown(screen.getByRole('button', { name: 'c.md' }), { key: 'Delete' });
+		await waitFor(() => expect(confirmDelete).toHaveBeenCalledTimes(1));
+		await act(async () => undefined);
+		expect(deleteWorkspaceFile).not.toHaveBeenCalled();
+
+		confirmDelete.mockResolvedValue(true);
+		fireEvent.keyDown(screen.getByRole('button', { name: 'c.md' }), { key: 'Delete' });
+		await waitFor(() => expect(deleteWorkspaceFile.mock.calls).toEqual([['a.md'], ['c.md']]));
+		expect(onEntryDeleted.mock.calls).toEqual([['a.md'], ['c.md']]);
+	});
+
+	it('move to another workspace, where nothing is replaced without asking', async () => {
+		const user = await show();
+		await pick(user);
+		showContextMenu.mockResolvedValue('move:work');
+		transferWorkspaceEntry.mockImplementation(async (_path: string, _to: string, _mode: string, collision?: string) => (collision ? 'done' : 'exists'));
+		fireEvent.contextMenu(screen.getByRole('button', { name: 'c.md' }));
+		const dialog = await screen.findByRole('dialog');
+		expect(transferWorkspaceEntry.mock.calls).toEqual([['a.md', 'work', 'move']]);
+		await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+		await waitFor(() => expect(transferWorkspaceEntry).toHaveBeenLastCalledWith('c.md', 'work', 'move'));
+		await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'workspaceSidebar.keepBoth' }));
+		await waitFor(() => expect(transferWorkspaceEntry).toHaveBeenLastCalledWith('c.md', 'work', 'move', 'keep'));
+		await waitFor(() => expect(onEntryDeleted.mock.calls).toEqual([['c.md']]));
+		expect(JSON.stringify(showContextMenu.mock.calls[0][0])).not.toContain('gone');
+	});
+
+	it('stay open here when they are only copied', async () => {
+		await show();
+		showContextMenu.mockResolvedValue('copy:work');
+		transferWorkspaceEntry.mockResolvedValue('done');
+		fireEvent.contextMenu(screen.getByRole('button', { name: 'b.md' }));
+		await waitFor(() => expect(transferWorkspaceEntry).toHaveBeenCalledWith('b.md', 'work', 'copy'));
+		await act(async () => undefined);
+		expect(onEntryDeleted).not.toHaveBeenCalled();
+	});
+
+	it('are not moved when the question is refused or the open file could not be saved', async () => {
+		confirmSwitch.mockResolvedValueOnce(false);
+		await show(() => Promise.reject(new Error('Unable to save file.')));
+		showContextMenu.mockResolvedValue('move:work');
+		fireEvent.contextMenu(screen.getByRole('button', { name: 'b.md' }));
+		await waitFor(() => expect(confirmSwitch).toHaveBeenCalledTimes(1));
+		fireEvent.contextMenu(screen.getByRole('button', { name: 'b.md' }));
+		expect(await screen.findByRole('alert')).toHaveTextContent('Unable to save file.');
+		expect(transferWorkspaceEntry).not.toHaveBeenCalled();
+	});
+
+	it('stay when a folder is deleted with the keyboard', async () => {
+		listWorkspaceFiles.mockResolvedValue([{ type: 'directory', name: 'old', path: 'old', children: [file('old/x.md')] }, file('a.md')]);
+		render(
+			<MemoryRouter>
+				<WorkspaceSidebar onFileSelect={jest.fn()} onEntryRenamed={jest.fn()} onEntryDeleted={onEntryDeleted} selectedPath={null} />
+			</MemoryRouter>
+		);
+		await userEvent.setup().click(await screen.findByRole('button', { name: 'a.md' }));
+		confirmDelete.mockResolvedValue(true);
+		fireEvent.keyDown(screen.getByText('old').closest('summary')!, { key: 'Delete' });
+		await waitFor(() => expect(deleteWorkspaceDirectory.mock.calls).toEqual([['old']]));
+		await act(async () => undefined);
+		expect(deleteWorkspaceFile).not.toHaveBeenCalled();
+	});
+
+	it('go into the folder they are dropped on, after the open file is saved', async () => {
+		const order: string[] = [];
+		const onEntryRenamed = jest.fn();
+		moveWorkspaceEntry.mockImplementation(async (path: string, folder: string) => {
+			order.push(path);
+			return `${folder}/${path}`;
+		});
+		listWorkspaceFiles.mockResolvedValue([{ type: 'directory', name: 'docs', path: 'docs', children: [] }, file('a.md'), file('b.md')]);
+		render(
+			<MemoryRouter>
+				<WorkspaceSidebar onFileSelect={jest.fn()} onEntryRenamed={onEntryRenamed} onEntryDeleted={onEntryDeleted} selectedPath={null} beforeEntryChange={async () => void order.push('saved')} />
+			</MemoryRouter>
+		);
+		const folder = (await screen.findByText('docs')).closest('summary')!;
+		fireEvent.drop(folder, { dataTransfer: { types: [], files: [], getData: () => 'a.md\nb.md' } });
+		await waitFor(() => expect(onEntryRenamed.mock.calls).toEqual([['a.md', 'docs/a.md'], ['b.md', 'docs/b.md']]));
+		expect(order).toEqual(['saved', 'a.md', 'b.md']);
+		moveWorkspaceEntry.mockRejectedValueOnce(new Error('docs/a.md already exists.'));
+		await act(async () => undefined);
+		fireEvent.drop(folder, { dataTransfer: { types: [], files: [], getData: () => 'a.md' } });
+		expect(await screen.findByRole('alert')).toHaveTextContent('docs/a.md already exists.');
+	});
 });

@@ -24,6 +24,8 @@ import { TASK_TOOLS } from '@/pages/settings/pages/tasks/tools';
 import { taskStart } from './start';
 import { taskTitle } from './title';
 
+const ALL_TOOLS = TASK_TOOLS.map((tool) => tool.id);
+
 // Every setting of a background task. A new one opens as a dialog with Save, as a new bot does; an existing one sits in its
 // page, each group folded until opened, and saves itself 400 ms after each change. Spent leads the ceilings on its page.
 export default function TaskForm({ id, spent, onClose }: { readonly id?: string; readonly spent?: ReactNode; readonly onClose?: (id?: string) => void }): ReactElement {
@@ -79,7 +81,7 @@ export default function TaskForm({ id, spent, onClose }: { readonly id?: string;
 				const trigger = taskStart(found);
 				setStored(found);
 				setName(found.name);
-				setTools(found.toolsAllow ?? TASK_TOOLS.map((tool) => tool.id));
+				setTools(found.toolsAllow ?? ALL_TOOLS);
 				setSkills(found.skills ?? (found.toolsAllow && !found.toolsAllow.includes('skill') ? [] : undefined));
 				setMcp(found.mcp ?? []);
 				setFolder(found.folder ?? '');
@@ -116,9 +118,9 @@ export default function TaskForm({ id, spent, onClose }: { readonly id?: string;
 				const saved = await window.tasks.update(stored.id, {
 					name: name.trim() || taskTitle(prompt),
 					prompt,
-					toolsAllow: tools,
+					...(stored.toolsAllow || tools.join() !== ALL_TOOLS.join() ? { toolsAllow: tools } : {}),
 					...(skills ? { skills } : {}),
-					mcp,
+					...(stored.mcp || mcp.length ? { mcp } : {}),
 					...(folder === (stored.folder ?? '') ? {} : { folder: folder || null }),
 					ceilings,
 					model,

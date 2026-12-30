@@ -295,6 +295,12 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		return this.taskChats.get(sessionId) ?? bot.runs?.find((run) => run.session === sessionId && run.task)?.task;
 	}
 
+	// The bots and background tasks whose runs led to the work in a chat, with the task that chat runs itself.
+	private ledTo(session: string): string[] {
+		const task = this.taskChats.get(session);
+		return [...(this.chains.get(session) ?? []), ...(task ? [task] : [])];
+	}
+
 	protected override memoryOf(sessionId: string): MemoryService | undefined {
 		const bot = sessionBot(currentWorkspace().sessions, sessionId);
 		return bot && this.memories?.(botMemory(currentWorkspace(), bot.id));
@@ -459,7 +465,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 							),
 					}
 				: {
-						parts: modelParts(bot, { session: sessionId, role, jobs: calls.jobs, chain: calls.chain, windowed, talks: !options.chain && !starter, phone: linked !== undefined, user: !linked || sender, remote, coding: this.coding, led: () => [...(this.chains.get(sessionId) ?? []), bot.id] }),
+						parts: modelParts(bot, { session: sessionId, role, jobs: calls.jobs, chain: calls.chain, windowed, talks: !options.chain && !starter, phone: linked !== undefined, user: !linked || sender, remote, coding: this.coding, led: () => [...this.ledTo(sessionId), bot.id] }),
 					}),
 			// After /new the channel goes on in another chat with the bot; what other bots still do for the one before it is told there.
 			...(sender
@@ -1105,7 +1111,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 					peers: !isRemote(chain) && botToolOn(),
 					terminals: !isRemote(chain) && !this.isTerminal(session),
 					coding: this.coding,
-					...(isRemote(chain) ? {} : { notifies: session, led: () => [...(this.chains.get(session) ?? []), bot.id] }),
+					...(isRemote(chain) ? {} : { notifies: session, led: () => [...this.ledTo(session), bot.id] }),
 				}),
 				channelsTool,
 			]).filter((tool) => !off.includes(tool.id));
@@ -1325,7 +1331,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		};
 		// A chat woken with results keeps what led to it; the chat that handed the task over may have ended by then.
 		if (!reported || !this.chains.has(sessionId))
-			this.chains.set(sessionId, [...(this.chains.get(callerSession) ?? []), ...callers.filter((caller) => caller !== 'main' && !caller.startsWith('remote:'))]);
+			this.chains.set(sessionId, [...this.ledTo(callerSession), ...callers.filter((caller) => caller !== 'main' && !caller.startsWith('remote:'))]);
 		this.keepJob(job);
 		if (bot && this.isTerminal(sessionId)) this.terminals.start(bot, sessionId, message, callers.at(-1)!, this.jobEnd(job), reported);
 		else this.startJob(job, message);

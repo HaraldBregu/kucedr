@@ -140,3 +140,51 @@ it("lists each bot's memory and deletes one item of it", async () => {
 	expect(bots.forget).toHaveBeenCalledWith('bot-1', 'memory-1');
 	await waitFor(() => expect(screen.queryByText('Deploys on Fridays')).not.toBeInTheDocument());
 });
+
+describe('what the assistant remembers', () => {
+	const row = (fact: string): HTMLElement => {
+		let found = screen.getByText(fact).parentElement!;
+		while (!within(found).queryByRole('button', { name: 'common.delete' })) found = found.parentElement!;
+		return found;
+	};
+
+	it('is forgotten one item at a time', async () => {
+		const user = userEvent.setup();
+		api.list.mockResolvedValue([{ id: 'tea', fact: 'Prefers tea' }, { id: 'rome', fact: 'Lives in Rome' }]);
+		api.forget.mockResolvedValue(undefined);
+		renderPage();
+		await screen.findByText('Lives in Rome');
+		api.list.mockResolvedValue([{ id: 'tea', fact: 'Prefers tea' }]);
+		await user.click(within(row('Lives in Rome')).getByRole('button', { name: 'common.delete' }));
+		await waitFor(() => expect(screen.queryByText('Lives in Rome')).not.toBeInTheDocument());
+		expect(api.forget.mock.calls).toEqual([['rome']]);
+		expect(screen.getByText('Prefers tea')).toBeInTheDocument();
+	});
+
+	it('is corrected, and stays as it was when that is refused', async () => {
+		const user = userEvent.setup();
+		api.list.mockResolvedValue([{ id: 'rome', fact: 'Lives in Rome' }]);
+		api.update.mockRejectedValueOnce(new Error('The memory is empty.')).mockResolvedValue(undefined);
+		renderPage();
+		await screen.findByText('Lives in Rome');
+		await user.click(within(row('Lives in Rome')).getByRole('button', { name: 'common.edit' }));
+		const field = within(await screen.findByRole('dialog')).getByRole('textbox');
+		expect(field).toHaveValue('Lives in Rome');
+		await user.clear(field);
+		await user.keyboard('{Enter}');
+		expect(await screen.findByText('The memory is empty.')).toBeInTheDocument();
+		await user.type(field, 'Lives in Milan{Enter}');
+		await waitFor(() => expect(api.update).toHaveBeenLastCalledWith('rome', 'Lives in Milan'));
+	});
+
+	it('is kept apart from what is no longer true', async () => {
+		api.list.mockResolvedValue([
+			{ id: 'milan', fact: 'Lives in Milan' },
+			{ id: 'rome', fact: 'Lives in Rome', retiredAt: '2026-12-20T00:00:00.000Z', replacedBy: 'Lives in Milan' },
+		]);
+		renderPage();
+		const retired = (await screen.findByText('settings.memory.retired')).closest('section')!;
+		expect(within(retired).getByText('Lives in Rome')).toBeInTheDocument();
+		expect(within(retired).queryByText('Lives in Milan')).not.toBeInTheDocument();
+	});
+});

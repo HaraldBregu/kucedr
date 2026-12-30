@@ -6,8 +6,6 @@ import TaskDetailsPage from '../../../src/renderer/src/pages/settings/pages/task
 jest.mock('react-i18next', () => {
 	const translations: Record<string, string> = {
 		'settings.cron.detailsTitle': 'Task details',
-		'settings.cron.enabled': 'Enabled',
-		'settings.cron.disabled': 'Disabled',
 		'settings.cron.detail.noDescription': 'No description',
 		'settings.cron.detail.id': 'ID',
 		'settings.cron.detail.schedule': 'Schedule',
@@ -26,9 +24,7 @@ jest.mock('react-i18next', () => {
 		'settings.cron.actions.running': 'Running...',
 		'settings.cron.actions.remove': 'Delete',
 		'settings.cron.actions.removing': 'Deleting...',
-		'settings.cron.actions.disable': 'Disable',
-		'settings.cron.actions.enable': 'Enable',
-		'settings.cron.actions.updating': 'Updating...',
+		'settings.cron.actions.approve': 'Approve',
 	};
 	return {
 		useTranslation: () => ({
@@ -43,7 +39,6 @@ const task = {
 	name: 'Nightly summary',
 	description: 'Summarize work',
 	cronExpression: '0 9 * * *',
-	enabled: true,
 	prompt: 'Summarize today.',
 	sessionIds: [],
 	createdAt: '2026-09-10T08:00:00.000Z',
@@ -55,7 +50,9 @@ const task = {
 
 const status = jest.fn();
 const history = jest.fn();
-const setEnabled = jest.fn();
+const approve = jest.fn();
+const runNow = jest.fn();
+const remove = jest.fn();
 const openSessionFolder = jest.fn();
 const deleteSession = jest.fn();
 
@@ -72,10 +69,11 @@ beforeEach(() => {
 			createdAtMs: Date.parse('2026-09-10T09:00:00.000Z'),
 		},
 	]);
-	setEnabled.mockReset().mockImplementation(async () => {
-		status.mockResolvedValue([{ ...task, enabled: false }]);
-		return { ...task, enabled: false };
+	approve.mockReset().mockImplementation(async () => {
+		status.mockResolvedValue([task]);
 	});
+	runNow.mockReset().mockResolvedValue(undefined);
+	remove.mockReset().mockResolvedValue(undefined);
 	openSessionFolder.mockReset().mockResolvedValue(undefined);
 	deleteSession.mockReset().mockResolvedValue(undefined);
 	Object.defineProperty(window, 'tasks', {
@@ -83,10 +81,10 @@ beforeEach(() => {
 		value: {
 			status,
 			history,
-			setEnabled,
-			runNow: jest.fn(),
+			approve,
+			runNow,
 			isRunning: jest.fn().mockResolvedValue(false),
-			delete: jest.fn(),
+			delete: remove,
 			getRuntime: jest.fn(),
 			setRuntime: jest.fn(),
 		},
@@ -97,8 +95,9 @@ beforeEach(() => {
 	});
 });
 
-it('shows task history and toggles the schedule state', async () => {
+it('shows task history and starts a waiting task on approval only', async () => {
 	const user = userEvent.setup();
+	status.mockResolvedValue([{ ...task, pending: true }]);
 	render(
 		<MemoryRouter initialEntries={['/settings/tasks/task-1/detail']}>
 			<Routes>
@@ -108,13 +107,55 @@ it('shows task history and toggles the schedule state', async () => {
 	);
 
 	expect(await screen.findByText('Nightly summary run')).toBeInTheDocument();
-	expect(screen.getByRole('switch', { name: 'Disable' })).toBeInTheDocument();
+	expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+	expect(screen.getByText('settings.cron.detail.pendingDescription')).toBeInTheDocument();
+	expect(approve).not.toHaveBeenCalled();
 
-	await user.click(screen.getByRole('switch', { name: 'Disable' }));
+	await user.click(screen.getByRole('button', { name: 'Approve' }));
 
-	await waitFor(() => expect(setEnabled).toHaveBeenCalledWith('task-1', false));
+	await waitFor(() => expect(approve).toHaveBeenCalledWith('task-1'));
 	expect(history).toHaveBeenCalledTimes(1);
-	expect(await screen.findByRole('switch', { name: 'Enable' })).toBeInTheDocument();
+	await waitFor(() => expect(screen.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument());
+	expect(screen.queryByText('settings.cron.detail.pendingDescription')).not.toBeInTheDocument();
+});
+
+it('deletes a task only after the question is confirmed', async () => {
+	const user = userEvent.setup();
+	render(
+		<MemoryRouter initialEntries={['/settings/tasks/task-1/detail']}>
+			<Routes>
+				<Route path="/settings/tasks/:taskId/detail" element={<TaskDetailsPage />} />
+				<Route path="/settings/tasks" element={<p>Task list</p>} />
+			</Routes>
+		</MemoryRouter>
+	);
+
+	await user.click(await screen.findByRole('button', { name: 'Delete' }));
+	expect(screen.getByRole('dialog')).toHaveTextContent('settings.cron.actions.confirmRemove');
+	await user.click(screen.getByRole('button', { name: 'common.cancel' }));
+	expect(remove).not.toHaveBeenCalled();
+	expect(screen.queryByText('Task list')).not.toBeInTheDocument();
+
+	await user.click(screen.getByRole('button', { name: 'Delete' }));
+	await user.click(screen.getByRole('button', { name: 'common.delete' }));
+	await waitFor(() => expect(remove).toHaveBeenCalledWith('task-1'));
+	expect(await screen.findByText('Task list')).toBeInTheDocument();
+});
+
+it('says why a task could not be started and lets it be started again', async () => {
+	const user = userEvent.setup();
+	runNow.mockRejectedValue(new Error('The task has no model.'));
+	render(
+		<MemoryRouter initialEntries={['/settings/tasks/task-1/detail']}>
+			<Routes>
+				<Route path="/settings/tasks/:taskId/detail" element={<TaskDetailsPage />} />
+			</Routes>
+		</MemoryRouter>
+	);
+
+	await user.click(await screen.findByRole('button', { name: 'Run now' }));
+	expect(await screen.findByText('The task has no model.')).toBeInTheDocument();
+	expect(await screen.findByRole('button', { name: 'Run now' })).toBeEnabled();
 });
 
 it('opens the session folder from a history entry', async () => {
