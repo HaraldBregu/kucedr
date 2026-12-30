@@ -3,6 +3,7 @@ import type { AppState } from './app_state';
 import type { WindowFactory } from './window_factory';
 import type { WindowContextManager } from './window_context';
 import { paneEvents, paneTabs, paneWindows } from './agent/tools/web/browser/pane';
+import { attachRouteNavigation } from './attach_route_navigation';
 import { attachWindowHandlers } from './window_events';
 import { reloadAfterCrash } from './reload_after_crash';
 import { bindWorkspace } from './workspaces/bind';
@@ -53,6 +54,7 @@ export class DetachedBrowser {
 		transientContents.add(win.webContents.id);
 		bindWorkspace(win.webContents, workspaceId);
 		attachWindowHandlers(win);
+		attachRouteNavigation(win);
 		reloadAfterCrash(win, () => this.appState.isQuitting);
 		// The pages are views of this window; they are taken off it first, so they live on for the chat's window.
 		win.on('close', () => {
