@@ -246,9 +246,10 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 		const runId = options.runId ?? randomUUID();
 		const profile = AGENT_TOOL_PROFILES[normalizedAgentId] ?? 'chat';
 		const chosen = category === 'main' ? this.getSessionModel(sessionId) : undefined;
+		const route = category === 'main' ? this.route(sessionId, chosen) : undefined;
 		const profileModel =
 			profile === 'chat'
-				? { providerId: chosen?.providerId ?? getProviderId(), modelId: chosen?.modelId ?? getModelId() }
+				? { providerId: route?.providerId ?? getProviderId(), modelId: route?.modelId ?? getModelId() }
 				: getAgentProfileModel(profile, 'textToText');
 		const pinnedProviderId =
 			options.providerId?.trim() || profileModel.providerId || getProviderId();
@@ -630,7 +631,7 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 		if (sessionType(config.workspace.sessions, resolvedSessionId) !== 'main')
 			return Promise.reject(new Error(phrase('compactMainOnly')));
 		// The agent keeps the conversation itself, so a summary here would only take the messages away from the reader.
-		if (this.coded(resolvedSessionId)) return Promise.reject(new Error('A chat that a coding agent answers in cannot be compacted.'));
+		if (this.coded(resolvedSessionId)) return Promise.reject(new Error(phrase('compactCoded')));
 		const model = this.keepModel(resolvedSessionId);
 		return this.scheduler.run(
 			resolvedSessionId,
@@ -762,6 +763,11 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 		);
 	}
 
+	// A chat that started on a coding agent has no model of its own, so it has the one set for it, such as its bot's.
+	private route(sessionId: string, chosen: MemoryRoute | undefined): MemoryRoute | undefined {
+		return chosen?.providerId && chosen.modelId ? chosen : this.model(sessionId);
+	}
+
 	shownModel(sessionId: string): (ChatModel & { effort?: ModelReasoningEffort }) | undefined {
 		return this.getSessionModel(sessionId);
 	}
@@ -785,7 +791,7 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 			config.workspace.id
 		);
 		const memory = this.memoryOf(resolvedSessionId);
-		const model = this.keepModel(resolvedSessionId);
+		const model = this.route(resolvedSessionId, this.keepModel(resolvedSessionId));
 		return this.scheduler.run(
 			resolvedSessionId,
 			async () => {
