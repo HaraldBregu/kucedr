@@ -45,7 +45,7 @@ console.log(section);
 if (values.write) {
 	const file = path.join(root, 'CHANGELOG.md');
 	const current = existsSync(file) ? readFileSync(file, 'utf8') : '# Changelog\n\n';
-	const release = current.search(/^## \[(?!Unreleased\])/m);
+	const release = current.search(/^## (?!\[?Unreleased\b)(?:\[|.*\d)/im);
 	writeFileSync(file, release < 0 ? `${current.trimEnd()}\n\n${section}` : `${current.slice(0, release)}${section}\n${current.slice(release)}`);
 	console.error(`Inserted into ${file}`);
 }
