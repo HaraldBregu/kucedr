@@ -220,7 +220,6 @@ export function bootstrapServices(): BootstrapResult {
 export async function cleanup(services: MainServices): Promise<void> {
 	const {
 		logger,
-		windowContextManager,
 		realtimeVoiceManager,
 		terminalManager,
 		cloudService,
@@ -242,7 +241,6 @@ export async function cleanup(services: MainServices): Promise<void> {
 	mcpPool.closeAll();
 	codingService.destroy();
 	await realtimeVoiceManager.stopAll();
-	await windowContextManager.destroyAll();
 	await storageOperations.settle();
 	services.stopMessaging?.();
 	await cloudService.destroy();

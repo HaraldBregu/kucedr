@@ -170,19 +170,23 @@ export default function TaskForm({
 		}
 	};
 
-	// An existing task saves 400 ms after the last change, and at once when its page closes.
+	// An existing task saves 400 ms after the last change, and at once when its page or the window closes.
 	const persist = useEffectEvent(() => void save());
 	useEffect(() => {
 		if (!changed) return;
 		const timer = setTimeout(() => persist(), 400);
 		return () => clearTimeout(timer);
 	}, [changed]);
-	useEffect(
-		() => () => {
+	useEffect(() => {
+		const leave = (): void => {
 			if (pending.current) persist();
-		},
-		[]
-	);
+		};
+		window.addEventListener('beforeunload', leave);
+		return () => {
+			window.removeEventListener('beforeunload', leave);
+			leave();
+		};
+	}, []);
 	const refresh = useEffectEvent((next: SavedTask): void => {
 		if (stored && !saving && !pending.current && next.updatedAt > stored.updatedAt) show(next);
 	});
