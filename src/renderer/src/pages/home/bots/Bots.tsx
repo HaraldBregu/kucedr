@@ -152,6 +152,7 @@ export function Bots(): ReactElement {
 				name: bot.name,
 				defaultValue: 'Delete {{name}}? Its chats move to your main chat list.',
 			}),
+			phrase: bot.name,
 			confirmLabel: t('common.delete', 'Delete'),
 		}).then((confirmed) => {
 			if (!confirmed) return;

@@ -387,6 +387,7 @@ export const BotPanel = memo(function BotPanel({
 									name: bot.name,
 									defaultValue: 'Delete {{name}}? Its chats move to your main chat list.',
 								}),
+								phrase: bot.name,
 								confirmLabel: t('common.delete', 'Delete'),
 							}).then((confirmed) => {
 								if (confirmed) void window.bots.remove(bot.id).catch(() => setError(t('bots.errors.delete', 'The bot could not be deleted.')));
