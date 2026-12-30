@@ -60,7 +60,7 @@ Deno.serve(async (request) => {
 		let model: unknown;
 		let characters = 0;
 		let reported: unknown;
-		let hold: number | undefined;
+		let hold: number | undefined = undefined;
 		const record = (usd: number, id?: number, holding = false) =>
 			database.rpc('record_usage', {
 				p_owner_id: ownerId,
