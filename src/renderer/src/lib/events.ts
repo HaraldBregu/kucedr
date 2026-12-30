@@ -4,6 +4,7 @@ export const APP_EVENTS = {
 	botChat: 'kucedr:bot-chat',
 	botMenu: 'kucedr:bot-menu',
 	botSetup: 'kucedr:bot-setup',
+	channelChat: 'kucedr:channel-chat',
 	dictate: 'kucedr:dictate',
 	findInFile: 'kucedr:find-in-file',
 	focusChatInput: 'kucedr:focus-chat-input',

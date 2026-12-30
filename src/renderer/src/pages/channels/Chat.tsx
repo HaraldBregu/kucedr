@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import type { AgentSessionSummary } from '@/lib/compat';
+import { APP_EVENTS } from '@/lib/events';
 import { listChats } from '@/pages/home/chats';
 import { TaskSession } from '@/pages/tasks/Session';
 
@@ -20,6 +21,13 @@ export function ChannelChat({ channel }: { readonly channel: string }): ReactEle
 		load();
 		return window.agent.onSessionsChanged(load);
 	}, [channel]);
+	const shown = chats?.[0]?.id;
+	useEffect(() => {
+		if (!shown) return;
+		const tell = (detail: string | null): void => void window.dispatchEvent(new CustomEvent(APP_EVENTS.channelChat, { detail }));
+		tell(shown);
+		return () => tell(null);
+	}, [shown]);
 
 	if (chats === undefined) return <></>;
 	const [chat, ...older] = chats;

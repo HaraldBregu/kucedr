@@ -4,6 +4,7 @@ import {
 	Outlet,
 	UNSAFE_LocationContext,
 	createHashRouter,
+	matchPath,
 	useLocation,
 	useNavigate,
 	useNavigationType,
@@ -253,7 +254,16 @@ function RootRouteComponent(): React.JSX.Element {
 		return () => window.removeEventListener(APP_EVENTS.openLink, open);
 	}, [hasSidebar, isSettings, isWorkspace, location.pathname, navigate, chatSessionId]);
 	const { open: terminalOpen } = useShells();
-	const visibleSessionId = isHome && !terminalOpen ? chatSessionId : null;
+	const [channelChat, setChannelChat] = useState<string | null>(null);
+	useEffect(() => {
+		const view = (event: Event): void => setChannelChat((event as CustomEvent<string | null>).detail);
+		window.addEventListener(APP_EVENTS.channelChat, view);
+		return () => window.removeEventListener(APP_EVENTS.channelChat, view);
+	}, []);
+	// A task's page shows the run open in it, else the task itself, which stands for its runs that have no chat.
+	const task = matchPath('/tasks/:taskId/:sessionId?', location.pathname)?.params;
+	const pageSessionId = isHome ? (terminalOpen ? undefined : chatSessionId) : (task?.sessionId ?? task?.taskId);
+	const visibleSessionId = isSettings ? null : (channelChat ?? pageSessionId ?? null);
 	useEffect(() => {
 		void window.agent.viewSession(visibleSessionId).catch(() => undefined);
 	}, [visibleSessionId]);
