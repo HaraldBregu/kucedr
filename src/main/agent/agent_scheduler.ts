@@ -37,7 +37,7 @@ export class AgentRunScheduler {
 	private higherPriorityDequeues = 0;
 
 	// A coding agent works in a process of its own with no time limit, so its runs have slots of their own: long turns, or requests
-	// nobody has answered yet, hold up no other chat.
+	// nobody has answered yet, hold up no other chat. Those of background tasks take none from the user's chats.
 	constructor(
 		private readonly concurrency: number,
 		private readonly codingConcurrency = concurrency
@@ -106,7 +106,13 @@ export class AgentRunScheduler {
 
 	private full({ coding, free, priority }: QueuedRun<unknown>): boolean {
 		if (free) return false;
-		const taken = [...this.active].filter(([key, other]) => !other.free && other.coding === coding && !this.waits.has(key));
+		const taken = [...this.active].filter(
+			([key, other]) =>
+				!other.free &&
+				other.coding === coding &&
+				!this.waits.has(key) &&
+				!(coding && priority === 'high' && other.priority === 'low')
+		);
 		const extra = priority === 'high' && taken.some(([, other]) => other.priority === 'low') ? 1 : 0;
 		return taken.length >= (coding ? this.codingConcurrency : this.concurrency) + extra;
 	}
