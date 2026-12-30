@@ -262,8 +262,9 @@ function RootRouteComponent(): React.JSX.Element {
 	}, []);
 	// A task's page shows the run open in it, else the task itself, which stands for its runs that have no chat.
 	const task = matchPath('/tasks/:taskId/:sessionId?', location.pathname)?.params;
+	const taskSettings = matchPath('/settings/tasks/:taskId/detail', location.pathname)?.params;
 	const pageSessionId = isHome ? (terminalOpen ? undefined : chatSessionId) : (task?.sessionId ?? task?.taskId);
-	const visibleSessionId = isSettings ? null : (channelChat ?? pageSessionId ?? null);
+	const visibleSessionId = (isSettings ? taskSettings?.taskId : (channelChat ?? pageSessionId)) ?? null;
 	useEffect(() => {
 		void window.agent.viewSession(visibleSessionId).catch(() => undefined);
 	}, [visibleSessionId]);
