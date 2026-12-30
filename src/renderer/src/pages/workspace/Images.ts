@@ -1,12 +1,16 @@
+import { codeLines } from './Fences';
+
 export const IMAGE_LINE = /^[ \t]*!\[[^\]\n]*\]\([^()\n]*(?:\([^()\n]*\)[^()\n]*)*\)[ \t]*$/;
 
 export function separateImages(markdown: string): string {
-	let code = false;
 	const lines = markdown.split(/\r?\n/);
+	const code = codeLines(lines);
 	return lines
 		.flatMap((line, index) => {
-			if (line.startsWith('```')) code = !code;
-			if (code || !IMAGE_LINE.test(line)) return [line];
+			if (code[index]) return [line];
+			// The parser reads an empty first list item only without the space after its marker.
+			if (/^[-*+][ \t]+$/.test(line) && !lines[index - 1]?.trim()) return [line.trimEnd()];
+			if (!IMAGE_LINE.test(line)) return [line];
 			const next = lines[index + 1];
 			return [
 				...(index && lines[index - 1].trim() ? [''] : []),
