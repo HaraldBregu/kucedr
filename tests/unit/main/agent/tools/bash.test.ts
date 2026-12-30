@@ -189,7 +189,7 @@ describe('a command left running', () => {
 	});
 
 	it('is read by a later run of its chat when the app no longer holds it, and by no other chat', async () => {
-		const { sessionId } = await run({ command: 'echo kept', background: true });
+		const { sessionId } = await run({ command: 'sleep 0.3; echo kept', background: true });
 		await ended(sessionId!);
 		const others = [{ ...scope, sessionId: 'chat-2' }, { ...scope, source: 'task' as const }];
 		for (const other of others) {
