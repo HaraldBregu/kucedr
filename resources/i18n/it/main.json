@@ -5874,7 +5874,7 @@
 		"noImageEditing": "{{name}} non supporta la modifica di un'immagine di partenza.",
 		"resultNoImage": "{{name}}: il risultato non contiene un'immagine.",
 		"answerNoImage": "la risposta non contiene un'immagine",
-		"generationEnded": "{{name}}: generazione non riuscita.",
+		"generationEnded": "{{name}}: generazione non riuscita ({{status}}).",
 		"imageNotDownloaded": "Impossibile scaricare l'immagine generata ({{status}}).",
 		"imageTimedOut": "{{providerName}}: tempo massimo di generazione dell'immagine superato.",
 		"dialogueStopped": "Il dialogo di {{name}} ha smesso di rispondere.",

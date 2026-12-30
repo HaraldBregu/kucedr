@@ -5874,7 +5874,7 @@
 		"noImageEditing": "{{name}} does not support source-image editing.",
 		"resultNoImage": "{{name}}: result contained no image.",
 		"answerNoImage": "response contained no image",
-		"generationEnded": "{{name}}: generation failed.",
+		"generationEnded": "{{name}}: generation failed ({{status}}).",
 		"imageNotDownloaded": "Failed to download generated image ({{status}}).",
 		"imageTimedOut": "{{providerName}}: image generation timed out.",
 		"dialogueStopped": "{{name}} dialogue stopped answering.",
