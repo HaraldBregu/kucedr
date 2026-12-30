@@ -57,6 +57,7 @@ interface ActiveRealtimeVoiceSession {
 	pendingInputCharacters: number;
 	finalUserTranscripts: Map<string, string>;
 	finalTranscripts: Set<string>;
+	openReplies: Map<string, { responseId: string; text: string }>;
 	state: RealtimeVoiceState;
 	closed: boolean;
 	onInvalidated?: () => void;
@@ -111,6 +112,7 @@ export class RealtimeVoiceManager {
 			pendingInputCharacters: 0,
 			finalUserTranscripts: new Map(),
 			finalTranscripts: new Set(),
+			openReplies: new Map(),
 			state: 'connecting',
 			closed: false,
 		} as ActiveRealtimeVoiceSession;
@@ -231,7 +233,7 @@ export class RealtimeVoiceManager {
 	async interrupt(windowId: number, sessionId: string): Promise<void> {
 		const active = this.owned(windowId, sessionId);
 		if (!active?.connection) return;
-		active.toolRuntime.interrupt();
+		this.interruptReplies(active);
 		await active.connection.interrupt();
 		this.emit(active, { type: 'interrupted', sessionId });
 		this.setState(active, 'listening');
@@ -299,7 +301,7 @@ export class RealtimeVoiceManager {
 			return;
 		}
 		if (event.type === 'input_speech_started') {
-			active.toolRuntime.interrupt();
+			this.interruptReplies(active);
 			if (active.state === 'speaking' || active.state === 'thinking') {
 				this.emit(active, { type: 'interrupted', sessionId });
 				void active.connection?.interrupt().catch((error) => {
@@ -347,14 +349,15 @@ export class RealtimeVoiceManager {
 			return;
 		}
 		if (event.type === 'assistant_transcript_delta') {
+			active.openReplies.set(event.itemId, {
+				responseId: event.responseId,
+				text: `${active.openReplies.get(event.itemId)?.text ?? ''}${event.delta}`,
+			});
 			this.emit(active, { type: event.type, sessionId, itemId: event.itemId, delta: event.delta });
 			return;
 		}
 		if (event.type === 'assistant_transcript_final') {
-			if (event.transcript.trim() && !active.finalTranscripts.has(event.itemId)) {
-				active.finalTranscripts.add(event.itemId);
-				active.conversation.addAssistantTranscript(event.transcript);
-			}
+			this.saveReply(active, event.itemId, event.transcript);
 			this.emit(active, {
 				type: event.type,
 				sessionId,
@@ -386,6 +389,20 @@ export class RealtimeVoiceManager {
 			return;
 		}
 		if (event.type === 'closed') void this.close(active, false);
+	}
+
+	private interruptReplies(active: ActiveRealtimeVoiceSession): void {
+		active.toolRuntime.interrupt();
+		for (const [itemId, reply] of active.openReplies) {
+			if (!active.toolRuntime.observe(reply.responseId)) this.saveReply(active, itemId, reply.text);
+		}
+	}
+
+	private saveReply(active: ActiveRealtimeVoiceSession, itemId: string, text: string): void {
+		active.openReplies.delete(itemId);
+		if (!text.trim() || active.finalTranscripts.has(itemId)) return;
+		active.finalTranscripts.add(itemId);
+		active.conversation.addAssistantTranscript(text);
 	}
 
 	private setState(active: ActiveRealtimeVoiceSession, state: RealtimeVoiceState): void {
