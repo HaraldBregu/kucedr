@@ -690,9 +690,10 @@ export function BotEdit({
 			</BotRow>
 		</div>
 	);
+	const selectedImage = avatar?.image?.replace(/^portraits-/, '');
 	const avatarPicker = (
 					<Popover onOpenChange={(open) => {
-						if (open) setCollection(Object.keys(collections).find((name) => collections[name].includes(avatar?.image ?? '')) ?? 'bots');
+						if (open) setCollection(Object.keys(collections).find((name) => collections[name].includes(selectedImage ?? '')) ?? 'bots');
 					}}>
 						<PopoverAnchor asChild>
 							<div className="flex items-center gap-3">
@@ -773,7 +774,7 @@ export function BotEdit({
 							</Select>
 							<div key={collection} role="radiogroup" aria-label={t('bots.pictures', 'Pictures')} className="grid max-h-56 grid-cols-6 gap-1.5 overflow-y-auto p-1">
 								{choices.map((style) => {
-									const selected = !avatar?.file && avatar?.image === style.image;
+									const selected = !avatar?.file && selectedImage === style.image;
 									return (
 										<button
 											key={style.image}

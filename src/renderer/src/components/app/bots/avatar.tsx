@@ -8,7 +8,8 @@ import { MOTION } from './motion';
 // The bot's picture, which moves while the pointer is over it; bots made before pictures could be picked show the plain dragon.
 // A picture from the library has no motion. The stored colour recipe is not drawn.
 export function BotAvatarView({ avatar, className = 'size-8' }: { readonly avatar: BotAvatar; readonly className?: string }): ReactElement {
-	const image = avatar.image && IMAGES[avatar.image] ? avatar.image : 'dragon';
+	const name = avatar.image?.replace(/^portraits-/, '');
+	const image = name && IMAGES[name] ? name : 'dragon';
 	return (
 		<span aria-hidden="true" className={cn('group/avatar relative inline-block shrink-0 overflow-hidden rounded-md', className)}>
 			<img
