@@ -17,12 +17,15 @@ import {
 	SettingsPageShell,
 	SettingsSection,
 } from '../../../components';
+import { useTaskBots } from '../bots';
 import { describeCost } from '../cost';
-import { describeSchedule } from '../schedule';
 import { describeSpend } from '../spend';
 import { ORDERED_AGENT_TOOL_GROUPS } from '../../assistant/tools/groups';
 import { APP_EVENTS } from '@/lib/events';
+import { describeTrigger } from '@/pages/home/bots/triggers/describe';
 import { forgetDraft } from '@/pages/home/draft/forget';
+import { taskSettings } from '@/pages/tasks/settings';
+import { taskStart } from '@/pages/tasks/start';
 
 type Task = Awaited<ReturnType<typeof window.tasks.status>>[number];
 type TaskHistory = Awaited<ReturnType<typeof window.tasks.history>>;
@@ -38,7 +41,9 @@ const TaskDetailsPage: React.FC = () => {
 	const chat = useChatSession();
 	const { taskId } = useParams<{ taskId: string }>();
 	const decodedTaskId = decodeURIComponent(taskId ?? '');
-	const [task, setTask] = useState<Task | null>(null);
+	const [tasks, setTasks] = useState<Task[]>([]);
+	const task = tasks.find((item) => item.id === decodedTaskId);
+	const bots = useTaskBots(tasks);
 	const [history, setHistory] = useState<TaskHistory>([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
@@ -52,10 +57,9 @@ const TaskDetailsPage: React.FC = () => {
 		let mounted = true;
 
 		void Promise.all([window.tasks.status(), window.tasks.history(decodedTaskId)])
-			.then(([tasks, taskHistory]) => {
+			.then(([found, taskHistory]) => {
 				if (mounted) {
-					const selected = tasks.find((item) => item.id === decodedTaskId) ?? null;
-					setTask(selected);
+					setTasks(found);
 					setHistory(taskHistory);
 				}
 			})
@@ -75,9 +79,11 @@ const TaskDetailsPage: React.FC = () => {
 		let mounted = true;
 		const poll = (): void => {
 			void window.tasks
-				.isRunning(decodedTaskId)
-				.then((next) => {
-					if (mounted) setRunning(next);
+				.status()
+				.then((found) => {
+					if (!mounted) return;
+					setTasks(found);
+					setRunning(found.find((item) => item.id === decodedTaskId)?.running ?? false);
 				})
 				.catch(() => undefined);
 		};
@@ -156,7 +162,7 @@ const TaskDetailsPage: React.FC = () => {
 		setError(null);
 		try {
 			await window.tasks.approve(task.id);
-			setTask((await window.tasks.status()).find((item) => item.id === task.id) ?? null);
+			setTasks(await window.tasks.status());
 		} catch (caught) {
 			setError(caught instanceof Error ? caught.message : String(caught));
 		} finally {
@@ -174,6 +180,34 @@ const TaskDetailsPage: React.FC = () => {
 			setOpeningSessionId(null);
 		}
 	};
+	const { harness, model } = task;
+	const rows = [
+		{ title: t('bots.starts', 'Starts'), value: describeTrigger(taskStart(task), bots, t, tasks.map((item) => ({ id: item.id, text: item.prompt }))) },
+		{ title: t('settings.cron.form.folder'), value: task.folder ?? t('settings.cron.form.folderWorkspace') },
+		harness
+			? {
+					title: t('bots.typeHarness', 'Harness'),
+					value: [
+						harness.id,
+						harness.modelId,
+						harness.toolMode && (harness.toolMode === 'auto' ? t('bots.harnessAllow', 'Allow edits and commands') : t('bots.harnessAsk', 'Ask first')),
+					]
+						.filter(Boolean)
+						.join(' · '),
+				}
+			: {
+					title: t('settings.cron.form.model'),
+					value: model ? `${model.providerId} · ${model.modelId}` : t('settings.cron.form.modelDefault'),
+				},
+	];
+	const lists = [
+		{ title: t('settings.cron.form.skills'), names: taskSettings(task).skills, every: t('settings.cron.detail.allSkills') },
+		{
+			title: t('settings.cron.form.mcp'),
+			names: (task.mcp ?? (task.toolsAllow && []))?.map((id) => id.replace(/^mcp__(.+?)__(.+)$/, '$2 ($1)')),
+			every: t('settings.cron.detail.allMcp'),
+		},
+	];
 	const runs = new Map((task.runs ?? []).flatMap((run) => (run.sessionId ? [[run.sessionId, run] as const] : [])));
 	const openChat = (sessionId: string): void => {
 		chat.setSessionId(sessionId);
@@ -256,16 +290,18 @@ const TaskDetailsPage: React.FC = () => {
 							<code className="max-w-[55vw] truncate text-xs">{task.id}</code>
 						</ItemActions>
 					</Item>
-					<Item variant="outline" size="md" className="border-b border-border/60 px-5 py-4">
-						<ItemContent>
-							<ItemTitle>{t('settings.cron.details.schedule')}</ItemTitle>
-						</ItemContent>
-						<ItemActions className="ml-auto justify-end">
-							<span className="max-w-[55vw] truncate text-xs" title={task.cronExpression}>
-								{describeSchedule(task.cronExpression, t)}
-							</span>
-						</ItemActions>
-					</Item>
+					{rows.map(({ title, value }) => (
+						<Item key={title} variant="outline" size="md" className="border-b border-border/60 px-5 py-4">
+							<ItemContent>
+								<ItemTitle>{title}</ItemTitle>
+							</ItemContent>
+							<ItemActions className="ml-auto justify-end">
+								<span className="max-w-[55vw] text-right text-xs break-words" title={value}>
+									{value}
+								</span>
+							</ItemActions>
+						</Item>
+					))}
 					<Item variant="outline" size="md" className="border-b border-border/60 px-5 py-4">
 						<ItemContent>
 							<ItemTitle>{t('settings.cron.detail.createdAt')}</ItemTitle>
@@ -313,6 +349,16 @@ const TaskDetailsPage: React.FC = () => {
 					</p>
 				</Card>
 			</SettingsSection>
+
+			{lists.map(({ title, names, every }) => (
+				<SettingsSection key={title} title={title}>
+					<Card size="sm" className="p-4!">
+						<p className="text-xs leading-5 break-words text-foreground">
+							{names === undefined ? every : names.length === 0 ? t('bots.none', 'None') : names.join(', ')}
+						</p>
+					</Card>
+				</SettingsSection>
+			))}
 
 			{task.queue && (
 				<SettingsSection title={t('settings.cron.queue.title')}>

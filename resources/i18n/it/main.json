@@ -1358,7 +1358,9 @@
 				"promptInput": "Prompt di input",
 				"lastRunFailed": "L'ultima esecuzione non è riuscita ({{time}}): {{error}}",
 				"noTools": "Nessuno strumento. L'attività può solo rispondere con testo finché non scegli i suoi strumenti in Modifica.",
-				"allTools": "Tutti gli strumenti attivi per le attività. Questa attività è stata salvata prima che le scelte degli strumenti fossero registrate; modificala per scegliere."
+				"allTools": "Tutti gli strumenti attivi per le attività. Questa attività è stata salvata prima che le scelte degli strumenti fossero registrate; modificala per scegliere.",
+				"allSkills": "Tutte le skill.",
+				"allMcp": "Tutti gli strumenti MCP."
 			},
 			"form": {
 				"newTitle": "Nuova attività",

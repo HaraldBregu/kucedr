@@ -5,8 +5,10 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import type { Task } from '@/hooks/tasks';
 import { handleExternalLinkClick } from '@/lib/external-links';
-import { describeSchedule } from '@/pages/settings/pages/tasks/schedule';
+import { describeTrigger } from '@/pages/home/bots/triggers/describe';
+import { useTaskBots } from '@/pages/settings/pages/tasks/bots';
 import { describeSpend } from '@/pages/settings/pages/tasks/spend';
+import { taskStart } from '@/pages/tasks/start';
 import { ActivityRow } from './ActivityRow';
 
 type Report = Awaited<ReturnType<typeof window.tasks.inbox>>[number];
@@ -25,6 +27,7 @@ export function ActivityTask({
 	readonly onOpenRun: (taskId: string, sessionId: string) => void;
 }): React.JSX.Element {
 	const { t, i18n } = useTranslation();
+	const bots = useTaskBots([task]);
 	const failures = (task.runs ?? []).filter((run) => run.error).length;
 	const status = task.running ? 'running' : task.lastRun?.error ? 'failed' : 'idle';
 	const held = task.held
@@ -39,7 +42,7 @@ export function ActivityTask({
 			title={task.name}
 			time={task.lastRun?.at}
 			meta={[
-				describeSchedule(task.cronExpression, t),
+				describeTrigger(taskStart(task), bots, t),
 				task.lastRun ? '' : t('activity.tasks.neverRun'),
 				task.nextRun ? t('activity.tasks.nextRun', { time: new Date(task.nextRun).toLocaleString() }) : '',
 				failures ? t('activity.tasks.failures', { count: failures }) : '',

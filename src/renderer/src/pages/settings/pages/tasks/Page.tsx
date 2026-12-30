@@ -14,6 +14,8 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Item, ItemContent, ItemTitle } from '@/components/ui/item';
+import { describeTrigger } from '@/pages/home/bots/triggers/describe';
+import { taskStart } from '@/pages/tasks/start';
 import {
 	SettingsEmptyState,
 	SettingsLoadingRows,
@@ -25,8 +27,8 @@ import {
 	SettingsSection,
 } from '../../components';
 import { ModelProviderConfiguration } from '../../components/model-configuration';
+import { useTaskBots } from './bots';
 import { useTaskModel } from './model';
-import { describeSchedule } from './schedule';
 import { describeSpend } from './spend';
 
 type Task = Awaited<ReturnType<typeof window.tasks.status>>[number];
@@ -39,6 +41,8 @@ const TasksPage: React.FC = () => {
 	const [error, setError] = useState<string | null>(null);
 
 	const taskModel = useTaskModel();
+	const bots = useTaskBots(tasks);
+	const prompts = tasks.map((task) => ({ id: task.id, text: task.prompt }));
 
 	const unread = tasks.flatMap((task) => task.runs ?? []).filter((run) => run.read === false).length;
 	useEffect(() => {
@@ -194,7 +198,7 @@ const TasksPage: React.FC = () => {
 												</Badge>
 											)}
 											<span className="max-w-[45%] truncate text-right text-xs text-muted-foreground sm:max-w-none">
-												{describeSchedule(task.cronExpression, t)}
+												{describeTrigger(taskStart(task), bots, t, prompts)}
 											</span>
 										</div>
 									</div>

@@ -358,7 +358,6 @@ export interface TaskApi {
 	discardProposal: (scheduleId: string, proposalId: string) => Promise<TaskProposal>;
 	inspectProposal: (scheduleId: string, proposalId: string, file: string) => Promise<string>;
 	runNow: (scheduleId: string) => Promise<TaskScheduledTask>;
-	isRunning: (scheduleId: string) => Promise<boolean>;
 	stop: (scheduleId: string) => Promise<void>;
 	delete: (scheduleId: string) => Promise<void>;
 	approve: (scheduleId: string) => Promise<TaskSchedule>;

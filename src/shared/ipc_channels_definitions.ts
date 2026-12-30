@@ -167,7 +167,6 @@ export const TaskChannels = {
 	discardProposal: 'tasks:proposal:discard',
 	inspectProposal: 'tasks:proposal:inspect',
 	runNow: 'tasks:run-now',
-	isRunning: 'tasks:is-running',
 	stop: 'tasks:stop',
 	delete: 'tasks:delete',
 	approve: 'tasks:approve',

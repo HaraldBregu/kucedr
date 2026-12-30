@@ -36,9 +36,6 @@ export const tasks: TaskApi = {
 	runNow: (scheduleId: string) => {
 		return typedInvokeUnwrap(TaskChannels.runNow, scheduleId);
 	},
-	isRunning: (scheduleId: string) => {
-		return typedInvokeUnwrap(TaskChannels.isRunning, scheduleId);
-	},
 	stop: (scheduleId: string) => {
 		return typedInvokeUnwrap(TaskChannels.stop, scheduleId);
 	},

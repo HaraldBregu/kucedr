@@ -20,7 +20,6 @@ import {
 	readHook,
 	inbox,
 	inspectProposal,
-	isRunning,
 	listSchedules,
 	listStatus,
 	markRead,
@@ -214,11 +213,6 @@ export class TaskIpc implements IpcModule<TaskIpcDependencies> {
 			trusted.assert(event);
 			if (typeof scheduleId !== 'string') throw new Error('Invalid task schedule id.');
 			return runScheduleNow(scheduleId);
-		});
-		registerQueryWithEvent(TaskChannels.isRunning, (event, scheduleId: string) => {
-			trusted.assert(event);
-			if (typeof scheduleId !== 'string') throw new Error('Invalid task schedule id.');
-			return isRunning(getSchedule(scheduleId).id);
 		});
 		registerCommandWithEvent(TaskChannels.stop, (event, scheduleId: string) => {
 			trusted.assert(event);
