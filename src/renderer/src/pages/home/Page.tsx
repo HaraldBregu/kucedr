@@ -488,8 +488,20 @@ function PageContent(): ReactElement {
 			staleIndexRef.current = true;
 		});
 	}, [agent.isLoading, chatSessionId]);
-	const botFolder = (agent.bot ?? startedBot)?.folder;
-	const chatIndex = useMemo(() => workspaceIndex && { ...workspaceIndex, folder: botFolder }, [workspaceIndex, botFolder]);
+	const [chatFolder, setChatFolder] = useState<{ session: string; path?: string }>();
+	useEffect(() => {
+		let active = true;
+		void window.agent
+			.getFolder(chatSessionId)
+			.then((path) => active && setChatFolder({ session: chatSessionId, path }))
+			.catch(() => undefined);
+		return () => {
+			active = false;
+		};
+	}, [chatSessionId, workspaceIndex]);
+	// Relative paths start in the folder the chat works in, such as its worktree.
+	const folder = (chatFolder?.session === chatSessionId ? chatFolder.path : undefined) ?? (agent.bot ?? startedBot)?.folder;
+	const chatIndex = useMemo(() => workspaceIndex && { ...workspaceIndex, folder }, [workspaceIndex, folder]);
 	const links = useMemo(() => chatLinks(visibleMessages, chatIndex), [visibleMessages, chatIndex]);
 	useEffect(() => {
 		setChatSearch((current) => (!current.query || current.session === chatSessionId ? current : { query: '' }));
