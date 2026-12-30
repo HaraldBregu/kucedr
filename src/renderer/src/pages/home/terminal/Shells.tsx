@@ -24,8 +24,18 @@ export function Shells({ children }: { readonly children: ReactNode }): ReactEle
 	const location = useLocation();
 	const { pathname, state } = location;
 	const place = placeOf(location);
-	const [open, setOpenAll] = useState(() => stored<Record<string, boolean>>('terminal-open', {}, DEFAULT_WORKSPACE));
-	useEffect(() => localStorage.setItem(scoped('terminal-open', DEFAULT_WORKSPACE), JSON.stringify(open)), [open]);
+	// A second window starts at no page of its own, on the chat, while the terminal another one shows stays kept as open.
+	const [open, setOpenAll] = useState(() => (pathname === '/' ? {} : stored<Record<string, boolean>>('terminal-open', {}, DEFAULT_WORKSPACE)));
+	const saved = useRef(open);
+	useEffect(() => {
+		const changed = Object.entries(open).filter(([id, shown]) => shown !== Boolean(saved.current[id]));
+		saved.current = open;
+		if (changed.length)
+			localStorage.setItem(
+				scoped('terminal-open', DEFAULT_WORKSPACE),
+				JSON.stringify({ ...stored<Record<string, boolean>>('terminal-open', {}, DEFAULT_WORKSPACE), ...Object.fromEntries(changed) })
+			);
+	}, [open]);
 	const [started, setStarted] = useState<string[]>([]);
 	const setOpen = useCallback(
 		(next: boolean | ((open: boolean) => boolean)): void =>
