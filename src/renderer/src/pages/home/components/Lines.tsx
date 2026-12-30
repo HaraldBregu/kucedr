@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { ChevronRight } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
@@ -9,11 +9,13 @@ export function Lines({
 	count,
 	lines,
 	open = false,
+	mark,
 }: {
 	readonly label: string;
 	readonly count: number;
 	readonly lines: readonly { readonly id: string; readonly title: string }[];
 	readonly open?: boolean;
+	readonly mark?: (id: string) => ReactNode;
 }): ReactElement {
 	const { t } = useTranslation();
 	return (
@@ -24,7 +26,7 @@ export function Lines({
 			</CollapsibleTrigger>
 			<CollapsibleContent className="max-h-24 overflow-y-auto">
 				<ul className="pl-4 text-muted-foreground">
-					{lines.map(({ id, title }) => <li key={id} className="truncate" title={title}>{title}</li>)}
+					{lines.map(({ id, title }) => <li key={id} className="flex items-center gap-1.5" title={title}>{mark?.(id)}<span className="min-w-0 truncate">{title}</span></li>)}
 					{count > lines.length && <li>{t('chat.git.more', { count: count - lines.length })}</li>}
 				</ul>
 			</CollapsibleContent>

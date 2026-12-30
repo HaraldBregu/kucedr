@@ -21,7 +21,9 @@ const repository: GitRepository = {
 	unpushed: [{ id: 'abc1234', title: 'First page' }],
 	unpulled: [{ id: 'def5678', title: 'Their page' }],
 	changed: 1,
-	files: ['page.txt'],
+	files: [{ path: 'page.txt', staged: false }],
+	staged: 0,
+	unstaged: 1,
 	branches: [{ name: 'main' }, { name: 'idea' }, { name: 'login' }, { name: 'theirs', remote: 'origin' }],
 	worktrees: [
 		{ folder: '/work/site', branch: 'main', current: true },
@@ -64,7 +66,7 @@ it('shows the pull request and its checks, and offers no branches where the chat
 	expect(screen.queryByRole('option')).toBeNull();
 });
 
-it('lists the commits to push at once, those to pull and the changed files on a click, and is ready to search', async () => {
+it('lists the commits to push and the changed files at once, those to pull on a click, and is ready to search', async () => {
 	render(<Branch sessionId="one" onStart={jest.fn()} />);
 	const user = await open();
 	expect(screen.getByPlaceholderText('chat.git.find')).toHaveFocus();
@@ -73,9 +75,7 @@ it('lists the commits to push at once, those to pull and the changed files on a 
 	expect(screen.queryByText('Their page')).toBeNull();
 	await user.click(screen.getByRole('button', { name: 'chat.git.behind 1' }));
 	expect(await screen.findByText('Their page')).toBeInTheDocument();
-	expect(screen.queryByText('page.txt')).toBeNull();
-	await user.click(screen.getByRole('button', { name: 'chat.git.changed 1' }));
-	expect(await screen.findByText('page.txt')).toBeInTheDocument();
+	expect(screen.getByText('page.txt')).toBeInTheDocument();
 });
 
 it('switches the folder to the branch that was picked, and offers the worktrees apart, without its own', async () => {

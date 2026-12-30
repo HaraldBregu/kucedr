@@ -15,7 +15,7 @@ export async function gitCommits(root: string, { branch, ahead, behind }: { bran
 		return { ahead, behind: behind ?? 0, unpushed, unpulled };
 	}
 	const none = { ahead: 0, behind: 0, unpushed: [], unpulled: [] };
-	if (!branch || !(await git(root, ['for-each-ref', '--count=1', 'refs/remotes']))) return none;
+	if (!branch || !(await git(root, ['remote']))) return none;
 	const own = ['HEAD', '--not', '--remotes'];
 	const [count, unpushed] = await Promise.all([git(root, ['rev-list', '--count', ...own, '--']), list(...own)]);
 	return { ...none, ahead: Number(count), unpushed };

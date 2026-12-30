@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, type ReactElement } from 'react';
-import { ArrowLeft, FolderPlus, GitBranch, GitBranchPlus, GitPullRequest, Loader2 } from '@kucedr/icons';
+import { ArrowDown, ArrowLeft, ArrowUp, FolderPlus, GitBranch, GitBranchPlus, GitPullRequest, Loader2 } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import type { GitPullRequest as PullRequest, GitRepository } from '@shared/git';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Command, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
+import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { APP_EVENTS } from '@/lib/events';
@@ -15,8 +17,9 @@ import { Lines } from './Lines';
 const BRANCHES_MAX = 50;
 
 type Kind = 'branch' | 'worktree';
+type Action = 'add' | 'commit' | 'pull' | 'push';
 
-// The branch of the folder a chat works in, with its state in a popover. With onStart, that also switches the folder to another
+// The branch of the folder a chat works in, with its state in a popover. With onStart, that also adds, commits, pulls and pushes, switches the folder to another
 // branch, creates one, or starts a chat in a branch's worktree, which is made when there is none.
 export function Branch({
 	sessionId,
@@ -35,6 +38,10 @@ export function Branch({
 	const [creating, setCreating] = useState<Kind>();
 	const [starting, setStarting] = useState<Kind>();
 	const [error, setError] = useState('');
+	const [acting, setActing] = useState<Action>();
+	const [failure, setFailure] = useState('');
+	const [message, setMessage] = useState('');
+	const [acted, setActed] = useState(0);
 	const shown = useRef(sessionId);
 	const input = useRef<HTMLInputElement>(null);
 
@@ -42,11 +49,12 @@ export function Branch({
 		if (shown.current === sessionId) return;
 		shown.current = sessionId;
 		setRepository(undefined);
+		setMessage('');
 		setOpen(false);
 	}, [sessionId]);
 
 	useEffect(() => {
-		if (busy) return;
+		if (busy && !open) return;
 		let active = true;
 		const load = (): void =>
 			void window.agent
@@ -59,7 +67,7 @@ export function Branch({
 			active = false;
 			window.removeEventListener('focus', load);
 		};
-	}, [sessionId, busy, open]);
+	}, [sessionId, busy, open, acted]);
 
 	useEffect(() => {
 		if (!open) return;
@@ -68,6 +76,7 @@ export function Branch({
 		setQuery('');
 		setCreating(undefined);
 		setError('');
+		setFailure('');
 		void window.agent
 			.getPullRequest(sessionId)
 			.then((next) => active && setPull(next))
@@ -78,13 +87,27 @@ export function Branch({
 	}, [sessionId, open]);
 
 	if (!repository) return null;
-	const { branch, commit, upstream, ahead, behind, unpushed, unpulled, changed, files, worktrees } = repository;
+	const { branch, commit, upstream, ahead, behind, unpushed, unpulled, changed, files, staged, unstaged, remote, worktrees } = repository;
 	const label = branch ?? commit?.id ?? t('chat.git.detached');
 	const name = query.trim();
 	const matches = (value: string): boolean => value.toLowerCase().includes(name.toLowerCase());
 	const trees = worktrees.filter((tree) => tree.branch && !tree.current && (matches(tree.branch) || matches(tree.folder)));
 	const branches = repository.branches.filter((item) => matches(item.name) && !worktrees.some((tree) => tree.branch === item.name));
 	const known = repository.branches.some((item) => item.name === name) || worktrees.some((tree) => tree.branch === name);
+
+	const run = (action: Action, work: () => Promise<void>): void => {
+		if (acting) return;
+		setActing(action);
+		setFailure('');
+		void work()
+			.catch((reason: unknown) => {
+				if (shown.current === sessionId) setFailure(reason instanceof Error ? reason.message : t('chat.git.failed'));
+			})
+			.finally(() => {
+				setActing(undefined);
+				setActed((count) => count + 1);
+			});
+	};
 
 	const create = (kind?: Kind): void => {
 		setCreating(kind);
@@ -163,8 +186,8 @@ export function Branch({
 					</span>
 				</TooltipContent>
 			</Tooltip>
-			<PopoverContent align="start" side="top" onOpenAutoFocus={(event) => { if (input.current) { event.preventDefault(); input.current.focus(); } }} className="flex max-h-[min(32rem,var(--radix-popover-content-available-height))] w-80 flex-col p-0 text-xs">
-				<div className="flex shrink-0 flex-col gap-1.5 p-3">
+			<PopoverContent align="start" side="top" onOpenAutoFocus={(event) => { if (input.current) { event.preventDefault(); input.current.focus(); } }} className="flex max-h-[min(40rem,var(--radix-popover-content-available-height))] w-80 flex-col p-0 text-xs">
+				<div className="flex min-h-0 flex-col gap-1.5 overflow-y-auto p-3">
 					<div className="flex min-w-0 items-baseline gap-1.5">
 						<span className="max-w-[45%] shrink-0 truncate font-medium">{repository.name}</span>
 						<span className="min-w-0 truncate text-muted-foreground">
@@ -178,8 +201,6 @@ export function Branch({
 							<span className="shrink-0">· {ago(commit.at, i18n.language)}</span>
 						</div>
 					)}
-					{ahead > 0 && <Lines label={t('chat.git.ahead', { count: ahead })} count={ahead} lines={unpushed} open />}
-					{behind > 0 && <Lines label={t('chat.git.behind', { count: behind })} count={behind} lines={unpulled} />}
 					{pull && (
 						<Button type="button" variant="ghost" size="xs" className="-ml-1.5 min-w-0 justify-start gap-1.5 px-1.5 font-normal" onClick={() => void openExternalUrl(pull.url)}>
 							<GitPullRequest aria-hidden="true" />
@@ -191,13 +212,70 @@ export function Branch({
 						</Button>
 					)}
 					{changed > 0 ? (
-						<Lines label={t('chat.git.changed', { count: changed })} count={changed} lines={files.map((file) => ({ id: file, title: file }))} />
+						<Lines
+							label={t('chat.git.changed', { count: changed })}
+							count={changed}
+							lines={files.map((file) => ({ id: file.path, title: file.path }))}
+							open={Boolean(onStart)}
+							mark={onStart && ((id) => {
+								const file = files.find((item) => item.path === id)!;
+								return (
+									<Checkbox
+										className="size-3.5"
+										aria-label={id}
+										checked={file.staged === 'partly' ? 'indeterminate' : file.staged}
+										onCheckedChange={() => run('add', () => window.agent.stageFiles(sessionId, file.staged !== true, [id, ...(file.from ? [file.from] : [])]))}
+									/>
+								);
+							})}
+						/>
 					) : (
 						<span className="text-muted-foreground">{t('chat.git.clean')}</span>
 					)}
+					{onStart && changed > 0 && (
+						<form
+							className="flex items-center gap-1.5"
+							onSubmit={(event) => {
+								event.preventDefault();
+								if (!staged || !message.trim()) return;
+								run('commit', () => window.agent.commitFiles(sessionId, message).then(() => setMessage('')));
+							}}
+						>
+							{unstaged > 0 && (
+								<Button type="button" variant="outline" size="xs" disabled={Boolean(acting)} onClick={() => run('add', () => window.agent.stageFiles(sessionId, true))}>
+									{t('chat.git.addAll')}
+								</Button>
+							)}
+							<Input value={message} onChange={(event) => setMessage(event.target.value)} placeholder={t('chat.git.message')} aria-label={t('chat.git.message')} className="h-6 min-w-0 flex-1 px-2 text-xs md:text-xs" />
+							<Button type="submit" size="xs" disabled={Boolean(acting) || !staged || !message.trim()}>
+								{acting === 'commit' && <Loader2 aria-hidden="true" className="animate-spin" />}
+								{t('chat.git.commit')}
+								{staged > 0 && ` ${staged}`}
+							</Button>
+						</form>
+					)}
+					{ahead > 0 && <Lines label={t('chat.git.ahead', { count: ahead })} count={ahead} lines={unpushed} open />}
+					{behind > 0 && <Lines label={t('chat.git.behind', { count: behind })} count={behind} lines={unpulled} />}
+					{onStart && remote && (
+						<div className="flex gap-1.5">
+							{upstream && (
+								<Button type="button" variant="outline" size="xs" disabled={Boolean(acting)} onClick={() => run('pull', () => window.agent.pullBranch(sessionId))}>
+									{acting === 'pull' ? <Loader2 aria-hidden="true" className="animate-spin" /> : <ArrowDown aria-hidden="true" />}
+									{t('chat.git.pullNow')}
+									{behind > 0 && ` ${behind}`}
+								</Button>
+							)}
+							<Button type="button" variant={ahead > 0 ? 'default' : 'outline'} size="xs" disabled={Boolean(acting) || (!ahead && Boolean(upstream))} onClick={() => run('push', () => window.agent.pushBranch(sessionId))}>
+								{acting === 'push' ? <Loader2 aria-hidden="true" className="animate-spin" /> : <ArrowUp aria-hidden="true" />}
+								{t('chat.git.pushNow')}
+								{ahead > 0 && ` ${ahead}`}
+							</Button>
+						</div>
+					)}
+					{failure && <p role="alert" className="max-h-24 shrink-0 overflow-y-auto whitespace-pre-line break-words text-destructive">{failure}</p>}
 				</div>
 				{onStart && commit && (
-					<Command shouldFilter={false} className="h-auto min-h-0 flex-1 rounded-none border-t bg-transparent">
+					<Command shouldFilter={false} className="h-auto min-h-56 flex-1 rounded-none border-t bg-transparent">
 						<CommandInput ref={input} value={query} onValueChange={setQuery} placeholder={placeholder} aria-label={placeholder} readOnly={Boolean(starting)} />
 						<CommandList className="max-h-none min-h-0 flex-1">
 							{(creating || !name) && createGroup}

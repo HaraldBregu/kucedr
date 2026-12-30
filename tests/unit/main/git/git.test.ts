@@ -80,7 +80,11 @@ describe('what a folder in a repository shows', () => {
 		write('a b.txt', 'new');
 		const state = (await gitState(at('docs')))!;
 		expect(state).toMatchObject({ name: 'site', branch: 'main', ahead: 0, behind: 0, changed: 3, commit: { id: git('rev-parse', '--short', 'HEAD'), title: 'First page' } });
-		expect([...state.files].sort()).toEqual(['a b.txt', 'docs/new plan.txt', 'page.txt']);
+		expect(state.files).toEqual([
+			{ path: 'docs/new plan.txt', from: 'docs/plan.txt', staged: true },
+			{ path: 'page.txt', staged: false },
+			{ path: 'a b.txt', staged: false },
+		]);
 		expect(state.branches.map(({ name }) => name).sort()).toEqual(['idea', 'main']);
 		expect(state.worktrees).toEqual([{ folder: site, branch: 'main', current: true }]);
 		expect(state).not.toHaveProperty('upstream');

@@ -219,6 +219,12 @@ export interface AgentApi {
 	startWorktree: (sessionId: string, branch: string) => Promise<{ sessionId: string; botId?: string }>;
 	// Switches the chat's folder to the branch, for every chat that works there; a new name becomes a branch.
 	switchBranch: (sessionId: string, branch: string) => Promise<void>;
+	// Adds files to the next commit or takes them out again; every changed file without paths.
+	stageFiles: (sessionId: string, staged: boolean, paths?: readonly string[]) => Promise<void>;
+	commitFiles: (sessionId: string, message: string) => Promise<void>;
+	// Fetches, then moves the branch on to its remote when it has no commits of its own.
+	pullBranch: (sessionId: string) => Promise<void>;
+	pushBranch: (sessionId: string) => Promise<void>;
 	searchSessions: (query: string) => Promise<AgentSessionSearchResult[]>;
 	viewSession: (sessionId: string | null) => Promise<void>;
 	onOpenSession: (

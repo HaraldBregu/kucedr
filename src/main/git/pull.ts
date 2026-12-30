@@ -2,9 +2,9 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import type { GitPullRequest } from '../../shared/git';
 import { installed } from '../coding/agents/installed';
-import { isPrivacyEnabled } from '../privacy/state';
-import { currentWorkspace } from '../workspaces/current';
 import { gitEnv } from './env';
+import { gitKeys } from './keys';
+import { canGoOnline } from './online';
 import { gitRoot } from './root';
 
 interface Check {
@@ -16,11 +16,11 @@ interface Check {
 // The branch's pull request, asked with the user's own gh. None without gh, a sign-in or a pull request.
 export async function pullRequest(folder: string): Promise<GitPullRequest | undefined> {
 	const root = gitRoot(folder);
-	if (!root || isPrivacyEnabled() || currentWorkspace().case) return undefined;
+	if (!root || !canGoOnline()) return undefined;
 	try {
 		const { stdout } = await promisify(execFile)(installed('gh'), ['pr', 'view', '--json', 'number,title,url,state,isDraft,statusCheckRollup'], {
 			cwd: root,
-			env: { ...gitEnv(), GH_PROMPT_DISABLED: '1', GH_NO_UPDATE_NOTIFIER: '1' },
+			env: { ...gitEnv(await gitKeys(root, '^(filter|hook)\\.')), GH_PROMPT_DISABLED: '1', GH_NO_UPDATE_NOTIFIER: '1' },
 			timeout: 15_000,
 			maxBuffer: 8 * 1024 * 1024,
 			windowsHide: true,

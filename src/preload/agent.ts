@@ -159,6 +159,10 @@ export const agent: AgentApi = {
 	getPullRequest: (sessionId) => typedInvokeUnwrap(AgentChannels.getPullRequest, sessionId),
 	startWorktree: (sessionId, branch) => typedInvokeUnwrap(AgentChannels.startWorktree, sessionId, branch),
 	switchBranch: (sessionId, branch) => typedInvokeUnwrap(AgentChannels.switchBranch, sessionId, branch),
+	stageFiles: (sessionId, staged, paths) => typedInvokeUnwrap(AgentChannels.stageFiles, sessionId, staged, paths),
+	commitFiles: (sessionId, message) => typedInvokeUnwrap(AgentChannels.commitFiles, sessionId, message),
+	pullBranch: (sessionId) => typedInvokeUnwrap(AgentChannels.pullBranch, sessionId),
+	pushBranch: (sessionId) => typedInvokeUnwrap(AgentChannels.pushBranch, sessionId),
 	searchSessions: (query: string): Promise<AgentSessionSearchResult[]> => {
 		return typedInvokeUnwrap(AgentChannels.searchSessions, query);
 	},

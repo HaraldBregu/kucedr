@@ -9,6 +9,14 @@ export interface GitCommit {
 	readonly title: string;
 }
 
+export interface GitFile {
+	readonly path: string;
+	// The name it had before.
+	readonly from?: string;
+	// Whether its changes go into the next commit; partly when it changed again since.
+	readonly staged: boolean | 'partly';
+}
+
 export interface GitWorktree {
 	readonly folder: string;
 	readonly branch?: string;
@@ -22,6 +30,8 @@ export interface GitRepository {
 	// Missing in a repository without commits.
 	readonly commit?: { readonly id: string; readonly title: string; readonly at: number };
 	readonly upstream?: string;
+	// Where a push goes. Missing without a remote, and where the app may not go online.
+	readonly remote?: string;
 	readonly ahead: number;
 	readonly behind: number;
 	// The newest of the commits to push and to pull.
@@ -29,7 +39,9 @@ export interface GitRepository {
 	readonly unpulled: readonly GitCommit[];
 	// How many files are changed, and the first of them.
 	readonly changed: number;
-	readonly files: readonly string[];
+	readonly files: readonly GitFile[];
+	readonly staged: number;
+	readonly unstaged: number;
 	readonly branches: readonly GitBranchInfo[];
 	readonly worktrees: readonly GitWorktree[];
 }

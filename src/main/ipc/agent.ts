@@ -60,6 +60,10 @@ import { restoreTrees } from '../git/restore';
 import { startTree } from '../git/start';
 import { gitState } from '../git/state';
 import { switchBranch } from '../git/switch';
+import { commitFiles } from '../git/commit';
+import { pullBranch } from '../git/fetch';
+import { pushBranch } from '../git/push';
+import { stageFiles } from '../git/stage';
 import type { RunSignal } from '../agent/types';
 import { isLocked } from '../lock/state';
 import { listSchedules } from '../tasks';
@@ -823,20 +827,65 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			)
 		);
 
+		const repositoryFolder = (sessionId: unknown): string => {
+			const folder = sessionFolder(requireUuidSessionId(sessionId));
+			if (!folder) throw new Error(phrase('worktreeNoRepository'));
+			return folder;
+		};
+		const terminalFolders = (): string[] => {
+			const { sessions } = currentWorkspace();
+			return bots.terminals
+				.atWork()
+				.flatMap((session) => withinWorkspace(sessionWorkspace(sessions, session), () => sessionFolder(session)) ?? []);
+		};
+
 		ipcMain.handle(
 			AgentChannels.switchBranch,
 			wrapAgentHandler(
 				mainAccess,
 				async (sessionId: unknown, branch: unknown): Promise<void> => {
-					const folder = sessionFolder(requireUuidSessionId(sessionId));
-					if (!folder) throw new Error(phrase('worktreeNoRepository'));
-					const { sessions } = currentWorkspace();
-					const terminals = bots.terminals
-						.atWork()
-						.flatMap((session) => withinWorkspace(sessionWorkspace(sessions, session), () => sessionFolder(session)) ?? []);
-					await switchBranch(folder, String(branch).trim(), terminals);
+					await switchBranch(repositoryFolder(sessionId), String(branch).trim(), terminalFolders());
 				},
 				AgentChannels.switchBranch
+			)
+		);
+
+		ipcMain.handle(
+			AgentChannels.stageFiles,
+			wrapAgentHandler(
+				mainAccess,
+				async (sessionId: unknown, staged: unknown, paths?: unknown): Promise<void> => {
+					if (paths !== undefined && !(Array.isArray(paths) && paths.length > 0)) throw new Error('Invalid files.');
+					await stageFiles(repositoryFolder(sessionId), paths?.map(String), staged === true);
+				},
+				AgentChannels.stageFiles
+			)
+		);
+
+		ipcMain.handle(
+			AgentChannels.commitFiles,
+			wrapAgentHandler(
+				mainAccess,
+				async (sessionId: unknown, message: unknown): Promise<void> => commitFiles(repositoryFolder(sessionId), String(message).trim()),
+				AgentChannels.commitFiles
+			)
+		);
+
+		ipcMain.handle(
+			AgentChannels.pullBranch,
+			wrapAgentHandler(
+				mainAccess,
+				async (sessionId: unknown): Promise<void> => pullBranch(repositoryFolder(sessionId), terminalFolders()),
+				AgentChannels.pullBranch
+			)
+		);
+
+		ipcMain.handle(
+			AgentChannels.pushBranch,
+			wrapAgentHandler(
+				mainAccess,
+				async (sessionId: unknown): Promise<void> => pushBranch(repositoryFolder(sessionId)),
+				AgentChannels.pushBranch
 			)
 		);
 
