@@ -227,16 +227,21 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 			if (!trimmed && files.length === 0 && !sendOptions.replaceMessageId) return false;
 			const displayContent = formatReplyMessage(trimmed, sendOptions.replyTo);
 
-			const requestId = requestIdRef.current + 1;
+			// An edit first waits for a stopped run to end; with another chat open by then, its reply starts out of sight.
+			const here = currentSessionIdRef.current === sessionId;
+			const requestId = here ? requestIdRef.current + 1 : -1;
+			const replaced = (): boolean => here && requestIdRef.current !== requestId;
 			const runId = crypto.randomUUID();
-			const workspaceId = active.id;
-			requestIdRef.current = requestId;
-			requestActiveRef.current = true;
-			activeRunIdRef.current = runId;
+			const workspaceId = workspaceRef.current;
+			if (here) {
+				requestIdRef.current = requestId;
+				requestActiveRef.current = true;
+				activeRunIdRef.current = runId;
+				localInteractionRef.current = true;
+			}
 			sentRunIdsRef.current.add(runId);
 			const run: SentRun = { sessionId, followUps: [], giveBack };
 			sentRuns.set(runId, run);
-			localInteractionRef.current = true;
 			const submittedAtMs = Date.now();
 			const held = draftRef.current.text;
 			let ran = false;
@@ -261,7 +266,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 				setInput('');
 				setReplyTo(null);
 			}
-			setIsLoading(true);
+			if (here) setIsLoading(true);
 			const agentMessageId = messageId('agent');
 			if (sendOptions.replaceMessageId) {
 				dispatchChat({
@@ -311,15 +316,15 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 
 			try {
 				const inputFiles = files.length > 0 ? await filesToAgentInput(files) : [];
-				if (requestIdRef.current !== requestId) return false;
+				if (replaced()) return false;
 				const [defaultProvider, defaultModel] = await Promise.all([
 					agent.getProvider?.(),
 					agent.getModelId?.(),
 				]);
-				if (requestIdRef.current !== requestId) return false;
+				if (replaced()) return false;
 				const pick = readPick(sessionId);
 				const chosen = pick ?? (await agent.getSessionModel(sessionId).catch(() => undefined));
-				if (requestIdRef.current !== requestId) return false;
+				if (replaced()) return false;
 				const selectedProvider = chosen ? { id: chosen.providerId } : defaultProvider;
 				const selectedModel = chosen ? chosen.modelId : defaultModel;
 				const savedEffort = readEffort(selectedProvider?.id ?? '', selectedModel ?? '');
