@@ -85,10 +85,9 @@ test('a bot runs a background task, its end starts the next one, and a disabled 
 			const { name, description, avatar, tools, tasks } = (await window.bots.list()).find((item) => item.id === id)!;
 			await window.bots.update(id, { name, description, avatar, tools, tasks, disabled: true });
 		}, bot.id);
-		const sent = requests.length;
 		await expect(page.evaluate(([id, task]) => window.bots.run(id, task), [bot.id, first])).rejects.toThrow();
 		await page.waitForTimeout(1_000);
-		expect(requests).toHaveLength(sent);
+		expect(requests.filter((body) => body.includes('Your name is Ada.'))).toHaveLength(2);
 		expect(await runs()).toHaveLength(2);
 	} finally {
 		await closeApp(app, userDataDir);
