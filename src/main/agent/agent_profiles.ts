@@ -355,6 +355,8 @@ export function setAgentProfileTool(
 		current.tools[tool.id] = { ...settings };
 	} else {
 		const hash = settings.permission === 'allow' ? definition(tool.serverId, tool.toolName) : undefined;
+		// An Allow is given to a known definition; while the server's tools are not listed there is none to give it to.
+		if (settings.permission === 'allow' && !hash) return getAgentProfileTools(profileId);
 		current.mcpTools[tool.serverId] = {
 			...current.mcpTools[tool.serverId],
 			[tool.toolName]: { ...settings, ...(hash ? { hash } : {}) },
@@ -410,7 +412,7 @@ export function getAgentToolDefault(tool: AgentToolReference, scope?: AgentToolS
 			(tool.id.startsWith('mdl__') ? { permission: 'ask' } : DEFAULT_TOOL)
 		).permission;
 	// A task runs with no one to answer, so "ask" stays ask and resolves to a refusal there.
-	return getMcpToolPermission(tool.serverId, tool.toolName) ?? DEFAULT_TOOL.permission;
+	return getMcpToolPermission(tool.serverId, tool.toolName) ?? 'ask';
 }
 
 export function listAgentProfileGrants(profileId: AgentToolProfileId): AgentToolGrant[] {
