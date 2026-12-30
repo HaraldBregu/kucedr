@@ -1,4 +1,4 @@
-import { typedInvokeUnwrap, typedOn, typedSend } from '../shared/ipc_types';
+import { typedInvokeUnwrap, typedOn, typedSend, typedSendSync } from '../shared/ipc_types';
 import { AgentChannels } from '../shared/ipc_channels_definitions';
 import type { AgentApi } from './index.d';
 import type { PublicProvider } from '../shared';
@@ -294,6 +294,8 @@ export const agent: AgentApi = {
 		if (typeof content !== 'string') throw new Error('Invalid workspace file content.');
 		return typedInvokeUnwrap(AgentChannels.writeWorkspaceFile, normalizedFilePath, content, workspaceId);
 	},
+	leaveWorkspaceFile: (filePath, content, expected, workspaceId) =>
+		typedSendSync(AgentChannels.leaveWorkspaceFile, filePath, content, expected, workspaceId) === true,
 	writeWorkspaceMarkdown: (filePath, content) => {
 		const normalizedFilePath = optionalPath(filePath);
 		if (!normalizedFilePath) throw new Error('Invalid workspace file path.');

@@ -178,14 +178,30 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, r
 				return;
 			}
 			const text = latest.includes('\r\n') ? value.replace(/\r?\n/g, '\r\n') : value;
-			await window.agent.writeWorkspaceFile(filePath, text, workspace);
 			disk.current = text;
+			await window.agent.writeWorkspaceFile(filePath, text, workspace).catch((cause: unknown) => {
+				disk.current = latest;
+				throw cause;
+			});
 			if (pendingContent.current === nextContent) pendingContent.current = null;
 			setSaveError('');
 		}).catch((cause: unknown) => report(cause instanceof Error ? cause.message : t('workspaceSidebar.saveError', 'Unable to save file.')));
 	}, [filePath, place, settle, show, t, workspace]);
 
 	useEffect(() => () => { save(); }, [save]);
+	useEffect(() => {
+		const leave = (): void => {
+			const value = settle();
+			if (!filePath || value === null) return;
+			const text = disk.current.includes('\r\n') ? value.replace(/\r?\n/g, '\r\n') : value;
+			if (window.agent.leaveWorkspaceFile(filePath, text, disk.current, workspace)) {
+				disk.current = text;
+				pendingContent.current = null;
+			} else void window.app.notify(t('workspaceSidebar.unsavedAway', 'Your last edit to a workspace file was not saved. Open the file to see why.')).catch(() => undefined);
+		};
+		window.addEventListener('beforeunload', leave);
+		return () => window.removeEventListener('beforeunload', leave);
+	}, [filePath, settle, t, workspace]);
 	useEffect(() => {
 		gone.current = false;
 		return () => { gone.current = true; };

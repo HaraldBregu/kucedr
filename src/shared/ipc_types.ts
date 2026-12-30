@@ -54,6 +54,13 @@ export function typedSend<C extends keyof SendChannelMap>(
 	ipcRenderer.send(channel, ...args);
 }
 
+export function typedSendSync<C extends keyof SendChannelMap>(
+	channel: C,
+	...args: SendChannelMap[C]['args']
+): unknown {
+	return ipcRenderer.sendSync(channel, ...args);
+}
+
 export function typedOn<C extends keyof EventChannelMap>(
 	channel: C,
 	callback: (data: EventChannelMap[C]['data']) => void

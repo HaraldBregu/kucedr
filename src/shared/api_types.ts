@@ -252,6 +252,7 @@ export interface AgentApi {
 	holdPromptFiles: (drafts: Record<string, string[]>, anonymous: Record<string, string[]>) => void;
 	readWorkspaceAsset: (filePath: string) => Promise<WorkspaceAsset>;
 	writeWorkspaceFile: (filePath: string, content: string, workspaceId?: string) => Promise<void>;
+	leaveWorkspaceFile: (filePath: string, content: string, expected: string, workspaceId?: string) => boolean;
 	writeWorkspaceMarkdown: (filePath: string, content: string) => Promise<void>;
 	importWorkspaceAsset: (documentPath: string, name: string, data: Uint8Array) => Promise<string>;
 	cleanWorkspaceAssets: (documentPath: string) => Promise<number>;
