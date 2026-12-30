@@ -91,6 +91,7 @@ import { forgetRuns } from '../runs';
 import { awakeTimeout } from '../shared/timeout';
 import { currentWorkspace } from '../workspaces/current';
 import { resolveWorkspace } from '../workspaces/resolve';
+import { treeWorkspace } from '../git/place';
 import { workspaceScope } from '../workspaces/scope';
 import { sendToWorkspace } from '../workspaces/send';
 import type { Workspace } from '../workspaces/types';
@@ -242,7 +243,8 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 			category,
 			workspace.id
 		);
-		const folder = category === 'main' ? this.folder(sessionId) : undefined;
+		const tree = category === 'main' ? treeWorkspace(sessionId) : undefined;
+		const folder = category === 'main' && !tree ? this.folder(sessionId) : undefined;
 		const runId = options.runId ?? randomUUID();
 		const profile = AGENT_TOOL_PROFILES[normalizedAgentId] ?? 'chat';
 		const chosen = category === 'main' ? this.getSessionModel(sessionId) : undefined;
@@ -290,7 +292,7 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 		this.onActivity?.();
 		const scheduled = this.scheduler.run(
 			sessionId,
-			() => workspaceScope.run(folder ? { ...workspace, files: folder } : workspace, () => this.process(record)),
+			() => workspaceScope.run(tree ?? (folder ? { ...workspace, files: folder } : workspace), () => this.process(record)),
 			{ priority: RUN_PRIORITIES[category], signal: record.controller.signal, coding: category === 'main' ? this.coded(sessionId) : options.harness !== undefined }
 		);
 		const completion = scheduled.catch((error): AgentRunOutcome => {

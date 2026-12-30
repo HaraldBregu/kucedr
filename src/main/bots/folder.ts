@@ -10,7 +10,7 @@ import { phrase } from '../phrase';
 // A bot's or a background task's folder takes the place of its workspace's files and is trusted as they are, so it keeps to what a
 // workspace folder may be: not the home folder or one above it, not Kucedr's own data and not another workspace's folder. Run in
 // the bot's or task's workspace.
-export function checkFolder(folder: string, of: 'bot' | 'task' = 'bot'): void {
+export function checkFolder(folder: string, of: 'bot' | 'task' | 'worktree' = 'bot'): void {
 	const { id } = currentWorkspace();
 	if (isRedirected(folder, getPermissions().exec.allow.map((rule) => rule.root)))
 		throw new Error(phrase(`${of}FolderLink`, { folder }));

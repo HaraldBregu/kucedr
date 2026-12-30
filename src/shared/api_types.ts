@@ -212,6 +212,11 @@ export interface AgentApi {
 	getCredits: (sessionId: string) => Promise<number>;
 	getFolder: (sessionId: string) => Promise<string | undefined>;
 	openFolder: (sessionId: string) => Promise<void>;
+	// The git repository of the folder a chat works in.
+	getRepository: (sessionId: string) => Promise<import('./git').GitRepository | undefined>;
+	getPullRequest: (sessionId: string) => Promise<import('./git').GitPullRequest | undefined>;
+	// A new chat, with the same bot, in the branch's worktree; a branch without one gets it, and a new name becomes a branch.
+	startWorktree: (sessionId: string, branch: string) => Promise<{ sessionId: string; botId?: string }>;
 	searchSessions: (query: string) => Promise<AgentSessionSearchResult[]>;
 	viewSession: (sessionId: string | null) => Promise<void>;
 	onOpenSession: (

@@ -50,6 +50,9 @@ import { eventListeners } from '../events';
 import { sessionBot } from '../bots/session';
 import { sessionFolder } from '../folder';
 import { relist } from '../relist';
+import { pullRequest } from '../git/pull';
+import { startTree } from '../git/start';
+import { gitState } from '../git/state';
 import type { RunSignal } from '../agent/types';
 import { isLocked } from '../lock/state';
 import { listSchedules } from '../tasks';
@@ -775,6 +778,39 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 					if (error) throw new Error(error);
 				},
 				AgentChannels.openFolder
+			)
+		);
+
+		ipcMain.handle(
+			AgentChannels.getRepository,
+			wrapAgentHandler(
+				mainAccess,
+				async (sessionId: unknown) => {
+					const folder = sessionFolder(String(sessionId));
+					return folder ? gitState(folder) : undefined;
+				},
+				AgentChannels.getRepository
+			)
+		);
+
+		ipcMain.handle(
+			AgentChannels.getPullRequest,
+			wrapAgentHandler(
+				mainAccess,
+				async (sessionId: unknown) => {
+					const folder = sessionFolder(String(sessionId));
+					return folder ? pullRequest(folder) : undefined;
+				},
+				AgentChannels.getPullRequest
+			)
+		);
+
+		ipcMain.handle(
+			AgentChannels.startWorktree,
+			wrapAgentHandler(
+				mainAccess,
+				(sessionId: unknown, branch: unknown) => startTree(requireUuidSessionId(sessionId), String(branch)),
+				AgentChannels.startWorktree
 			)
 		);
 

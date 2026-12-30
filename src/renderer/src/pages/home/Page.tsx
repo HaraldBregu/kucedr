@@ -63,6 +63,7 @@ import { BrowserPane } from './browser/Pane';
 import { useBrowserTabs } from './browser/state';
 import { ReplyPreview } from './components/Reply';
 import { ActiveSkills } from './components/Skills';
+import { Branch } from './components/Branch';
 import { Folder } from './components/Folder';
 import { FollowUps } from './components/FollowUps';
 import { LibraryPicker } from './components/LibraryPicker';
@@ -642,7 +643,14 @@ function PageContent(): ReactElement {
 						}
 					/>
 					<div className="flex items-start justify-end gap-2">
-						<Folder sessionId={chatSessionId} />
+						<div className="mr-auto flex min-w-0 shrink-[999] items-start gap-1">
+							<Folder sessionId={chatSessionId} />
+							<Branch
+								sessionId={chatSessionId}
+								busy={agent.isLoading}
+								onStart={(id, bot) => navigate(bot ? botPath(bot, id) : '/home', bot ? undefined : { state: { chat: id } })}
+							/>
+						</div>
 						{modelContext?.modelId && !modelContext.harness ? (
 							<Usage
 								sessionId={chatSessionId}

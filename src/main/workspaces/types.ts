@@ -2,6 +2,8 @@ export interface Workspace {
 	readonly id: string;
 	readonly root: string;
 	readonly files: string;
+	// Only in a chat with a worktree of its own: the git folder that worktree shares, which its commands may write.
+	readonly git?: string;
 	readonly sessions: string;
 	readonly library: string;
 	readonly memory: string;
