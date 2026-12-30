@@ -375,7 +375,7 @@ describe('messages that wait behind an answer', () => {
 		expect(agent().input).toBe('And add a table');
 	});
 
-	it('do not take the place of what was typed since, when the run refuses them', async () => {
+	it('come back before what was typed since, when the run refuses them', async () => {
 		let answer: (accepted: boolean) => void = () => undefined;
 		followUp.mockReturnValue(new Promise((resolve) => (answer = resolve)));
 		await start();
@@ -383,7 +383,7 @@ describe('messages that wait behind an answer', () => {
 		await submit('And add a table');
 		act(() => agent().setInput('In Italian'));
 		await act(async () => answer(false));
-		expect(agent().input).toContain('In Italian');
+		expect(agent()).toMatchObject({ input: 'And add a table\n\nIn Italian', followUps: [] });
 	});
 
 	it('are taken back only when the run had not taken them yet', async () => {

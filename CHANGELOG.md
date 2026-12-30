@@ -182,6 +182,7 @@ Changes since 1.3.0 (2026-12-21). On Windows, the Update button of 1.3.0 cannot 
 - A folder whose name begins or ends with a space can be trusted or blocked in Settings › Permissions. The rule was saved for the name without the space, so it did not hold.
 - The message field sends what you typed. File names such as readme.md and addresses are no longer turned into links, and names such as `__init__` and sums such as 2 * 3 * 4 keep their signs.
 - Text pasted into the message field keeps its lines, blank lines and indentation, and a pasted table its rows and columns.
+- A message you queue behind a reply comes back to the message field when it cannot be added, also when you have typed something since. It was lost.
 - A message with files that is too large for the model comes back to the message field with its files, also when you have opened another chat meanwhile. It was lost.
 - The last words typed in a workspace file are saved when the window reloads or closes or Kucedr quits right after them.
 - A note with a table row longer than the header opens for reading only in the Text view, where an edit dropped the cells beyond it. A file name such as readme.md in a note is no longer linked to a web address.
