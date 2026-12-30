@@ -12,7 +12,7 @@ export default function ShortcutsPage(): React.JSX.Element {
 			<SettingsPageHeader title={t('settings.shortcuts.title')} description={t('settings.shortcuts.description')} />
 			<div className="space-y-4">
 				{areas.map((area) => {
-					const shortcuts = SHORTCUTS.filter((shortcut) => shortcut.area === area);
+					const shortcuts = SHORTCUTS.filter((shortcut) => shortcut.area === area && shortcut[platform]);
 					return shortcuts.length ? (
 						<SettingsPanel key={area}>
 							<h2 className="px-4 pb-2 pt-4 text-sm font-medium">{t(`settings.shortcuts.groups.${area}`)}</h2>
