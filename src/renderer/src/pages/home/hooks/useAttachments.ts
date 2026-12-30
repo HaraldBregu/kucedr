@@ -31,6 +31,9 @@ function filesToAttachments(files: File[]): PromptAttachment[] {
 	}));
 }
 
+// Gives files back to the prompt on show: the one that sent them is gone after a visit to another page.
+let giveFiles: ((sessionId: string, files: readonly PromptAttachment[]) => void) | undefined;
+
 // The files attached to a chat's prompt: kept with its draft, checked against what the model takes, and sent with the message.
 export function useAttachments({
 	sessionId,
@@ -98,6 +101,11 @@ export function useAttachments({
 	useEffect(() => {
 		if (attachmentsSessionId === sessionId) saveDraftAttachments(sessionId, attachments);
 	}, [attachments, attachmentsSessionId, sessionId]);
+	useEffect(() => {
+		giveFiles = (id, files) => {
+			if (sessionRef.current === id) setAttachments((current) => [...files, ...current]);
+		};
+	}, []);
 	const [attachmentError, setAttachmentError] = useState<string | null>(null);
 
 	const removeAttachment = useCallback((id: string): void => {
@@ -221,7 +229,7 @@ export function useAttachments({
 		clearAttachments();
 		await agent.handleSubmit(submittedFiles, (shown) => {
 			appendDraftAttachments(sessionId, submitted, workspace);
-			if (shown) setAttachments((current) => [...submitted, ...current]);
+			if (shown) giveFiles?.(sessionId, submitted);
 		});
 	};
 
