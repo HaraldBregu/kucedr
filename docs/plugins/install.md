@@ -76,7 +76,7 @@ The description, tags, `contains` and checksum come from the entry. For each ent
    - `skills/<id>`: `validateSkill()` passes
 4. App ids must be valid and not provided by another plugin.
 5. If `~/.kucedr/plugins/<id>` exists, ends the channels and local MCP servers that run in it (`plugins_stop.ts`) and renames it to `.backup-<id>.<uuid>`. Otherwise the plugin is new: it is switched on and its `capabilities` are approved (see [mcp.md](mcp.md)).
-6. Renames staging to `<id>`. If that fails, the backup is restored.
+6. Renames staging to `<id>`. If that fails, the backup is restored; if that fails too, it stays for the next start.
 7. A new plugin starts enabled; an update keeps its on or off state.
 7. Clears the scan cache and saves the plugin's MCP servers (see [mcp.md](mcp.md)), then returns the new `PluginInfo`. A saved remote server that still has the address of the replaced version moves to the new one; its sign-in goes along only when the host stays the same. The saved copy of a server that the new version no longer has is deleted, as removing the plugin does, unless the user pointed it elsewhere or another plugin has it too.
 8. Always deletes staging and backup folders.

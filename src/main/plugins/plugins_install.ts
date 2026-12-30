@@ -70,8 +70,10 @@ export async function installPlugin(
 		try {
 			await rename(staging, destination);
 		} catch (error) {
-			if (backup) await rename(backup, destination);
+			// Forgotten first: if the old version cannot be put back either, it stays for the next start to put back.
+			const old = backup;
 			backup = undefined;
+			if (old) await rename(old, destination);
 			throw error;
 		}
 		refreshPlugins();
