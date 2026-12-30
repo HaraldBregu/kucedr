@@ -1,10 +1,9 @@
 import cron from 'node-cron';
-import { listeners, tasks, waiting } from './tasks_module_state';
+import { listeners, tasks } from './tasks_module_state';
 import { unwatch } from './tasks_unwatch';
 
 export function unscheduleJob(scheduleId: string): void {
 	unwatch(scheduleId);
-	waiting.delete(scheduleId);
 	listeners.get(scheduleId)?.();
 	listeners.delete(scheduleId);
 	const task = tasks.get(scheduleId);

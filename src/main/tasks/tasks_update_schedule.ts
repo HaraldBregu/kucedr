@@ -2,6 +2,7 @@ import { chatHarness } from '../../shared/harness';
 import { activate } from './tasks_activate';
 import { currentWorkspace } from '../workspaces/current';
 import { getSchedule } from './tasks_get_schedule';
+import { waiting, watchers } from './tasks_module_state';
 import { normalizeCeilings } from './tasks_normalize_ceilings';
 import { normalizeCron } from './tasks_normalize_cron';
 import { normalizeFolder } from './tasks_normalize_folder';
@@ -65,7 +66,10 @@ export function updateSchedule(
 		Object.assign(patch, starts(request.trigger, scheduleId, files, current));
 	if (typeof request.catchUp === 'boolean') patch.catchUp = request.catchUp;
 	if (request.pending) stopRun(scheduleId);
-	if (sameStart(current, { ...current, ...patch })) return update(scheduleId, patch);
+	const same = sameStart(current, { ...current, ...patch });
+	// What listens goes on as it is, with the changed files it has gathered; a folder whose watch broke off is watched again.
+	if (same && (!current.fileTrigger || watchers.has(scheduleId))) return update(scheduleId, patch);
 	unscheduleJob(scheduleId);
+	if (!same) waiting.delete(scheduleId);
 	return activate(update(scheduleId, patch));
 }
