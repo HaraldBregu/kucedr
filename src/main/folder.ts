@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { DEFAULT_WORKSPACE } from '../shared/workspaces_types';
 import { isUuid } from './agent/session/session_is_uuid';
 import { sessionBot } from './bots/session';
+import { channelWorkspace } from './channels/workspace';
 import { listSchedules } from './tasks';
 import { taskFiles } from './tasks/tasks_files';
 import { currentWorkspace } from './workspaces/current';
@@ -14,6 +15,6 @@ export function sessionFolder(sessionId: string): string | undefined {
 		? (bot.folder ?? resolveWorkspace(bot.workspace ?? DEFAULT_WORKSPACE).files)
 		: task
 			? taskFiles(task)
-			: currentWorkspace().files;
+			: (channelWorkspace(sessionId) ?? currentWorkspace()).files;
 	return existsSync(folder) ? folder : undefined;
 }
