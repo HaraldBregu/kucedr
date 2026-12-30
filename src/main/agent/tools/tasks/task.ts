@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { MODEL_REASONING_EFFORTS } from '../../../../shared/agent_types';
-import { BOT_FOLDER_MAX } from '../../../../shared/bot';
+import { BOT_FOLDER_MAX, BOT_TRIGGERS_MAX } from '../../../../shared/bot';
 import { triggerSchema } from '../../../tasks/tasks_trigger_schema';
 import { createTask, deleteTask, getTask, listTasks, runTaskNow, updateTask } from '../../../tasks';
 import { taskStorePath } from '../../../tasks/tasks_store';
@@ -38,10 +38,11 @@ const requestSchema = z.object({
 		.min(1)
 		.optional()
 		.describe('Complete instruction the background agent should execute, written in full because nobody is there to explain it. Required to create.'),
-	start: startSchema
+	start: z
+		.union([startSchema, z.array(startSchema).max(BOT_TRIGGERS_MAX)])
 		.nullable()
 		.optional()
-		.describe('What starts the task by itself. Left out on create, or null, it runs only when the user or you start it.'),
+		.describe('What starts the task by itself: one trigger, or a list when any one of several starts it, such as a time and a file change. It replaces everything that started the task before. In a listed task they are cronExpression, fileTrigger, webhook, trigger and also. Left out on create, or null, it runs only when the user or you start it.'),
 	model: z
 		.strictObject({ providerId: z.string().min(1), modelId: z.string().min(1) })
 		.nullable()

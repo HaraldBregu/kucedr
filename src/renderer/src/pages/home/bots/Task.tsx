@@ -1,10 +1,12 @@
 import { useState, type ReactElement } from 'react';
-import { Bot as BotIcon, ChevronDown, Clock, Folder, Globe, Hand, Laptop, ListTodo, Webhook, X } from '@kucedr/icons';
+import { Bot as BotIcon, ChevronDown, Clock, Folder, Globe, Laptop, ListTodo, Webhook, X } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
-import { BOT_TASK_MAX, type Bot, type BotTaskInput, type BotTrigger } from '@shared/bot';
+import { BOT_TASK_MAX, BOT_TRIGGERS_MAX, type Bot, type BotTaskInput, type BotTrigger } from '@shared/bot';
 import { BOT_PAUSE_AFTER } from '@shared/bot_paused';
+import { taskTriggers } from '@shared/triggers/list';
+import { withTriggers } from '@shared/triggers/set';
+import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { cn } from '@/lib/utils';
 import type { ModelGroup } from '../groups';
 import { TaskSummary } from './Summary';
@@ -18,12 +20,13 @@ import { TaskTrigger, type TaskGroup } from './triggers/Task';
 import { TimeTrigger } from './triggers/Time';
 import { WebhookTrigger } from './triggers/Webhook';
 import { describeTrigger } from './triggers/describe';
+import { describeTriggers } from './triggers/summary';
 
 // The kinds of thing that start a task; each has settings of its own in triggers.
-type Category = 'manual' | 'time' | 'files' | 'webhook' | 'page' | 'event' | 'task' | 'device';
+type Category = 'time' | 'files' | 'webhook' | 'page' | 'event' | 'task' | 'device';
 
 // What a category starts from when it is picked.
-const STARTS: Record<Exclude<Category, 'manual' | 'task'>, BotTrigger> = {
+const STARTS: Record<Exclude<Category, 'task'>, BotTrigger> = {
 	time: { kind: 'schedule', cron: '0 9 * * *' },
 	files: { kind: 'files', folder: '' },
 	webhook: { kind: 'webhook' },
@@ -70,9 +73,10 @@ export function BotTaskRow({
 }): ReactElement {
 	const { t } = useTranslation();
 	const [open, setOpen] = useState(!onRemove);
-	const { trigger, ...rest } = task;
-	const category: Category = !trigger ? 'manual' : trigger.kind === 'schedule' || trigger.kind === 'start' ? 'time' : trigger.kind;
-	const set = (next: BotTrigger): void => onChange({ ...rest, trigger: next });
+	// Counts the removals, so that what is typed in a trigger's settings never passes to the one that takes its place.
+	const [round, setRound] = useState(0);
+	const triggers = taskTriggers(task);
+	const start = (next: readonly BotTrigger[]): void => onChange(withTriggers(task, next));
 	const { harness, model, effort, ...bare } = task;
 	const waitable: TaskGroup[] = [
 		{ id: 'own', name: main ? t('bots.assistant.own', 'The assistant') : t('bots.waits.own', 'This bot'), tasks: tasks.flatMap(({ id, text }) => (id && id !== task.id && text.trim() ? [{ id, text }] : [])) },
@@ -80,7 +84,6 @@ export function BotTaskRow({
 	].filter((group) => group.tasks.length);
 	const first = waitable[0]?.tasks[0]?.id;
 	const categories = [
-		{ id: 'manual', icon: Hand, label: t('bots.category.manual', 'By hand') },
 		{ id: 'time', icon: Clock, label: t('bots.category.time', 'Time') },
 		{ id: 'files', icon: Folder, label: t('bots.category.files', 'Files') },
 		{ id: 'webhook', icon: Webhook, label: t('bots.category.webhook', 'Web request') },
@@ -100,7 +103,7 @@ export function BotTaskRow({
 							? t('bots.taskPausedByYou', 'Paused. It starts only when you run it.')
 							: paused
 							? t('bots.taskPaused', { count: BOT_PAUSE_AFTER, defaultValue: 'Paused after {{count}} failed runs in a row. Run it now from the bot to start it again.' })
-							: describeTrigger(trigger, bots, t, tasks)
+							: describeTriggers(triggers, bots, t, tasks)
 					}
 					onClick={() => setOpen(!open)}
 					expanded={open}
@@ -111,7 +114,7 @@ export function BotTaskRow({
 			{open && (
 				<>
 					{/* The border stands in for the one a last row leaves out, when rows follow the fieldset. */}
-					<fieldset className={cn((onRemove || main || trigger?.kind === 'webhook') && 'relative after:absolute after:bottom-0 after:left-3 after:right-0 after:h-px after:bg-border/60')}>
+					<fieldset className={cn((onRemove || main) && 'relative after:absolute after:bottom-0 after:left-3 after:right-0 after:h-px after:bg-border/60')}>
 						<BotRow title={t('bots.taskText', 'What to do')} below>
 							<Textarea
 								value={task.text}
@@ -122,43 +125,73 @@ export function BotTaskRow({
 								className="field-sizing-fixed h-20 min-h-10 resize-y focus-visible:outline-none! focus-visible:border-input focus-visible:ring-0"
 							/>
 						</BotRow>
-						<BotRow title={t('bots.starts', 'Starts')} hint={category === 'manual' ? t('bots.manualHint', 'It runs only when you or the assistant start it.') : undefined} below>
-							<ToggleGroup
-								type="single"
-								variant="outline"
-								value={category}
-								aria-label={t('bots.starts', 'Starts')}
-								className="flex-wrap justify-start gap-1.5"
-								onValueChange={(value) => {
-									if (!value || value === category) return;
-									if (value === 'manual') onChange(rest);
-									else if (value !== 'task') set(STARTS[value as Exclude<Category, 'manual' | 'task'>]);
-									else if (first) set({ kind: 'task', task: first, on: 'end' });
-								}}
-							>
+						<BotRow
+							title={t('bots.starts', 'Starts')}
+							hint={
+								triggers.length
+									? t('bots.startsHint', 'Any one of these starts it. Pick a kind to add another.')
+									: t('bots.manualHint', 'It runs only when you or the assistant start it.')
+							}
+							below
+						>
+							<div role="group" aria-label={t('bots.starts', 'Starts')} className="flex flex-wrap gap-1.5">
 								{categories.map(({ id, icon: Icon, label }) => (
-									<ToggleGroupItem
+									<Button
 										key={id}
-										value={id}
-										disabled={id === 'task' && !first}
+										type="button"
+										variant="outline"
+										disabled={triggers.length >= BOT_TRIGGERS_MAX || (id === 'task' && !first) || (id === 'webhook' && triggers.some((trigger) => trigger.kind === 'webhook'))}
 										title={id === 'task' && !first ? t('bots.waits.none', 'No other background task to wait for yet.') : undefined}
-										className="h-7 gap-1.5 rounded-full px-3 text-xs text-muted-foreground data-[pressed]:border-primary data-[pressed]:bg-primary data-[pressed]:text-primary-foreground"
+										className="h-7 gap-1.5 rounded-full px-3 text-xs text-muted-foreground"
+										onClick={() => {
+											if (id !== 'task') start([...triggers, STARTS[id]]);
+											else if (first) start([...triggers, { kind: 'task', task: first, on: 'end' }]);
+										}}
 									>
 										<Icon aria-hidden="true" />
 										{label}
-									</ToggleGroupItem>
+									</Button>
 								))}
-							</ToggleGroup>
+							</div>
 						</BotRow>
-						{(trigger?.kind === 'schedule' || trigger?.kind === 'start') && <TimeTrigger trigger={trigger} onChange={set} />}
-						{trigger?.kind === 'files' && <FilesTrigger trigger={trigger} root={folder} onChange={set} />}
-						{trigger?.kind === 'page' && <PageTrigger trigger={trigger} onChange={set} />}
-						{trigger?.kind === 'event' && <EventTrigger trigger={trigger} bots={bots} onChange={set} />}
-						{trigger?.kind === 'task' && <TaskTrigger trigger={trigger} groups={waitable} onChange={set} />}
-						{trigger?.kind === 'device' && <DeviceTrigger trigger={trigger} onChange={set} />}
+						{triggers.map((trigger, index) => {
+							const { icon, label } = categories.find(({ id }) => id === (trigger.kind === 'schedule' || trigger.kind === 'start' ? 'time' : trigger.kind))!;
+							const set = (next: BotTrigger): void => start(triggers.map((item, place) => (place === index ? next : item)));
+							const remove = t('bots.removeTrigger', { trigger: label, defaultValue: 'Remove trigger: {{trigger}}' });
+							return (
+								<div
+									key={`${round}-${index}`}
+									role="group"
+									aria-label={label}
+									className="relative after:absolute after:bottom-0 after:left-3 after:right-0 after:h-px after:bg-border/60"
+								>
+									<BotRow icon={icon} title={label} hint={describeTrigger(trigger, bots, t, tasks)}>
+										<Button
+											type="button"
+											variant="ghost"
+											size="icon-sm"
+											aria-label={remove}
+											title={remove}
+											onClick={() => {
+												setRound(round + 1);
+												start(triggers.filter((_, place) => place !== index));
+											}}
+										>
+											<X />
+										</Button>
+									</BotRow>
+									{(trigger.kind === 'schedule' || trigger.kind === 'start') && <TimeTrigger trigger={trigger} onChange={set} />}
+									{trigger.kind === 'files' && <FilesTrigger trigger={trigger} root={folder} onChange={set} />}
+									{trigger.kind === 'webhook' && <WebhookTrigger botId={botId} taskId={task.id} sealed={task.hook} main={main} />}
+									{trigger.kind === 'page' && <PageTrigger trigger={trigger} onChange={set} />}
+									{trigger.kind === 'event' && <EventTrigger trigger={trigger} bots={bots} onChange={set} />}
+									{trigger.kind === 'task' && <TaskTrigger trigger={trigger} groups={waitable} onChange={set} />}
+									{trigger.kind === 'device' && <DeviceTrigger trigger={trigger} onChange={set} />}
+								</div>
+							);
+						})}
 						<RunnerRows value={{ harness, model, effort }} agents={agents} models={models} onPick={onPick} of={main ? 'assistant' : 'bot'} onChange={(next) => onChange({ ...bare, ...next })} />
 					</fieldset>
-					{trigger?.kind === 'webhook' && <WebhookTrigger botId={botId} taskId={task.id} sealed={task.hook} main={main} />}
 					{onRemove && (
 						<BotRow title={t('bots.removeTask', 'Remove task')} onClick={onRemove}>
 							<X className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />

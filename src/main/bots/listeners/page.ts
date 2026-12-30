@@ -12,6 +12,7 @@ import { seal } from '../../vault/seal';
 import { workspaceRoute } from '../../workspaces/route';
 import { workspaceScope } from '../../workspaces/scope';
 import { changed } from '../changed';
+import { pageFile } from '../page_file';
 import { botPages } from '../pages';
 
 const FIRST_MS = 5000;
@@ -20,7 +21,10 @@ const PAGE_MAX = 200_000;
 // ponytail: a full GET and the whole text compared; add a part-of-page filter when noisy pages start runs, If-None-Match when traffic matters.
 export function pageListener(bot: Pick<Bot, 'id' | 'name' | 'workspace'> & { readonly pages?: string }, trigger: BotTrigger, fire: (detail: string) => boolean, _first: boolean, task: Pick<BotTask, 'id'>): (() => void) | undefined {
 	if (trigger.kind !== 'page') return undefined;
-	const file = path.join(bot.pages ?? botPages(bot), `${task.id}.json`);
+	const folder = bot.pages ?? botPages(bot);
+	const file = pageFile(folder, task.id, trigger.url);
+	// Where the text was kept before a task could watch several pages.
+	const earlier = path.join(folder, `${task.id}.json`);
 	const stop = new AbortController();
 	const check = async (): Promise<void> => {
 		if (!net.isOnline()) return;
@@ -32,7 +36,7 @@ export function pageListener(bot: Pick<Bot, 'id' | 'name' | 'workspace'> & { rea
 			const { text } = JSON.parse(String(await workspaceScope.exit(() => fetchWebPageTool.run({ url: trigger.url, maxChars: PAGE_MAX }, stop.signal)))) as { text: string };
 			let kept: { url?: string; text?: string } = {};
 			try {
-				kept = JSON.parse(readSealed(file)) as typeof kept;
+				kept = JSON.parse(readSealed(fs.existsSync(file) ? file : earlier)) as typeof kept;
 			} catch {
 				kept = {};
 			}
@@ -52,6 +56,7 @@ export function pageListener(bot: Pick<Bot, 'id' | 'name' | 'workspace'> & { rea
 			}
 			fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
 			writeFileAtomic(file, seal(JSON.stringify({ url: trigger.url, text })));
+			if (kept.url === trigger.url) fs.rmSync(earlier, { force: true });
 		} catch (error) {
 			if (!stop.signal.aborted) console.warn('[Bot]', `${bot.name}: ${trigger.url} could not be read.`, error instanceof Error ? error.message : error);
 		}

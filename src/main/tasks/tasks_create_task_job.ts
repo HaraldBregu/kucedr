@@ -5,15 +5,15 @@ import { MIN_TASK_INTERVAL_MINUTES, MISSED_DELAY_MS } from './tasks_limits';
 import type { TaskJobHandle } from './tasks_internal_types';
 import type { TaskSchedule } from './tasks_types';
 
-export function createTaskJob(schedule: TaskSchedule): TaskJobHandle | undefined {
-	if (!schedule.cronExpression || !cron.validate(schedule.cronExpression)) {
+export function createTaskJob(schedule: TaskSchedule, expression: string): TaskJobHandle | undefined {
+	if (!cron.validate(expression)) {
 		console.warn(
 			'[Task]',
-			`Schedule ${schedule.id} has an invalid cron expression: ${schedule.cronExpression}`
+			`Schedule ${schedule.id} has an invalid cron expression: ${expression}`
 		);
 		return undefined;
 	}
-	if (cronInterval(schedule.cronExpression) < MIN_TASK_INTERVAL_MINUTES) {
+	if (cronInterval(expression) < MIN_TASK_INTERVAL_MINUTES) {
 		console.warn(
 			'[Task]',
 			`Schedule ${schedule.id} skipped: it runs more often than every ${MIN_TASK_INTERVAL_MINUTES} minutes.`
@@ -25,7 +25,7 @@ export function createTaskJob(schedule: TaskSchedule): TaskJobHandle | undefined
 		clearTimeout(missed);
 		fire(schedule.id);
 	};
-	const task = cron.schedule(schedule.cronExpression, run, {
+	const task = cron.schedule(expression, run, {
 		name: `tasks:${schedule.id}`,
 		missedExecutionTolerance: 60_000,
 	});

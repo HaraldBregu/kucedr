@@ -1,9 +1,7 @@
 import type { BotTrigger } from '@shared/bot';
-import type { Task } from '@/hooks/tasks';
+import { taskStarts } from './starts';
 
-export function taskStart(task: Pick<Task, 'cronExpression' | 'fileTrigger' | 'webhook' | 'trigger'>): BotTrigger | undefined {
-	if (task.cronExpression) return { kind: 'schedule', cron: task.cronExpression };
-	if (task.fileTrigger) return { kind: 'files', folder: task.fileTrigger.folder };
-	if (task.webhook) return { kind: 'webhook' };
-	return task.trigger;
+// The first of what starts a task, for its icon.
+export function taskStart(task: Parameters<typeof taskStarts>[0]): BotTrigger | undefined {
+	return taskStarts(task)[0];
 }

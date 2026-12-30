@@ -3,6 +3,8 @@ import i18next from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { X } from '@kucedr/icons';
 import type { Bot, BotTaskInput } from '@shared/bot';
+import { taskTriggers } from '@shared/triggers/list';
+import { withTriggers } from '@shared/triggers/set';
 import type { SkillInfo } from '@shared/skills_types';
 import { CUSTOM_PROVIDER_ID } from '@shared/providers/custom';
 import { Button } from '@/components/ui/button';
@@ -85,13 +87,12 @@ export default function TaskForm({
 		setPropose(settings.propose);
 		setRunTokens(ceilings.runTokens?.toString() ?? '');
 		setMonthCost(ceilings.monthMicros === undefined ? '' : String(ceilings.monthMicros / 1_000_000));
-		setTask({
+		setTask(withTriggers<BotTaskInput>({
 			id: found.id,
 			text: settings.prompt,
-			...(trigger ? { trigger } : {}),
 			...(harness ? { harness } : model ? { model, ...(effort ? { effort } : {}) } : {}),
 			...(found.webhook ? { hook: found.webhook.token } : {}),
-		});
+		}, trigger));
 	}, []);
 
 	useEffect(() => {
@@ -128,7 +129,7 @@ export default function TaskForm({
 		const prompt = task.text.trim() || (kept.current.prompt ?? '');
 		setSaving(true);
 		setError('');
-		const trigger = task.trigger ?? null;
+		const trigger = taskTriggers(task);
 		const model = task.model ?? null;
 		const harness = task.harness ?? null;
 		const effort = (task.model && task.effort) || null;

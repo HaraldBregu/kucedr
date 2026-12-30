@@ -1,3 +1,4 @@
+import { mapTriggers } from '../../shared/triggers/map';
 import { botStore } from './store';
 
 // The user pauses one of a bot's background tasks or lets it go on. Its schedule counts from then: a time that came while it was
@@ -17,7 +18,7 @@ export function pauseTask(id: string, task: string, paused: boolean): void {
 								if (item.id !== task || Boolean(item.paused) === paused) return item;
 								const { paused: _paused, ...rest } = item;
 								if (paused) return { ...item, paused };
-								return rest.trigger?.kind === 'schedule' ? { ...rest, trigger: { ...rest.trigger, since } } : rest;
+								return mapTriggers(rest, (trigger) => (trigger.kind === 'schedule' ? { ...trigger, since } : trigger));
 							}),
 						}
 			)

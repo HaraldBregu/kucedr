@@ -3,6 +3,7 @@ import { ChevronRight, CircleAlert, LoaderCircle, Power } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import type { AgentSessionSummary } from '@shared/agent_types';
 import type { BotChats } from '@shared/bot';
+import { taskTriggers } from '@shared/triggers/list';
 import { BotAvatarView } from '@/components/app/bots/avatar';
 import { TextShimmer } from '@/components/prompt-kit/text-shimmer';
 import { SidebarMenuButton } from '@/components/ui/sidebar';
@@ -33,7 +34,7 @@ export function BotItem({
 	const working = count > 0;
 	const failure = working ? undefined : bot.runs?.[0]?.error;
 	const time = at ?? (latest && (latest.lastMessageAtMs ?? latest.updatedAtMs ?? latest.createdAtMs));
-	const scheduled = bot.tasks?.flatMap((task) => (task.trigger?.kind === 'schedule' ? [task.trigger.cron] : []))[0];
+	const scheduled = bot.tasks?.flatMap((task) => taskTriggers(task).flatMap((trigger) => (trigger.kind === 'schedule' ? [trigger.cron] : [])))[0];
 	return (
 		<SidebarMenuButton
 			type="button"

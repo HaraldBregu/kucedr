@@ -16,6 +16,7 @@ import { mainCall } from '../../shared/main_call';
 import type { MemoryRoute, MemoryService } from '../../shared/memory_types';
 import type { BotMessage } from '../../shared/messaging';
 import { terminalPrograms, type TerminalProgram } from '../../shared/terminal';
+import { taskTriggers } from '../../shared/triggers/list';
 import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
 import { getModelId, getProviderId } from '../agent/agent_store';
 import { harnessPromptCapabilities } from '../agent/attachments';
@@ -1435,7 +1436,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 
 	// A command a coding agent ran in a bot's terminal ended. An agent runs many, so it is told only while a task waits for one.
 	private ran(botId: string, workspaceId: string, session: string, command: TerminalCommand): void {
-		if (listBots().some((bot) => bot.tasks?.some(({ trigger }) => trigger?.kind === 'event' && trigger.outcome === 'command')))
+		if (listBots().some((bot) => bot.tasks?.flatMap(taskTriggers).some((trigger) => trigger.kind === 'event' && trigger.outcome === 'command')))
 			emit('bot.command', `bot/${botId}`, { bot: botId, workspaceId, chain: [...(this.chains.get(session) ?? []), botId], session, ...command });
 	}
 

@@ -1,8 +1,9 @@
-import { rmSync } from 'node:fs';
-import path from 'node:path';
 import type { Bot, BotInput } from '../../shared/bot';
+import { taskTriggers } from '../../shared/triggers/list';
+import { mapTriggers } from '../../shared/triggers/map';
 import { checkBot } from './check';
 import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
+import { dropPages } from './drop_pages';
 import { botPages } from './pages';
 import { botStore } from './store';
 import { nameTaken } from './taken';
@@ -24,7 +25,7 @@ export function updateBot(id: string, input: BotInput): Bot {
 			? {
 					tasks: checked.tasks.map((task) => {
 						const kept = paused.has(task.id) && task.trigger ? { ...task, paused: true as const } : task;
-						return since && kept.trigger?.kind === 'schedule' ? { ...kept, trigger: { ...kept.trigger, since } } : kept;
+						return since ? mapTriggers(kept, (trigger) => (trigger.kind === 'schedule' ? { ...trigger, since } : trigger)) : kept;
 					}),
 				}
 			: {}),
@@ -34,14 +35,14 @@ export function updateBot(id: string, input: BotInput): Bot {
 		...(current.workspace ? { workspace: current.workspace } : {}),
 		createdAt: current.createdAt,
 	};
-	if (bot.tasks?.some((task) => task.trigger?.kind === 'event' && task.trigger.bot === id))
+	if (bot.tasks?.flatMap(taskTriggers).some((trigger) => trigger.kind === 'event' && trigger.bot === id))
 		throw new Error(phrase('botWaitsSelf'));
 	if (nameTaken(bots, current.workspace ?? DEFAULT_WORKSPACE, bot.name, id))
 		throw new Error(phrase('botNameTaken', { name: bot.name }));
 	const saved = untask(bots.map((item) => (item.id === id ? bot : item)));
 	botStore().set('bots', saved);
-	for (const { id: task, trigger } of current.tasks ?? [])
-		if (trigger?.kind === 'page' && bot.tasks?.find((item) => item.id === task)?.trigger?.kind !== 'page')
-			rmSync(path.join(botPages(current), `${task}.json`), { force: true });
+	for (const task of current.tasks ?? [])
+		if (taskTriggers(task).some((trigger) => trigger.kind === 'page'))
+			dropPages(botPages(current), task.id, taskTriggers(bot.tasks?.find((item) => item.id === task.id) ?? {}));
 	return saved.find((item) => item.id === id) ?? bot;
 }

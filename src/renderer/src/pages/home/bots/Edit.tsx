@@ -56,6 +56,7 @@ import { confirmTask } from './confirmTask';
 import { openTaskMenu } from './taskMenu';
 import { openTasksMenu } from './tasksMenu';
 import { CUSTOM_PROVIDER_ID } from '@shared/providers/custom';
+import { mapTriggers } from '@shared/triggers/map';
 import { DEFAULT_WORKSPACE, type WorkspaceInfo } from '@shared/workspaces_types';
 
 // A saved list as the one-function tools the editor shows: a main tool id gives way to its functions.
@@ -194,9 +195,8 @@ export function BotEdit({
 		// A copied task that waits for another task of the bot waits for that one's copy.
 		const copies = new Map(bot ? [] : source?.tasks?.map((task) => [task.id, crypto.randomUUID()] as const));
 		const listed = (source?.tasks ?? []).map((task) => ({
-			...task,
+			...mapTriggers(task, (trigger) => (trigger.kind === 'task' ? { ...trigger, task: copies.get(trigger.task) ?? trigger.task } : trigger)),
 			id: copies.get(task.id) ?? task.id,
-			...(task.trigger?.kind === 'task' ? { trigger: { ...task.trigger, task: copies.get(task.trigger.task) ?? task.trigger.task } } : {}),
 		}));
 		setTasks((current) => mergeTasks(listed, current, [...ids]));
 		if (free('skills')) setSkills(source ? botSkills(source) : []);
@@ -393,12 +393,8 @@ export function BotEdit({
 		setTasks((current) =>
 			current
 				.filter((item) => item.id !== id)
-				.map((item) => {
-					// A task that waited for it is then started by hand, as it is saved.
-					if (item.trigger?.kind !== 'task' || item.trigger.task !== id) return item;
-					const { trigger: _trigger, ...rest } = item;
-					return rest;
-				})
+				// A task that waited for it no longer does, as it is saved.
+				.map((item) => mapTriggers(item, (trigger) => (trigger.kind === 'task' && trigger.task === id ? undefined : trigger)))
 		);
 		touch([], [id]);
 	};

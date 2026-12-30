@@ -5,10 +5,10 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import type { Task } from '@/hooks/tasks';
 import { handleExternalLinkClick } from '@/lib/external-links';
-import { describeTrigger } from '@/pages/home/bots/triggers/describe';
+import { describeTriggers } from '@/pages/home/bots/triggers/summary';
 import { useTaskBots } from '@/pages/settings/pages/tasks/bots';
 import { describeSpend } from '@/pages/settings/pages/tasks/spend';
-import { taskStart } from '@/pages/tasks/start';
+import { taskStarts } from '@/pages/tasks/starts';
 import { ActivityRow } from './ActivityRow';
 
 type Report = Awaited<ReturnType<typeof window.tasks.inbox>>[number];
@@ -42,7 +42,7 @@ export function ActivityTask({
 			title={task.name}
 			time={task.lastRun?.at}
 			meta={[
-				describeTrigger(taskStart(task), bots, t),
+				describeTriggers(taskStarts(task), bots, t),
 				task.lastRun ? '' : t('activity.tasks.neverRun'),
 				task.nextRun ? t('activity.tasks.nextRun', { time: new Date(task.nextRun).toLocaleString() }) : '',
 				failures ? t('activity.tasks.failures', { count: failures }) : '',

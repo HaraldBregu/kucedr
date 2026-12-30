@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { Bot } from '../../shared/bot';
+import { mapTriggers } from '../../shared/triggers/map';
 import { hookSeal } from '../tasks/tasks_hook_seal';
 import { hookToken } from '../tasks/tasks_hook_token';
 import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
@@ -32,9 +33,8 @@ export function copyBot(id: string, target: string): Bot {
 				...(tasks
 					? {
 							tasks: tasks.map((task) => ({
-								...task,
+								...mapTriggers(task, (trigger) => (trigger.kind === 'task' ? { ...trigger, task: ids.get(trigger.task) ?? trigger.task } : trigger)),
 								id: ids.get(task.id)!,
-								...(task.trigger?.kind === 'task' && ids.has(task.trigger.task) ? { trigger: { ...task.trigger, task: ids.get(task.trigger.task)! } } : {}),
 								...(task.hook ? { hook: hookSeal(hookToken()) } : {}),
 							})),
 						}

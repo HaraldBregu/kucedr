@@ -57,6 +57,9 @@ export type BotTrigger =
 	// Something the computer reports; unlock and battery are not reported on Linux.
 	| { readonly kind: 'device'; readonly on: 'wake' | 'unlock' | 'online' | 'battery' };
 
+// How many triggers one background task can have.
+export const BOT_TRIGGERS_MAX = 10;
+
 // Work a bot does by itself in the background, in a chat of its own.
 export interface BotTask {
 	readonly id: string;
@@ -64,6 +67,8 @@ export interface BotTask {
 	readonly text: string;
 	// Without it the task runs only when the user or the main agent starts it.
 	readonly trigger?: BotTrigger;
+	// Further triggers beside trigger, never without it: any one of them starts the task. Read them all with taskTriggers.
+	readonly also?: readonly BotTrigger[];
 	// The coding agent the task runs on, in place of the bot's model. Its model, effort and permissions, left out, are the agent's own
 	// in Settings > Coding.
 	readonly harness?: { readonly id: string; readonly modelId?: string; readonly effort?: CodingThinkingLevel; readonly toolMode?: 'coding' | 'auto' };

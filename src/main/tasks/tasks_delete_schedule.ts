@@ -1,5 +1,4 @@
-import fs from 'node:fs';
-import path from 'node:path';
+import { dropPages } from '../bots/drop_pages';
 import { getSchedule } from './tasks_get_schedule';
 import { waiting } from './tasks_module_state';
 import { pageDir } from './tasks_page_dir';
@@ -14,7 +13,7 @@ export function deleteSchedule(scheduleId: string): void {
 	waiting.delete(scheduleId);
 	stopRun(scheduleId);
 	remove(scheduleId);
-	fs.rmSync(path.join(pageDir(), `${scheduleId}.json`), { force: true });
+	dropPages(pageDir(), scheduleId);
 	void removeProposals(scheduleId).catch((error) =>
 		console.warn('[Task]', `The proposals of schedule ${scheduleId} could not be deleted.`, error)
 	);

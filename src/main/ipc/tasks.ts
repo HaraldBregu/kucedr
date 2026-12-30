@@ -3,7 +3,6 @@ import type { Agent } from '../agent/agent';
 import type { AppRegistry } from '../apps/app_registry';
 import type { WindowContextManager } from '../window_context';
 import { MODEL_REASONING_EFFORTS, type ModelReasoningEffort } from '../../shared/agent_types';
-import type { BotTrigger } from '../../shared/bot';
 import type { ChatHarness } from '../../shared/coding_types';
 import { chatHarness } from '../../shared/harness';
 import { TaskChannels } from '../../shared/ipc_channels_definitions';
@@ -32,6 +31,7 @@ import {
 	type TaskModel,
 	type TaskQueueRequest,
 	type TaskScheduleCreateRequest,
+	type TaskTriggers,
 } from '../tasks';
 import { registerCommandWithEvent, registerQueryWithEvent } from './core/gateway';
 import type { IpcModule } from './core/module';
@@ -57,7 +57,7 @@ export class TaskIpc implements IpcModule<TaskIpcDependencies> {
 			harness?: ChatHarness | null;
 			queue?: TaskQueueRequest | null;
 			fileTrigger?: TaskFileTrigger | null;
-			trigger?: BotTrigger | null;
+			trigger?: TaskTriggers;
 			effort?: ModelReasoningEffort | null;
 		} => {
 			const {
@@ -80,7 +80,9 @@ export class TaskIpc implements IpcModule<TaskIpcDependencies> {
 				effort,
 			} = (request ?? {}) as Record<string, unknown>;
 			if (
-				(trigger !== undefined && trigger !== null && (typeof trigger !== 'object' || typeof (trigger as BotTrigger).kind !== 'string')) ||
+				(trigger !== undefined &&
+					trigger !== null &&
+					[trigger].flat().some((item: unknown) => typeof item !== 'object' || item === null || typeof (item as { kind?: unknown }).kind !== 'string')) ||
 				(effort !== undefined && effort !== null && !MODEL_REASONING_EFFORTS.includes(effort as ModelReasoningEffort)) ||
 				(propose !== undefined && typeof propose !== 'boolean') ||
 				(fileTrigger !== undefined &&
@@ -125,7 +127,7 @@ export class TaskIpc implements IpcModule<TaskIpcDependencies> {
 					: { fileTrigger: fileTrigger as TaskFileTrigger | null }),
 				...(model === undefined ? {} : { model: model as TaskModel | null }),
 				...(harness === undefined ? {} : { harness: harness === null ? null : (chatHarness(harness) ?? null) }),
-				...(trigger === undefined ? {} : { trigger: trigger as BotTrigger | null }),
+				...(trigger === undefined ? {} : { trigger: trigger as TaskTriggers }),
 				...(effort === undefined ? {} : { effort: effort as ModelReasoningEffort | null }),
 			};
 		};

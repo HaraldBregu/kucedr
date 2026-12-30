@@ -2,12 +2,13 @@ import type { ReactElement } from 'react';
 import { CircleAlert, LoaderCircle, Power } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import type { Bot } from '@shared/bot';
+import { taskTriggers } from '@shared/triggers/list';
 import { BotAvatarView } from '@/components/app/bots/avatar';
 import { Badge } from '@/components/ui/badge';
 import { APP_EVENTS } from '@/lib/events';
 import { cn } from '@/lib/utils';
 import { taskIcon } from '@/pages/tasks/icon';
-import { describeTrigger } from './triggers/describe';
+import { describeTriggers } from './triggers/summary';
 
 // A bot as a card in a reply; a click opens its chat, a right-click the menu it has in the sidebar. full: the card of one bot, with its model and background tasks.
 export function BotCard({ bot, bots, full }: { readonly bot: Bot; readonly bots: readonly Bot[]; readonly full: boolean }): ReactElement {
@@ -54,7 +55,7 @@ export function BotCard({ bot, bots, full }: { readonly bot: Bot; readonly bots:
 								<Icon className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
 								<span className="grid min-w-0">
 									<span className="truncate">{task.text}</span>
-									<span className="truncate text-muted-foreground">{describeTrigger(task.trigger, bots, t, tasks)}</span>
+									<span className="truncate text-muted-foreground">{describeTriggers(taskTriggers(task), bots, t, tasks)}</span>
 								</span>
 							</span>
 						);

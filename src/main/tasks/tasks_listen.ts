@@ -8,29 +8,30 @@ import { fire } from './tasks_fire';
 import { listeners, running } from './tasks_module_state';
 import { pageDir } from './tasks_page_dir';
 import { requireSchedule } from './tasks_require_schedule';
+import { signals } from './tasks_signals';
 import { triggerDelay } from './tasks_trigger_delay';
-import type { TaskSchedule } from './tasks_types';
+import type { TaskSchedule, TaskStart } from './tasks_types';
 
 export function listen(schedule: TaskSchedule): void {
-	const { id, trigger } = schedule;
+	const { id } = schedule;
 	listeners.get(id)?.();
 	listeners.delete(id);
-	if (!trigger || trigger.kind === 'start') return;
+	const waited = signals(schedule).filter((trigger) => trigger.kind !== 'start');
+	if (!waited.length) return;
 	const owner = { id, workspace: schedule.workspaceId };
 	const task = { id, text: schedule.prompt };
-	const start = (detail?: string, chain?: readonly string[]): boolean =>
-		exists(id) &&
-		!running.has(id) &&
-		triggerDelay(0, requireSchedule(id).lastRun?.at, Date.now()) === 0 &&
-		fire(id, trigger.kind, undefined, undefined, detail, chain) === 'started';
-	const closes =
-		trigger.kind === 'event'
-			? [eventListener(owner, trigger, start)]
-			: trigger.kind === 'device'
-				? [deviceListener(owner, trigger, start, false, task)]
-				: trigger.kind === 'page'
-					? [pageListener({ ...owner, name: schedule.name, pages: pageDir() }, trigger, start, false, task)]
-					: [taskListener(owner, trigger, start, false, task), awaitTask(owner, trigger, start)];
+	const open = (trigger: Exclude<TaskStart, { kind: 'start' }>): ((() => void) | undefined)[] => {
+		const start = (detail?: string, chain?: readonly string[]): boolean =>
+			exists(id) &&
+			!running.has(id) &&
+			triggerDelay(0, requireSchedule(id).lastRun?.at, Date.now()) === 0 &&
+			fire(id, trigger.kind, undefined, undefined, detail, chain) === 'started';
+		if (trigger.kind === 'event') return [eventListener(owner, trigger, start)];
+		if (trigger.kind === 'device') return [deviceListener(owner, trigger, start, false, task)];
+		if (trigger.kind === 'page') return [pageListener({ ...owner, name: schedule.name, pages: pageDir() }, trigger, start, false, task)];
+		return [taskListener(owner, trigger, start, false, task), awaitTask(owner, trigger, start)];
+	};
+	const closes = waited.flatMap(open);
 	listeners.set(id, () => {
 		for (const close of closes) close?.();
 	});

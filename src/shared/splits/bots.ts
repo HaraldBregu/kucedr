@@ -103,23 +103,23 @@ export const BOTS_SPLITS: readonly BotSplit[] = [
 		id: 'setup_add',
 		of: 'setup',
 		fixed: { action: 'add' },
-		fields: ['text', 'trigger'],
+		fields: ['text', 'trigger', 'also'],
 		required: ['text'],
 		label: 'Add background task',
 		editor: 'Adds a background task the bot does by itself, with what starts it.',
 		description:
-			'Add one of your own background tasks from text, written in full because nobody is there to explain it, and trigger, what starts it; none or left out means it runs only when the user or the main agent starts it. Do it only when the user asked. Each task runs in a chat of its own where nobody can answer, with the tools you have, and may run beside your other work.',
+			'Add one of your own background tasks from text, written in full because nobody is there to explain it, and trigger, what starts it, with further triggers under also when any one of several starts it; none or left out means it runs only when the user or the main agent starts it. Do it only when the user asked. Each task runs in a chat of its own where nobody can answer, with the tools you have, and may run beside your other work.',
 	},
 	{
 		id: 'setup_change',
 		of: 'setup',
 		fixed: { action: 'change' },
-		fields: ['id', 'text', 'trigger'],
+		fields: ['id', 'text', 'trigger', 'also'],
 		required: ['id'],
 		label: 'Change background task',
-		editor: 'Changes the text or trigger of one of the bot\'s background tasks.',
+		editor: 'Changes the text or triggers of one of the bot\'s background tasks.',
 		description:
-			'Set the given text or trigger of your background task with id, from setup_show; what is left out stays, and trigger kind none removes its trigger. Do it only when the user asked.',
+			'Set the given text, trigger or also (its further triggers) of your background task with id, from setup_show; what is left out stays, and trigger kind none removes all its triggers. Do it only when the user asked.',
 	},
 	{
 		id: 'setup_remove',

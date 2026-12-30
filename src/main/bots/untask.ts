@@ -1,4 +1,5 @@
 import type { Bot } from '../../shared/bot';
+import { mapTriggers } from '../../shared/triggers/map';
 import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
 
 export function untask(bots: readonly Bot[]): Bot[] {
@@ -7,11 +8,9 @@ export function untask(bots: readonly Bot[]): Bot[] {
 		if (!bot.tasks) return bot;
 		return {
 			...bot,
-			tasks: bot.tasks.map((task) => {
-				if (task.trigger?.kind !== 'task' || place.get(task.trigger.task) === (bot.workspace ?? DEFAULT_WORKSPACE)) return task;
-				const { trigger: _trigger, ...rest } = task;
-				return rest;
-			}),
+			tasks: bot.tasks.map((task) =>
+				mapTriggers(task, (trigger) => (trigger.kind !== 'task' || place.get(trigger.task) === (bot.workspace ?? DEFAULT_WORKSPACE) ? trigger : undefined))
+			),
 		};
 	});
 }

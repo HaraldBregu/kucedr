@@ -1,4 +1,5 @@
 import { clone } from './tasks_clone';
+import { crons } from './tasks_crons';
 import { writeState } from './tasks_write_state';
 import type { TaskSchedule } from './tasks_types';
 import { phrase } from '../phrase';
@@ -18,7 +19,7 @@ export function update(scheduleId: string, patch: Partial<TaskSchedule>): TaskSc
 			if (value === undefined) delete next[key as keyof TaskSchedule];
 		}
 		if (patch.updatedAt) {
-			const same = (['pending', 'cronExpression', 'catchUp'] as const).every((key) => next[key] === current[key]);
+			const same = next.pending === current.pending && next.catchUp === current.catchUp && crons(next).join('\n') === crons(current).join('\n');
 			next.since = same ? (current.since ?? current.updatedAt) : patch.updatedAt;
 		}
 		state.schedules[index] = next;

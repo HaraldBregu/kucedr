@@ -58,6 +58,8 @@ export interface TaskSchedule {
 	/** Run on a loopback webhook; the token is sealed with the OS keystore. */
 	webhook?: { token: string };
 	trigger?: TaskStart;
+	/** Further triggers of a kind its own field above holds already; any one of them all starts the task. */
+	also?: TaskFurther[];
 	effort?: ModelReasoningEffort;
 	createdAt: string;
 	updatedAt: string;
@@ -136,6 +138,12 @@ export interface TaskQueueRequest {
 
 export type TaskStart = Extract<BotTrigger, { kind: 'start' | 'page' | 'event' | 'task' | 'device' }>;
 
+/** A trigger beside the first of its kind; a task has one webhook at most. */
+export type TaskFurther = Exclude<BotTrigger, { kind: 'webhook' }>;
+
+/** Everything that starts a task, one trigger or a list; null or an empty list is nothing. */
+export type TaskTriggers = BotTrigger | readonly BotTrigger[] | null;
+
 export type TaskTrigger = 'schedule' | 'manual' | 'files' | 'webhook' | TaskStart['kind'];
 
 export interface TaskCeilings {
@@ -192,9 +200,10 @@ export type TaskScheduleCreateRequest = Omit<
 	| 'queue'
 	| 'webhook'
 	| 'trigger'
+	| 'also'
 > & {
 	queue?: TaskQueueRequest;
-	trigger?: BotTrigger | null;
+	trigger?: TaskTriggers;
 };
 
 export type TaskScheduleUpdateRequest = Partial<
@@ -216,6 +225,7 @@ export type TaskScheduleUpdateRequest = Partial<
 		| 'fileTrigger'
 		| 'webhook'
 		| 'trigger'
+		| 'also'
 		| 'effort'
 		| 'folder'
 	>
@@ -225,7 +235,7 @@ export type TaskScheduleUpdateRequest = Partial<
 	folder?: string | null;
 	queue?: TaskQueueRequest | null;
 	fileTrigger?: TaskFileTrigger | null;
-	trigger?: BotTrigger | null;
+	trigger?: TaskTriggers;
 	effort?: ModelReasoningEffort | null;
 };
 

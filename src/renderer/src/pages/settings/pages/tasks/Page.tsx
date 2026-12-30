@@ -14,8 +14,8 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Item, ItemContent, ItemTitle } from '@/components/ui/item';
-import { describeTrigger } from '@/pages/home/bots/triggers/describe';
-import { taskStart } from '@/pages/tasks/start';
+import { describeTriggers } from '@/pages/home/bots/triggers/summary';
+import { taskStarts } from '@/pages/tasks/starts';
 import {
 	SettingsEmptyState,
 	SettingsLoadingRows,
@@ -198,7 +198,7 @@ const TasksPage: React.FC = () => {
 												</Badge>
 											)}
 											<span className="max-w-[45%] truncate text-right text-xs text-muted-foreground sm:max-w-none">
-												{describeTrigger(taskStart(task), bots, t, prompts)}
+												{describeTriggers(taskStarts(task), bots, t, prompts)}
 											</span>
 										</div>
 									</div>

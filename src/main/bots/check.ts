@@ -12,6 +12,8 @@ import {
 } from '../../shared/bot';
 import { botSkills } from '../../shared/bot_skills';
 import { botTools } from '../../shared/bot_tools';
+import { taskTriggers } from '../../shared/triggers/list';
+import { mapTriggers } from '../../shared/triggers/map';
 import { realPath } from '../shared/real_path';
 import { currentWorkspace } from '../workspaces/current';
 import { checkFolder } from './folder';
@@ -66,16 +68,17 @@ export function checkBot(input: BotInput, saved?: string): Omit<Bot, 'id' | 'cre
 	if (input.tasks !== undefined && (!Array.isArray(input.tasks) || input.tasks.length > 20))
 		throw new Error(phrase('botTaskLimit'));
 	const listed = (input.tasks ?? []).map((task) => checkTask(task, folder));
-	const tasks = listed.map((task) => {
-		const { trigger } = task;
-		const placed = trigger?.kind === 'task' && /^\d+$/.test(trigger.task) ? listed[Number(trigger.task) - 1] : undefined;
-		if (placed === task) throw new Error(phrase('taskWaitsSelf'));
-		return trigger?.kind === 'task' && placed ? { ...task, trigger: { ...trigger, task: placed.id } } : task;
-	});
+	const tasks = listed.map((task) =>
+		mapTriggers(task, (trigger) => {
+			const placed = trigger.kind === 'task' && /^\d+$/.test(trigger.task) ? listed[Number(trigger.task) - 1] : undefined;
+			if (placed === task) throw new Error(phrase('taskWaitsSelf'));
+			return trigger.kind === 'task' && placed ? { ...trigger, task: placed.id } : trigger;
+		})
+	);
 	const skills = botSkills(input);
 	if (new Set(tasks.map((task) => task.id)).size !== tasks.length) throw new Error('Invalid background tasks.');
 	const known = new Set([...tasks, ...workspaceBots(currentWorkspace().id).flatMap((bot) => bot.tasks ?? [])].map((task) => task.id));
-	if (tasks.some((task) => task.trigger?.kind === 'task' && !known.has(task.trigger.task))) throw new Error(phrase('taskTaskMissing'));
+	if (tasks.flatMap(taskTriggers).some((trigger) => trigger.kind === 'task' && !known.has(trigger.task))) throw new Error(phrase('taskTaskMissing'));
 	return {
 		name,
 		...(detail ? { detail } : {}),

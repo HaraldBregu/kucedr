@@ -32,6 +32,8 @@ import { createSkillRegistrySnapshot } from '../../agent/skills';
 import type { BotJobs } from './delegate';
 import { mainOnly } from './main';
 import { mcpIds } from './mcp';
+import { taskTriggers } from '../../../shared/triggers/list';
+import { alsoSchema } from '../../tasks/tasks_also_schema';
 import { triggerSchema } from '../../tasks/tasks_trigger_schema';
 import { OWN_SKILL_HARNESS } from '../../../shared/skills_types';
 
@@ -40,6 +42,7 @@ export const taskProperties = z.strictObject({
 	id: z.string().optional().describe('On update, the id of a task the bot has, from action show: the task stays that task, with its runs and, for a web request, its address. Left out, the task is new.'),
 	text: z.string().trim().min(1).max(BOT_TASK_MAX).describe('What to do, written in full because nobody is there to explain it.'),
 	trigger: triggerSchema.optional().describe('What starts it; left out, it runs only when the user or you start it.'),
+	also: alsoSchema.optional(),
 	harness: z
 		.strictObject({
 			id: z.string().min(1).describe('The coding agent by id, such as claude or opencode.'),
@@ -236,7 +239,7 @@ export async function manage(
 				...(picture ? { file: picture } : {}),
 			},
 		};
-		if (checkBot(input, current.folder).tasks?.some((task) => task.trigger?.kind === 'event' && task.trigger.bot === current.id))
+		if (checkBot(input, current.folder).tasks?.some((task) => taskTriggers(task).some((trigger) => trigger.kind === 'event' && trigger.bot === current.id)))
 			throw new Error(`update: the bot "${current.name}" cannot wait for itself: its own work never starts its tasks.`);
 		if (nameTaken(bots, workspace.id, input.name, current.id)) throw new Error(`update: a bot named "${input.name}" already exists.`);
 		return { id: current.id, input };

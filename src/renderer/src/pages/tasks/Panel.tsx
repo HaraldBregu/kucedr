@@ -4,13 +4,13 @@ import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useConfirmation } from '@/components/ui/confirmation';
 import type { Task } from '@/hooks/tasks';
-import { describeTrigger } from '@/pages/home/bots/triggers/describe';
+import { describeTriggers } from '@/pages/home/bots/triggers/summary';
 import type { ChatLink } from '@/pages/home/components/links';
 import { HistoryPage } from '@/pages/home/History';
 import { TaskDetails } from './Details';
 import { TaskSession } from './Session';
 import { TaskSessions } from './Sessions';
-import { taskStart } from './start';
+import { taskStarts } from './starts';
 
 export function TasksPanel({
 	list,
@@ -65,7 +65,7 @@ export function TasksPanel({
 
 	const opened = selected?.runs?.find((run) => run.sessionId === session);
 	const own = (tasks ?? []).map((task) => ({ id: task.id, text: task.prompt }));
-	const starts = (task: Task): string => describeTrigger(taskStart(task), bots, t, own);
+	const starts = (task: Task): string => describeTriggers(taskStarts(task), bots, t, own);
 	const act = (action: () => Promise<unknown>): void => {
 		setError('');
 		void action()

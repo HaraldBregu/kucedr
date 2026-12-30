@@ -58,6 +58,7 @@ export {
 	type TaskFileTrigger,
 	type TaskModel,
 	type TaskScheduleCreateRequest,
+	type TaskTriggers,
 	type TaskScheduledTask,
 	type TaskStatus,
 	type TaskScheduleUpdateRequest,

@@ -2,11 +2,12 @@ import { createElement, type ReactElement } from 'react';
 import { MoreVertical, PauseCircle } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import type { Bot, BotTaskInput } from '@shared/bot';
+import { taskTriggers } from '@shared/triggers/list';
 import { BOT_PAUSE_AFTER } from '@shared/bot_paused';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { taskIcon } from '@/pages/tasks/icon';
-import { describeTrigger } from './triggers/describe';
+import { describeTriggers } from './triggers/summary';
 
 // A background task as one line: a click opens it, the ⋮ button or a right-click its menu.
 export function TaskSummary({ task, tasks, bots = [], paused, dense, onOpen, onMenu }: {
@@ -21,7 +22,7 @@ export function TaskSummary({ task, tasks, bots = [], paused, dense, onOpen, onM
 }): ReactElement {
 	const { t } = useTranslation();
 	const failed = paused && !task.paused;
-	const trigger = describeTrigger(task.trigger, bots, t, tasks);
+	const trigger = describeTriggers(taskTriggers(task), bots, t, tasks);
 	return (
 		<div
 			className={cn('flex items-start rounded-md hover:bg-sidebar-accent', dense && '-mx-1.5')}

@@ -22,10 +22,10 @@ import { describeCost } from '../cost';
 import { describeSpend } from '../spend';
 import { ORDERED_AGENT_TOOL_GROUPS } from '../../assistant/tools/groups';
 import { APP_EVENTS } from '@/lib/events';
-import { describeTrigger } from '@/pages/home/bots/triggers/describe';
+import { describeTriggers } from '@/pages/home/bots/triggers/summary';
 import { forgetDraft } from '@/pages/home/draft/forget';
 import { taskSettings } from '@/pages/tasks/settings';
-import { taskStart } from '@/pages/tasks/start';
+import { taskStarts } from '@/pages/tasks/starts';
 
 type Task = Awaited<ReturnType<typeof window.tasks.status>>[number];
 type TaskHistory = Awaited<ReturnType<typeof window.tasks.history>>;
@@ -169,7 +169,7 @@ const TaskDetailsPage: React.FC = () => {
 	};
 	const { harness, model } = task;
 	const rows = [
-		{ title: t('bots.starts', 'Starts'), value: describeTrigger(taskStart(task), bots, t, tasks.map((item) => ({ id: item.id, text: item.prompt }))) },
+		{ title: t('bots.starts', 'Starts'), value: describeTriggers(taskStarts(task), bots, t, tasks.map((item) => ({ id: item.id, text: item.prompt }))) },
 		{ title: t('settings.cron.form.folder'), value: task.folder ?? t('settings.cron.form.folderWorkspace') },
 		harness
 			? {

@@ -7,7 +7,8 @@ export const running = new Map<string, AbortController>();
 export const coded = new Set<string>();
 export const ended = new Map<string, number>();
 export const waiting = new Map<string, { by: TaskTrigger; changed?: string[]; detail?: string; chain?: readonly string[] }>();
-export const watchers = new Map<string, { close(): void }>();
+// lost: one of the task's folders is not watched, as it could not be or its watch broke off.
+export const watchers = new Map<string, { close(): void; lost?: true }>();
 export const listeners = new Map<string, () => void>();
 export const chains = new Map<string, readonly string[]>();
 export let enabled = true;

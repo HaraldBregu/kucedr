@@ -1,6 +1,6 @@
 import type { Task } from '@/hooks/tasks';
 import { TASK_TOOLS } from '@/pages/settings/pages/tasks/tools';
-import { taskStart } from './start';
+import { taskStarts } from './starts';
 
 export type SavedTask = Omit<Task, 'spend' | 'running' | 'nextRun' | 'held'>;
 
@@ -19,6 +19,6 @@ export function taskSettings(task: SavedTask) {
 		model,
 		effort: (model && task.effort) || null,
 		harness: task.harness ?? null,
-		trigger: taskStart(task) ?? null,
+		trigger: taskStarts(task),
 	};
 }

@@ -1,4 +1,5 @@
 import type { Bot, BotTask, BotTrigger } from '../../shared/bot';
+import { taskTriggers } from '../../shared/triggers/list';
 import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
 import { excludedFolders } from '../workspaces/excluded';
 import { resolveWorkspace } from '../workspaces/resolve';
@@ -61,7 +62,7 @@ function listenerKey(bot: Bot, task: BotTask, trigger: BotTrigger): string {
 			// The listener says why when it starts.
 		}
 	const zone = trigger.kind === 'schedule' ? Intl.DateTimeFormat().resolvedOptions().timeZone : '';
-	return JSON.stringify([bot.id, task.id, workspace, trigger, task.hook ?? '', files, zone]);
+	return JSON.stringify([bot.id, task.id, workspace, trigger, trigger.kind === 'webhook' ? (task.hook ?? '') : '', files, zone]);
 }
 
 // Listens for every background task of every bot, in every workspace, but for the tasks the user paused and the bots switched off;
@@ -81,7 +82,7 @@ export function listenBots(run = runner, leads = led): void {
 	listened = true;
 	const wanted = new Map<string, { bot: Bot; task: BotTask; trigger: BotTrigger }>();
 	for (const bot of listBots().filter((item) => !item.disabled))
-		for (const task of bot.tasks ?? []) if (task.trigger && !task.paused) wanted.set(listenerKey(bot, task, task.trigger), { bot, task, trigger: task.trigger });
+		for (const task of bot.tasks ?? []) if (!task.paused) for (const trigger of taskTriggers(task)) wanted.set(listenerKey(bot, task, trigger), { bot, task, trigger });
 	for (const [key, close] of open)
 		if (!wanted.has(key)) {
 			close();
