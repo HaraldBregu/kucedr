@@ -39,7 +39,7 @@ export function setMcpServers(servers: McpSettings): void {
 	for (const [id, previous] of current) {
 		const updated = next.find((record) => record.id === id);
 		if (!updated || mcpCatalogIdentity(previous) !== mcpCatalogIdentity(updated))
-			clearMcpToolCatalog(id);
+			clearMcpToolCatalog(id, Boolean(updated));
 	}
 }
 
