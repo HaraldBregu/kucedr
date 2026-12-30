@@ -4,6 +4,7 @@ import { useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import type { WorkspaceTreeEntry } from '@shared/agent_types';
 import type { WorkspaceReader } from '@shared/app_types';
 import { PageContainer, Split } from '@/components/app/base/page';
+import { platform } from '@/lib/platform';
 import { scoped } from '@/spaces/scoped';
 import { useSpaces } from '@/spaces/context';
 import { WorkspaceSidebar } from './Sidebar';
@@ -27,7 +28,8 @@ export default function WorkspacePage(): React.JSX.Element {
 	const initialized = useRef(false);
 	const { current } = useSpaces();
 	const foreign = (shown.get(location.key) ?? current) !== current;
-	const path = foreign ? null : new URLSearchParams(location.search).get('file');
+	const file = foreign ? null : new URLSearchParams(location.search).get('file');
+	const path = file && platform === 'win' ? file.replaceAll('\\', '/') : file;
 	const pending = [...files];
 	let selectedFile: WorkspaceTreeEntry | null = path ? { type: 'file', path, name: path.split(/[\\/]/).pop() ?? path } : null;
 	while (pending.length > 0 && path) {
