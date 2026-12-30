@@ -217,7 +217,7 @@ Delete and Archive act at once and can be undone for six seconds. Clear, Compact
 The section lists the tasks of the workspace, and its + makes a new one. A task opens on a page of its
 own: its state, **Run now** or **Stop**, the chats of its runs, and its settings, which save as they
 change. A task that the assistant made or changed waits there for **Approve**. See
-[Scheduled tasks](../FEATURES.md#scheduled-tasks).
+[Background tasks](../FEATURES.md#background-tasks).
 
 ### Bots
 
