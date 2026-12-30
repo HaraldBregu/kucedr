@@ -171,6 +171,35 @@ describe('a saved task', () => {
 		expect(saved()).toMatchObject({ prompt: 'Sort the letters.' });
 	});
 
+	it('keeps what was typed while a newer version is being read', async () => {
+		tasks.status.mockResolvedValue([stored]);
+		const { rerender } = render(<TaskForm id="task-1" version={stored.updatedAt} />);
+		await userEvent.click(await screen.findByRole('button', { name: 'Task' }));
+		let answer: (list: object[]) => void = () => undefined;
+		tasks.status.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+		rerender(<TaskForm id="task-1" version={newer} />);
+		fireEvent.change(await instructions(), { target: { value: 'Sort the letters.' } });
+		await act(async () => answer([{ ...stored, prompt: 'Send the mail.', updatedAt: newer }]));
+		expect(await instructions()).toHaveValue('Sort the letters.');
+	});
+
+	it('is not saved without a text, nor filled again while it has none', async () => {
+		const { changed } = await edit();
+		fireEvent.change(await instructions(), { target: { value: ' ' } });
+		later(400);
+		expect(tasks.update).not.toHaveBeenCalled();
+		await changed({ prompt: 'Send the mail.' });
+		expect(await instructions()).toHaveValue(' ');
+	});
+
+	it('is not saved again when its page closes after that', async () => {
+		const { unmount } = await edit();
+		fireEvent.change(await instructions(), { target: { value: 'Sort the letters.' } });
+		later(400);
+		unmount();
+		expect(tasks.update).toHaveBeenCalledTimes(1);
+	});
+
 	it('is not saved by opening and closing it', async () => {
 		const { unmount } = await edit();
 		later(1000);
@@ -212,9 +241,9 @@ describe('a saved task', () => {
 	it('has no ceiling when a field is emptied, and takes dollars for the month', async () => {
 		await edit();
 		fireEvent.change(screen.getByRole('spinbutton', { name: 'Token ceiling per run' }), { target: { value: '' } });
-		fireEvent.change(screen.getByRole('spinbutton', { name: 'Cost ceiling per month (USD)' }), { target: { value: '0.29' } });
+		fireEvent.change(screen.getByRole('spinbutton', { name: 'Cost ceiling per month (USD)' }), { target: { value: '8.2' } });
 		later(400);
-		expect(saved().ceilings).toEqual({ monthMicros: 290_000 });
+		expect(saved().ceilings).toEqual({ monthMicros: 8_200_000 });
 	});
 
 	it('runs on the picked coding agent in place of its model', async () => {
@@ -260,6 +289,19 @@ describe('a saved task', () => {
 		expect(saved()).not.toHaveProperty('skills');
 	});
 
+	it('has no skill when it was saved before skills could be picked and could not load one', async () => {
+		const { skills: _skills, ...old } = stored;
+		await edit(old);
+		expect(screen.getByRole('button', { name: 'Skills' })).toHaveTextContent('None');
+	});
+
+	it('offers only the skills it can load, each name once', async () => {
+		const list = [{ id: 'a', name: 'writer', manifest: {} }, { id: 'c', name: 'writer', manifest: {} }, { id: 'd', name: 'broken', manifest: {}, diagnostics: [{ level: 'error' }] }];
+		(window.skills.list as unknown as jest.Mock).mockResolvedValue(list);
+		await edit();
+		expect(screen.getByRole('button', { name: 'Skills' })).toHaveTextContent('1 of 1');
+	});
+
 	it('keeps the tools of a task saved before tools could be picked when something else changes', async () => {
 		const { toolsAllow: _toolsAllow, mcp: _mcp, skills: _skills, ...old } = stored;
 		await edit(old);
@@ -288,7 +330,7 @@ describe('a saved task', () => {
 
 describe('the version of a task its page shows', () => {
 	it.each([
-		['tools', { toolsAllow: ['read'], mcp: [] }, 'Allowed tools', '1 of 13'],
+		['tools', { toolsAllow: ['read'] }, 'Allowed tools', '1 of 13'],
 		['MCP tools', { mcp: ['mcp__mail__list'] }, 'MCP tools', '1 of 2'],
 	])('stays the old one when a save brings back fewer %s for a task that had all of them', async (_what, change, name, count) => {
 		const { toolsAllow: _toolsAllow, mcp: _mcp, ...old } = stored;

@@ -5,6 +5,8 @@ import { MemoryRouter, useLocation } from 'react-router-dom';
 import { PageContainer } from '../../../src/renderer/src/components/app/base/page';
 import { ChatSessionContext } from '../../../src/renderer/src/contexts/chat-session';
 import { Bots } from '../../../src/renderer/src/pages/home/bots/Bots';
+import { readDraft } from '../../../src/renderer/src/pages/home/draft/read';
+import { saveDraft } from '../../../src/renderer/src/pages/home/draft/save';
 import { SpacesContext } from '../../../src/renderer/src/spaces/context';
 import type { AgentSessionSummary } from '../../../src/shared/agent_types';
 import type { Bot, BotStatus } from '../../../src/shared/bot';
@@ -91,6 +93,7 @@ it('tells how each bot is: switched off, waiting for the user, at work, failed o
 			bot('Off', { disabled: true, status }),
 			bot('Asks', { status }),
 			bot('Works', { status }),
+			bot('Silent', { status: { ...status, task: '' } }),
 			bot('Broke', { runs: [{ at: '2026-01-01T00:00:00.000Z', session: 'r', trigger: 'manual', durationMs: 1, error: 'No key' }] }),
 			bot('Rests'),
 		],
@@ -101,6 +104,7 @@ it('tells how each bot is: switched off, waiting for the user, at work, failed o
 	expect(within(row('Asks')).getByText('Needs you')).toBeInTheDocument();
 	expect(within(row('Asks')).queryByText('Fix the login form')).not.toBeInTheDocument();
 	expect(within(row('Works')).getByText('Fix the login form')).toBeInTheDocument();
+	expect(within(row('Silent')).getByText('Working')).toBeInTheDocument();
 	expect(within(row('Broke')).getByText('Last run failed')).toHaveAttribute('title', 'No key');
 	expect(within(row('Rests')).getByText('Rests at rest')).toBeInTheDocument();
 });
@@ -196,6 +200,15 @@ describe('with several workspaces', () => {
 		await flush();
 		expect(setSessionId).toHaveBeenCalledTimes(leaves ? 1 : 0);
 		expect(getSessionSnapshot).toHaveBeenCalledWith('open-chat');
+	});
+
+	it('takes the unsent messages of its chats along, and no other', async () => {
+		for (const id of ['mine', 'other']) saveDraft(id, `For ${id}`);
+		await show([bot('Brunel'), bot('Engel')], [chat('mine', 'brunel'), chat('other', 'engel')], { spaces });
+		await pick('Brunel', 'move:work');
+		await flush();
+		expect([readDraft('mine'), readDraft('mine', 'work')]).toEqual(['', 'For mine']);
+		expect([readDraft('other'), readDraft('other', 'work')]).toEqual(['For other', '']);
 	});
 
 	it('copies a bot to another workspace without touching the open chat', async () => {

@@ -112,3 +112,27 @@ it('uses the Google compatibility fetch only for Google MCP endpoints', () => {
 	expect(createGoogleMcpFetch).toHaveBeenCalledTimes(1);
 	expect(mockHttpTransport.mock.calls[0]?.[1]?.fetch).toBe('google-fetch');
 });
+
+it('sends the token of a server and signs in with the client set for it, and sends neither when there is none', () => {
+	jest.mocked(getMcpOauth).mockReturnValue({});
+	buildTransport('remote', { type: 'http', url: 'https://mcp.example/rpc', token: 'own-token', client_id: 'own-id', client_secret: 'own-secret' });
+	buildTransport('open', { type: 'http', url: 'https://mcp.example/rpc' });
+	expect(mockHttpTransport.mock.calls.map(([, options]) => options.requestInit)).toEqual([{ headers: { Authorization: 'Bearer own-token' } }, undefined]);
+	const [own, open] = jest.mocked(createOAuthProvider).mock.calls.map(([options]) => options);
+	expect(own).toMatchObject({ clientId: 'own-id', clientSecret: 'own-secret' });
+	expect(open).not.toHaveProperty('clientId');
+	expect(open).not.toHaveProperty('clientSecret');
+});
+
+it('starts a local server on the path of the shell, with what is set for it and nothing else of the app', () => {
+	process.env.KUCEDR_PRIVATE = 'secret';
+	try {
+		const transport = buildTransport('local', { type: 'stdio', command: 'node', args: ['server.mjs'], env: { REGION: 'eu' } }, '/shell/bin');
+		const { args, env } = (transport as unknown as { _serverParams: { args: string[]; env: Record<string, string> } })._serverParams;
+		expect(args).toEqual(['server.mjs']);
+		expect(env).toMatchObject({ PATH: '/shell/bin', REGION: 'eu' });
+		expect(env).not.toHaveProperty('KUCEDR_PRIVATE');
+	} finally {
+		delete process.env.KUCEDR_PRIVATE;
+	}
+});

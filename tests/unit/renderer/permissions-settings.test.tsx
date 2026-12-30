@@ -66,6 +66,15 @@ describe('Permissions settings', () => {
 		expect(screen.getAllByRole('button', { name: 'removeLocation' })).toHaveLength(2);
 	});
 
+	it('takes no other rule for the workspace, so each one can be seen and removed', async () => {
+		agentApi.policyGet.mockResolvedValue({ ...view, read: { allow: [rule('/other'), workspaceRule], deny: [] }, write: { allow: [rule('/other')], deny: [] }, exec: { allow: [rule('/other')], deny: [] } });
+		render(<PermissionsPage />);
+
+		await screen.findByText('/other');
+		expect(screen.getAllByRole('button', { name: 'removeLocation' })).toHaveLength(2);
+		expect(screen.getAllByText('/workspace').length).toBeGreaterThan(0);
+	});
+
 	it('shows the protected locations read-only', async () => {
 		render(<PermissionsPage />);
 
@@ -202,7 +211,8 @@ describe('what each agent may always use', () => {
 			voice: [{ tool: { kind: 'mcp', serverId: 'mail', toolName: 'list' } }],
 			tasks: [],
 		});
-		agentApi.policyRevoke.mockResolvedValue({ chat: [], voice: [{ tool: { kind: 'mcp', serverId: 'mail', toolName: 'list' } }], tasks: [] });
+		let done: (value: object) => void = () => undefined;
+		agentApi.policyRevoke.mockReturnValue(new Promise((resolve) => (done = resolve)));
 		render(<PermissionsPage />);
 
 		expect(await screen.findByText('grants mail: send (until), files: move (workspaceOnly)')).toBeInTheDocument();
@@ -210,6 +220,8 @@ describe('what each agent may always use', () => {
 		expect(voice).toBeEnabled();
 		expect(tasks).toBeDisabled();
 		await user.click(chat);
+		expect(voice).toBeDisabled();
+		done({ chat: [], voice: [{ tool: { kind: 'mcp', serverId: 'mail', toolName: 'list' } }], tasks: [] });
 
 		await waitFor(() => expect(screen.queryByText(/mail: send/)).not.toBeInTheDocument());
 		expect(agentApi.policyRevoke.mock.calls).toEqual([['chat']]);
@@ -232,13 +244,19 @@ describe('what each agent may always use', () => {
 	it('is followed by what was used and what was decided', async () => {
 		agentApi.policyUses.mockResolvedValue([
 			{ time: 2, tool: 'unknown_tool', action: 'send', principal: 'tasks', child: true, scope: 'external', resource: ['https://mail.example'], decision: 'deny' },
+			{ time: 1, tool: 'refused_tool', principal: 'chat', scope: 'external', resource: [], decision: 'reject' },
+			{ time: 0, tool: 'usual_tool', principal: 'chat', scope: 'external', resource: [], decision: 'allow' },
 		]);
 		render(<PermissionsPage />);
 
-		const use = (await screen.findByText('unknown_tool · send')).closest<HTMLElement>('[class*="grid"]')!;
+		await screen.findByText('unknown_tool · send');
+		const row = (title: string): HTMLElement => screen.getByText(title).closest<HTMLElement>('[class*="grid"]')!;
+		const use = row('unknown_tool · send');
 		expect(use).toHaveTextContent(/tasks · subagent · external/);
 		expect(within(use).getByText('https://mail.example')).toBeInTheDocument();
-		expect(within(use).getByText('deny')).toBeInTheDocument();
+		expect(within(use).getByText('deny')).toHaveAttribute('data-variant', 'destructive');
+		expect(within(row('refused_tool')).getByText('reject')).toHaveAttribute('data-variant', 'destructive');
+		expect(within(row('usual_tool')).getByText('allow')).not.toHaveAttribute('data-variant', 'destructive');
 	});
 });
 
@@ -249,11 +267,20 @@ describe('the command sandbox', () => {
 		appApi.setupSandbox.mockResolvedValue({ state: 'ready', platform: 'win32' });
 		render(<PermissionsPage />);
 
-		expect(await screen.findByText('setup_required')).toBeInTheDocument();
+		expect(await screen.findByText('setup_required')).toHaveAttribute('data-variant', 'outline');
 		expect(appApi.setupSandbox).not.toHaveBeenCalled();
 		await user.click(screen.getByRole('button', { name: 'sandboxSetup' }));
 		expect(await screen.findByText('ready')).toBeInTheDocument();
+		expect(screen.getByText('ready')).toHaveAttribute('data-variant', 'secondary');
 		expect(appApi.setupSandbox).toHaveBeenCalledTimes(1);
+		expect(screen.queryByRole('button', { name: 'sandboxSetup' })).not.toBeInTheDocument();
+	});
+
+	it('is not set up from here on a system that needs an administrator for it', async () => {
+		appApi.getSandboxStatus.mockResolvedValue({ state: 'setup_required', platform: 'linux', cause: 'missing' });
+		render(<PermissionsPage />);
+
+		expect(await screen.findByText('setup_required')).toBeInTheDocument();
 		expect(screen.queryByRole('button', { name: 'sandboxSetup' })).not.toBeInTheDocument();
 	});
 

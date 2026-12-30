@@ -226,6 +226,13 @@ describe('what a task runs on', () => {
 		expect(last()).toEqual({});
 	});
 
+	it('leaves the effort of one model when another is picked', async () => {
+		show(undefined, { models }, { model: { providerId: 'acme', modelId: 'one' }, effort: 'high' });
+		await list('Model');
+		await userEvent.click(await screen.findByRole('menuitemradio', { name: /Two/ }));
+		expect(last()).toEqual({ model: { providerId: 'acme', modelId: 'two' } });
+	});
+
 	it('keeps what the coding agent may do when its model changes', async () => {
 		show(undefined, { agents, models }, { harness: { id: 'claude', modelId: 'opus', toolMode: 'coding', effort: 'high' } });
 		expect(screen.getByRole('combobox', { name: 'Permissions' })).toHaveTextContent('Ask first');

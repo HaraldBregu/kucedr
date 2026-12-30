@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { moveDraftAttachments } from '../../../src/renderer/src/pages/home/attachments/move';
 import { useAttachments } from '../../../src/renderer/src/pages/home/hooks/useAttachments';
+import { active } from '../../../src/renderer/src/spaces/active';
 
 function deferred<T>(): {
 	promise: Promise<T>;
@@ -66,6 +67,7 @@ async function sentFiles(hook: ReturnType<typeof open>): Promise<unknown> {
 
 beforeEach(() => {
 	localStorage.clear();
+	active.id = 'default';
 	savePromptFile.mockReset();
 	readPromptFile.mockReset();
 	readPromptFile.mockResolvedValue(new Uint8Array([1, 2, 3]));
@@ -256,4 +258,25 @@ it('gives the files of a refused message back to its chat, on screen only while 
 	});
 	expect(names(hook)).toEqual([]);
 	expect(drafts()).toEqual({ first: [pasted] });
+});
+
+it('gives the files of a refused message back to the page opened since, and to the workspace they were sent in', async () => {
+	let refuse: (shown: boolean) => void = () => undefined;
+	const first = open('chat-a');
+	await settle();
+	await act(() => first.result.current.addLibrary([libraryFile]));
+	act(() => void first.result.current.send({ isLoading: false, input: 'hello', handleSubmit: (_files, onUnsent) => new Promise(() => (refuse = onUnsent!)) }));
+	first.unmount();
+	const second = open('chat-a');
+	await settle();
+	expect(names(second)).toEqual([]);
+	act(() => refuse(true));
+	expect(names(second)).toEqual(['notes.md']);
+	second.unmount();
+
+	localStorage.setItem('kucedr-prompt-attachments', JSON.stringify({ 'chat-a': [pasted] }));
+	active.id = 'work';
+	act(() => refuse(false));
+	expect(Object.keys(localStorage)).toEqual(['kucedr-prompt-attachments']);
+	expect(drafts()).toEqual({ 'chat-a': [pasted, library] });
 });

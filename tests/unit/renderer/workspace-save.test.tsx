@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { APP_EVENTS } from '../../../src/renderer/src/lib/events';
 import WorkspacePage from '../../../src/renderer/src/pages/workspace/Page';
 import { WorkspaceViewer } from '../../../src/renderer/src/pages/workspace/Viewer';
+import { flush } from './flush';
 
 jest.mock('react-i18next', () => {
 	const t = (key: string, fallback?: string | { name?: string }): string => {
@@ -14,7 +15,7 @@ jest.mock('react-i18next', () => {
 });
 
 jest.mock('react-markdown', () => ({ defaultUrlTransform: (url: string) => url }));
-jest.mock('@/components/prompt-kit/markdown', () => ({ Markdown: () => null }));
+jest.mock('@/components/prompt-kit/markdown', () => ({ Markdown: () => <><a href="https://a.example/">Page</a><a href="plan.md">Plan</a></> }));
 jest.mock('@/pages/home/components/markdown', () => ({ markdownComponents: {} }));
 
 jest.mock('../../../src/renderer/src/components/app/SidebarFooter', () => ({
@@ -228,7 +229,8 @@ it('saves the last edit when the file is left, and tells about it later when tha
 	fireEvent.change(await screen.findByRole('textbox', { name: 'Editor' }), { target: { value: 'edited' } });
 	unmount();
 
-	await waitFor(() => expect(notify).toHaveBeenCalledTimes(1));
+	await flush();
+	expect(notify).toHaveBeenCalledTimes(1);
 	expect(writeWorkspaceFile).toHaveBeenCalledWith('notes.txt', 'edited', 'default');
 	render(view);
 	expect(await screen.findByRole('alert')).toHaveTextContent('disk full');
@@ -254,6 +256,16 @@ it('saves what was typed last when the window reloads or closes, and says when t
 	expect(notify).toHaveBeenCalledTimes(1);
 	fireEvent.click(screen.getByRole('button', { name: 'Save now' }));
 	await waitFor(() => expect(writeWorkspaceFile).toHaveBeenCalledWith('notes.txt', 'four', 'default'));
+});
+
+it('saves by itself soon after the last key', async () => {
+	renderViewer();
+	const editor = await screen.findByRole('textbox', { name: 'Editor' });
+	fireEvent.change(editor, { target: { value: 'edi' } });
+	fireEvent.change(editor, { target: { value: 'edited' } });
+	await waitFor(() => expect(writeWorkspaceFile).toHaveBeenCalled(), { timeout: 3000 });
+	expect(writeWorkspaceFile.mock.calls).toEqual([['notes.txt', 'edited', 'default']]);
+	expect(readWorkspaceFile).toHaveBeenLastCalledWith('notes.txt', 'default');
 });
 
 it('shows a document the Text view would damage for reading only, and edits it in Raw', async () => {
@@ -293,6 +305,19 @@ it('shows what another program wrote to the open file, but never over an edit th
 	fireEvent.click(screen.getByRole('button', { name: 'Save now' }));
 	expect(await screen.findByRole('alert')).toHaveTextContent('Another program changed this file');
 	expect(writeWorkspaceFile).not.toHaveBeenCalled();
+});
+
+it('opens a web link in the browser of the app and any other as the file it names', async () => {
+	readWorkspaceFile.mockResolvedValue('---\ntitle: Notes\n---\n[Page](https://a.example/) [Plan](plan.md)');
+	const onFileSelect = jest.fn();
+	const opened = jest.fn((event: Event) => event.preventDefault());
+	window.addEventListener(APP_EVENTS.openLink, opened);
+	render(<WorkspaceViewer file={{ type: 'file', name: 'notes.md', path: 'docs/notes.md' }} onFileSelect={onFileSelect} wide={false} onWideChange={jest.fn()} reader={reader} onReaderChange={jest.fn()} />);
+	fireEvent.click(await screen.findByText('Page'));
+	fireEvent.click(screen.getByText('Plan'));
+	window.removeEventListener(APP_EVENTS.openLink, opened);
+	expect(opened.mock.calls.map(([event]) => (event as CustomEvent<string>).detail)).toEqual(['https://a.example/']);
+	expect(onFileSelect.mock.calls).toEqual([[{ type: 'file', name: 'plan.md', path: 'docs/plan.md' }]]);
 });
 
 it('opens a link of the file in a browser beside it, and keeps it out of the chat', async () => {

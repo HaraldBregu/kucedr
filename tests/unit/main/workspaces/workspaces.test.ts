@@ -120,7 +120,8 @@ it('keeps the memory, knowledge and Library of a sealed case apart from the ones
 	const personal = resolveWorkspace('default');
 	const open = resolveWorkspace(id);
 	for (const place of ['memory', 'rag', 'library', 'sessions'] as const) expect(open[place]).toBe(personal[place]);
-	expect(open.partition).not.toBe(personal.partition);
+	expect([personal.partition, open.partition]).toEqual(['persist:agent-browser', `persist:agent-browser-${id}`]);
+	expect([personal.browser, open.browser]).toEqual([at('data', 'browser'), at('data', 'browser', id)]);
 	expect(open.case).toBeUndefined();
 	writeWorkspaces(readWorkspaces().map((record) => ({ ...record, sealed: true })));
 	const sealed = resolveWorkspace(id);

@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { BotCards } from '../../../src/renderer/src/pages/home/bots/Cards';
 import { cardedBots } from '../../../src/renderer/src/pages/home/bots/carded';
@@ -61,6 +61,16 @@ describe('the cards', () => {
 		await userEvent.click(within(cards()[1]).getByRole('button'));
 		window.removeEventListener('kucedr:open-bot', listen);
 		expect(opened.mock.calls).toEqual([['id-Bea']]);
+	});
+
+	it('open the menu of the bot with the right button', async () => {
+		const asked = jest.fn();
+		const listen = (event: Event): void => void asked((event as CustomEvent<string>).detail);
+		window.addEventListener('kucedr:bot-menu', listen);
+		await show([bot('Ada'), bot('Bea')]);
+		fireEvent.contextMenu(within(cards()[1]).getByRole('button'));
+		window.removeEventListener('kucedr:bot-menu', listen);
+		expect(asked.mock.calls).toEqual([['id-Bea']]);
 	});
 
 	it('tell how each bot is now', async () => {

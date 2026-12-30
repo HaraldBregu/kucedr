@@ -1,5 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import i18next from 'i18next';
+import en from '../../../resources/i18n/en/main.json';
 import { Claims } from '../../../src/renderer/src/pages/home/components/Claims';
 import { claimsOf } from '../../../src/renderer/src/pages/home/components/claim';
 import { SpacesContext } from '../../../src/renderer/src/spaces/context';
@@ -53,6 +55,16 @@ it('marks a claim whose capture does not exist as unverified', async () => {
 	expect(within(second).getByText('chat.claims.unverified')).toBeInTheDocument();
 	await userEvent.click(within(first).getByText('Register'));
 	expect(caseOpen.mock.calls).toEqual([['case', 'one.pdf']]);
+});
+
+it('counts a claim whose capture does not exist among the unverified ones', async () => {
+	i18next.addResourceBundle('en', 'translation', en, true, true);
+	try {
+		await show(answer);
+		expect(screen.getByRole('button')).toHaveTextContent('2 claims, 1 unverified');
+	} finally {
+		i18next.removeResourceBundle('en', 'translation');
+	}
 });
 
 it('verifies nothing when the captures cannot be read', async () => {

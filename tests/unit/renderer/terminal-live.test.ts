@@ -111,6 +111,19 @@ describe('a terminal of a chat', () => {
 		expect(api.kill).toHaveBeenCalledWith({ id: live.session });
 	});
 
+	it('does not leave the shell behind that was still starting when it closed', async () => {
+		const live = await show({ program: 'codex' });
+		let answer = (_info: TerminalSessionInfo): void => undefined;
+		api.create.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+		exits({ id: live.session, exitCode: 0 });
+		live.close();
+		api.kill.mockClear();
+		const [request] = api.create.mock.lastCall!;
+		answer(info(request));
+		await settle();
+		expect(api.kill.mock.calls).toEqual([[{ id: request.id }]]);
+	});
+
 	it('starts in the usual folder when its last one is gone, and says why it could not start at all', async () => {
 		api.create.mockRejectedValueOnce(new Error('That folder is gone.'));
 		const live = await show({ cwd: '/work', folder: '/work/old' });
@@ -259,6 +272,16 @@ describe('what is put into a terminal', () => {
 		sure.mockResolvedValue(false);
 		const live = await show();
 		live.insert('one\ntwo');
+		await settle();
+		expect(sure).toHaveBeenCalledWith(2);
+		expect(sent()).toBe('');
+	});
+
+	it('from the menu is asked about too, and does not reach the shell past that', async () => {
+		sure.mockResolvedValue(false);
+		const live = await show();
+		const event = Object.assign(new Event('paste', { bubbles: true, cancelable: true }), { clipboardData: { getData: () => 'one\ntwo', files: [] } });
+		live.term.textarea!.dispatchEvent(event);
 		await settle();
 		expect(sure).toHaveBeenCalledWith(2);
 		expect(sent()).toBe('');

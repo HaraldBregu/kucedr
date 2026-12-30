@@ -1,12 +1,13 @@
 import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { app } from 'electron';
+import { app, webContents } from 'electron';
 import { paneShown } from '../../../../src/main/agent/tools/web/browser/pane';
 import { getLastWorkspace } from '../../../../src/main/settings_store';
 import { bindWorkspace } from '../../../../src/main/workspaces/bind';
 import { boundWorkspaces } from '../../../../src/main/workspaces/bound';
 import { sweepPartitions } from '../../../../src/main/workspaces/sweep';
+import { sendToWorkspace } from '../../../../src/main/workspaces/send';
 import { switchWorkspace } from '../../../../src/main/workspaces/switch';
 import { transientContents } from '../../../../src/main/workspaces/transient';
 import { writeWorkspaces } from '../../../../src/main/workspaces/write';
@@ -59,6 +60,20 @@ it('leaves a window where it is when the workspace does not exist', () => {
 	expect(boundWorkspaces.get(1)).toBe(SHOP);
 	window.close();
 	expect(boundWorkspaces.has(1)).toBe(false);
+});
+
+it('tells what changed in a workspace only to the windows that show it', () => {
+	const [personal, shop, closed] = [1, 2, 3].map((id) => ({ ...page(id), isDestroyed: () => id === 3 }));
+	jest.mocked(webContents.getAllWebContents).mockReturnValue([personal, shop, closed] as never);
+	switchWorkspace(shop as never, SHOP);
+	for (const window of [personal, shop, closed]) window.send.mockClear();
+	sendToWorkspace(SHOP, 'changed', 1);
+	expect(shop.send.mock.calls).toEqual([['changed', 1]]);
+	expect(personal.send).not.toHaveBeenCalled();
+	sendToWorkspace('default', 'changed', 2);
+	expect(personal.send.mock.calls).toEqual([['changed', 2]]);
+	expect(shop.send).toHaveBeenCalledTimes(1);
+	expect(closed.send).not.toHaveBeenCalled();
 });
 
 it('opens the next window in the workspace used last, but for a window that shows one only for a moment', () => {

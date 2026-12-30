@@ -96,6 +96,17 @@ describe('app lock', () => {
 		await waitFor(() => expect(app.setLock).toHaveBeenCalledWith({ enabled: true, idleMinutes: 0, current: 'right' }));
 	});
 
+	it('offers Touch ID only where there is one', async () => {
+		const { unmount } = render(<Lock />);
+		expect(await screen.findByRole('switch', { name: 'Unlock with Touch ID' })).toBeInTheDocument();
+		unmount();
+		app.getLock.mockResolvedValue({ ...lock, touchIdAvailable: false });
+		app.refreshHello.mockResolvedValue({ ...lock, touchIdAvailable: false });
+		render(<Lock />);
+		await screen.findByRole('switch', { name: 'App lock' });
+		expect(screen.queryByRole('switch', { name: 'Unlock with Touch ID' })).not.toBeInTheDocument();
+	});
+
 	it('takes a new passphrase only when it is long enough and typed twice the same', async () => {
 		const user = userEvent.setup();
 		app.getLock.mockResolvedValue({ ...lock, enabled: false });
@@ -193,6 +204,9 @@ describe('encryption', () => {
 		expect(app.setVault).toHaveBeenCalledWith(false);
 		expect(await screen.findByText('A chat is running.')).toBeInTheDocument();
 		expect(screen.getByRole('switch', { name: 'Encrypt data on this device' })).toBeChecked();
+		app.getVault.mockResolvedValue({ enabled: false, available: true });
+		await user.click(screen.getByRole('switch', { name: 'Encrypt data on this device' }));
+		await waitFor(() => expect(screen.getByRole('switch', { name: 'Encrypt data on this device' })).not.toBeChecked());
 	});
 
 	it('cannot be changed without a keychain', async () => {
@@ -213,6 +227,8 @@ describe('sites that commands may reach', () => {
 		await waitFor(() => expect(screen.getByRole('textbox', { name: 'Add a site' })).toHaveValue(''));
 		await user.click(screen.getByRole('button', { name: 'Remove npmjs.org' }));
 		expect(app.setSites).toHaveBeenLastCalledWith({ strict: true, hosts: ['github.com'] });
+		await user.click(screen.getByRole('switch', { name: 'Only allowed sites' }));
+		expect(app.setSites).toHaveBeenLastCalledWith({ strict: false, hosts: ['github.com'] });
 	});
 
 	it('keep a refused address in the field and out of the list', async () => {
@@ -236,6 +252,16 @@ it('hides a term of the user next to the ones already hidden', async () => {
 	expect(app.setMask).toHaveBeenLastCalledWith({ personal: true, terms: ['Mario Rossi', 'Via Roma 1'] });
 	await user.click(await screen.findByRole('button', { name: 'Remove Mario Rossi' }));
 	expect(app.setMask).toHaveBeenLastCalledWith({ personal: true, terms: ['Via Roma 1'] });
+});
+
+it('keeps a term that could not be hidden in the field', async () => {
+	const user = userEvent.setup();
+	app.getMask.mockResolvedValue({ personal: true, terms: [] });
+	app.setMask.mockRejectedValue(new Error('The disk is full.'));
+	render(<Personal />);
+	await user.type(await screen.findByRole('textbox', { name: 'Hide a term' }), 'Via Roma 1{Enter}');
+	expect(await screen.findByText('The disk is full.')).toBeInTheDocument();
+	expect(screen.getByRole('textbox', { name: 'Hide a term' })).toHaveValue('Via Roma 1');
 });
 
 it('offers to have providers keep less only when one of them can', async () => {

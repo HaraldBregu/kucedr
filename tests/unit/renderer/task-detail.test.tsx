@@ -1,6 +1,8 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { readDraft } from '../../../src/renderer/src/pages/home/draft/read';
+import { saveDraft } from '../../../src/renderer/src/pages/home/draft/save';
 import TaskDetailsPage from '../../../src/renderer/src/pages/settings/pages/tasks/detail/Page';
 
 jest.mock('react-i18next', () => {
@@ -173,8 +175,26 @@ it('opens the session folder from a history entry', async () => {
 	expect(openSessionFolder).toHaveBeenCalledWith('session-1');
 });
 
+it.each([
+	['month', 'settings.cron.ceilings.heldMonth'],
+	['unknown', 'settings.cron.ceilings.heldUnknown'],
+])('says why a task is held: %s', async (held, reason) => {
+	status.mockResolvedValue([{ ...task, held }]);
+	render(
+		<MemoryRouter initialEntries={['/settings/tasks/task-1/detail']}>
+			<Routes>
+				<Route path="/settings/tasks/:taskId/detail" element={<TaskDetailsPage />} />
+			</Routes>
+		</MemoryRouter>
+	);
+
+	expect(await screen.findByText(reason)).toBeInTheDocument();
+	expect(screen.queryByRole('button', { name: 'Check settings' })).not.toBeInTheDocument();
+});
+
 it('deletes a session from its history item', async () => {
 	const user = userEvent.setup();
+	saveDraft('session-1', 'half a question');
 	render(
 		<MemoryRouter initialEntries={['/settings/tasks/task-1/detail']}>
 			<Routes>
@@ -189,4 +209,5 @@ it('deletes a session from its history item', async () => {
 
 	await waitFor(() => expect(deleteSession).toHaveBeenCalledWith('session-1'));
 	expect(await screen.findByText('No history yet')).toBeInTheDocument();
+	expect(readDraft('session-1')).toBe('');
 });

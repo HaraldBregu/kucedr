@@ -32,6 +32,8 @@ const calls = {
 	rename: jest.fn(),
 	caseInfo: jest.fn(),
 	caseTimestampService: jest.fn(),
+	caseTimestampServiceSet: jest.fn(),
+	caseTimestamp: jest.fn(),
 	caseExport: jest.fn(),
 	caseCheck: jest.fn(),
 };
@@ -90,8 +92,8 @@ describe('deleting a workspace', () => {
 		await user.clear(within(dialog).getByLabelText('Type Work to confirm.'));
 		await user.type(within(dialog).getByLabelText('Type Work to confirm.'), 'Work');
 		await user.click(confirm);
+		await waitFor(() => expect(screen.getByTestId('place').textContent).toBe('/settings/workspaces'));
 		expect(calls.remove.mock.calls).toEqual([['w1', false]]);
-		await waitFor(() => expect(screen.getByTestId('place')).toHaveTextContent('/settings/workspaces'));
 	});
 
 	it('deletes the chats too only when they are ticked, and says so first', async () => {
@@ -100,6 +102,7 @@ describe('deleting a workspace', () => {
 		await user.click(within(dialog).getByRole('checkbox'));
 		expect(dialog).toHaveTextContent("They will be deleted and can't be recovered.");
 		await user.type(within(dialog).getByLabelText('Type Work to confirm.'), 'Work{Enter}');
+		await waitFor(() => expect(screen.getByTestId('place').textContent).toBe('/settings/workspaces'));
 		expect(calls.remove.mock.calls).toEqual([['w1', true]]);
 	});
 
@@ -129,6 +132,12 @@ describe('deleting a workspace', () => {
 		await user.click(within(dialog).getByRole('button', { name: 'Export evidence…' }));
 		expect(calls.caseExport).toHaveBeenCalledWith('w1');
 		expect(calls.remove).not.toHaveBeenCalled();
+	});
+
+	it('says that what an earlier case kept goes too', async () => {
+		calls.contents.mockResolvedValue({ ...contents, case: true });
+		const user = show('/settings/workspaces/w1', personal, work);
+		expect(await askDelete(user)).toHaveTextContent('What the sealed case kept before it was turned off');
 	});
 
 	it('says what is left in a vector database it could not reach', async () => {
@@ -219,7 +228,7 @@ it('tells what does not match in an evidence bundle', async () => {
 	calls.caseCheck.mockResolvedValue({ ok: false, problems: ['a.png was changed.', 'log.jsonl is missing.'], files: 2, logEntries: 0 });
 	const user = show('/settings/workspaces', personal);
 	await user.click(screen.getByRole('button', { name: 'Check a bundle…' }));
-	expect(await screen.findByText('The bundle does not match: a.png was changed. log.jsonl is missing.')).toBeInTheDocument();
+	expect(await screen.findByRole('alert')).toHaveTextContent('The bundle does not match: a.png was changed. log.jsonl is missing.');
 });
 
 it('shows where the log of a sealed case was changed', async () => {
@@ -227,4 +236,32 @@ it('shows where the log of a sealed case was changed', async () => {
 	calls.caseInfo.mockResolvedValue({ log: { ok: false, entries: 9, brokenAt: 4 }, captures: [] });
 	show('/settings/workspaces/w1', personal, { ...work, sealed: true });
 	expect(await screen.findByText('The chain breaks at entry 4: an entry was removed or changed.')).toBeInTheDocument();
+});
+
+it('has the log of a sealed case stamped by the service typed', async () => {
+	calls.caseTimestampService.mockResolvedValue('https://old.example');
+	calls.caseInfo.mockResolvedValue({ log: { ok: true, entries: 9 }, captures: [] });
+	calls.caseTimestamp.mockRejectedValueOnce(new Error('The service did not answer.')).mockResolvedValue({ digest: '0123456789abcdef0123' });
+	const user = show('/settings/workspaces/w1', personal, { ...work, sealed: true });
+	const service = await screen.findByRole('textbox', { name: 'Timestamp service address' });
+	await waitFor(() => expect(service).toHaveValue('https://old.example'));
+	await user.clear(service);
+	await user.type(service, 'https://stamp.example');
+	await user.click(screen.getByRole('button', { name: 'Timestamp the log' }));
+	expect(await screen.findByText('The service did not answer.')).toBeInTheDocument();
+	expect(calls.caseTimestampServiceSet).toHaveBeenLastCalledWith('w1', 'https://stamp.example');
+	await user.click(screen.getByRole('button', { name: 'Timestamp the log' }));
+	expect(await screen.findByText(/^Timestamp received for digest 0123456789abcdef…/)).toBeInTheDocument();
+	expect(calls.caseTimestamp.mock.calls).toEqual([['w1'], ['w1']]);
+});
+
+it('is renamed only to a name of its own', async () => {
+	const user = show('/settings/workspaces/w1', personal, work);
+	const name = await screen.findByRole('textbox', { name: 'Workspace name' });
+	const save = within(name.closest('form')!).getByRole('button', { name: 'Save' });
+	expect(save).toBeDisabled();
+	await user.clear(name);
+	expect(save).toBeDisabled();
+	await user.type(name, 'Office{Enter}');
+	expect(calls.rename.mock.calls).toEqual([['w1', 'Office']]);
 });

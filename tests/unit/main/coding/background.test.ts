@@ -5,6 +5,9 @@ import { CodingSessions, type BotChat } from '../../../../src/main/coding/backgr
 import type { Coder } from '../../../../src/main/coding/coding';
 import type { CodingResponseEvent, CodingRunRequest, CodingRunResult } from '../../../../src/shared/coding_types';
 
+let mockLocked = false;
+jest.mock('../../../../src/main/vault/locked', () => ({ isVaultLocked: () => mockLocked }));
+
 const roots: string[] = [];
 
 beforeEach(() => jest.useFakeTimers());
@@ -411,6 +414,21 @@ describe('after a restart of the app', () => {
 		expect(readFileSync(`${file}.corrupt`, 'utf8')).toBe('[{"id":');
 		expect(error).toHaveBeenCalledTimes(1);
 		error.mockRestore();
+	});
+
+	it('leaves its file alone while the key of the vault cannot be read, and knows its sessions once it can', async () => {
+		const { sessions, folder, file, open, status } = agents();
+		await sessions.start('chat', { folder: folder('a'), task: 'one', workspaceId: 'w' });
+		const saved = readFileSync(file, 'utf8');
+		const again = open();
+		mockLocked = true;
+		try {
+			expect(status(again)).toEqual({});
+		} finally {
+			mockLocked = false;
+		}
+		expect(readFileSync(file, 'utf8')).toBe(saved);
+		expect(status(again)).toEqual({ one: 'cancelled' });
 	});
 
 	it('starts nothing beside a turn the daemon still has', async () => {

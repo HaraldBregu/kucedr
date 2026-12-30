@@ -70,6 +70,17 @@ it('remembers picked files after a restart and starts over when the list is dama
 	expect(app.readable(picked, [])).toBe(false);
 });
 
+it('forgets the files picked longest ago once there are too many', () => {
+	const files = Array.from({ length: 1000 }, (_, index) => path.join(mine, `${index}.txt`));
+	mkdirSync(path.join(root, 'settings'), { recursive: true });
+	writeFileSync(path.join(root, 'settings', 'picked-files.json'), JSON.stringify(files));
+	start();
+	app.pickFile(files[0]);
+	app.pickFile(path.join(mine, 'new.txt'));
+
+	expect([files[0], files[1], files[2], path.join(mine, 'new.txt')].map((file) => app.readable(file, []))).toEqual([true, false, true, true]);
+});
+
 it('keeps a pasted file inside its own folder whatever it is called', async () => {
 	const file = await app.saveAttachment('../../../settings/bots.json', Buffer.from('x'), chat);
 	const loose = await app.saveAttachment('a.txt', Buffer.from('y'), '../../settings');
@@ -109,6 +120,8 @@ it('forgets the files of a deleted chat but not the ones another chat or a draft
 	expect([alone, shared, drafted].map((file) => app.readable(file, []))).toEqual([false, true, true]);
 	expect(existsSync(copy)).toBe(false);
 	expect([alone, shared, drafted].every(existsSync)).toBe(true);
+	start();
+	expect([alone, shared, drafted].map((file) => app.readable(file, []))).toEqual([false, true, true]);
 });
 
 it('waits with forgetting until the window said what is in its drafts', () => {
@@ -118,7 +131,7 @@ it('waits with forgetting until the window said what is in its drafts', () => {
 
 	app.releaseAttachments(chat, sessions);
 	expect([kept, lost].map((file) => app.readable(file, []))).toEqual([true, true]);
-	app.holdFiles({ [other]: [kept] });
+	app.holdFiles({ [chat]: [lost], [other]: [kept] });
 	expect([kept, lost].map((file) => app.readable(file, []))).toEqual([true, false]);
 });
 

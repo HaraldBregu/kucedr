@@ -6,6 +6,7 @@ import en from '../../../resources/i18n/en/main.json';
 import { Forward } from '../../../src/renderer/src/bots/Forward';
 import { Window } from '../../../src/renderer/src/bots/Window';
 import { openWebLink } from '../../../src/renderer/src/lib/weblink';
+import { saveDraftAttachments } from '../../../src/renderer/src/pages/home/attachments/save';
 import { saveDraft } from '../../../src/renderer/src/pages/home/draft/save';
 import { active } from '../../../src/renderer/src/spaces/active';
 import type { AgentSessionSummary } from '../../../src/shared/agent_types';
@@ -22,18 +23,18 @@ jest.mock('../../../src/renderer/src/pages/home/transcript', () => ({ transcript
 jest.mock('../../../src/renderer/src/lib/html', () => ({ html: () => '' }));
 jest.mock('../../../src/renderer/src/components/app/navigationbar/components/WindowControls', () => ({ WindowControls: () => null }));
 jest.mock('../../../src/renderer/src/pages/home/bots/Edit', () => ({
-	BotEdit: ({ open, inline, page, onSaved }: { open: boolean; inline?: boolean; page?: string | { task: string }; onSaved: (bot: unknown, created?: boolean) => void }) =>
+	BotEdit: ({ open, inline, page, workspace, onSaved }: { open: boolean; inline?: boolean; page?: string | { task: string }; workspace?: { name: string }; onSaved: (bot: unknown, created?: boolean) => void }) =>
 		inline ? (
 			<div role="form" aria-label={typeof page === 'string' ? page : page?.task} />
 		) : open ? (
-			<button type="button" onClick={() => onSaved({ id: 'made', name: 'Made', avatar: {}, workspace: 'work' }, true)}>
+			<button type="button" title={workspace?.name} onClick={() => onSaved({ id: 'made', name: 'Made', avatar: {}, workspace: 'work' }, true)}>
 				Create it
 			</button>
 		) : null,
 }));
 
 const bots = { all: jest.fn(), start: jest.fn(), sessions: jest.fn(), update: jest.fn(), run: jest.fn(), pause: jest.fn(), directory: jest.fn() };
-const agent = { holdPromptFiles: jest.fn(), viewSession: jest.fn(), renameSession: jest.fn(), archiveSession: jest.fn(), deleteSession: jest.fn(), setSessionModel: jest.fn() };
+const agent = { holdPromptFiles: jest.fn(), viewSession: jest.fn(), renameSession: jest.fn(), archiveSession: jest.fn(), deleteSession: jest.fn(), setSessionModel: jest.fn(), getLastMessages: jest.fn() };
 const workspaces = { list: jest.fn(), select: jest.fn() };
 const win = { showContextMenu: jest.fn(), showRoute: jest.fn(), isMaximized: jest.fn(), isFullScreen: jest.fn() };
 const command = jest.fn();
@@ -108,17 +109,19 @@ describe('the bots of every workspace', () => {
 		await show([
 			{ bot: bot('Ada'), chats: [chat('a', { lastMessageAtMs: 5 })] },
 			{ bot: bot('Bea', { workspace: 'work' }), chats: [] },
-			{ bot: bot('Cleo'), chats: [chat('old', { lastMessageAtMs: 90, archived: true }), chat('c', { lastMessageAtMs: 9 })] },
+			{ bot: bot('Cleo'), chats: [chat('old', { lastMessageAtMs: 90, archived: true, needs: 'May I write?' }), chat('c', { lastMessageAtMs: 9 })] },
 		]);
 		const names = (group: string): (string | null)[] => within(screen.getByRole('region', { name: group })).getAllByRole('listitem').map((item) => item.querySelector('.font-medium')!.textContent);
 		expect(names('Personal')).toEqual(['Cleo', 'Ada']);
 		expect(names('Work')).toEqual(['Bea']);
+		expect(list().queryByTitle('May I write?')).not.toBeInTheDocument();
 	});
 
 	it('are searched in folded workspaces too', async () => {
 		await show([{ bot: bot('Ada'), chats: [] }, { bot: bot('Bea', { workspace: 'work' }), chats: [] }]);
 		await userEvent.click(list().getByRole('button', { name: 'Work' }));
 		expect(list().queryByText('Bea')).not.toBeInTheDocument();
+		expect(localStorage.getItem('bots-window-collapsed')).toBe('["work"]');
 		await userEvent.type(list().getByRole('searchbox'), 'be');
 		expect(list().getByText('Bea')).toBeInTheDocument();
 		expect(list().queryByText('Ada')).not.toBeInTheDocument();
@@ -159,15 +162,17 @@ describe('the bots of every workspace', () => {
 	});
 
 	it.each([
-		[true, 'Ada unsent'],
-		[false, 'Ada new'],
-	])('come back at a chat never sent only when something waits in it (%s)', async (typed, expected) => {
+		['words', 'Ada unsent'],
+		['a file', 'Ada unsent'],
+		['nothing', 'Ada new'],
+	])('come back at a chat never sent only when something waits in it (%s)', async (waits, expected) => {
 		localStorage.setItem('bots-window-bot', 'ada');
 		localStorage.setItem('bots-window-chat', 'unsent');
-		if (typed) saveDraft('unsent', 'Half a thought');
+		if (waits === 'words') saveDraft('unsent', 'Half a thought');
+		if (waits === 'a file') saveDraftAttachments('unsent', [{ path: '/one.txt', file: new File([], 'one.txt') }]);
 		await show([{ bot: bot('Ada'), chats: [chat('new')] }]);
 		expect(screen.getByTestId('chat')).toHaveTextContent(expected);
-		expect(bots.start.mock.calls).toEqual(typed ? [['ada', 'unsent']] : []);
+		expect(bots.start.mock.calls).toEqual(waits === 'nothing' ? [] : [['ada', 'unsent']]);
 	});
 
 	it('open at the chat a notification names, any other chat in the main window', async () => {
@@ -188,6 +193,23 @@ describe('the bots of every workspace', () => {
 		all = [];
 		await tell('changed');
 		expect(screen.queryByTestId('chat')).not.toBeInTheDocument();
+	});
+
+	it('are read again when a run starts or the window is looked at, as those of other workspaces tell nothing', async () => {
+		await show([{ bot: bot('Ada'), chats: [] }]);
+		all = [{ bot: bot('Bea', { workspace: 'work' }), chats: [] }];
+		await tell('run');
+		expect(list().getByText('Bea')).toBeInTheDocument();
+		all = [{ bot: bot('Cleo', { workspace: 'work' }), chats: [] }];
+		await act(async () => void window.dispatchEvent(new Event('focus')));
+		expect(list().getByText('Cleo')).toBeInTheDocument();
+	});
+
+	it('are made in the workspace that is open, unless another one is picked', async () => {
+		await show([{ bot: bot('Bea', { workspace: 'work' }), chats: [chat('one')] }]);
+		await open('Bea');
+		await userEvent.click(list().getByRole('button', { name: 'New bot' }));
+		expect(screen.getByRole('button', { name: 'Create it' })).toHaveAttribute('title', 'Work');
 	});
 
 	it('are created without the window closing on what was typed', async () => {
@@ -229,6 +251,33 @@ describe('the details of a bot', () => {
 		await confirmed('Delete');
 		expect(agent.deleteSession.mock.calls).toEqual([['one']]);
 		await waitFor(() => expect(screen.getByTestId('chat')).toHaveTextContent('Ada two'));
+	});
+
+	it('stay at the open chat when another is deleted, and get a new one after the last', async () => {
+		await show([{ bot: bot('Ada'), chats: [chat('one'), chat('three'), chat('two')] }]);
+		await open('Ada');
+		await userEvent.click(details('Ada').getByText('Chat two'));
+		const remove = async (id: string): Promise<void> => {
+			fireEvent.keyDown(details('Ada').getByText(`Chat ${id}`).closest('button')!, { key: 'Backspace' });
+			await confirmed('Delete');
+		};
+		await remove('one');
+		expect(screen.getByTestId('chat')).toHaveTextContent('Ada two');
+		await remove('three');
+		await remove('two');
+		expect(bots.start.mock.calls).toEqual([['ada', expect.any(String), undefined]]);
+		expect(screen.getByTestId('chat')).toHaveTextContent(`Ada ${bots.start.mock.calls[0][1]}`);
+	});
+
+	it('are saved to a file whose name every system takes', async () => {
+		const exportDocument = jest.fn().mockResolvedValue(undefined);
+		Object.defineProperty(window, 'app', { configurable: true, value: { exportDocument } });
+		agent.getLastMessages.mockResolvedValue([]);
+		await show([{ bot: bot('Ada'), chats: [chat('one', { title: 'Costs: May/June?' }), chat('two', { title: '???' })] }]);
+		await open('Ada');
+		await answers('export:md', () => void fireEvent.contextMenu(details('Ada').getByText('Costs: May/June?')));
+		await answers('export:md', () => void fireEvent.contextMenu(details('Ada').getByText('???')));
+		expect(exportDocument.mock.calls.map(([name]) => name)).toEqual(['Costs  May June', 'chat']);
 	});
 
 	it('keep a chat open that could not be deleted', async () => {
@@ -294,6 +343,10 @@ describe('the details of a bot', () => {
 		expect(bots.run.mock.calls).toEqual([['ada', 't']]);
 		await menu('pause');
 		expect(bots.pause.mock.calls).toEqual([['ada', true, { task: 't' }]]);
+		all = [{ bot: bot('Ada', { tasks: [{ ...task, paused: true }, { ...task, id: 'other', text: 'Sort mail' }] }), chats: [chat('one')] }];
+		await tell('changed');
+		await menu('pause');
+		expect(bots.pause).toHaveBeenLastCalledWith('ada', false, { task: 't' });
 		await menu('remove');
 		await confirmed('Remove');
 		expect(bots.update.mock.calls).toEqual([['ada', expect.objectContaining({ tasks: [expect.objectContaining({ id: 'other' })] }), { fields: [], tasks: ['t'] }]]);

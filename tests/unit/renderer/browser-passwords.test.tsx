@@ -101,6 +101,7 @@ it('opens a locked store before a password can be changed, and never shows the o
 	expect(pane.passwordsUnlock).toHaveBeenCalledWith('primary-1');
 	const dialog = await screen.findByRole('dialog', { name: 'Edit saved password' });
 	expect(within(dialog).getByLabelText('New password')).toHaveValue('');
+	expect(within(dialog).getByLabelText('Username')).toHaveValue('mario');
 	await user.clear(within(dialog).getByLabelText('Username'));
 	await user.type(within(dialog).getByLabelText('Username'), 'luigi{Enter}');
 	await waitFor(() => expect(pane.passwordsUpdate).toHaveBeenCalledWith('a', { url: 'https://bank.example/login', username: 'luigi', password: '' }));
@@ -138,9 +139,15 @@ it('removes the primary password only with the current one', async () => {
 	await waitFor(() => expect(pane.passwordsPrimarySet).toHaveBeenCalledWith('primary-1', null, false));
 });
 
-it('hides what was shown when the store is locked by hand', async () => {
-	pane.passwordsStatus.mockResolvedValue({ ...status, primary: { set: true, locked: false, touch: false }, verified: true });
+it('hides what was shown when it is changed or the store is locked by hand', async () => {
+	pane.passwordsStatus.mockResolvedValue({ ...status, check: 'primary', primary: { set: true, locked: false, touch: false }, verified: true });
 	const user = await show();
+	await user.click(within(row('bank.example')).getByRole('button', { name: 'Show password' }));
+	expect(await screen.findByText('mario · s3cret')).toBeInTheDocument();
+	await user.click(within(row('bank.example')).getByRole('button', { name: 'Edit' }));
+	const dialog = await screen.findByRole('dialog', { name: 'Edit saved password' });
+	await user.type(within(dialog).getByLabelText('New password'), 'changed{Enter}');
+	await waitFor(() => expect(screen.queryByText(/s3cret/)).not.toBeInTheDocument());
 	await user.click(within(row('bank.example')).getByRole('button', { name: 'Show password' }));
 	expect(await screen.findByText('mario · s3cret')).toBeInTheDocument();
 	await user.click(screen.getByRole('button', { name: 'Lock now' }));

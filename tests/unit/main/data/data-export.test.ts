@@ -6,6 +6,10 @@ const root = mkdtempSync(path.join(tmpdir(), 'kucedr-data-export-'));
 process.env.KUCEDR_E2E_DATA_ROOT = root;
 jest.mock('electron-store', () => jest.requireActual('../shared/conf'));
 
+import { readRagManifest, writeRagManifest } from '../../../../src/main/agent/knowledge/rag/rag_manifest';
+import { getRagConfiguration } from '../../../../src/main/agent/knowledge/rag/rag_store';
+import { ragVectorStore } from '../../../../src/main/agent/knowledge/rag/vector';
+import { TASKS_STORE_MARKER } from '../../../../src/main/agent/agent_profile_tasks_storage';
 import { DataController } from '../../../../src/main/data/data_controller';
 import { memoryPath } from '../../../../src/main/memory/path';
 import { botMemory } from '../../../../src/main/bots/memory';
@@ -45,7 +49,7 @@ const exported = (): Record<string, string> =>
 	);
 
 beforeEach(() => {
-	for (const entry of ['sessions', 'elsewhere', 'out']) rmSync(path.join(root, entry), { recursive: true, force: true });
+	for (const entry of ['sessions', 'elsewhere', 'out', 'settings/tasks.json']) rmSync(path.join(root, entry), { recursive: true, force: true });
 	put(
 		path.join(root, 'settings', 'workspaces.json'),
 		JSON.stringify({
@@ -66,6 +70,7 @@ beforeEach(() => {
 	);
 	put(path.join(root, 'settings', 'images', 'case-picture.png'), 'picture of the case');
 	put(path.join(root, 'settings', `notes-${CASE}.json`), '{"text":"the case"}');
+	put(path.join(root, 'settings', `notes-${CASE_BOT}.json`), '{}');
 	put(path.join(root, 'settings', 'activity.jsonl'), `{"id":"1","text":"open"}\n{"id":"2","workspace":"${CASE}","text":"the case"}\n`);
 	for (const name of ['vault.json', 'mask.json', 'lock.json', 'picked-files.json'])
 		put(path.join(root, 'settings', name), `private ${name}`);
@@ -75,6 +80,7 @@ beforeEach(() => {
 	put(memoryPath(resolveWorkspace('default')), 'I like tea');
 	put(memoryPath(resolveWorkspace(CASE)), 'The other side has a lawyer');
 	put(memoryPath(botMemory(resolveWorkspace(PROJECT), PROJECT_BOT)), 'Writes short texts');
+	put(path.join(botMemory(resolveWorkspace(PROJECT), PROJECT_BOT).memory, 'notes', 'style.md'), 'No long words');
 	put(memoryPath(botMemory(resolveWorkspace(CASE), CASE_BOT)), 'Knows the file number');
 });
 afterAll(() => rmSync(root, { recursive: true, force: true }));
@@ -88,6 +94,7 @@ it('exports every workspace and tells nothing about a sealed case', async () => 
 		[`sessions/${sessions[PROJECT]}/messages.json`]: expect.stringContaining('chat in'),
 		'memory/MEMORY.md': 'I like tea',
 		[`memory/bots/${PROJECT_BOT}/MEMORY.md`]: 'Writes short texts',
+		[`memory/bots/${PROJECT_BOT}/notes/style.md`]: 'No long words',
 		'providers/settings.json': '{"models":[]}',
 	});
 	expect(files['settings/activity.jsonl']).toBe('{"id":"1","text":"open"}\n');
@@ -127,9 +134,12 @@ it('exports encrypted chats in a form that can be read', async () => {
 		const cut = sealLine('{"step":3}').slice(0, -8);
 		put(path.join(directory, 'run.jsonl'), `${sealLine('{"step":1}')}\n{"step":2}\n${cut}\n`);
 
+		put(path.join(root, 'settings', 'tasks.json'), `${TASKS_STORE_MARKER}${seal('{"schedules":[]}').toString('base64')}`);
+
 		await controller().exportAll(target);
 
 		const files = exported();
+		expect(files['settings/tasks.json']).toBe('{"schedules":[]}');
 		expect(files[`sessions/${sessions.default}/messages.json`]).toBe('[{"role":"user","content":"a sealed chat"}]');
 		expect(files[`sessions/${sessions.default}/run.jsonl`]).toBe(`{"step":1}\n{"step":2}\n${cut}\n`);
 	} finally {
@@ -193,4 +203,30 @@ it('exports only chats that are there', async () => {
 	await expect(
 		controller().export({ kind: 'rag', mode: 'remote_all_namespaces', indexName: 'knowledge' }, target)
 	).rejects.toThrow('Remote');
+});
+
+it('exports the text of the knowledge index, and removes the index from this computer once confirmed', async () => {
+	const index = { indexName: getRagConfiguration().indexName, generation: `kucedr-${PROJECT}`, providerId: 'openai', modelId: 'embedding', dimensions: 2, completedAt: '2026-08-08T00:00:00.000Z' };
+	const store = ragVectorStore();
+	store.publish({
+		...index,
+		records: [{ id: 'guide#0', sourceId: 'guide', sourceFingerprint: 'f', path: 'guide.md', chunkIndex: 0, lineStart: 1, lineEnd: 1, text: 'How to brew tea', checksum: 'c', indexedAt: index.completedAt, vector: [1, 0] }],
+	});
+	writeRagManifest({ ...index, activeNamespace: index.generation });
+	const agent = controller();
+	const scope = { kind: 'rag' as const, mode: 'local_index' as const, indexName: index.indexName };
+	const active = { ...scope, mode: 'local_namespace' as const, generation: `kucedr-${CASE}` };
+
+	await agent.exportAll(target);
+	expect(exported()['knowledge/index.json']).toContain('How to brew tea');
+	expect(exported()['knowledge/index.json']).not.toContain('vector');
+
+	await agent.purge(active, (await agent.previewPurge(active)).confirmationId);
+	expect(store.getIndex(index.indexName)).toBeDefined();
+	const preview = await agent.previewPurge(scope);
+	expect(preview.files).toBe(1);
+	await agent.purge(scope, preview.confirmationId);
+	expect(store.getIndex(index.indexName)).toBeUndefined();
+	expect(readRagManifest(index.indexName)).toBeUndefined();
+	store.close();
 });

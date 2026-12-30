@@ -225,4 +225,40 @@ describe('storage operations', () => {
 
 		expect(saved).toBeUndefined();
 	});
+
+	it('stops a backup at the request of the user and does not count it as a failure, but never a restore', async () => {
+		let stopped: ((error: Error) => void) | undefined;
+		let restored: ((value: { downloaded: string[]; failed: [] }) => void) | undefined;
+		const stop = jest.fn(() => stopped?.(new Error('killed')));
+		const write = jest.fn();
+		const Operations = await loadOperations();
+		const operations = new Operations(jest.fn(), {
+			backup: jest.fn(() => new Promise<never>((_resolve, reject) => (stopped = reject))),
+			restore: jest.fn(() => new Promise<{ downloaded: string[]; failed: [] }>((resolve) => (restored = resolve))),
+			stop,
+			lock: (operation) => operation(),
+			preventSuspension: () => jest.fn(),
+			lastFailure: { read: () => undefined, write },
+		});
+
+		const running = operations.backup('manual');
+		const done = operations.wait(running.operationId);
+		operations.stop();
+		expect(await done).toEqual(expect.objectContaining({ state: 'stopped' }));
+		expect(write).not.toHaveBeenCalled();
+		operations.stop();
+		expect(stop).toHaveBeenCalledTimes(1);
+
+		const restoring = operations.wait(operations.restore().operationId);
+		operations.stop();
+		expect(stop).toHaveBeenCalledTimes(1);
+		restored?.({ downloaded: ['one'], failed: [] });
+		expect(await restoring).toEqual(expect.objectContaining({ state: 'succeeded' }));
+
+		const failing = operations.backup('manual');
+		const failed = operations.wait(failing.operationId);
+		stopped?.(new Error('offline'));
+		expect(await failed).toEqual(expect.objectContaining({ state: 'failed', error: 'offline' }));
+		expect(write.mock.calls).toEqual([[expect.objectContaining({ operationId: failing.operationId })]]);
+	});
 });

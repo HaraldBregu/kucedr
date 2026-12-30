@@ -12,7 +12,7 @@ jest.mock('../../../../src/main/shared/user_data_location', () => ({
 jest.mock('../../../../src/main/events/emit', () => ({ emit: mockEmit }));
 jest.mock('../../../../src/main/events/flush', () => ({ flushOutput: jest.fn() }));
 
-type Runs = typeof import('../../../../src/main/runs');
+type Runs = typeof import('../../../../src/main/runs') & typeof import('../../../../src/main/runs/move');
 
 const folder = path.join(root, 'logs', 'runs');
 
@@ -20,7 +20,7 @@ function load(keyAvailable = (): boolean => true): Runs {
 	let runs: Runs | undefined;
 	jest.isolateModules(() => {
 		jest.requireActual<typeof import('electron')>('electron').safeStorage.isEncryptionAvailable = keyAvailable;
-		runs = jest.requireActual<Runs>('../../../../src/main/runs');
+		runs = { ...jest.requireActual<Runs>('../../../../src/main/runs'), ...jest.requireActual<Runs>('../../../../src/main/runs/move') };
 	});
 	return runs!;
 }
@@ -130,6 +130,17 @@ describe('commands in the background', () => {
 		expect(mockEmit.mock.calls).toEqual([['script.exited', 'script/open', expect.objectContaining({ signal: 'SIGTERM' })]]);
 		runs.finishRun('open', 0, null);
 		expect(readdirSync(folder).sort()).toEqual(['other.log', 'runs.json']);
+		expect(states(load())).toEqual(['other done']);
+	});
+
+	it('takes the commands of a moved chat along, also for the next start, and no others', () => {
+		const runs = load();
+		for (const [id, chat] of [['mine', 'a'], ['other', 'b']]) {
+			start(runs, id, undefined, chat);
+			runs.finishRun(id, 0, null);
+		}
+		runs.moveRuns('a', 'elsewhere');
+		for (const of of [runs, load()]) expect(Object.fromEntries(of.listRuns().map(({ id, workspaceId }) => [id, workspaceId]))).toEqual({ mine: 'elsewhere', other: 'w' });
 	});
 
 	it('does not clear outputs through a linked folder', () => {

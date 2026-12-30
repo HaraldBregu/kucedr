@@ -21,8 +21,10 @@ import { setLanguage, setProvider } from '../../../../src/main/settings_store';
 const settings = { personal: true, terms: [] as string[] };
 const hide = (text: string, terms: string[] = [], personal = true): string => session({ personal, terms }).hide(text);
 const token = (prefix: string, length = 36): string => prefix + 'a1B2'.repeat(length).slice(0, length);
-const block = (kind: string): string =>
-	['-----BEGIN ', '-----'].join(kind) + `\n${'QUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVo='.repeat(2)}\n` + ['-----END ', '-----'].join(kind);
+const lines = 'QUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVo='.repeat(2);
+const begin = (kind: string): string => ['-----BEGIN ', '-----'].join(kind);
+const end = (kind: string): string => ['-----END ', '-----'].join(kind);
+const block = (kind: string): string => `${begin(kind)}\n${lines}\n${end(kind)}`;
 
 beforeEach(() => setMask(settings));
 afterAll(() => rmSync(data, { recursive: true, force: true }));
@@ -31,6 +33,7 @@ it.each([
 	['an email address', 'mario.rossi+news@example.co.uk', 'EMAIL'],
 	['a phone number', '+39 333 123 4567', 'PHONE'],
 	['a local phone number', '333 1234567', 'PHONE'],
+	['a landline number', '06 1234 5678', 'PHONE'],
 	['an IBAN', 'GB82 WEST 1234 5698 7654 32', 'IBAN'],
 	['an IBAN without spaces', 'DE89370400440532013000', 'IBAN'],
 	['an IBAN in lower case', 'it60x0542811101000000123456', 'IBAN'],
@@ -56,6 +59,9 @@ it.each([
 	['a JSON web token', `eyJ${'a1B2'.repeat(4)}.${'a1B2'.repeat(4)}.${'a1B2'.repeat(4)}`],
 	['a private key', block('RSA PRIVATE KEY')],
 	['a PGP private key', block('PGP PRIVATE KEY BLOCK')],
+	['a private key without its end', `${begin('RSA PRIVATE KEY')}\n${lines}`],
+	['a private key without its start', `${lines}\n${end('RSA PRIVATE KEY')}`],
+	['a PuTTY key', `PuTTY-User-Key-File-3: ssh-rsa\nPrivate-Lines: 1\n${lines}\nPrivate-MAC: 0a1b2c`],
 ])('hides %s also with personal details left visible', (_name, value) => {
 	expect(hide(`before ${value} after`, [], false)).toBe('before [SECRET_1] after');
 });
@@ -79,8 +85,18 @@ it.each([
 	'The order number is 1234567890123456.',
 	'The order number is 4111 1111 1111 1112.',
 	'It costs 1234.50 for 100000 tokens.',
+	'The case number is 333 12345678.',
+	'P.IVA 12345678904',
 ])('leaves ordinary text as it is: %s', (text) => {
 	expect(hide(text)).toBe(text);
+});
+
+it('hides a VAT number and leaves its label', () => {
+	expect(hide('Rossi Srl, P.IVA 12345678903')).toBe('Rossi Srl, P.IVA [TAX_ID_1]');
+});
+
+it('hides two private keys in one text that is cut inside the first', () => {
+	expect(hide(`${begin('RSA PRIVATE KEY')}\n${lines}\nand\n${block('PRIVATE KEY')}`, [], false)).toBe('[SECRET_1]\nand\n[SECRET_2]');
 });
 
 it('hides a value it has seen as a password also where nothing says so', () => {
@@ -286,14 +302,20 @@ describe('a voice conversation', () => {
 		receive({ type: 'assistant_transcript_delta', itemId: 'a', responseId: 'r', delta: 'Mail [EMA' });
 		receive({ type: 'assistant_transcript_delta', itemId: 'a', responseId: 'r', delta: 'IL_1] now [' });
 		receive({ type: 'assistant_transcript_final', itemId: 'a', responseId: 'r', transcript: 'Mail [EMAIL_1] now [' });
+		receive({ type: 'tool_call_args_delta', callId: 'c', delta: '{"to":"[EMA' });
+		receive({ type: 'tool_call_args_delta', callId: 'c', delta: 'IL_2]"}' });
 		receive({ type: 'tool_call', callId: 'c', name: 'mail', arguments: '{"to":"[EMAIL_2]"}' });
+		receive({ type: 'speech_started' });
 
 		expect(events).toEqual([
 			{ type: 'assistant_transcript_delta', itemId: 'a', responseId: 'r', delta: 'Mail ' },
 			{ type: 'assistant_transcript_delta', itemId: 'a', responseId: 'r', delta: 'anna@example.com now ' },
 			{ type: 'assistant_transcript_delta', itemId: 'a', responseId: 'r', delta: '[' },
 			{ type: 'assistant_transcript_final', itemId: 'a', responseId: 'r', transcript: 'Mail anna@example.com now [' },
+			{ type: 'tool_call_args_delta', callId: 'c', delta: '{"to":"' },
+			{ type: 'tool_call_args_delta', callId: 'c', delta: 'bob@example.com"}' },
 			{ type: 'tool_call', callId: 'c', name: 'mail', arguments: '{"to":"bob@example.com"}', masked: '{"to":"[EMAIL_2]"}' },
+			{ type: 'speech_started' },
 		]);
 	});
 });

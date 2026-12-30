@@ -34,6 +34,11 @@ it('lists each page of a chat once, by its title, without what follows an addres
 	expect(chatLinks([agent('[a](javascript:alert(1)) `file:///etc/passwd`')])).toEqual([]);
 });
 
+it('does not break on a tool call whose path is no text', () => {
+	const workspace = { root: '/work', kinds: new Map([['a.ts', 'file' as const]]) };
+	expect(chatLinks([agent('', { type: 'read', input: { path: ['a.ts'] } }, { type: 'read', input: { path: '/work/a.ts' } })], workspace)).toMatchObject([{ kind: 'file', path: 'a.ts' }]);
+});
+
 it('keeps the way a page was opened, in later calls of the same tab too', () => {
 	const links = chatLinks([
 		agent('', browser({ action: 'open', url: 'https://one.onion.example/', route: 'tor' }, { targetId: 'a', route: 'tor' })),

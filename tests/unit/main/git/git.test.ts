@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { pendingBots } from '../../../../src/main/agent/session/session_pending_bots';
@@ -16,6 +16,8 @@ import { branchTree } from '../../../../src/main/git/tree';
 import { runFolders } from '../../../../src/main/git/work';
 import { createWorkspace } from '../../../../src/main/workspaces/create';
 import { currentWorkspace } from '../../../../src/main/workspaces/current';
+import { excludeFolders } from '../../../../src/main/workspaces/exclude';
+import { setSealed } from '../../../../src/main/workspaces/seal';
 import { withinWorkspace } from '../../../../src/main/workspaces/within';
 
 const CHAT = '11111111-1111-4111-8111-111111111111';
@@ -46,6 +48,7 @@ beforeEach(() => {
 		KUCEDR_E2E_DATA_ROOT: path.join(folder, 'data'),
 		GIT_CONFIG_GLOBAL: path.join(folder, 'gitconfig'),
 		GIT_CONFIG_NOSYSTEM: '1',
+		LC_ALL: 'C',
 		GIT_AUTHOR_NAME: 'Ada',
 		GIT_AUTHOR_EMAIL: 'ada@example.com',
 		GIT_COMMITTER_NAME: 'Ada',
@@ -250,6 +253,23 @@ describe('a chat in a worktree', () => {
 		});
 	});
 
+	it('stops when a link takes the place of its repository, or the workspace excludes a folder of it', async () => {
+		const { id } = createWorkspace(site);
+		await withinWorkspace(id, async () => {
+			const { sessionId } = await startTree(CHAT, 'idea');
+			const files = treeWorkspace(sessionId)!.files;
+			const real = path.join(folder, 'moved');
+			renameSync(at('.git'), real);
+			symlinkSync(real, at('.git'), 'junction');
+			expect(() => treeWorkspace(sessionId)).toThrow(at('.git'));
+			rmSync(at('.git'));
+			renameSync(real, at('.git'));
+			expect(treeWorkspace(sessionId)!.files).toBe(files);
+			excludeFolders(id, ['docs']);
+			expect(() => treeWorkspace(sessionId)).toThrow('excludes');
+		});
+	});
+
 	it('works in it after a restart too when nothing was sent in it yet', async () => {
 		const { id } = createWorkspace(site);
 		await withinWorkspace(id, async () => {
@@ -294,6 +314,14 @@ describe('a chat in a worktree', () => {
 	])('tells its state for %j', async (more, state) => {
 		gh({ ...pull, ...more });
 		await expect(pullRequest(site)).resolves.toMatchObject({ state });
+	});
+
+	it('is not asked for in a sealed case', async () => {
+		gh(pull);
+		const { id } = createWorkspace(site);
+		await expect(withinWorkspace(id, () => pullRequest(site))).resolves.toMatchObject({ number: 7 });
+		setSealed(id, true);
+		await expect(withinWorkspace(id, () => pullRequest(site))).resolves.toBeUndefined();
 	});
 
 	it('is none when gh has no answer', async () => {

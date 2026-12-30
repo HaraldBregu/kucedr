@@ -75,6 +75,7 @@ it('counts the tools that can carry text off this computer', () => {
 	expect(outbound('bot', 'list')).toBe(false);
 	expect(outbound(mainCall('channel_send', {}).name)).toBe(true);
 	expect(outbound('board_read')).toBe(false);
+	expect(outbound('read', 'create')).toBe(false);
 	expect(outbound('read')).toBe(false);
 });
 
@@ -96,7 +97,15 @@ describe('a public name that turns private', () => {
 		answers.set('one.example', ['192.168.1.1']);
 		const again = request('https://one.example/admin', { resourceType: 'xhr', initiatorOrigin: 'https://one.example' });
 		await expect(rebound(browsing, again)).resolves.toBe(true);
-		await expect(rebound(browsing, { ...again, resourceType: 'mainFrame' })).resolves.toBe(true);
+		for (let tries = 0; tries < 2; tries += 1) await expect(rebound(browsing, { ...again, resourceType: 'mainFrame' })).resolves.toBe(true);
+		await expect(rebound(browsing, request('https://one.example/'))).resolves.toBe(false);
+	});
+
+	it('takes no form a public page sends there, and opens a link to it', async () => {
+		answers.set('form.example', ['10.0.0.4']);
+		const from = { initiatorOrigin: 'https://site.example' };
+		await expect(rebound(browsing, request('https://form.example/', { ...from, method: 'POST' }))).resolves.toBe(true);
+		for (let tries = 0; tries < 2; tries += 1) await expect(rebound(browsing, request('https://form.example/', from))).resolves.toBe(false);
 	});
 
 	it('is closed when only one of its addresses is private', async () => {
@@ -112,6 +121,9 @@ describe('a public name that turns private', () => {
 		await expect(
 			rebound(browsing, request('https://intranet.example/api', { resourceType: 'xhr', initiatorOrigin: 'https://intranet.example' }))
 		).resolves.toBe(false);
+		answers.set('frame.example', ['10.0.0.5']);
+		await expect(rebound(browsing, request('https://frame.example/', { resourceType: 'subFrame', initiatorOrigin: 'https://intranet.example' }))).resolves.toBe(false);
+		await expect(rebound(browsing, request('https://frame.example/api', { resourceType: 'xhr', initiatorOrigin: 'https://frame.example' }))).resolves.toBe(false);
 	});
 
 	it('looks up nothing for an address or a local name', async () => {

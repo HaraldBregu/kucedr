@@ -121,4 +121,6 @@ it('reaches the phone only from chats with the bot picked now', async () => {
 		delete record.bot;
 	});
 	expect(channelReader(session)).toBeUndefined();
+	pendingBots.delete(session);
+	expect(channelReader(session)).toBeUndefined();
 });

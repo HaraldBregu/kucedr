@@ -13,7 +13,7 @@ jest.mock('../../../src/renderer/src/pages/tasks/Form', () => ({
 	default: ({ spent, version, onShown }: { spent: React.ReactNode; version: string; onShown: (version: string) => void }) => (
 		<div>
 			{spent}
-			<button type="button" onClick={() => onShown(version)}>
+			<button type="button" onClick={() => onShown(`${version} on screen`)}>
 				Settings loaded
 			</button>
 		</div>
@@ -134,7 +134,7 @@ it('says that a task of the assistant waits, and approves what its settings show
 
 	tasks.status.mockResolvedValue([task]);
 	await user.click(approve);
-	expect(tasks.approve).toHaveBeenLastCalledWith('task-1', task.updatedAt);
+	expect(tasks.approve).toHaveBeenLastCalledWith('task-1', `${task.updatedAt} on screen`);
 	await waitFor(() => expect(screen.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument());
 	expect(screen.getByText('Active')).toBeInTheDocument();
 });
@@ -206,6 +206,28 @@ it('leaves the page when the task is deleted elsewhere', async () => {
 	} finally {
 		jest.useRealTimers();
 	}
+});
+
+it('stays open when it cannot be read once', async () => {
+	jest.useFakeTimers();
+	try {
+		open();
+		await act(async () => undefined);
+		tasks.status.mockRejectedValueOnce(new Error('busy'));
+		await act(async () => void jest.advanceTimersByTime(2000));
+		expect(place()).toBe('/tasks/task-1');
+		expect(screen.getByRole('button', { name: 'Run now' })).toBeInTheDocument();
+	} finally {
+		jest.useRealTimers();
+	}
+});
+
+it('tells a run that was stopped from one that worked, and that the last one failed', async () => {
+	tasks.status.mockResolvedValue([{ ...task, runs: [{ ...task.runs[0], cancelled: true }], lastRun: { at: task.lastRun.at, error: 'No mail server.' } }]);
+	open();
+	expect(await screen.findByText('Stopped')).toBeInTheDocument();
+	expect(screen.queryByText('Worked')).not.toBeInTheDocument();
+	expect(screen.getByText('Failed')).toBeInTheDocument();
 });
 
 it('shows what the task used this month and that a ceiling holds it', async () => {

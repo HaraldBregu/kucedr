@@ -57,6 +57,20 @@ it('shows the code to enter while a browser sign-in waits, and can be stopped', 
 	expect(button('Sign in')).toBeInTheDocument();
 });
 
+it('shows what to do on the page it opened when the program says so', async () => {
+	const user = userEvent.setup();
+	let send: (event: CodingAuthEvent) => void = () => undefined;
+	coder.connect.mockImplementation((callback: typeof send) => ((send = callback), new Promise(() => undefined)));
+	render(<CodingAccount harness={harness} />);
+	await screen.findByText('Not signed in');
+	await user.click(button('Sign in'));
+	act(() => send({ type: 'auth-url', url: 'https://pi.example/login' }));
+	expect(openExternalUrl.mock.calls).toEqual([['https://pi.example/login']]);
+	expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+	act(() => send({ type: 'auth-url', url: 'https://pi.example/login', instructions: 'Paste the code from the page.' }));
+	expect(await screen.findByRole('dialog', { name: 'Sign in to Pi' })).toHaveTextContent('Paste the code from the page.');
+});
+
 it('hides a secret it is asked for and sends the answer once', async () => {
 	const user = userEvent.setup();
 	let send: (event: CodingAuthEvent) => void = () => undefined;

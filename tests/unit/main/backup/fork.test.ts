@@ -16,6 +16,7 @@ import { forkSync, stopSync } from '../../../../src/main/backup/fork';
 import { saveStorageSettings } from '../../../../src/main/backup/store';
 import { pluginScripts } from '../../../../src/main/plugins';
 import { storageProviders } from '../../../../src/main/storage/providers';
+import { writeWorkspaces } from '../../../../src/main/workspaces/write';
 import { vaultKey } from '../../../../src/main/vault/key';
 import { readSealed } from '../../../../src/main/vault/read';
 import { setVault } from '../../../../src/main/vault/state';
@@ -151,6 +152,27 @@ it('stops the script that runs and no other', async () => {
 
 	stopSync();
 	expect(running.kill).toHaveBeenCalledTimes(1);
+});
+
+it('takes the folders of the workspaces along when the user asked for that, and brings back missing ones', async () => {
+	const project = path.join(data, 'project');
+	mkdirSync(project, { recursive: true });
+	writeWorkspaces([
+		{ id: '11111111-1111-4111-8111-111111111111', name: 'Project', folder: project },
+		{ id: '22222222-2222-4222-8222-222222222222', name: 'Gone', folder: path.join(data, 'gone') },
+	]);
+	const ask = async (operation: 'backup' | 'restore'): Promise<string[] | undefined> => {
+		const started = child((running) => running.emit('message', { result: 1 }));
+		await forkSync(operation);
+		return started.request?.roots.map((root) => path.basename(root.path));
+	};
+
+	choose();
+	expect(await ask('backup')).toEqual(['papers']);
+	choose(undefined, { includeWorkspaces: true });
+	expect(await ask('backup')).toEqual(['papers', 'project']);
+	expect(await ask('restore')).toEqual(['papers', 'project', 'gone']);
+	writeWorkspaces([]);
 });
 
 it('starts nothing without a folder', async () => {

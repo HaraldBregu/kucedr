@@ -87,7 +87,9 @@ describe('the commands run in a shell', () => {
 	});
 
 	it('are not looked for in a full-screen program', async () => {
-		await write('\x1b[?1049h', run('fake', 'x\r\n'), '\x1b[?1049l');
+		await write('\x1b[?1049h', run('fake', 'x\r\n'));
+		expect(marks.blocks).toEqual([]);
+		await write('\x1b[?1049l');
 		expect(marks.blocks).toEqual([]);
 	});
 

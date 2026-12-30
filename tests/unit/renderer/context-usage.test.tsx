@@ -135,7 +135,7 @@ it('shows accessible usage and gives the current limit priority over historical 
 	);
 	expect(screen.getByRole('button')).toHaveTextContent('Context 25%');
 	fireEvent.focus(screen.getByRole('button'));
-	expect(screen.getByRole('button')).toHaveAccessibleName('Context: 500 / 2,000 tokens (25% used)');
+	expect(screen.getByRole('button')).toHaveAccessibleName(`Context: 500 / ${(2000).toLocaleString()} tokens (25% used)`);
 	rerender(
 		<Usage
 			sessionId="chat-1"

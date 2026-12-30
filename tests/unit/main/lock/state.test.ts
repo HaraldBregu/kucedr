@@ -26,7 +26,9 @@ type Lock = typeof import('../../../../src/main/lock/state') &
 	typeof import('../../../../src/main/lock/idle') &
 	typeof import('../../../../src/main/lock/reset') &
 	typeof import('../../../../src/main/lock/touch') &
-	typeof import('../../../../src/main/lock/verify');
+	typeof import('../../../../src/main/lock/verify') &
+	typeof import('../../../../src/main/lock/hello') &
+	typeof import('../../../../src/main/browser/passwords');
 
 const platform = process.platform;
 const previous = process.env.KUCEDR_E2E_DATA_ROOT;
@@ -118,7 +120,7 @@ it('changes nothing while it is locked and refuses settings it does not know', (
 	expect(start().isLocked()).toBe(true);
 });
 
-it.each(['{"enabled":true', '{"enabled":true}', 'null'])('does not lock the user out with a damaged file: %s', (content) => {
+it.each(['{"enabled":true', '{"enabled":true}', '{"enabled":true,"salt":"eA=="}', '{"enabled":true,"hash":"eA=="}', 'null'])('does not lock the user out with a damaged file: %s', (content) => {
 	mkdirSync(path.dirname(file()), { recursive: true });
 	writeFileSync(file(), content);
 
@@ -127,8 +129,10 @@ it.each(['{"enabled":true', '{"enabled":true}', 'null'])('does not lock the user
 
 it('locks when nobody used the computer for the chosen time, when it sleeps and with its screen', () => {
 	const app = start();
+	const heard = jest.fn();
 	app.setLock({ enabled: true, passphrase: 'open sesame', idleMinutes: 5 });
 	app.watchIdle();
+	app.lockChanged.on('change', heard);
 
 	mockPower.getSystemIdleTime.mockReturnValue(299);
 	jest.advanceTimersByTime(30_000);
@@ -136,12 +140,22 @@ it('locks when nobody used the computer for the chosen time, when it sleeps and 
 	mockPower.getSystemIdleTime.mockReturnValue(300);
 	jest.advanceTimersByTime(30_000);
 	expect(app.isLocked()).toBe(true);
+	expect(heard.mock.calls).toEqual([[expect.objectContaining({ locked: true })]]);
 
 	for (const event of ['suspend', 'lock-screen']) {
 		app.unlock('open sesame');
 		mockPower.emit(event);
 		expect(app.isLocked()).toBe(true);
 	}
+});
+
+it('does not lock by itself when the user chose never', () => {
+	const app = start();
+	app.setLock({ enabled: true, passphrase: 'open sesame', idleMinutes: 0 });
+	app.watchIdle();
+	mockPower.getSystemIdleTime.mockReturnValue(100_000);
+	jest.advanceTimersByTime(60_000);
+	expect(app.isLocked()).toBe(false);
 });
 
 it('locks when the user works in other apps for the chosen time', () => {
@@ -164,9 +178,12 @@ it('takes the lock off for the owner of the computer only', async () => {
 	const app = start('reset');
 	mockExecFile.mockImplementationOnce((_command, _args, _options, done) => done(new Error('refused')));
 	expect(await app.resetLock()).toMatchObject({ enabled: true, locked: true });
+	expect(mockExecFile.mock.calls.map(([command, args]) => [command, args])).toEqual([['/usr/bin/pkexec', ['/bin/true']]]);
 
 	mockExecFile.mockImplementationOnce((_command, _args, _options, done) => done(null));
 	expect(await app.resetLock()).toMatchObject({ enabled: false, locked: false });
+	await app.resetLock();
+	expect(mockExecFile).toHaveBeenCalledTimes(2);
 	expect(start().isLocked()).toBe(false);
 	expect(JSON.parse(readFileSync(file(), 'utf8'))).toMatchObject({ salt: '', hash: '' });
 });
@@ -204,4 +221,53 @@ it('asks who is there before a saved password is shown, once a minute', async ()
 	expect(app.userVerified()).toBe(true);
 	jest.advanceTimersByTime(1_000);
 	expect(app.userVerified()).toBe(false);
+});
+
+it('shows a saved password after a finger or Windows Hello said yes, not after a no', async () => {
+	Object.defineProperty(process, 'platform', { value: 'darwin' });
+	mockTouch.canPromptTouchID.mockReturnValue(true);
+	const mac = start('verify');
+	expect(mac.userCheck()).toBe('touchId');
+	mockTouch.promptTouchID.mockRejectedValueOnce(new Error('cancelled'));
+	await expect(mac.verifyUser()).rejects.toThrow();
+	expect(mac.userVerified()).toBe(false);
+	mockTouch.promptTouchID.mockResolvedValueOnce(undefined);
+	await mac.verifyUser();
+	expect(mac.userVerified()).toBe(true);
+
+	Object.defineProperty(process, 'platform', { value: 'win32' });
+	const says = (line: string): void => void mockExecFile.mockImplementationOnce((_command, _args, _options, done) => done(null, line));
+	const windows = start('verify', 'hello');
+	says('KUCEDR_AVAILABILITY=0');
+	await windows.checkHelloAvailability();
+	expect(windows.userCheck()).toBe('hello');
+	says('KUCEDR_VERIFICATION=6');
+	await expect(windows.verifyUser()).rejects.toThrow();
+	expect(windows.userVerified()).toBe(false);
+	says('KUCEDR_VERIFICATION=0');
+	await windows.verifyUser();
+	expect(windows.userVerified()).toBe(true);
+});
+
+it('asks for the primary password when there is one, and again once the saved passwords locked', async () => {
+	Object.defineProperty(process, 'platform', { value: 'darwin' });
+	mockTouch.canPromptTouchID.mockReturnValue(true);
+	const app = start('verify', '../browser/passwords');
+	app.setPrimary('', 'primary words', false);
+	app.lockPasswords();
+	expect(app.userCheck()).toBe('primary');
+	await expect(app.verifyUser('wrong')).rejects.toThrow();
+	expect(app.userVerified()).toBe(false);
+	await app.verifyUser('primary words');
+	expect(app.userVerified()).toBe(true);
+	app.lockPasswords();
+	expect(app.userVerified()).toBe(false);
+	expect(mockTouch.promptTouchID).not.toHaveBeenCalled();
+
+	app.setPrimary('primary words', 'primary words', true);
+	app.lockPasswords();
+	expect(app.userCheck()).toBe('touchId');
+	mockTouch.promptTouchID.mockResolvedValueOnce(undefined);
+	await app.verifyUser();
+	expect(app.primaryState().locked).toBe(false);
 });
