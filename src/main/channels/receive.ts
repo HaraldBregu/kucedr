@@ -111,10 +111,10 @@ export async function receive(channelId: string, raw: unknown, io: ChannelIo, no
 		return;
 	}
 	if (text === '/stop') {
-		// Every chat of the channel, its sealed cases' too: a report can be at work in any of them.
-		const { session, cases = {} } = channelRecord(channelId);
-		const chats = [session, ...Object.values(cases)].filter((chat) => chat !== undefined);
-		const ended = chats.map((chat) => io.stop(chat)).includes(true);
+		// Every chat of the channel, its sealed cases' and the ones /new ended too: a report can be at work in any of them.
+		const { session, cases = {}, chats = {} } = channelRecord(channelId);
+		const all = [...new Set([session, ...Object.values(cases), ...Object.keys(chats)])].filter((chat) => chat !== undefined);
+		const ended = all.map((chat) => io.stop(chat)).includes(true);
 		if (ended) stopped.add(channelId);
 		io.send(conversation.id, phrase(ended ? 'channelRunStopped' : 'channelNothingRunning'), messageId);
 		return;
