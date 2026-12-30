@@ -27,5 +27,5 @@ export async function writeWorkspaceFile(
 	const handle = await fs.open(resolvedPath);
 	const { buffer } = await handle.read(Buffer.alloc(3), 0, 3, 0).finally(() => handle.close());
 	const mark = buffer.equals(Buffer.from('\ufeff')) ? '\ufeff' : '';
-	await atomicWrite(resolvedPath, `${mark}${content}`, undefined, stats.mode & 0o7777);
+	await atomicWrite(resolvedPath, `${mark}${content}`, undefined, stats.mode & 0o7777, stats);
 }
