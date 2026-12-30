@@ -19,8 +19,16 @@ export function Forward(): null {
 				void window.browserPane.command({ command: 'new', chat: readPersistedChatSessionId(), url: event.detail }).catch(() => undefined);
 			window.win.showRoute('home');
 		};
+		const link = (event: Event): void => {
+			event.preventDefault();
+			browser(event);
+		};
 		window.addEventListener(APP_EVENTS.showBrowser, browser);
-		return () => window.removeEventListener(APP_EVENTS.showBrowser, browser);
+		window.addEventListener(APP_EVENTS.openLink, link);
+		return () => {
+			window.removeEventListener(APP_EVENTS.showBrowser, browser);
+			window.removeEventListener(APP_EVENTS.openLink, link);
+		};
 	}, []);
 	return null;
 }

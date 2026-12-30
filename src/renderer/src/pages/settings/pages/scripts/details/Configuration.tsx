@@ -10,7 +10,6 @@ import StorageForm from './StorageForm';
 export default function Configuration(): React.JSX.Element {
 	const { t } = useTranslation();
 	const [provider, setProvider] = useState<StorageProvider | null>();
-	const [vaultEnabled, setVaultEnabled] = useState(false);
 	const [error, setError] = useState('');
 
 	useEffect(() => {
@@ -27,14 +26,6 @@ export default function Configuration(): React.JSX.Element {
 				}
 			}
 		);
-		void window.app.getVault().then(
-			(vault) => {
-				if (!cancelled) setVaultEnabled(vault.enabled);
-			},
-			() => {
-				if (!cancelled) setError(t('settings.privacy.encryption.loadFailed'));
-			}
-		);
 		return () => {
 			cancelled = true;
 		};
@@ -47,7 +38,7 @@ export default function Configuration(): React.JSX.Element {
 					{error}
 				</SettingsNotice>
 			)}
-			{vaultEnabled && provider !== undefined && !provider?.hasPassphrase && <Portability />}
+			{provider !== undefined && !provider?.hasPassphrase && <Portability />}
 			{provider === undefined ? (
 				error ? null : (
 					<SettingsPanel>

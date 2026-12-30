@@ -9,6 +9,7 @@ import { phrase } from '../phrase';
 
 export function runScheduleNow(scheduleId: string): TaskScheduledTask {
 	const schedule = getSchedule(scheduleId);
+	if (schedule?.pending) throw new Error(phrase('taskPending'));
 	const hold = held(schedule);
 	if (running.has(scheduleId)) throw new Error(phrase('taskRunning', { scheduleId }));
 	if (running.size >= MAX_RUNNING_TASKS)

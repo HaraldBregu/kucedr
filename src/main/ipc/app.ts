@@ -123,6 +123,7 @@ import { getVault, setVault } from '../vault/state';
 import { getLock, lock, setLock, unlock } from '../lock/state';
 import { getSites, setSites } from '../agent/sandbox/sites';
 import { hidden } from '../mask/hidden';
+import { leaks } from '../shield/leaks';
 import { getMask, setMask } from '../mask/settings';
 import { remoteImage } from '../remote_image';
 import { checkHelloAvailability, unlockWithHello } from '../lock/hello';
@@ -565,6 +566,7 @@ export class AppIpc implements IpcModule {
 			wrapTrustedHandler(async (url: string) => {
 				const target = externalUrl(url);
 				if (!target) throw new Error('Invalid external URL.');
+				if (leaks(target)) throw new Error('The address carries a stored key.');
 				await openExternal(target);
 			}, AppChannels.openExternalUrl)
 		);

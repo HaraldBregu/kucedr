@@ -45,9 +45,11 @@ import { makeParents } from './sandbox/parents';
 import { bwrap } from './sandbox/bwrap';
 import { closeShared } from './sandbox/close';
 import { probe } from './sandbox/probe';
+import { openProxy } from './sandbox/proxy';
 import { reachable } from './sandbox/reachable';
 import { shareHelper } from './sandbox/share';
 import { start } from './sandbox/start';
+import { upstream } from './sandbox/upstream';
 import { phrase } from '../phrase';
 
 const HIDDEN_GUIDANCE =
@@ -66,6 +68,7 @@ export interface SandboxedCommand {
 
 export class ExecSandbox {
 	private fingerprint: string | undefined;
+	private proxy: Awaited<ReturnType<typeof openProxy>> | undefined;
 	private transition: Promise<void> = Promise.resolve();
 	private readonly children = new Set<ChildProcess>();
 	readonly temporaryDirectory = path.join(userDataLocation(), 'sandbox');
@@ -320,6 +323,8 @@ export class ExecSandbox {
 		this.fingerprint = undefined;
 		await this.stopChildren();
 		await SandboxManager.reset();
+		this.proxy?.close();
+		this.proxy = undefined;
 	}
 
 	private async ensureReady(): Promise<void> {
@@ -335,7 +340,8 @@ export class ExecSandbox {
 			if (SandboxManager.isSandboxingEnabled()) await this.reset();
 			try {
 				if (process.platform === 'win32') await shareHelper(resolveSrtWin({ path: this.vendoredWindowsPath() }));
-				await start(config);
+				this.proxy ??= await openProxy();
+				await start({ ...config, network: { ...config.network, parentProxy: upstream(this.proxy.url) } });
 				await closeShared(apart);
 			} catch (cause) {
 				const detail = cause instanceof Error ? cause.message : String(cause);

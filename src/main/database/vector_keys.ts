@@ -34,3 +34,7 @@ export function saveVectorScriptKey(name: string, apiKey: string): void {
 		[name]: safeStorage.encryptString(apiKey).toString('base64'),
 	});
 }
+
+export function deleteVectorScriptKeys(names: readonly string[]): void {
+	store.set('keys', Object.fromEntries(Object.entries(store.get('keys')).filter(([name]) => !names.includes(name))));
+}

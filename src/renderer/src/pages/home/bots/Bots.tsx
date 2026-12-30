@@ -17,6 +17,7 @@ import { SidebarContext, SidebarGroup, SidebarMenuButton } from '@/components/ui
 import { useChatSession } from '@/contexts/chat-session';
 import { playSound } from '@/lib/sounds/play';
 import { useSpaces } from '@/spaces/context';
+import { moveDrafts } from '@/spaces/drafts';
 import { cn } from '@/lib/utils';
 import { BotEdit } from './Edit';
 import { BotItem } from './Item';
@@ -206,7 +207,14 @@ export function Bots(): ReactElement {
 						.getSessionSnapshot(sessionId)
 						.catch(() => undefined)
 						.then(async (open) => {
+							if (
+								workspaces.find((workspace) => workspace.id === current)?.sealed &&
+								!(await window.win.confirmSwitch(t('bots.confirmMoveCase', { name: bot.name }), t('bots.confirmMoveCaseDetail'), t('spaces.confirmMove')))
+							)
+								return;
+							const own = (await window.bots.sessions()).filter((chat) => chat.bot === bot.id).map((chat) => chat.id);
 							await window.bots.move(bot.id, action.slice(5));
+							moveDrafts(own, current, action.slice(5));
 							if (open?.bot?.id === bot.id) freshChat();
 							load();
 						})

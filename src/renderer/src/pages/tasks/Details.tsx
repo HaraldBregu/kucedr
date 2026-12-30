@@ -1,4 +1,4 @@
-import type { ReactElement, ReactNode } from 'react';
+import { useState, type ReactElement, type ReactNode } from 'react';
 import { Play, Square, Trash2 } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import { TextShimmer } from '@/components/prompt-kit/text-shimmer';
@@ -25,10 +25,12 @@ export function TaskDetails({
 	readonly state: string;
 	readonly sessions: ReactNode;
 	readonly onRun: () => void;
-	readonly onApprove: () => void;
+	readonly onApprove: (seen: string) => void;
 	readonly onRemove: () => void;
 }): ReactElement {
 	const { t, i18n } = useTranslation();
+	// The version of the task the settings below show, which is what Approve approves.
+	const [seen, setSeen] = useState('');
 	const runLabel = task.running ? t('settings.cron.actions.stop') : t('settings.cron.actions.run');
 
 	return (
@@ -65,17 +67,23 @@ export function TaskDetails({
 					}
 				>
 					{task.pending && (
-						<Button type="button" size="sm" onClick={onApprove}>
+						<Button type="button" size="sm" disabled={!seen} onClick={() => onApprove(seen)}>
 							{t('settings.cron.actions.approve')}
 						</Button>
 					)}
-					<Button type="button" variant="outline" size="icon" className="rounded-full" aria-label={runLabel} title={runLabel} onClick={onRun}>
+					<Button type="button" variant="outline" size="icon" className="rounded-full" aria-label={runLabel} title={runLabel} disabled={task.pending && !task.running} onClick={onRun}>
 						{task.running ? <Square className="fill-current" /> : <Play className="fill-current" />}
 					</Button>
 				</BotRow>
 			</div>
 			{sessions}
-			<TaskForm key={task.id} id={task.id} spent={<BotRow title={t('settings.cron.ceilings.spent')} hint={describeSpend(task.spend, t, i18n.language)} />} />
+			<TaskForm
+				key={task.id}
+				id={task.id}
+				version={task.updatedAt}
+				spent={<BotRow title={t('settings.cron.ceilings.spent')} hint={describeSpend(task.spend, t, i18n.language)} />}
+				onShown={setSeen}
+			/>
 			<BotRow title={<span className="text-destructive">{t('settings.cron.actions.remove')}</span>} onClick={onRemove}>
 				<Trash2 className="size-4 shrink-0 text-destructive" aria-hidden="true" />
 			</BotRow>

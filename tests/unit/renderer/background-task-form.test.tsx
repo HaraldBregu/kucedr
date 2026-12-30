@@ -249,14 +249,14 @@ describe('a saved task', () => {
 		expect(screen.getByRole('button', { name: 'MCP tools' })).toHaveTextContent('2 of 2');
 		await user.click(screen.getByRole('button', { name: 'Allowed tools' }));
 		await user.click(screen.getAllByRole('menuitem')[0]);
-		await act(async () => void (await jest.advanceTimersByTimeAsync(400)));
-		expect(saved()).toMatchObject({ mcp: ['mcp__mail__list', 'mcp__mail__send'] });
+		later(400);
+		await waitFor(() => expect(saved()).toMatchObject({ mcp: ['mcp__mail__list', 'mcp__mail__send'] }));
 		await user.keyboard('{Escape}');
 		await user.click(screen.getByRole('button', { name: 'MCP tools' }));
 		await user.click(await screen.findByRole('menuitem', { name: 'list' }));
 		await user.click(await screen.findByRole('menuitem', { name: 'send' }));
-		await act(async () => void (await jest.advanceTimersByTimeAsync(400)));
-		expect(saved()).toMatchObject({ mcp: [] });
+		later(400);
+		await waitFor(() => expect(saved()).toMatchObject({ mcp: [] }));
 	});
 });
 

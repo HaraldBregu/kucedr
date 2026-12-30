@@ -8,6 +8,7 @@ import { CUSTOM_PROVIDER_ID } from '@shared/providers/custom';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { Switch } from '@/components/ui/switch';
 import type { Task } from '@/hooks/tasks';
 import { loadable } from '@/lib/loadable';
 import { providerIdsFor, providerModels } from '@/lib/providers';
@@ -29,7 +30,20 @@ const toolIds = (groups: readonly PickerGroup[]): string[] => groups.flatMap((gr
 
 // Every setting of a background task. A new one opens as a dialog with Save, as a new bot does; an existing one sits in its
 // page, each group folded until opened, and saves itself 400 ms after each change. Spent leads the ceilings on its page.
-export default function TaskForm({ id, spent, onClose }: { readonly id?: string; readonly spent?: ReactNode; readonly onClose?: (id?: string) => void }): ReactElement {
+// version: the updatedAt of the task as it is stored now; a newer one loads again. onShown is told the one on screen.
+export default function TaskForm({
+	id,
+	version,
+	spent,
+	onShown,
+	onClose,
+}: {
+	readonly id?: string;
+	readonly version?: string;
+	readonly spent?: ReactNode;
+	readonly onShown?: (version: string) => void;
+	readonly onClose?: (id?: string) => void;
+}): ReactElement {
 	const { t } = useTranslation();
 	const [name, setName] = useState('');
 	const [task, setTask] = useState<BotTaskInput>({ text: '' });
@@ -40,6 +54,7 @@ export default function TaskForm({ id, spent, onClose }: { readonly id?: string;
 	const [mcp, setMcp] = useState<string[] | undefined>(id ? undefined : []);
 	// The folder the task works in; empty is the workspace files.
 	const [folder, setFolder] = useState('');
+	const [propose, setPropose] = useState(false);
 	const [installed, setInstalled] = useState<SkillInfo[]>([]);
 	const [servers, setServers] = useState<PickerGroup[]>([]);
 	const [runTokens, setRunTokens] = useState(id ? '' : DEFAULT_RUN_TOKENS);
@@ -73,9 +88,16 @@ export default function TaskForm({ id, spent, onClose }: { readonly id?: string;
 			.then((configured) => modelGroups(configured.find((provider) => provider.id === CUSTOM_PROVIDER_ID)))
 			.then(setGroups)
 			.catch(() => setGroups(providerIdsFor('llm').map((group) => ({ id: group, models: providerModels(group, 'llm') }))));
+	}, []);
+
+	// A task the assistant changed while its page is open loads again, unless the user has edits that are not saved.
+	useEffect(() => {
+		if (saving || pending.current || (stored && (!version || version <= stored.updatedAt))) return;
+		let live = true;
 		void window.tasks
 			.status()
 			.then((tasks) => {
+				if (!live || pending.current) return;
 				setOthers(tasks.filter((item) => item.id !== id).map((item) => ({ id: item.id, text: item.prompt })));
 				if (!id) return;
 				const found = tasks.find((item) => item.id === id);
@@ -87,6 +109,7 @@ export default function TaskForm({ id, spent, onClose }: { readonly id?: string;
 				setSkills(found.skills ?? (found.toolsAllow && !found.toolsAllow.includes('skill') ? [] : undefined));
 				setMcp(found.mcp ?? (found.toolsAllow ? [] : undefined));
 				setFolder(found.folder ?? '');
+				setPropose(found.propose === true);
 				setRunTokens(found.ceilings?.runTokens?.toString() ?? '');
 				setMonthCost(found.ceilings?.monthMicros === undefined ? '' : String(found.ceilings.monthMicros / 1_000_000));
 				setTask({
@@ -99,12 +122,21 @@ export default function TaskForm({ id, spent, onClose }: { readonly id?: string;
 			})
 			.catch((caught: unknown) => setError(caught instanceof Error ? caught.message : String(caught)))
 			.finally(() => setLoading(false));
-	}, [id]);
+		return () => {
+			live = false;
+		};
+	}, [id, version, stored, saving, changed]);
+	useEffect(() => {
+		if (stored && !pending.current) onShown?.(stored.updatedAt);
+	}, [stored, onShown]);
 
 	const save = async (): Promise<void> => {
 		pending.current = false;
 		const prompt = task.text.trim();
-		if (stored && !prompt) return;
+		if (stored && !prompt) {
+			pending.current = true;
+			return;
+		}
 		setSaving(true);
 		setError('');
 		const trigger = task.trigger ?? null;
@@ -118,21 +150,28 @@ export default function TaskForm({ id, spent, onClose }: { readonly id?: string;
 		try {
 			if (stored) {
 				const picked = stored.toolsAllow || tools.join() !== ALL_TOOLS.join();
-				const saved = await window.tasks.update(stored.id, {
+				const request = {
 					name: name.trim() || taskTitle(prompt),
 					prompt,
 					...(picked ? { toolsAllow: tools } : {}),
 					...(skills ? { skills } : {}),
 					...(mcp ? { mcp } : picked ? { mcp: toolIds(await mcpGroups()) } : {}),
 					...(folder === (stored.folder ?? '') ? {} : { folder: folder || null }),
+					propose,
 					ceilings,
 					model,
 					effort,
 					harness,
 					...(JSON.stringify(trigger) === JSON.stringify(taskStart(stored) ?? null) ? {} : { trigger }),
-				});
+				};
+				const saved = await window.tasks.update(stored.id, request);
+				// What was not sent and changed meanwhile is not on screen: the older version stays, so the task loads again.
+				const unseen =
+					(!skills && saved.skills) ||
+					(!('folder' in request) && saved.folder !== stored.folder) ||
+					(!('trigger' in request) && JSON.stringify(taskStart(saved)) !== JSON.stringify(taskStart(stored)));
 				const { spend, running, nextRun, held } = stored;
-				setStored({ ...saved, spend, running, ...(nextRun ? { nextRun } : {}), ...(held ? { held } : {}) });
+				setStored({ ...saved, ...(unseen ? { updatedAt: stored.updatedAt } : {}), spend, running, ...(nextRun ? { nextRun } : {}), ...(held ? { held } : {}) });
 				return;
 			}
 			const made = await window.tasks.create({
@@ -142,6 +181,7 @@ export default function TaskForm({ id, spent, onClose }: { readonly id?: string;
 				skills: skills ?? [],
 				mcp: mcp ?? [],
 				...(folder ? { folder } : {}),
+				propose,
 				ceilings,
 				trigger,
 				...(model ? { model, ...(effort ? { effort } : {}) } : {}),
@@ -149,6 +189,7 @@ export default function TaskForm({ id, spent, onClose }: { readonly id?: string;
 			});
 			onClose?.(made.id);
 		} catch (caught) {
+			if (id) pending.current = true;
 			setError(caught instanceof Error ? caught.message : t('settings.cron.form.saveError'));
 		} finally {
 			setSaving(false);
@@ -174,6 +215,7 @@ export default function TaskForm({ id, spent, onClose }: { readonly id?: string;
 			set(value);
 			if (!id) return;
 			pending.current = true;
+			onShown?.('');
 			setChanged((count) => count + 1);
 		};
 
@@ -244,6 +286,9 @@ export default function TaskForm({ id, spent, onClose }: { readonly id?: string;
 								</Button>
 							)}
 						</div>
+					</BotRow>
+					<BotRow title={t('settings.cron.proposal.label')} hint={t('settings.cron.proposal.description')}>
+						<Switch aria-label={t('settings.cron.proposal.label')} checked={propose} onCheckedChange={edit(setPropose)} />
 					</BotRow>
 				</div>,
 				true

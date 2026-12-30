@@ -6,6 +6,9 @@ const OUTBOUND = new Set([
 	'bash',
 	'process',
 	'terminal',
+	'channels',
+	'setup',
+	'board_post',
 ]);
 
 const TO_BOTS = new Set<unknown>(['send', 'type', 'create', 'update', 'task']);

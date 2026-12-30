@@ -28,7 +28,7 @@ Every field is optional unless stated. The types are in `src/shared/model_types.
 |---|---|
 | `title` | Required. The provider's name in the UI and in error messages. |
 | `website` | Plugin website, `https` only. |
-| `authentication` | `api-key`, `oauth2`, `eulogin`, `account` or `none`. `eulogin` signs in through the browser with `authorizeUrl` and `tokenUrl`, `account` uses the Kucedr account, `none` needs no key. |
+| `authentication` | `api-key`, `oauth2`, `eulogin`, `account` or `none`. `eulogin` signs in through the browser with `authorizeUrl` and `tokenUrl`, `account` uses the Kucedr account and is accepted only from a plugin that comes with the app, `none` needs no key. |
 | `order` | Display rank in provider lists. Lower comes first, and providers without it follow. |
 | `iconFullBleed` | For icon artwork that fills the avatar without inner padding; no page uses it yet. |
 | `retention` | What the provider says it keeps, and for how long, as one or two sentences. Shown beside the provider in Settings → Privacy → Configured data destinations. |

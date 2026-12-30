@@ -1,6 +1,7 @@
 import { appendMemory } from './append';
 import { parseMemories } from './parse';
 import { privateContent } from './private';
+import { withReplaced } from './replaced';
 import { retireMemories } from './retire';
 import type { MemoryChanges } from './types';
 
@@ -10,7 +11,7 @@ export function applyChanges(
 	markdown: string,
 	changes: MemoryChanges,
 	suppressed: readonly string[]
-): { markdown: string; suppressed: string[] } {
+): { markdown: string; suppressed: string[]; deleted: string[] } {
 	const removed = new Set(changes.remove);
 	const entries = parseMemories(markdown);
 	const lines = new Set(
@@ -39,15 +40,14 @@ export function applyChanges(
 				`superseded:${(added.find((item) => item.section.toLowerCase() === entry.section?.toLowerCase()) ?? added[0]).id}`,
 			])
 	);
+	const deleted = withReplaced(entries, dropped.filter((entry) => !retired.has(entry.id))).filter(
+		(entry) => !addedIds.has(entry.id)
+	);
 	let next = retireMemories(markdown, retired);
 	const gone = new Set(
-		entries
-			.filter((entry) =>
-				addedIds.has(entry.id)
-					? entry.retiredAt
-					: removed.has(entry.id) && !retired.has(entry.id)
-			)
-			.map((entry) => entry.lineIndex)
+		[...entries.filter((entry) => addedIds.has(entry.id) && entry.retiredAt), ...deleted].map(
+			(entry) => entry.lineIndex
+		)
 	);
 	next = next
 		.split('\n')
@@ -58,6 +58,7 @@ export function applyChanges(
 			next = appendMemory(next, fact, section);
 	return {
 		markdown: next,
-		suppressed: dropped.filter((entry) => !retired.has(entry.id)).map((entry) => entry.id),
+		suppressed: deleted.filter((entry) => removed.has(entry.id)).map((entry) => entry.id),
+		deleted: deleted.map((entry) => entry.id),
 	};
 }

@@ -1,6 +1,7 @@
 import { matchLogins } from '../../../../browser/passwords';
 import { fillOrUnlock } from '../../../../browser/unlock';
 import { fillAddress } from '../../../../browser/address';
+import { confirmFrame } from '../../../../browser/embed';
 import { listAddresses } from '../../../../browser/addresses';
 import { ADDRESS_KIND } from '../../../../browser/kind';
 import { secure } from '../../../../browser/passwords';
@@ -41,29 +42,48 @@ const SCRIPT = `((payloadJson) => {
 		root.innerHTML =
 			'<style>' +
 			':host{all:initial}' +
-			'.box{--bg:#fff;--fg:#18181b;--muted:#71717a;--line:#e4e4e7;--hover:rgba(24,24,27,.06);--chip:#f4f4f5;' +
-			'position:fixed;box-sizing:border-box;width:300px;max-width:min(420px,calc(100vw - 16px));background:var(--bg);color:var(--fg);' +
-			'border:1px solid var(--line);border-radius:12px;padding:4px;pointer-events:auto;' +
+			'.box{all:initial;' +
+			'position:fixed;box-sizing:border-box;width:300px;max-width:min(420px,calc(100vw - 16px));background:#fff;color:#18181b;' +
+			'border:1px solid #e4e4e7;border-radius:12px;padding:4px;pointer-events:auto;' +
 			'box-shadow:0 12px 32px rgba(0,0,0,.14),0 2px 6px rgba(0,0,0,.06);' +
-			'font:13px/1.25 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;' +
+			'font:13px/1.25 system-ui,sans-serif;' +
 			'animation:in .12s ease-out;user-select:none}' +
-			'@media (prefers-color-scheme: dark){.box{--bg:#1c1c1f;--fg:#f4f4f5;--muted:#a1a1aa;--line:#2e2e33;--hover:rgba(255,255,255,.07);--chip:#27272a;box-shadow:0 12px 32px rgba(0,0,0,.5)}}' +
+			'.box:not(:popover-open){display:none}' +
 			'@keyframes in{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}' +
 			'.list{max-height:232px;overflow-y:auto;scrollbar-width:thin}' +
 			'.row{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:8px;cursor:default}' +
-			'.row.on{background:var(--hover)}' +
-			'.icon{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:7px;background:var(--chip);color:var(--muted)}' +
+			'.row.on{background:rgba(24,24,27,.06)}' +
+			'.icon{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:7px;background:#f4f4f5;color:#71717a}' +
 			'.text{min-width:0;flex:1}' +
 			'.name,.site{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
 			'.name{font-weight:500}' +
-			'.site{margin-top:1px;font-size:11.5px;color:var(--muted)}' +
-			'.dots{flex:none;color:var(--muted);letter-spacing:1px;font-size:11px}' +
-			'.sep{height:1px;margin:4px 6px;background:var(--line)}' +
-			'.foot{color:var(--muted);padding:7px 8px}' +
-			'.del{flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:6px;color:var(--muted);font-size:15px;line-height:1}' +
-			'.del:hover{background:var(--chip);color:var(--fg)}' +
-			'</style><div class="box" role="listbox" aria-label="Saved passwords"></div>';
+			'.site{margin-top:1px;font-size:11.5px;color:#71717a}' +
+			'.dots{flex:none;color:#71717a;letter-spacing:1px;font-size:11px}' +
+			'.sep{height:1px;margin:4px 6px;background:#e4e4e7}' +
+			'.foot{color:#71717a;padding:7px 8px}' +
+			'.del{flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:6px;color:#71717a;font-size:15px;line-height:1}' +
+			'.del:hover{background:#f4f4f5;color:#18181b}' +
+			'@media (prefers-color-scheme: dark){.box{background:#1c1c1f;color:#f4f4f5;border-color:#2e2e33;box-shadow:0 12px 32px rgba(0,0,0,.5)}' +
+			'.row.on{background:rgba(255,255,255,.07)}.icon,.del:hover{background:#27272a}.icon,.site,.dots,.foot,.del{color:#a1a1aa}.sep{background:#2e2e33}.del:hover{color:#f4f4f5}}' +
+			'</style><div class="box" popover="manual" role="listbox" aria-label="Saved passwords"></div>';
 		af.box = root.querySelector('.box');
+		// The page can cover, shrink or move the list, so a choice counts only after a moment in plain sight in one place.
+		// Its colours are written out: a page can register custom properties and turn them into nothing.
+		let seen = 0;
+		let width = 0;
+		let spot = '';
+		const sight = new IntersectionObserver(
+			(entries) => { const last = entries[entries.length - 1]; seen = last.isVisible ? last.time : 0; },
+			{ trackVisibility: true, delay: 100, threshold: 0.5 }
+		);
+		const moved = () => { if (seen) seen = performance.now(); };
+		const size = new ResizeObserver(([entry]) => {
+			const painted = entry.devicePixelContentBoxSize[0].inlineSize;
+			if (painted !== width) moved();
+			width = painted;
+		});
+		// A frame is judged as a whole there, so what goes into one is asked for outside the page instead.
+		const inSight = () => (window !== top && af.mode !== 'form') || (width > 150 * devicePixelRatio && seen > 0 && performance.now() - seen > 300);
 		af.addressKind = ${ADDRESS_KIND};
 		const esc = (text) => String(text).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 		const nameHints = /user|login|email|e-mail|account|identifier|phone|tel/i;
@@ -100,9 +120,14 @@ const SCRIPT = `((payloadJson) => {
 			af.box.style.width = Math.max(300, r.width) + 'px';
 			const w = af.box.offsetWidth;
 			const h = af.box.offsetHeight;
-			af.box.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + 'px';
+			const left = Math.max(8, Math.min(r.left, innerWidth - w - 8));
 			const below = r.bottom + 6;
-			af.box.style.top = (below + h > innerHeight - 8 && r.top - 6 - h > 8 ? r.top - 6 - h : below) + 'px';
+			const near = below + h > innerHeight - 8 && r.top - 6 - h > 8 ? r.top - 6 - h : below;
+			const top = r.top < innerHeight ? Math.min(near, Math.max(8, innerHeight - h - 8)) : near;
+			if (spot !== left + ' ' + top) moved();
+			spot = left + ' ' + top;
+			af.box.style.left = left + 'px';
+			af.box.style.top = top + 'px';
 		};
 		// Rows are the matching logins, then "Manage passwords"; the last index is that footer.
 		af.render = () => {
@@ -153,7 +178,12 @@ const SCRIPT = `((payloadJson) => {
 		};
 		af.show = () => {
 			if (!af.items.length) return af.close();
-			if (!host.isConnected) document.documentElement.appendChild(host);
+			if (!host.isConnected) {
+				(af.el?.closest(':modal, :popover-open') ?? document.documentElement).appendChild(host);
+				af.box.showPopover();
+				sight.observe(af.box);
+				size.observe(af.box);
+			}
 			af.open = true;
 			af.render();
 			af.position();
@@ -177,6 +207,9 @@ const SCRIPT = `((payloadJson) => {
 		};
 		af.close = () => {
 			af.open = false;
+			sight.disconnect();
+			size.disconnect();
+			seen = 0;
 			host.remove();
 		};
 		af.hide = () => {
@@ -192,6 +225,7 @@ const SCRIPT = `((payloadJson) => {
 			af.render();
 		};
 		af.choose = (i) => {
+			if (!inSight()) return;
 			if (af.mode === 'form') {
 				const el = af.el;
 				const value = af.items[i] && af.items[i].label;
@@ -217,12 +251,13 @@ const SCRIPT = `((payloadJson) => {
 		document.addEventListener(
 			'focusin',
 			(e) => {
+				// The rows belong to the field they were shown for: with a new focus they would go into another one.
+				if (e.target !== host) af.hide();
 				if (af.isLogin(e.target)) { af.el = e.target; af.mode = 'login'; af.typed = false; af.seq += 1; af.req = { origin: location.origin }; }
 				else if (af.fieldName(e.target) || (e.target instanceof HTMLInputElement && af.addressKind(e.target))) {
 					af.el = e.target; af.mode = 'form'; af.typed = false; af.seq += 1;
 					af.req = { origin: location.origin, field: af.fieldName(e.target), kind: af.addressKind(e.target) };
 				}
-				else if (e.target !== host) af.hide();
 			},
 			true
 		);
@@ -445,7 +480,7 @@ async function pollWorld(tab: BrowserTab, frame: FrameWorld | undefined): Promis
 	if (state.pick !== null) {
 		const shown = of(shownItems, tab).get(key);
 		const chosen = shown?.ids[state.pick];
-		if (chosen)
+		if (chosen && (!frame || (await confirmFrame(tab, frame, shown.kind).catch(() => false))))
 			await (shown.kind === 'address' ? fillAddress(tab, chosen, frame) : fillOrUnlock(tab, chosen, frame)).then(
 				() => undefined,
 				() => undefined

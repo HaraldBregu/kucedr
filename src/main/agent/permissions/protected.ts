@@ -7,12 +7,14 @@ import { mcpLocalRoot } from '../../mcp/mcp_local_root';
 import { realPath } from '../../shared/real_path';
 import { CODER_SHARED, secretStores } from '../../shared/secret_stores';
 import { userDataLocation } from '../../shared/user_data_location';
+import { pageDir } from '../../tasks/tasks_page_dir';
 import { currentWorkspace } from '../../workspaces/current';
 import { readWorkspaces } from '../../workspaces/read';
 import { resolveWorkspace } from '../../workspaces/resolve';
 import { skillsRoot } from '../skills/skills_root';
 import { browserProfiles } from './browsers';
 import { otherSessions } from './others';
+import { isPathWithin } from './permissions_path';
 import { isRedirected } from './redirected';
 import { openServers } from './servers';
 
@@ -34,6 +36,14 @@ export function protectedRoots(): { read: string[]; write: string[]; writable: s
 	const homes = (existsSync(coder) ? readdirSync(coder) : [])
 		.filter((name) => !CODER_SHARED.includes(name))
 		.map((name) => path.join(coder, name));
+	const chats = otherSessions(base.sessions, workspace.id);
+	const proposals = path.join(data, 'proposals');
+	// A task that proposes its changes works in its own copy there.
+	const copies = isPathWithin(proposals, workspace.files)
+		? readdirSync(proposals)
+				.map((name) => path.join(proposals, name))
+				.filter((folder) => !isPathWithin(folder, workspace.files))
+		: [proposals];
 	const system =
 		process.platform === 'darwin'
 			? [
@@ -65,13 +75,18 @@ export function protectedRoots(): { read: string[]; write: string[]; writable: s
 		...(process.defaultApp
 			? [path.join(app.getPath('appData'), app.getName(), 'Partitions')].filter((folder) => existsSync(folder))
 			: []),
-		...otherSessions(base.sessions, workspace.id),
+		...chats,
+		...chats.map((folder) => path.join(data, 'attachments', path.basename(folder))).filter((folder) => existsSync(folder)),
 		...cases.filter((folder) => folder !== workspace.case),
+		...copies,
 		base.memory,
 		base.rag,
+		pageDir(),
 		...(workspace.case ? [base.library] : []),
 		...secretStores(),
 		...homes,
+		path.join(coder, 'sessions'),
+		path.join(coder, 'workspaces'),
 	].map(realPath);
 	const read = [...closed, ...foreign];
 	const write = [

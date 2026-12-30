@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { chatHarness } from '../../shared/harness';
 import { activate } from './tasks_activate';
 import { currentWorkspace } from '../workspaces/current';
@@ -10,6 +12,7 @@ import { normalizeQueue } from './tasks_normalize_queue';
 import { normalizeTrigger } from './tasks_normalize_trigger';
 import { normalizeModel } from './tasks_normalize_model';
 import { normalizeTools } from './tasks_normalize_tools';
+import { pageDir } from './tasks_page_dir';
 import { starts } from './tasks_starts';
 import { stopRun } from './tasks_stop_run';
 import { unscheduleJob } from './tasks_unschedule_job';
@@ -65,5 +68,7 @@ export function updateSchedule(
 	if (typeof request.catchUp === 'boolean') patch.catchUp = request.catchUp;
 	unscheduleJob(scheduleId);
 	if (request.pending) stopRun(scheduleId);
-	return activate(update(scheduleId, patch));
+	const next = update(scheduleId, patch);
+	if (next.trigger?.kind !== 'page') fs.rmSync(path.join(pageDir(), `${scheduleId}.json`), { force: true });
+	return activate(next);
 }

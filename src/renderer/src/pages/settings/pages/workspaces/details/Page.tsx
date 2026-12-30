@@ -14,6 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { BROWSER_ROUTES, type BrowserRoute } from '@shared/browser';
 import { useSpaces } from '@/spaces/context';
 import { Excluded } from '@/spaces/Excluded';
+import { forgetSpace } from '@/spaces/forget';
 import { DEFAULT_WORKSPACE, WORKSPACE_NAME_MAX, WORKSPACE_SHAPES, type WorkspaceContents, type WorkspaceShape } from '@shared/workspaces_types';
 import type { CaseInfo } from '@shared/case';
 import {
@@ -87,9 +88,11 @@ const WorkspaceDetailsPage: React.FC = () => {
 	const remove = (deleteChats: boolean): void => {
 		setDeleting(false);
 		void attempt(
-			window.workspaces
-				.remove(workspace.id, deleteChats)
-				.then((left) => navigate('/settings/workspaces', { state: { left } }))
+			window.workspaces.contents(workspace.id).then(async ({ chats }) => {
+				const left = await window.workspaces.remove(workspace.id, deleteChats);
+				forgetSpace(workspace.id, deleteChats ? [] : chats.map((chat) => chat.id));
+				navigate('/settings/workspaces', { state: { left } });
+			})
 		);
 	};
 

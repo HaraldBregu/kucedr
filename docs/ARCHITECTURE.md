@@ -46,8 +46,9 @@ builds such a run on the engine the bots use, `src/main/agent/runner/coding.ts`.
 with its own tools in the workspace's files, and the main agent's own tools (`bot`, `plugin_tool`,
 `workspace`) reach it over the app's loopback hook server. A call of one of those goes through
 `runToolCall` as a model's does, so the tool settings, the approval in the chat and the plugin hooks
-apply. Chats from a channel, anonymous chats, sealed cases, scheduled tasks, subagents and voice stay
-on a model.
+apply. Anonymous chats, sealed cases, subagents and voice stay on a model; a channel and a scheduled
+task can have a coding agent of their own, outside a sealed case. A task gets neither the profile
+files nor the memory there, as on a model.
 
 Permissions and command sandboxing are enforced by `src/main/agent/permissions` and
 `src/main/agent/sandbox.ts`. A tool being installed does not imply unrestricted filesystem or

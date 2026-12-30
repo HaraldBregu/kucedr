@@ -29,9 +29,13 @@ export function isProtected(value, protectedRoot) {
 	return (
 		(app[0] !== '..' && (app[0] === 'debug.json' || (app.length > 1 && app[1] !== 'data'))) ||
 		(workspace[0] !== '..' && workspace[1] === 'browser') ||
-		(coder !== '' && coder !== '..' && !['sessions', 'workspaces', 'projects.json', 'settings.json'].includes(coder)) ||
+		(coder !== '' && coder !== '..' && !['sessions', 'workspaces', 'projects.json'].includes(coder)) ||
 		['settings', 'providers', 'storage', 'browser', 'agent-browser', 'credentials', 'agents', 'logs', 'terminal']
 			.map((name) => path.join(root, name))
-			.some((folder) => resolved === folder || resolved.startsWith(`${folder}${path.sep}`))
+			.some((folder) => resolved === folder || resolved.startsWith(`${folder}${path.sep}`)) ||
+		// A store's copies beside it, set aside or left by a cut write, hold the same.
+		['mcp/settings.json', 'mcp/tools.json', 'plugins/settings.json']
+			.map((name) => path.join(root, name))
+			.some((file) => resolved === file || resolved.startsWith(`${file}.`))
 	);
 }

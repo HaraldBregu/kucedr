@@ -457,10 +457,12 @@ export class Coder {
 	}
 	async disconnect(runtime?: CoderHarness, account?: string): Promise<void> {
 		const selected = this.getSettings(runtime).runtime;
-		await this.requireHarness(selected).disconnect?.(account);
-		if (account) return;
-		const entry = this.entry(selected);
-		if (this.credentials.get(entry.credentialKey)) this.credentials.set(entry.credentialKey, '');
+		try {
+			await this.requireHarness(selected).disconnect?.(account);
+		} finally {
+			const { credentialKey } = this.entry(selected);
+			if (!account && this.credentials.get(credentialKey)) this.credentials.set(credentialKey, '');
+		}
 	}
 	// Whether the agents daemon runs the turn, or ran it to an end not told yet.
 	holds(runId: string): boolean {

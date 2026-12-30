@@ -13,6 +13,7 @@ import fs from 'node:fs/promises';
 import { watch, type FSWatcher } from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
+import { openFolder } from '../shared/open_folder';
 import { realPath } from '../shared/real_path';
 import { dropAttachment } from '../attachments/drop';
 import { attachmentsFolder } from '../attachments/folder';
@@ -25,13 +26,17 @@ import { staged } from '../attachments/staged';
 import { unseal } from '../vault/unseal';
 import { currentWorkspace } from '../workspaces/current';
 import { excludedFolders } from '../workspaces/excluded';
+import { follow } from '../workspaces/follow';
+import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
+import { samePathOrWithin } from '../agent/permissions/same_path_or_within';
+import { checkHolds } from '../workspaces/holds';
 import { sessionStarter } from '../agent/session/session_starter';
 import { sessionWorkspace } from '../agent/session/session_session_workspace';
 import { isAnonymous } from '../agent/session/session_is_anonymous';
 import type { IpcModule } from './core/module';
 import type { EventBus } from '../event_bus';
 import { wrapIpcHandler } from './core/error_handler';
-import { AgentChannels } from '../../shared/ipc_channels_definitions';
+import { AgentChannels, WorkspacesChannels } from '../../shared/ipc_channels_definitions';
 import type { Agent } from '../agent/agent';
 import type { Chats } from '../agent/chats';
 import type { BotHarness } from '../bots/harness';
@@ -278,10 +283,9 @@ function toPermissionRules(value: unknown): PermissionRules {
 	const list = (input: unknown): PermissionRule[] => {
 		if (!Array.isArray(input)) throw new Error('Invalid permission rules.');
 		return input.map((item) => {
-			const root = isRecord(item) ? optionalTrimmedString(item.root) : undefined;
-			if (!isRecord(item) || !root || typeof item.recursive !== 'boolean')
+			if (!isRecord(item) || typeof item.root !== 'string' || !item.root.trim() || typeof item.recursive !== 'boolean')
 				throw new Error('Invalid permission rules.');
-			return { root, recursive: item.recursive };
+			return { root: item.root, recursive: item.recursive };
 		});
 	};
 	return { allow: list(value.allow), deny: list(value.deny) };
@@ -504,6 +508,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 				);
 			}, AgentChannels.viewSession)
 		);
+		const exclusionsChanged = (): void => eventBus.broadcastToWindows(WorkspacesChannels.changed);
 		const watched = new Map<string, { root: string; left: string; watcher: FSWatcher }>();
 		const startWorkspaceWatcher = (root: string): void => {
 			const { id } = agent.config.workspace;
@@ -743,8 +748,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 				mainAccess,
 				async (sessionId: unknown): Promise<void> => {
 					const folder = sessionFolder(String(sessionId));
-					const error = folder && (await shell.openPath(folder));
-					if (error) throw new Error(error);
+					if (folder) await openFolder(folder);
 				},
 				AgentChannels.openFolder
 			)
@@ -1060,7 +1064,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			wrapAgentHandler(
 				mainAccess,
 				(sessionId: unknown): Promise<void> => {
-					return chat(sessionId).clearMessages(requireUuidSessionId(sessionId));
+					return chats.clearMessages(requireUuidSessionId(sessionId));
 				},
 				AgentChannels.clearMessages
 			)
@@ -1338,6 +1342,8 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 							if (result.canceled) return '';
 							exportDirectory = result.filePaths[0];
 						}
+						if ([resolveWorkspace(DEFAULT_WORKSPACE).files, ...readWorkspaces().map((record) => record.folder)].some((folder) => samePathOrWithin(exportDirectory, folder)))
+							checkHolds(agent.config.workspace.id, workspacePath(agent.config), normalizedEntryPath, 'copyExcluded');
 						const destination = await archiveWorkspaceEntry(workspacePath(agent.config), normalizedEntryPath, 'compress', exportDirectory);
 						shell.showItemInFolder(destination);
 						return destination;
@@ -1345,6 +1351,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 					if (action !== 'compress' && action !== 'extract') {
 						throw new Error('Invalid workspace archive action.');
 					}
+					if (action === 'compress') checkHolds(agent.config.workspace.id, workspacePath(agent.config), normalizedEntryPath, 'copyExcluded');
 					return archiveWorkspaceEntry(workspacePath(agent.config), normalizedEntryPath, action);
 				},
 				AgentChannels.archiveWorkspaceEntry
@@ -1401,6 +1408,8 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 					const target = resolveWorkspace(String(workspaceId));
 					if (target.id === agent.config.workspace.id) throw new Error(phrase('otherWorkspace'));
 					if (!existsSync(target.files)) throw new Error(phrase('workspaceFolderGone'));
+					checkHolds(agent.config.workspace.id, workspacePath(agent.config), normalizedSourcePath, 'copyExcluded');
+					if (collision === 'replace') checkHolds(target.id, target.files, path.basename(normalizedSourcePath), 'replaceExcluded');
 					return transferWorkspaceEntry(workspacePath(agent.config), normalizedSourcePath, target.files, mode, collision);
 				},
 				AgentChannels.transferWorkspaceEntry
@@ -1417,10 +1426,12 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 					if (typeof destinationDirectoryPath !== 'string') {
 						throw new Error('Invalid workspace destination path.');
 					}
-					return moveWorkspaceEntry(
-						workspacePath(agent.config),
+					return follow(
+						agent.config.workspace,
 						normalizedSourcePath,
-						destinationDirectoryPath.trim()
+						destinationDirectoryPath,
+						() => moveWorkspaceEntry(workspacePath(agent.config), normalizedSourcePath, destinationDirectoryPath.trim()),
+						exclusionsChanged
 					);
 				},
 				AgentChannels.moveWorkspaceEntry
@@ -1449,10 +1460,12 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 					if (!normalizedSourcePath) throw new Error('Invalid workspace source path.');
 					const normalizedName = optionalTrimmedString(name);
 					if (!normalizedName) throw new Error('Invalid workspace entry name.');
-					return renameWorkspaceEntry(
-						workspacePath(agent.config),
+					return follow(
+						agent.config.workspace,
 						normalizedSourcePath,
-						normalizedName
+						normalizedName,
+						() => renameWorkspaceEntry(workspacePath(agent.config), normalizedSourcePath, normalizedName),
+						exclusionsChanged
 					);
 				},
 				AgentChannels.renameWorkspaceEntry
@@ -1479,6 +1492,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 				async (directoryPath: unknown): Promise<void> => {
 					const normalizedDirectoryPath = optionalTrimmedString(directoryPath);
 					if (!normalizedDirectoryPath) throw new Error('Invalid workspace folder path.');
+					checkHolds(agent.config.workspace.id, workspacePath(agent.config), normalizedDirectoryPath, 'deleteExcluded');
 					await deleteWorkspaceDirectory(workspacePath(agent.config), normalizedDirectoryPath);
 				},
 				AgentChannels.deleteWorkspaceDirectory
@@ -1771,7 +1785,8 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			wrapAgentHandler(
 				mainAccess,
 				(value: unknown): string => {
-					const target = optionalTrimmedString(value);
+					const typed = optionalTrimmedString(value);
+					const target = typeof value === 'string' && existsSync(value) ? value : typed;
 					if (!target || !path.isAbsolute(target) || /[*?[\]{}]/.test(target)) {
 						throw new Error(phrase('absoluteFolder'));
 					}

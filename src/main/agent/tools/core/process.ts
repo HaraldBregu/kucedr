@@ -89,6 +89,10 @@ class SessionRegistry {
 		return this.list().find((session) => session.id === id);
 	}
 
+	forget(sessionId: string): void {
+		for (const session of this.sessions.values()) if (session.exited && session.scope.sessionId === sessionId) this.sessions.delete(session.id);
+	}
+
 	remove(id: string): boolean {
 		return this.sessions.delete(id);
 	}

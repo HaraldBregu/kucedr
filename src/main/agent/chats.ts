@@ -87,7 +87,9 @@ import { compactConversation } from './compaction/compact';
 import type { FileHistory } from './history/types';
 import { registry } from './tools/core/process';
 import { channelSession } from '../channels/session';
+import { forgetEvents } from '../events/forget';
 import { forgetRuns } from '../runs';
+import { moveRuns } from '../runs/move';
 import { awakeTimeout } from '../shared/timeout';
 import { currentWorkspace } from '../workspaces/current';
 import { resolveWorkspace } from '../workspaces/resolve';
@@ -723,6 +725,11 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 						{ id: sessionId, messages: said(sessionId, workspace.sessions) },
 					]);
 				moveStoredSession(sessionId, workspace.sessions, target.id);
+				if (workspace.memory !== target.memory)
+					await this.memories?.(workspace).remove(sessionId).catch(() => undefined);
+				moveRuns(sessionId, target.id);
+				this.coding?.moveChat(sessionId, target.id);
+				if (target.case) forgetEvents(sessionId);
 			},
 			{ priority: 'high', free: true }
 		);
@@ -855,6 +862,9 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 				this.heldMemory.delete(resolvedSessionId);
 				this.compactionFailed.delete(resolvedSessionId);
 				await memory?.remove(resolvedSessionId).catch(() => undefined);
+				// A command that goes on keeps its row, so it can be stopped; one that ended with the reply being cut off is out of the registry.
+				forgetRuns(resolvedSessionId, (run) => run.state === 'running' && registry.get(run.id) !== undefined);
+				registry.forget(resolvedSessionId);
 			},
 			{ priority: 'high', free: true }
 		);

@@ -11,7 +11,7 @@ export async function talk(
 	id: string,
 	from: { sender: string; conversation: string },
 	text: string,
-	at: number,
+	at: number | undefined,
 	run: ChannelIo['run']
 ): Promise<unknown> {
 	const bot = channelBot(id);

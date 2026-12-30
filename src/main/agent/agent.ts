@@ -78,6 +78,7 @@ export class Agent extends Chats {
 		setTaskRunner(async (schedule, signal, options) => {
 			let runtime: ReturnType<typeof resolveRuntime>;
 			try {
+				if (schedule.harness && resolveWorkspace(schedule.workspaceId ?? DEFAULT_WORKSPACE).case) throw new Error(phrase('taskHarnessSealed'));
 				runtime = schedule.harness ? undefined : resolveRuntime(schedule);
 			} catch (error) {
 				return {
@@ -212,12 +213,14 @@ export class Agent extends Chats {
 		};
 		const { providerId, model } = input;
 		const route = providerId && model ? { providerId, modelId: model } : undefined;
+		const off = channel ? (channelPicks(channel.id).without ?? []) : [];
+		const bots = !anonymous && !off.includes('bot');
 		const own = (on: (id: string) => boolean): Tool[] => [
 			pluginTool,
-			...(this.staff && on('bot') && !anonymous
+			...(this.staff && on('bot') && bots
 				? [this.staff.tool(sessionId, sender || (options.windowId !== undefined && !options.internal), options.writtenAt ?? queuedAt)]
 				: []),
-			...(this.staff && on('bot') && !anonymous ? this.staff.board() : []),
+			...(this.staff && on('bot') && bots ? this.staff.board() : []),
 			workspaceTool(sessionId, linked && { id: linked.id, sender }),
 		];
 		return {
@@ -230,13 +233,13 @@ export class Agent extends Chats {
 						events: (session, signal) =>
 							codedRun(session, input, signal, {
 								harness,
-								// A task has none of the main agent's own tools on a model either.
-								tools: main ? [...own(() => true), channelsTool] : [],
+								// A task has none of the main agent's own tools, the memory or the profiles on a model either.
+								tools: main ? [...own(() => true), channelsTool].filter((tool) => !off.includes(tool.id)) : [],
 								...(main ? {} : { opening: TASK_OPENING }),
-								...(linked ? { opening: `${CHANNEL_OPENING}\n\n${channelNote(linked.id)}`, unattended: true } : {}),
-								note: () => (main ? (this.staff?.note() ?? '') : ''),
+								...(linked ? { opening: `${CHANNEL_OPENING}\n\n${channelNote(linked.id, linked.conversation)}`, unattended: true } : {}),
+								note: () => (main && !off.includes('bot') ? (this.staff?.note() ?? '') : ''),
 								coding: this.coding,
-								memory,
+								...(main ? { memory, profile: true } : {}),
 								resources: this.resources,
 							}),
 					}
@@ -252,9 +255,9 @@ export class Agent extends Chats {
 							note: (on) =>
 								[
 									digest(sessionId, currentWorkspace().id),
-									!on('bot') ? '' : anonymous ? "This chat is anonymous, so the user's bots cannot be used in it: they keep what they are sent. Say so when they are asked for." : this.staff?.note(!channel),
+									!on('bot') || off.includes('bot') ? '' : anonymous ? "This chat is anonymous, so the user's bots cannot be used in it: they keep what they are sent. Say so when they are asked for." : this.staff?.note(!channel),
 								].filter(Boolean).join('\n\n'),
-							...(linked ? { ending: channelNote(linked.id), unattended: true, security: { granted: true } } : {}),
+							...(linked ? { ending: channelNote(linked.id, linked.conversation), unattended: true, security: { granted: true } } : {}),
 							...(channel ? channelPicks(channel.id) : {}),
 						},
 					}

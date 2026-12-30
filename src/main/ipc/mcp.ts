@@ -1,7 +1,8 @@
 import { randomBytes } from 'node:crypto';
 import { mcpOAuthOptions } from '../mcp/oauth_options';
 import { findMcpService } from '../mcp/manifest';
-import { BrowserWindow, dialog, shell } from 'electron';
+import { BrowserWindow, dialog } from 'electron';
+import { openFolder } from '../shared/open_folder';
 import { mkdirSync } from 'node:fs';
 import { auth } from '@modelcontextprotocol/sdk/client/auth.js';
 import type { EventBus } from '../event_bus';
@@ -226,8 +227,7 @@ export class McpIpc implements IpcModule<McpIpcDeps> {
 			trusted.assert(event);
 			const root = mcpLocalRoot();
 			mkdirSync(root, { recursive: true });
-			const error = await shell.openPath(root);
-			if (error) throw new Error(error);
+			await openFolder(root);
 		});
 
 		registerCommandWithEvent(McpChannels.test, (event, id: string) => {

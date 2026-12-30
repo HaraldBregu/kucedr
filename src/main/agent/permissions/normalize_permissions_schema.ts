@@ -20,16 +20,15 @@ export function normalizePermissionsSchema(value: unknown): {
 	const list = (items: unknown, bucket: PermissionBucket): PermissionRule[] => {
 		const rules = (Array.isArray(items) ? items : []).flatMap((item) => {
 			const entry = record(item);
-			const text = (
+			const text =
 				typeof item === 'string'
 					? item
 					: typeof entry.root === 'string' && entry.root.trim()
 						? entry.recursive === true
-							? path.join(entry.root.trim(), '**')
+							? path.join(entry.root, '**')
 							: entry.root
-						: ''
-			).trim();
-			if (!text) return [];
+						: '';
+			if (!text.trim()) return [];
 			const rule = literalRule(text, bucket);
 			if (!rule) dropped.push(text);
 			else if (text !== '*' && /[*?[\]{}]/.test(text.replace(/[\\/]\*\*$/, '')))

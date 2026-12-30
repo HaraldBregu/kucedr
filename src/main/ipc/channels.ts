@@ -69,7 +69,12 @@ export class ChannelsIpc implements IpcModule<Dependencies> {
 			syncChannels(io);
 		};
 		channelWatchers.add(() => eventBus.broadcastToWindows(AppChannels.channelsChanged));
-		eventBus.on('plugins:changed', () => syncChannels(io));
+		eventBus.on('plugins:changed', () => {
+			// What a chat app started ends when its plugin is uninstalled: that leaves its channels off, with nobody linked.
+			for (const { enabled, links, chats = {} } of Object.values(channelStore().get('channels')))
+				if (!enabled && !Object.keys(links).length) Object.keys(chats).forEach(cancel);
+			syncChannels(io);
+		});
 		privacyChanged.on('change', restart);
 		void app.whenReady().then(() => syncChannels(io));
 		whenQuitting(() => {

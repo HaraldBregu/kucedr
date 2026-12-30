@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { isPathWithin } from '../agent/permissions/permissions_path';
+import { realPath } from '../shared/real_path';
 import { excludedFolders } from '../workspaces/excluded';
 import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
 import { exists } from './tasks_exists';
@@ -22,7 +23,8 @@ export function watch(schedule: TaskSchedule): void {
 	const id = schedule.id;
 	try {
 		const folder = triggerFolder(taskFiles(schedule), trigger.folder);
-		const excluded = excludedFolders(schedule.workspaceId ?? DEFAULT_WORKSPACE);
+		const real = realPath(folder);
+		const excluded = excludedFolders(schedule.workspaceId ?? DEFAULT_WORKSPACE).map(realPath);
 		const changed = new Set<string>();
 		let timer: NodeJS.Timeout | undefined;
 		const watcher = fs.watch(
@@ -30,7 +32,7 @@ export function watch(schedule: TaskSchedule): void {
 			{ recursive: process.platform !== 'linux' },
 			(_event, file) => {
 				const name = file === null ? null : String(file);
-				if (name !== null && excluded.some((left) => isPathWithin(left, path.join(folder, name)))) return;
+				if (name !== null && excluded.some((left) => isPathWithin(left, path.join(real, name)))) return;
 				if (
 					!acceptChange(trigger, name, {
 						running: running.has(id),

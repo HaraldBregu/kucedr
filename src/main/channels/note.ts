@@ -3,7 +3,7 @@ import { currentWorkspace } from '../workspaces/current';
 import { listWorkspaces } from '../workspaces/list';
 import { channelBrief } from './brief';
 
-export function channelNote(id: string): string {
+export function channelNote(id: string, conversation: string): string {
 	const workspaces = listWorkspaces();
 	const names = workspaces.map((entry) => {
 		const about = [
@@ -14,7 +14,7 @@ export function channelNote(id: string): string {
 		return `- ${entry.name}${about.length ? ` (${about.join('; ')})` : ''}`;
 	});
 	return [
-		channelBrief(id),
+		channelBrief(id, conversation),
 		`You are working in the workspace "${workspaces.find((entry) => entry.id === currentWorkspace().id)?.name}". Files, bots, tasks and permission rules belong to their workspace, and those of another one are reached only after the workspace tool's action switch, which moves this chat there and leaves the app's windows as they are. Switch when the user asks to, or when what they want is clearly in another workspace. When you cannot tell which workspace they mean, ask them.`,
 		`The user's workspaces:\n${names.join('\n')}`,
 	].join('\n');
