@@ -24,6 +24,7 @@ import { formatFileSize } from '@/pages/home/attachments/size';
 import type { CodeMirrorEditorHandle } from './Editor';
 import { importWorkspaceAssets } from './Assets';
 import { WorkspaceViewActions } from './Actions';
+import { label } from './Label';
 import { rawOnly } from './Raw';
 import { ReaderOption } from './Reader';
 import { workspaceResourceUrl } from './Resource';
@@ -117,7 +118,7 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, r
 		event.preventDefault();
 		event.stopPropagation();
 		void imported.then((items) => {
-			editorRef.current?.wrapSelection(items.map(({ file: asset, src, image }) => `${image ? '!' : ''}[${asset.name.replace(/\.[^.]+$/, '')}](${src})`).join('\n\n'), '');
+			editorRef.current?.wrapSelection(items.map(({ file: asset, src, image }) => `${image ? '!' : ''}[${label(asset.name.replace(/\.[^.]+$/, ''))}](${src})`).join('\n\n'), '');
 		}).catch((cause: unknown) => setSaveError(cause instanceof Error ? cause.message : t('workspaceEditor.addFileFailed', 'Unable to add file.')));
 	};
 	const openLink = (href: string): void => {

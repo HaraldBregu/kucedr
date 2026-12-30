@@ -21,6 +21,7 @@ import { WorkspaceCodeBlock } from './CodeBlock';
 import { AI_DRAFT } from './Draft';
 import type { CodeMirrorEditorHandle } from './Editor';
 import { separateImages } from './Images';
+import { label } from './Label';
 import { searchKey, WorkspaceSearch } from './Search';
 import { markdownShape } from './Shape';
 import { workspaceResourceUrl } from './Resource';
@@ -111,6 +112,9 @@ export function WorkspaceMarkdownEditor({
 						if (typeof attributes.src === 'string') dom.src = workspaceResourceUrl(path, attributes.src);
 						return { dom };
 					};
+				},
+				renderMarkdown(node, helpers, context) {
+					return this.parent?.({ ...node, attrs: { ...node.attrs, alt: label(String(node.attrs?.alt ?? '')) } }, helpers, context) ?? '';
 				},
 			}),
 			Placeholder.configure({ placeholder: ({ node, pos, hasAnchor }) => node.type.name !== 'paragraph' ? '' : pos === 0 ? t('workspaceEditor.startWritingSlash', 'Start writing, or type / for options…') : hasAnchor ? t('workspaceEditor.slashHint', 'Type / for options…') : '', showOnlyCurrent: false }),
