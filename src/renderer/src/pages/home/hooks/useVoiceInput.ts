@@ -131,6 +131,7 @@ export function useVoiceInput({
 	};
 
 	const confirmDictation = async (): Promise<void> => {
+		if (recorderStatus === 'stopping' || transcribingRecording || dictationStatus === 'finishing') return;
 		if (activeDictationMode === 'record') {
 			const runId = transcriptionRunRef.current + 1;
 			transcriptionRunRef.current = runId;
