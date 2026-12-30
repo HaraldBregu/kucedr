@@ -29,7 +29,7 @@ describe('the tools of a bot', () => {
 		expect(tools).toContain('read');
 		expect(tools).not.toContain('bash');
 		expect(tools.filter((id) => id.startsWith('web_browser_'))).toEqual([]);
-		expect(tools.filter((id) => id.startsWith('terminal_'))).toEqual([]);
+		expect(tools.filter((id) => id.startsWith('terminal_') || id.startsWith('channel_'))).toEqual([]);
 		expect(botTools({ toolsOff: ['bash'], tools: ['terminal'] })).toContain('terminal_open');
 	});
 

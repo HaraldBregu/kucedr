@@ -4,11 +4,11 @@ import os from 'node:os';
 import path from 'node:path';
 
 jest.mock('../../../../src/main/agent/skills/skills_root', () => ({
-	skillsRoot: require('node:path').join(require('node:os').tmpdir(), `kucedr-bundled-skills-${process.pid}`, 'user'),
+	skillsRoot: jest.requireActual('node:path').join(jest.requireActual('node:os').tmpdir(), `kucedr-bundled-skills-${process.pid}`, 'user'),
 }));
 jest.mock('../../../../src/main/plugins/plugins_dirs', () => {
-	const { existsSync, readdirSync } = require('node:fs');
-	const { join, resolve } = require('node:path');
+	const { existsSync, readdirSync } = jest.requireActual('node:fs');
+	const { join, resolve } = jest.requireActual('node:path');
 	const plugins = resolve(__dirname, '../../../../resources/plugins');
 	return {
 		pluginDirs: () =>
@@ -161,4 +161,21 @@ describe('bundled skills', () => {
 			expect(fs.readdirSync(fixture).sort()).toEqual(['.git', 'README.md', 'package.json', 'todo.md']);
 		});
 	});
+});
+
+it('takes away the links to skills no longer offered and nothing the agent keeps there itself', async () => {
+	const home = path.join(temporary, 'links');
+	const skill = (name: string): { name: string; description: string; folder: string } => {
+		const folder = path.join(temporary, 'sources', name);
+		fs.mkdirSync(folder, { recursive: true });
+		fs.writeFileSync(path.join(folder, 'SKILL.md'), name);
+		return { name, description: name, folder };
+	};
+	const mounted = await mountSkills('codex', home, [skill('one'), skill('two')]);
+	fs.mkdirSync(path.join(mounted, 'own'));
+	const moved = { ...skill('two'), folder: skill('three').folder };
+	await mountSkills('codex', home, [moved]);
+	expect(fs.readdirSync(mounted).sort()).toEqual(['own', 'two']);
+	expect(read(path.join(mounted, 'two'))).toBe('three');
+	expect(fs.existsSync(path.join(temporary, 'sources', 'one', 'SKILL.md'))).toBe(true);
 });

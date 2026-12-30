@@ -91,10 +91,11 @@ export class CoderSessions {
 		writeFileSync(file + '.tmp', seal(JSON.stringify(session)), { mode: 0o600 });
 		renameSync(file + '.tmp', file);
 	}
+	// Starts a line of its own, so one that was cut off before it does not take it along.
 	append(id: string, event: JournalEvent['event']): void {
 		appendFileSync(
 			this.file(id, '.jsonl'),
-			sealLine(JSON.stringify({ event, timestamp: new Date().toISOString() })) + '\n',
+			'\n' + sealLine(JSON.stringify({ event, timestamp: new Date().toISOString() })) + '\n',
 			{ mode: 0o600 }
 		);
 	}
@@ -108,14 +109,16 @@ export class CoderSessions {
 		const file = this.file(id, '.jsonl');
 		const lines = existsSync(file) ? readFileSync(file, 'utf8').split('\n') : [];
 		const entries: JournalEvent[] = [];
+		let unread: unknown;
 		for (let i = 0; i < lines.length; i++) {
 			if (!lines[i]) continue;
 			try {
 				entries.push(JSON.parse(unsealLine(lines[i])) as JournalEvent);
 			} catch (error) {
-				if (i < lines.length - 1) throw error;
+				if (i < lines.length - 1) unread ??= error;
 			}
 		}
+		if (unread && !entries.length) throw unread;
 		return entries;
 	}
 	snapshot(session: CoderSession): CodingSessionSnapshot {

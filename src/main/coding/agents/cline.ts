@@ -149,6 +149,8 @@ const runCline: SdkAdapter = async (run, io) => {
 				.catch(() => [])
 		: [];
 	const cwd = run.worktree && !run.readOnly ? await worktree(run.home, sessionId, run.cwd, io) : run.cwd;
+	// A worktree holds copies of the excluded folders of its repository.
+	const closed = [...new Set((run.excluded ?? []).flatMap((folder) => [folder, path.resolve(cwd, path.relative(run.cwd, folder))]))];
 	await mkdir(cwd, { recursive: true });
 	process.chdir(cwd);
 	const skills = run.skills ?? [];
@@ -199,7 +201,7 @@ const runCline: SdkAdapter = async (run, io) => {
 		]),
 		requestToolApproval: async (request) => {
 			// read_files also takes its paths bare, as one string or a list.
-			if (excluded({ ...run, cwd }, request.toolName === 'read_files' ? { files: request.input } : request.input))
+			if (excluded({ ...run, cwd, excluded: closed }, request.toolName === 'read_files' ? { files: request.input } : request.input))
 				return { approved: false, reason: EXCLUDED };
 			if (READ_ONLY.includes(request.toolName))
 				return hidden({ ...run, cwd }, request.input) ? { approved: false, reason: 'Kucedr keeps keys and sign-ins there.' } : { approved: true };
