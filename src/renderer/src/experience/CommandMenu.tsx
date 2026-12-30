@@ -58,7 +58,7 @@ interface StaticRouteDefinition {
 const MIN_SEARCH_LENGTH = 2;
 const MAX_FILE_ITEMS = 50;
 
-const WORD_SEPARATOR = /[\s/._:·-]+/;
+const WORD_SEPARATOR = /[\s/\\._:·-]+/;
 
 function filterCommandItem(value: string, query: string, keywords?: string[]): number {
 	const term = query.trim().toLowerCase();
@@ -70,6 +70,7 @@ function filterCommandItem(value: string, query: string, keywords?: string[]): n
 	if (label.includes(term)) return 0.6;
 	const tokens = term.split(/\s+/);
 	if (tokens.every((token) => labelWords.some((word) => word.startsWith(token)))) return 0.5;
+	if (WORD_SEPARATOR.test(term) && rest.some((text) => text.includes(term))) return 0.4;
 	const words = [...labelWords, ...rest.join(' ').split(WORD_SEPARATOR)];
 	return tokens.every((token) => words.some((word) => word.startsWith(token))) ? 0.2 : 0;
 }
