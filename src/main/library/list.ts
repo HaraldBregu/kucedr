@@ -1,6 +1,7 @@
 import { mkdir, readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import type { LibraryFile } from '../../shared/library_types';
+import { LITTER_FILES } from '../shared/litter';
 import { currentWorkspace } from '../workspaces/current';
 
 export async function listLibraryFiles(root = currentWorkspace().library): Promise<LibraryFile[]> {
@@ -13,6 +14,7 @@ export async function listLibraryFiles(root = currentWorkspace().library): Promi
 		if (!directory) continue;
 
 		for (const entry of await readdir(directory, { withFileTypes: true })) {
+			if (LITTER_FILES.has(entry.name) || entry.name.startsWith('._')) continue;
 			const absolutePath = path.join(directory, entry.name);
 			if (entry.isDirectory()) {
 				const metadata = await stat(absolutePath);
