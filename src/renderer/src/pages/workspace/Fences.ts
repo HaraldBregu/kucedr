@@ -11,6 +11,8 @@ export function codeLines(lines: readonly string[]): boolean[] {
 		if (end === lines.length ? place : !inside.test(lines[end])) continue;
 		const shorter = new RegExp(`^[ \\t>]*${fence.slice(1)}[ \\t]*$`);
 		if (fence.length > 3 && !lines.slice(start + 1, end).some((line) => shorter.test(line))) continue;
+		// In a list the editor turns the tabs of the code into spaces.
+		if (/[^> ]|^ | {2}/.test(place) && lines.slice(start, end).some((line) => line.includes('\t'))) continue;
 		code.fill(true, start, end + 1);
 		start = end;
 	}
