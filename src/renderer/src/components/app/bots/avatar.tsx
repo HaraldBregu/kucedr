@@ -20,7 +20,7 @@ export function BotAvatarView({ avatar, className = 'size-8' }: { readonly avata
 				}}
 				className="block size-full object-cover"
 			/>
-			{!avatar.file && (
+			{!avatar.file && MOTION[image] && (
 				<span
 					style={{ backgroundImage: `url("${MOTION[image]}")` }}
 					className="absolute inset-0 hidden bg-cover motion-safe:group-hover/avatar:block"

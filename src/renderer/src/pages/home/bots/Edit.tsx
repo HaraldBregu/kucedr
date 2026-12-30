@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactElement, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactElement, type ReactNode } from 'react';
 import { ChevronRight, Cpu, Folder, ImageUp, Library, ListTodo, Loader2, Mic, Network, Pencil, Play, Plus, Power, Puzzle, Shield, Sparkles, Wrench, X } from '@kucedr/icons';
 import i18next from 'i18next';
 import { useTranslation } from 'react-i18next';
@@ -21,7 +21,7 @@ import { BOT_DEFAULT_TOOLS, BOT_TOOL_IDS, botTools } from '@shared/bot_tools';
 import { botIds } from '@shared/bot_ids';
 import { BotAvatarView } from '@/components/app/bots/avatar';
 import { avatarPrompt } from '@/components/app/bots/prompt';
-import { avatarStyles } from '@/components/app/bots/styles';
+import { avatarStyles, collections } from '@/components/app/bots/styles';
 import { ModelProviderSelect } from '@/components/model-provider-select';
 import { PromptFolders } from '@/components/prompt-folders';
 import { Button } from '@/components/ui/button';
@@ -117,7 +117,8 @@ export function BotEdit({
 	const { t } = useTranslation();
 	const { confirm, dialog } = useConfirmation();
 	const [avatar, setAvatar] = useState<BotAvatar>();
-	const [choices] = useState(avatarStyles);
+	const [collection, setCollection] = useState('bots');
+	const choices = useMemo(() => avatarStyles(collection), [collection]);
 	const [look, setLook] = useState('');
 	// The pictures in the library, read when the select opens.
 	const [pictures, setPictures] = useState<LibraryFile[]>([]);
@@ -690,7 +691,9 @@ export function BotEdit({
 		</div>
 	);
 	const avatarPicker = (
-					<Popover>
+					<Popover onOpenChange={(open) => {
+						if (open) setCollection(Object.keys(collections).find((name) => collections[name].includes(avatar?.image ?? '')) ?? 'bots');
+					}}>
 						<PopoverAnchor asChild>
 							<div className="flex items-center gap-3">
 								<span className="relative size-16 shrink-0 overflow-hidden rounded-xl">
@@ -756,7 +759,19 @@ export function BotEdit({
 									{error}
 								</p>
 							)}
-							<div role="radiogroup" aria-label={t('bots.pictures', 'Pictures')} className="grid grid-cols-6 gap-1.5 border-t pt-3">
+							<Select value={collection} onValueChange={(value) => value && setCollection(value)}>
+								<SelectTrigger size="sm" className="w-full" aria-label={t('bots.pictures', 'Pictures')}>
+									<SelectValue className="capitalize">{collection === 'bots' ? t('bots.title', 'Bots') : collection.replaceAll('-', ' ')}</SelectValue>
+								</SelectTrigger>
+								<SelectContent>
+									{Object.keys(collections).map((name) => (
+										<SelectItem key={name} value={name} className="capitalize">
+											{name === 'bots' ? t('bots.title', 'Bots') : name.replaceAll('-', ' ')}
+										</SelectItem>
+									))}
+								</SelectContent>
+							</Select>
+							<div key={collection} role="radiogroup" aria-label={t('bots.pictures', 'Pictures')} className="grid max-h-56 grid-cols-6 gap-1.5 overflow-y-auto p-1">
 								{choices.map((style) => {
 									const selected = !avatar?.file && avatar?.image === style.image;
 									return (

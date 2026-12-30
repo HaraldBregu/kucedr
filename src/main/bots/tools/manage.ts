@@ -5,6 +5,7 @@ import { MODEL_REASONING_EFFORTS } from '../../../shared/agent_types';
 import {
 	BOT_DESCRIPTION_MAX,
 	BOT_DETAIL_MAX,
+	BOT_IMAGE,
 	BOT_NAME_MAX,
 	BOT_PICTURE,
 	BOT_PICTURE_MAX,
@@ -70,7 +71,7 @@ export const botProperties = z.strictObject({
 		.max(BOT_DETAIL_MAX)
 		.optional()
 		.describe("The bot's specialization in a word or two, such as Developer, Researcher or Social media; shown with its name. On update an empty text removes it."),
-	image: z.string().regex(/^[a-z]{1,40}$/).optional().describe('The avatar picture by name, such as developer or researcher; required to create.'),
+	image: z.string().regex(BOT_IMAGE).optional().describe('The avatar picture by name, such as developer or researcher; required to create.'),
 	picture: z
 		.string()
 		.max(BOT_PICTURE_MAX)
@@ -136,7 +137,7 @@ export async function manage(
 	mainOnly(action);
 	const workspace = currentWorkspace();
 	const checkImage = (image: string | undefined): void => {
-		if (image && !existsSync(path.join(resourceRoot(), 'resources/bots', `${image}.png`)))
+		if (image && !existsSync(path.join(resourceRoot(), 'resources/bots', `${image}.${image.includes('-') ? 'svg' : 'png'}`)))
 			throw new Error(`${action}: there is no avatar picture named "${image}".`);
 	};
 	const checkPicture = (picture: string | undefined): void => {

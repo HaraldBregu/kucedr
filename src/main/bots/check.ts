@@ -4,6 +4,7 @@ import { MODEL_REASONING_EFFORTS } from '../../shared/agent_types';
 import {
 	BOT_DESCRIPTION_MAX,
 	BOT_DETAIL_MAX,
+	BOT_IMAGE,
 	BOT_NAME_MAX,
 	BOT_PICTURE_MAX,
 	type Bot,
@@ -20,7 +21,6 @@ import { phrase } from '../phrase';
 
 const SHADOWS = ['none', 'soft', 'hard', 'glow'];
 const COLOR = /^#[0-9a-f]{6}$/i;
-const IMAGE = /^[a-z]{1,40}$/;
 
 // saved: the folder the bot has already. Left as it is, it may be gone or no longer allowed by now, which every run checks for itself.
 export function checkBot(input: BotInput, saved?: string): Omit<Bot, 'id' | 'createdAt' | 'workspace' | 'status' | 'runs'> {
@@ -37,7 +37,7 @@ export function checkBot(input: BotInput, saved?: string): Omit<Bot, 'id' | 'cre
 		!COLOR.test(avatar.to) ||
 		typeof avatar.angle !== 'number' ||
 		!SHADOWS.includes(avatar.shadow) ||
-		(avatar.image !== undefined && !IMAGE.test(avatar.image)) ||
+		(avatar.image !== undefined && !BOT_IMAGE.test(avatar.image)) ||
 		(avatar.file !== undefined && (typeof avatar.file !== 'string' || avatar.file.length > BOT_PICTURE_MAX))
 	)
 		throw new Error('Invalid bot avatar.');
