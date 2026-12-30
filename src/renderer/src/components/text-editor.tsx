@@ -2,7 +2,7 @@ import { useEffect, useRef, type ReactElement } from 'react';
 import { Placeholder } from '@tiptap/extensions';
 import { Markdown } from '@tiptap/markdown';
 import { EditorContent, useEditor, type Editor } from '@tiptap/react';
-import StarterKit from '@tiptap/starter-kit';
+import { composerKit } from '@/lib/composer';
 import { editorMarked } from '@/lib/marked';
 import { openMention } from '@/lib/mention';
 import { cn } from '@/lib/utils';
@@ -57,7 +57,7 @@ function TextEditor({
 
 	const editor = useEditor({
 		extensions: [
-			StarterKit,
+			composerKit,
 			Placeholder.configure({
 				placeholder: ({ editor: current }) =>
 					(current.options.editorProps.attributes as Record<string, string>)['aria-placeholder'] ?? '',
@@ -66,6 +66,7 @@ function TextEditor({
 		],
 		content: value ?? '',
 		contentType: 'markdown',
+		enablePasteRules: false,
 		editable: !disabled,
 		onCreate: ({ editor: createdEditor }) => {
 			createdEditor.commands.setTextSelection(createdEditor.state.doc.content.size);
