@@ -84,6 +84,7 @@ export function useRealtimeDictation({
 	const startedAtMsRef = useRef(0);
 	const mutedRef = useRef(false);
 	const heardAtMsRef = useRef(0);
+	const offRef = useRef<() => void>(undefined);
 
 	useEffect(() => {
 		onTranscriptRef.current = onTranscript;
@@ -143,7 +144,7 @@ export function useRealtimeDictation({
 		const api = window.models.transcribe;
 		if (!api) return;
 
-		return api.onRealtimeEvent((event: SttRealtimeEvent) => {
+		const off = api.onRealtimeEvent((event: SttRealtimeEvent) => {
 			if (event.sessionId && event.sessionId !== sessionIdRef.current) return;
 			heardAtMsRef.current = Date.now();
 
@@ -187,21 +188,12 @@ export function useRealtimeDictation({
 				onClosedRef.current();
 			}
 		});
+		// After the page was left, the last words still come until the session ends.
+		return () => {
+			if (sessionIdRef.current) offRef.current = off;
+			else off();
+		};
 	}, [applyTranscript, ensureItem, stopAudio, stopClock]);
-
-	useEffect(() => {
-		if (status !== 'finishing') return;
-		heardAtMsRef.current = Date.now();
-		const timer = window.setInterval(() => {
-			const sessionId = sessionIdRef.current;
-			if (!sessionId || Date.now() - heardAtMsRef.current < FINISH_SILENCE_MS) return;
-			sessionIdRef.current = null;
-			setStatus('error');
-			setErrorMessage(i18next.t('voice.errors.dictationUnanswered', 'The speech service did not answer. The text it wrote so far is kept.'));
-			void window.models.transcribe?.cancelRealtime(sessionId).catch(() => undefined);
-		}, 1000);
-		return () => window.clearInterval(timer);
-	}, [status]);
 
 	const setMuted = useCallback((nextMuted: boolean): void => {
 		mutedRef.current = nextMuted;
@@ -224,6 +216,7 @@ export function useRealtimeDictation({
 		setStatus('checking-permission');
 		setErrorMessage(null);
 		setElapsedMs(0);
+		sessionIdRef.current = null;
 		resetTranscript();
 
 		try {
@@ -325,6 +318,18 @@ export function useRealtimeDictation({
 		}
 
 		setStatus('finishing');
+		heardAtMsRef.current = Date.now();
+		const timer = window.setInterval(() => {
+			if (sessionIdRef.current === sessionId) {
+				if (Date.now() - heardAtMsRef.current < FINISH_SILENCE_MS) return;
+				sessionIdRef.current = null;
+				setStatus('error');
+				setErrorMessage((current) => current ?? i18next.t('voice.errors.dictationUnanswered', 'The speech service did not answer. The text it wrote so far is kept.'));
+				void window.models.transcribe?.cancelRealtime(sessionId).catch(() => undefined);
+			}
+			window.clearInterval(timer);
+			offRef.current?.();
+		}, 1000);
 		try {
 			await window.models.transcribe?.finishRealtime(sessionId);
 		} catch (error) {
@@ -337,13 +342,9 @@ export function useRealtimeDictation({
 	useEffect(() => {
 		return () => {
 			startRunRef.current += 1;
-			const sessionId = sessionIdRef.current;
-			sessionIdRef.current = null;
-			stopClock();
-			stopAudio();
-			if (sessionId) void window.models.transcribe?.cancelRealtime(sessionId).catch(() => undefined);
+			if (streamRef.current) void finish();
 		};
-	}, [stopAudio, stopClock]);
+	}, [finish]);
 
 	return {
 		cancel,

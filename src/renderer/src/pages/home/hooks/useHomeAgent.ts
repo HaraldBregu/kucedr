@@ -26,6 +26,7 @@ import { readPick } from '../pick/read';
 import { savePick } from '../pick/save';
 import { moveDraft } from '../draft/move';
 import { readDraft } from '../draft/read';
+import { revise } from '../draft/revise';
 import { saveDraft } from '../draft/save';
 import { providerModels, providers } from '@/lib/providers';
 import { modelEfforts } from '@shared/effort';
@@ -861,8 +862,8 @@ export function useHomeAgent({
 		const giveText = (event: Event): void => {
 			if (readOnly) return;
 			event.preventDefault();
-			const { detail } = event as CustomEvent<string>;
-			setInput((current) => [current, detail].filter(Boolean).join('\n\n'));
+			const { text, written } = (event as CustomEvent<{ text: string; written: string }>).detail;
+			setInput((current) => revise(current, text, written));
 		};
 		const askChat = (event: Event): void => {
 			const { detail } = event as CustomEvent<string>;

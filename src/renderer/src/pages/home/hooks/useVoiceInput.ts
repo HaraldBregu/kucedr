@@ -8,9 +8,7 @@ import { fileToSttAudioInput } from './stt';
 import { useInsertion } from './useInsertion';
 import { useSilence } from './useSilence';
 import type { useVoiceMode } from './useVoiceMode';
-import { giveDraft } from '../draft/give';
 import { APP_EVENTS } from '@/lib/events';
-import { active } from '@/spaces/active';
 
 // Dictation into the prompt: live, or recorded and then transcribed, as set in Settings.
 export function useVoiceInput({
@@ -41,7 +39,7 @@ export function useVoiceInput({
 	const dictation = useRealtimeDictation({
 		onTranscript: insertion.write,
 		onClosed: () => {
-			if (activeDictationMode === 'dictate') updateMode('chat');
+			if (activeDictationMode === 'dictate') returnToChat();
 		},
 	});
 	const recorder = useAudioRecorder({ onEnded: () => void confirmDictation() });
@@ -86,13 +84,13 @@ export function useVoiceInput({
 	const live = activeDictationMode === 'dictate' || dictationStatus === 'finishing';
 	const sendingRef = useRef(false);
 
-	// Live words cannot follow into another chat's prompt, so opening one ends the dictation; what was written stays in its chat.
+	// Words cannot follow into another chat's prompt, so opening one ends the dictation; what was said stays in its chat.
 	const dictatedChatRef = useRef(sessionId);
 	useEffect(() => {
 		if (dictatedChatRef.current === sessionId) return;
 		dictatedChatRef.current = sessionId;
 		sendingRef.current = false;
-		if (activeDictationMode === 'dictate') updateMode('chat');
+		if (activeDictationMode) updateMode('chat');
 	}, [activeDictationMode, sessionId, updateMode]);
 
 	useEffect(() => {
@@ -152,7 +150,6 @@ export function useVoiceInput({
 		if (activeDictationMode === 'record' || recorderStatus === 'recording') {
 			const runId = transcriptionRunRef.current + 1;
 			transcriptionRunRef.current = runId;
-			const workspace = active.id;
 			setTranscribingRecording(true);
 			setTranscriptionErrorMessage(null);
 
@@ -169,8 +166,7 @@ export function useVoiceInput({
 						language: dictationLanguage(),
 						...startedModelRef.current,
 					});
-					const text = result.text.trim();
-					if (transcriptionRunRef.current === runId && !insertion.write(text) && text) giveDraft(sessionId, text, workspace);
+					if (transcriptionRunRef.current === runId) insertion.write(result.text.trim());
 				} finally {
 					if (recording.url) URL.revokeObjectURL(recording.url);
 				}

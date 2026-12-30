@@ -326,7 +326,6 @@ export function useAudioRecorder({ onEnded }: { readonly onEnded: () => void }) 
 			const recorder = recorderRef.current;
 			stopClock();
 			if (recorder && recorder.state !== 'inactive') {
-				recorder.onstop = null;
 				try {
 					recorder.stop();
 				} catch {
