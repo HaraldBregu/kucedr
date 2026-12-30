@@ -148,11 +148,14 @@ export async function startRealtime(
 		format: 'pcm16',
 	};
 	let failed = false;
+	let confirmed = false;
 	const emit = (event: SttAdapterRealtimeEvent): void => {
 		if (event.type !== 'closed') {
+			const finishing = realtimeSessions.get(session.id)?.finishing;
 			if (event.type === 'error') failed = true;
+			if (event.type === 'committed' && finishing) confirmed = true;
 			onEvent(event);
-			if (event.type === 'error' && realtimeSessions.get(session.id)?.finishing)
+			if (event.type === 'error' && finishing && !confirmed)
 				void cancelRealtime(session.id).catch(() => undefined);
 			return;
 		}

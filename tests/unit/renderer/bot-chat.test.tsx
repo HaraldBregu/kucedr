@@ -1,7 +1,9 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { Controls } from '../../../src/renderer/src/bots/Controls';
+import { APP_EVENTS } from '../../../src/renderer/src/lib/events';
+import { useStartedBot } from '../../../src/renderer/src/pages/home/bots/current';
 import type { ChatHarness, CodingHarnessInfo, CodingModel } from '../../../src/shared/coding_types';
 import { flush } from './flush';
 
@@ -95,6 +97,33 @@ it.each([
 	await show(harness);
 	await userEvent.click(toggle(name));
 	expect(agent.setSessionModel.mock.calls).toEqual([['chat', { harness: { ...harness, ...change } }]]);
+});
+
+it('keeps the changed modes of a chat with a bot that was never sent, for after a restart', async () => {
+	localStorage.setItem('unsent-bot-chats', JSON.stringify({ chat: { bot: 'ada', harness: { id: 'claude' } } }));
+	await show({ id: 'claude' });
+	await userEvent.click(toggle('Plan'));
+	expect(JSON.parse(localStorage.getItem('unsent-bot-chats')!)).toEqual({ chat: { bot: 'ada', harness: { id: 'claude', plan: true } } });
+	localStorage.clear();
+});
+
+it('belongs to its bot once started, until that is deleted, and no other chat does', async () => {
+	const list = jest.fn().mockResolvedValue([{ id: 'ada', name: 'Ada' }]);
+	Object.defineProperty(window, 'bots', { configurable: true, value: { list } });
+	const seen: (string | undefined)[] = [];
+	const { rerender } = renderHook(({ chat }) => void seen.push(useStartedBot(chat)?.name), { initialProps: { chat: 'new' } });
+	await act(async () => void window.dispatchEvent(new CustomEvent(APP_EVENTS.botChat, { detail: { botId: 'ada', sessionId: 'new' } })));
+	expect(seen.at(-1)).toBe('Ada');
+	seen.length = 0;
+	rerender({ chat: 'other' });
+	await flush();
+	expect(seen).not.toContain('Ada');
+	rerender({ chat: 'new' });
+	await flush();
+	expect(seen.at(-1)).toBe('Ada');
+	list.mockResolvedValue([]);
+	await act(async () => changed());
+	expect(seen.at(-1)).toBeUndefined();
 });
 
 it('counts the mistakes it may make, or leaves that to the agent', async () => {

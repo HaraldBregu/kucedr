@@ -23,9 +23,13 @@ jest.mock('../../../src/renderer/src/pages/home/transcript', () => ({ transcript
 jest.mock('../../../src/renderer/src/lib/html', () => ({ html: () => '' }));
 jest.mock('../../../src/renderer/src/components/app/navigationbar/components/WindowControls', () => ({ WindowControls: () => null }));
 jest.mock('../../../src/renderer/src/pages/home/bots/Edit', () => ({
-	BotEdit: ({ open, inline, page, workspace, onSaved }: { open: boolean; inline?: boolean; page?: string | { task: string }; workspace?: { name: string }; onSaved: (bot: unknown, created?: boolean) => void }) =>
+	BotEdit: ({ open, inline, page, workspace, onSaved, onBack, onRefused }: { open: boolean; inline?: boolean; page?: string | { task: string }; workspace?: { name: string }; onSaved: (bot: unknown, created?: boolean) => void; onBack?: () => void; onRefused?: (reason: string) => void }) =>
 		inline ? (
-			<div role="form" aria-label={typeof page === 'string' ? page : page?.task} />
+			<div role="form" aria-label={typeof page === 'string' ? page : page?.task}>
+				<button type="button" onClick={() => (onBack?.(), onRefused?.('Ada: The disk is full.'))}>
+					Leave with a refused change
+				</button>
+			</div>
 		) : open ? (
 			<button type="button" title={workspace?.name} onClick={() => onSaved({ id: 'made', name: 'Made', avatar: {}, workspace: 'work' }, true)}>
 				Create it
@@ -36,7 +40,7 @@ jest.mock('../../../src/renderer/src/pages/home/bots/Edit', () => ({
 const bots = { all: jest.fn(), start: jest.fn(), sessions: jest.fn(), update: jest.fn(), run: jest.fn(), pause: jest.fn(), directory: jest.fn() };
 const agent = { holdPromptFiles: jest.fn(), viewSession: jest.fn(), renameSession: jest.fn(), archiveSession: jest.fn(), deleteSession: jest.fn(), setSessionModel: jest.fn(), getLastMessages: jest.fn() };
 const workspaces = { list: jest.fn(), select: jest.fn() };
-const win = { showContextMenu: jest.fn(), showRoute: jest.fn(), isMaximized: jest.fn(), isFullScreen: jest.fn() };
+const win = { showContextMenu: jest.fn(), showRoute: jest.fn(), isMaximized: jest.fn(), isFullScreen: jest.fn(), zoom: jest.fn() };
 const command = jest.fn();
 const heard = new Set<readonly [string, (value: never) => void]>();
 const listens = (name: string) => (listener: (value: never) => void) => {
@@ -96,7 +100,8 @@ beforeEach(() => {
 	Object.defineProperty(window, 'agent', { configurable: true, value: { ...agent, onSessionsChanged: listens('changed'), onRunStarted: listens('run'), onOpenSession: listens('open') } });
 	Object.defineProperty(window, 'workspaces', { configurable: true, value: { ...workspaces, onChanged: () => off } });
 	Object.defineProperty(window, 'win', { configurable: true, value: { ...win, onFullScreenChange: () => off, onMaximizeChange: () => off } });
-	Object.defineProperty(window, 'coding', { configurable: true, value: { listHarnesses: async () => [], listModels: async () => ({ providers: [] }) } });
+	Object.defineProperty(window, 'app', { configurable: true, value: { getZoomFactor: async () => 1.5, onZoomFactorChanged: listens('zoom') } });
+	Object.defineProperty(window, 'coding', { configurable: true, value: { listHarnesses: async () => [], listModels: async () => ({ providers: [] }), onAccountChanged: () => () => undefined } });
 	Object.defineProperty(window, 'terminalAPI', { configurable: true, value: { programs: async () => ['claude'] } });
 	Object.defineProperty(window, 'browserPane', { configurable: true, value: { command } });
 });
@@ -253,6 +258,44 @@ describe('the details of a bot', () => {
 		await waitFor(() => expect(screen.getByTestId('chat')).toHaveTextContent('Ada two'));
 	});
 
+	it('leave the chats of a chat app alone, listed only while they wait for the user', async () => {
+		const telegram = (id: string, more: Partial<AgentSessionSummary> = {}): AgentSessionSummary => chat(id, { channelId: 'telegram', ...more });
+		await show([{ bot: bot('Ada'), chats: [chat('one'), telegram('asks', { needs: 'May I write?' }), telegram('quiet'), chat('two')] }]);
+		await open('Ada');
+		expect(details('Ada').getByText('Chat asks')).toBeInTheDocument();
+		expect(details('Ada').queryByText('Chat quiet')).not.toBeInTheDocument();
+		await answers('delete', () => void fireEvent.contextMenu(details('Ada').getByText('Chat one')));
+		await confirmed('Delete');
+		await waitFor(() => expect(screen.getByTestId('chat')).toHaveTextContent('Ada two'));
+		await answers('delete-all', () => void fireEvent.contextMenu(details('Ada').getByText('Chats')));
+		await confirmed('Delete');
+		expect(agent.deleteSession.mock.calls).toEqual([['one'], ['two']]);
+		await waitFor(() => expect(screen.getByTestId('chat')).toHaveTextContent(`Ada ${bots.start.mock.calls[0][1]}`));
+	});
+
+	it('stay at the chat opened while another that still answers was being archived', async () => {
+		let archived = (): void => undefined;
+		agent.archiveSession.mockImplementation(() => new Promise<void>((done) => (archived = done)));
+		await show([{ bot: bot('Ada'), chats: [chat('one'), chat('two'), chat('three')] }]);
+		await open('Ada');
+		await answers('archive', () => void fireEvent.contextMenu(details('Ada').getByText('Chat one')));
+		await userEvent.click(details('Ada').getByText('Chat three'));
+		await act(async () => archived());
+		expect(screen.getByTestId('chat')).toHaveTextContent('Ada three');
+		expect(details('Ada').queryByText('Chat one')).not.toBeInTheDocument();
+	});
+
+	it('tell why the last change was not saved after the editor went, until it is opened again', async () => {
+		await show([{ bot: bot('Ada', { tasks: [task] }), chats: [chat('one')] }]);
+		await open('Ada');
+		await userEvent.click(details('Ada').getByText('Read the news'));
+		await userEvent.click(screen.getByRole('button', { name: 'Leave with a refused change' }));
+		expect(screen.queryByRole('form')).not.toBeInTheDocument();
+		expect(details('Ada').getByRole('alert')).toHaveTextContent('Ada: The disk is full.');
+		await userEvent.click(details('Ada').getByText('Read the news'));
+		expect(details('Ada').queryByText('Ada: The disk is full.')).not.toBeInTheDocument();
+	});
+
 	it('stay at the open chat when another is deleted, and get a new one after the last', async () => {
 		await show([{ bot: bot('Ada'), chats: [chat('one'), chat('three'), chat('two')] }]);
 		await open('Ada');
@@ -271,7 +314,7 @@ describe('the details of a bot', () => {
 
 	it('are saved to a file whose name every system takes', async () => {
 		const exportDocument = jest.fn().mockResolvedValue(undefined);
-		Object.defineProperty(window, 'app', { configurable: true, value: { exportDocument } });
+		Object.assign(window.app, { exportDocument });
 		agent.getLastMessages.mockResolvedValue([]);
 		await show([{ bot: bot('Ada'), chats: [chat('one', { title: 'Costs: May/June?' }), chat('two', { title: '???' })] }]);
 		await open('Ada');
@@ -400,6 +443,13 @@ describe('the details of a bot', () => {
 	});
 });
 
+it('is shown at the zoom of the app, and follows it', async () => {
+	await show([]);
+	expect(win.zoom.mock.calls).toEqual([[1.5]]);
+	await tell('zoom', 0.8);
+	expect(win.zoom).toHaveBeenLastCalledWith(0.8);
+});
+
 it('opens pages and web addresses asked for in the bots window in the main one', async () => {
 	localStorage.setItem('chat-session-id', 'main-chat');
 	render(
@@ -414,7 +464,7 @@ it('opens pages and web addresses asked for in the bots window in the main one',
 	expect(win.showRoute).toHaveBeenLastCalledWith('home');
 
 	const openExternalUrl = jest.fn();
-	Object.defineProperty(window, 'app', { configurable: true, value: { openExternalUrl } });
+	Object.assign(window.app, { openExternalUrl });
 	openWebLink('https://example.org/');
 	expect(command).toHaveBeenLastCalledWith({ command: 'new', chat: 'main-chat', url: 'https://example.org/' });
 	expect(win.showRoute).toHaveBeenCalledTimes(3);

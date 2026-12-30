@@ -430,6 +430,27 @@ describe('OpenAIRealtimeVoiceAdapter', () => {
 		});
 	});
 
+	it('goes on with the conversation when the provider cuts one reply short', async () => {
+		const socket = new FakeSocket();
+		const events: Array<{ type: string; message?: string }> = [];
+		const connecting = new RealtimeSessionVoiceAdapter(
+			{ id: 'openai', name: 'OpenAI', apiKey: 'key' },
+			{ id: 'gpt-realtime-2.1', name: 'GPT Realtime', url: 'https://api.openai.com/v1', metadata: { protocol: 'realtime', documentationUrl: '', inputs: {} } },
+			() => socket,
+			1_000
+		).connect({ modelId: 'gpt-realtime-2.1', voice: 'marin', instructions: '', history: [], tools: [] }, (event) => events.push(event));
+		socket.open();
+		socket.event({ type: 'session.updated' });
+		await connecting;
+		socket.event({ type: 'response.created', response: { id: 'long' } });
+
+		socket.event({ type: 'response.done', response: { id: 'long', status: 'incomplete', status_details: { reason: 'max_output_tokens' } } });
+
+		expect(events.filter(({ type }) => type === 'error')).toEqual([]);
+		expect(events).toContainEqual({ type: 'response_done', responseId: 'long' });
+		expect(socket.closed).toBe(false);
+	});
+
 	it('closes and rejects setup immediately when the owner aborts', async () => {
 		const socket = new FakeSocket();
 		const adapter = new RealtimeSessionVoiceAdapter(

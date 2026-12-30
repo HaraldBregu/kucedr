@@ -47,7 +47,7 @@ const pane = {
 	loginAnswer: jest.fn(),
 	vpn: jest.fn(),
 };
-const win = { showContextMenu: jest.fn(), showRoute: jest.fn(), close: jest.fn() };
+const win = { showContextMenu: jest.fn(), showRoute: jest.fn(), close: jest.fn(), zoom: jest.fn() };
 const heard: Record<string, ((value: never) => void) | undefined> = {};
 const listens = (name: string) => (listener: (value: never) => void) => {
 	heard[name] = listener;
@@ -120,7 +120,7 @@ beforeEach(() => {
 	win.showContextMenu.mockResolvedValue(null);
 	Object.defineProperty(document, 'elementFromPoint', { configurable: true, value: () => document.documentElement });
 	Object.defineProperty(window, 'win', { configurable: true, value: win });
-	Object.defineProperty(window, 'app', { configurable: true, value: { onShortcut: listens('app') } });
+	Object.defineProperty(window, 'app', { configurable: true, value: { onShortcut: listens('app'), getZoomFactor: async () => 1.5, onZoomFactorChanged: listens('zoom') } });
 	Object.defineProperty(window, 'browserPane', {
 		configurable: true,
 		value: {
@@ -352,6 +352,20 @@ describe('saved passwords', () => {
 		win.showContextMenu.mockResolvedValue('b');
 		await press('Fill a saved password');
 		expect(pane.passwordsFill.mock.calls).toEqual([['one', 'b']]);
+	});
+
+	it('are named by their site without a user name, and short enough for the system menu however long that is', async () => {
+		pane.passwordsMatch.mockResolvedValue([
+			{ id: 'a', username: ' ', url: 'https://example.com' },
+			{ id: 'b', username: 'b'.repeat(300), url: 'https://example.com', savedFor: `${'c'.repeat(200)}.example.com` },
+			{ id: 'c', username: 'd'.repeat(300), url: 'https://example.com', savedFor: 'login.example.com' },
+		]);
+		await show();
+		await press('Fill a saved password');
+		const labels = offered().map(({ label }) => label!);
+		expect(labels[0]).toBe('https://example.com');
+		expect(labels.filter((label) => label.length > 120)).toEqual([]);
+		expect(labels[2]).toContain('login.example.com');
 	});
 
 	it('are not opened with Touch ID when only the primary password was chosen', async () => {
@@ -747,6 +761,30 @@ describe('the browser in its own window', () => {
 		expect(win.close).not.toHaveBeenCalled();
 		await tell('changed', state({ tabs: [] }));
 		expect(win.close).toHaveBeenCalledTimes(1);
+	});
+
+	it('is shown at the zoom of the app, and follows it', async () => {
+		await open();
+		expect(win.zoom.mock.calls).toEqual([[1.5]]);
+		await tell('zoom', 0.8);
+		expect(win.zoom).toHaveBeenLastCalledWith(0.8);
+	});
+
+	it('takes the keys as soon as it opens, before anything in it was clicked', async () => {
+		await open();
+		expect(document.body).toHaveFocus();
+		await tell('changed', { tabs: [tab({ targetId: 'two' })], acting: [], downloads: [], reopen: false });
+		expect(screen.getByRole('region', { name: 'Browser' })).toHaveFocus();
+	});
+
+	it('comes to the front when it is asked for while it has tabs', async () => {
+		pane.state.mockResolvedValue({ tabs: [tab()], detached: true });
+		await openBrowser('chat');
+		expect(pane.detach).toHaveBeenCalledTimes(1);
+		expect(commands()).toEqual([]);
+		pane.state.mockResolvedValue({ tabs: [tab()] });
+		await openBrowser('chat');
+		expect(pane.detach).toHaveBeenCalledTimes(1);
 	});
 
 	it('opens a settings page in the main window', async () => {

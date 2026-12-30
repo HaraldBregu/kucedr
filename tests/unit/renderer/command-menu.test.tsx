@@ -1,7 +1,10 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, renderHook, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { CommandMenu } from '../../../src/renderer/src/experience/CommandMenu';
+import { useKept } from '../../../src/renderer/src/hooks/kept';
+import { APP_EVENTS } from '../../../src/renderer/src/lib/events';
+import { active } from '../../../src/renderer/src/spaces/active';
 import en from '../../../resources/i18n/en/main.json';
 import italian from '../../../resources/i18n/it/main.json';
 
@@ -174,6 +177,59 @@ it('provides complete English and Italian command translations', () => {
 		});
 	}
 	expect(italian.command.routes.settings.title).toBe('Impostazioni');
+});
+
+describe('the browser keys', () => {
+	const Place = (): React.JSX.Element => <p data-testid="place">{useLocation().pathname}</p>;
+	const show = async (path: string): Promise<void> => {
+		Object.assign(window, { browserPane: { state: jest.fn().mockResolvedValue({ tabs: [{}] }), command: jest.fn() } });
+		render(
+			<MemoryRouter initialEntries={[path]}>
+				<CommandMenu />
+				<Place />
+			</MemoryRouter>
+		);
+		await act(async () => emitShortcut('browserAddress'));
+	};
+	afterEach(() => {
+		active.id = 'default';
+		sessionStorage.clear();
+	});
+
+	it.each(['/home', '/bots/ada/one', '/tasks/news/one', '/channels/telegram/one', '/workspace'])('open the browser beside what is shown on %s', async (path) => {
+		sessionStorage.setItem('home-browser-hidden', 'true');
+		const asked = jest.fn();
+		window.addEventListener(APP_EVENTS.showBrowser, asked);
+		await show(path);
+		window.removeEventListener(APP_EVENTS.showBrowser, asked);
+		expect(screen.getByTestId('place')).toHaveTextContent(path);
+		expect(asked).toHaveBeenCalledTimes(1);
+		expect(sessionStorage.getItem('home-browser-hidden')).toBe('true');
+	});
+
+	it('go to the chat from a page without a browser, which shows it though it was hidden there, in this workspace only', async () => {
+		active.id = 'work';
+		sessionStorage.setItem('home-browser-hidden', 'true');
+		sessionStorage.setItem('home-browser-hidden@work', 'true');
+		await show('/settings/general');
+		expect(screen.getByTestId('place')).toHaveTextContent('/home');
+		expect(sessionStorage.getItem('home-browser-hidden@work')).toBeNull();
+		expect(sessionStorage.getItem('home-browser-hidden')).toBe('true');
+	});
+});
+
+it('keeps what a page remembers until the window closes for its workspace only', () => {
+	const kept = (workspace: string) => {
+		active.id = workspace;
+		return renderHook(() => useKept('home-browser-hidden', false));
+	};
+	const first = kept('work');
+	act(() => first.result.current[1](true));
+	first.unmount();
+	expect(kept('default').result.current[0]).toBe(false);
+	expect(kept('work').result.current[0]).toBe(true);
+	active.id = 'default';
+	sessionStorage.clear();
 });
 
 describe('files in command search', () => {

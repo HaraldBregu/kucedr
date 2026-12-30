@@ -26,14 +26,10 @@ jest.mock('../../../../src/main/plugins/plugins_providers', () => ({
 
 it.each([true, false])('reads cached input usage from Inception when streaming=%s', async (streaming) => {
 	const usage = { prompt_tokens: 20, completion_tokens: 3, prompt_tokens_details: { cached_tokens: 12 } };
-	const create = jest.fn().mockImplementation(async () =>
-		streaming
-			? (async function* () {
-					yield { choices: [{ delta: { content: 'answer' }, finish_reason: 'stop' }] };
-					yield { choices: [], usage };
-				})()
-			: { choices: [{ message: { content: 'answer' }, finish_reason: 'stop' }], usage }
-	);
+	const create = jest.fn().mockImplementation(async () => (async function* () {
+		yield { choices: [{ delta: { content: 'answer' }, finish_reason: 'stop' }] };
+		yield { choices: [], usage };
+	})());
 	const model = new LlmModel({
 		chatClientFactory: () => ({ chat: { completions: { create } } }) as never,
 	});

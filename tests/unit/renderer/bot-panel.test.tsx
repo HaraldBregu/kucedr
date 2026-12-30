@@ -1,9 +1,10 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import i18next from 'i18next';
-import { useState } from 'react';
-import { MemoryRouter, useLocation } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { HashRouter, useLocation } from 'react-router-dom';
 import en from '../../../resources/i18n/en/main.json';
+import { openChat } from '../../../src/renderer/src/chat/open';
 import { useChatRoute } from '../../../src/renderer/src/chat/route';
 import { ResizablePanelGroup } from '../../../src/renderer/src/components/ui/resizable';
 import { ChatSessionContext } from '../../../src/renderer/src/contexts/chat-session';
@@ -18,13 +19,16 @@ const mockForm = jest.fn();
 jest.mock('../../../src/renderer/src/pages/home/transcript', () => ({ transcript: () => '' }));
 jest.mock('../../../src/renderer/src/lib/html', () => ({ html: () => '' }));
 jest.mock('../../../src/renderer/src/pages/home/bots/Edit', () => ({
-	BotEdit: ({ bot, top, children, toolbar }: { bot?: Bot; top: React.ReactNode; children: React.ReactNode; toolbar: React.ReactNode }) => {
+	BotEdit: ({ bot, top, children, toolbar, onRefused }: { bot?: Bot; top: React.ReactNode; children: React.ReactNode; toolbar: React.ReactNode; onRefused: (reason: string) => void }) => {
 		mockForm(bot);
 		return (
 			<>
 				{toolbar}
 				{top}
 				{children}
+				<button type="button" onClick={() => onRefused('Bea: The disk is full.')}>
+					Refuse the last change
+				</button>
 			</>
 		);
 	},
@@ -43,6 +47,7 @@ function Home({ start, botId, fold }: { start: string; botId?: string; fold?: bo
 	const location = useLocation();
 	const [sessionId, setSessionId] = useState(start);
 	useChatRoute(location, sessionId, setSessionId);
+	useEffect(() => void (openChat.id = sessionId), [sessionId]);
 	return (
 		<ChatSessionContext.Provider value={{ sessionId, setSessionId, setSessionTitle: setTitle }}>
 			<output data-testid="open">{sessionId}</output>
@@ -59,11 +64,11 @@ async function show(list: Bot[], chats: AgentSessionSummary[], props: { start?: 
 	bots.list.mockResolvedValue(list);
 	bots.sessions.mockResolvedValue(chats);
 	const start = props.start ?? 'one';
-	const entry = { pathname: '/home', key: crypto.randomUUID() };
+	window.history.replaceState({ key: crypto.randomUUID(), idx: 0, usr: null }, '', '#/home');
 	const home = (fold?: boolean) => (
-		<MemoryRouter initialEntries={[entry]}>
+		<HashRouter>
 			<Home start={start} botId={props.botId} fold={fold} />
-		</MemoryRouter>
+		</HashRouter>
 	);
 	const view = render(home());
 	await flush();
@@ -92,7 +97,7 @@ beforeEach(() => {
 	for (const mock of [...Object.values(bots), ...Object.values(agent), showContextMenu, setTitle, mockForm]) mock.mockReset().mockResolvedValue(undefined);
 	Object.defineProperty(window, 'bots', { configurable: true, value: bots });
 	Object.defineProperty(window, 'win', { configurable: true, value: { showContextMenu } });
-	Object.defineProperty(window, 'coding', { configurable: true, value: { listHarnesses: async () => [], listModels: async () => ({ providers: [] }) } });
+	Object.defineProperty(window, 'coding', { configurable: true, value: { listHarnesses: async () => [], listModels: async () => ({ providers: [] }), onAccountChanged: () => () => undefined } });
 	Object.defineProperty(window, 'terminalAPI', { configurable: true, value: { programs: async () => ['claude'] } });
 	Object.defineProperty(window, 'agent', {
 		configurable: true,
@@ -123,12 +128,13 @@ it('knows the bot of a chat that has no message yet', async () => {
 });
 
 it('lists the chats, the ones that wait for the user on top, and who started the others', async () => {
-	await show([bot('Ada'), bot('Bea')], [chat('one'), chat('asks', { needs: 'May I write?' }), chat('night', { delegatedBy: 'schedule' }), chat('sent', { delegatedBy: 'bea' }), chat('still', { program: 'claude', paused: true }), chat('gone', { archived: true }), chat('own', { delegatedBy: 'ada' })]);
+	await show([bot('Ada'), bot('Bea')], [chat('one'), chat('asks', { needs: 'May I write?' }), chat('night', { delegatedBy: 'schedule' }), chat('sent', { delegatedBy: 'bea' }), chat('noted', { delegatedBy: 'board' }), chat('still', { program: 'claude', paused: true }), chat('gone', { archived: true }), chat('own', { delegatedBy: 'ada' })]);
 	const waiting = within(document.getElementById('needs')?.closest('section') ?? panel().getByText('Needs you').closest('section')!);
 	expect(waiting.getByText('Chat asks')).toBeInTheDocument();
 	expect(waiting.queryByText('Chat one')).not.toBeInTheDocument();
 	expect(row('night')).toHaveTextContent('Scheduled');
 	expect(row('sent')).toHaveTextContent('From Bea');
+	expect(row('noted')).toHaveTextContent('From the white board');
 	expect(row('own')).not.toHaveTextContent('From Ada');
 	expect(row('still')).toHaveTextContent('Paused');
 	expect(panel().queryByText('Chat gone')).not.toBeInTheDocument();
@@ -189,6 +195,42 @@ it('deletes every chat of the bot only from the menu that says so', async () => 
 	expect(showContextMenu.mock.calls[0][0].map(({ id }: { id?: string }) => id).filter(Boolean)).toEqual(['new', 'select-all', 'archive-all', 'delete-all']);
 	await confirmed('Delete');
 	expect(agent.deleteSession.mock.calls).toEqual([['one'], ['two']]);
+});
+
+it('leaves the chats of a chat app alone, listed only while they wait for the user or are open', async () => {
+	const telegram = (id: string, more: Partial<AgentSessionSummary> = {}): AgentSessionSummary => chat(id, { channelId: 'telegram', ...more });
+	await show([bot('Ada')], [telegram('quiet'), telegram('asks', { needs: 'May I write?' }), chat('one'), chat('two')]);
+	expect(panel().queryByText('Chat quiet')).not.toBeInTheDocument();
+	expect(row('asks')).toBeInTheDocument();
+	showContextMenu.mockResolvedValueOnce('delete-all');
+	await act(async () => void fireEvent.contextMenu(panel().getByText('Chats')));
+	await confirmed('Delete');
+	expect(agent.deleteSession.mock.calls).toEqual([['one'], ['two']]);
+	await waitFor(() => expect(screen.getByTestId('open')).toHaveTextContent(/^[0-9a-f-]{36}$/));
+	await go('quiet');
+	expect(row('quiet')).toHaveAttribute('aria-current', 'page');
+});
+
+it('stays where the user went while a chat that still answers was being archived', async () => {
+	let archived = (): void => undefined;
+	agent.archiveSession.mockImplementation(() => new Promise<void>((done) => (archived = done)));
+	await show([bot('Ada')], [chat('one'), chat('two'), chat('three')]);
+	await menu('one', 'archive');
+	await go('three');
+	await act(async () => archived());
+	expect(screen.getByTestId('open')).toHaveTextContent('three');
+
+	await menu('three', 'archive');
+	window.history.replaceState(null, '', '#/settings/general');
+	await act(async () => archived());
+	expect(screen.getByTestId('open')).toHaveTextContent('one');
+	expect(window.location.hash).toBe('#/settings/general');
+});
+
+it('tells why the last change of a bot was not saved after its form went', async () => {
+	await show([bot('Ada')], [chat('one')]);
+	await userEvent.click(panel().getByRole('button', { name: 'Refuse the last change' }));
+	expect(panel().getByRole('alert')).toHaveTextContent('Bea: The disk is full.');
 });
 
 it('clears a chat only once confirmed, and tells the chat that is open', async () => {

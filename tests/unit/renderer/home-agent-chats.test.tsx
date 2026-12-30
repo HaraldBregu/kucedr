@@ -1,9 +1,11 @@
 import { act, renderHook } from '@testing-library/react';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { openChat } from '../../../src/renderer/src/chat/open';
 import { ChatSessionContext, readPersistedChatSessionId, useChatSession } from '../../../src/renderer/src/contexts/chat-session';
 import { DRAFT_STORAGE_KEY } from '../../../src/renderer/src/pages/home/attachments/read';
 import { APP_EVENTS } from '../../../src/renderer/src/lib/events';
 import { Provider } from '../../../src/renderer/src/pages/home/context';
+import { giveDraft } from '../../../src/renderer/src/pages/home/draft/give';
 import { readDraft } from '../../../src/renderer/src/pages/home/draft/read';
 import { saveDraft } from '../../../src/renderer/src/pages/home/draft/save';
 import { useHomeAgent } from '../../../src/renderer/src/pages/home/hooks/useHomeAgent';
@@ -22,6 +24,8 @@ interface Sent {
 }
 
 const setMode = jest.fn();
+const startBot = jest.fn();
+const leave = jest.fn();
 const followUp = jest.fn();
 const cancelFollowUp = jest.fn();
 const cancel = jest.fn();
@@ -46,6 +50,9 @@ const answer = (content: string, runId: string): AgentSessionSnapshot['messages'
 
 function App({ children }: { children: ReactNode }) {
 	const [sessionId, setSessionId] = useState('chat-a');
+	useEffect(() => {
+		openChat.id = sessionId;
+	}, [sessionId]);
 	return (
 		<ChatSessionContext.Provider value={{ sessionId, setSessionId }}>
 			<Provider>{children}</Provider>
@@ -53,11 +60,11 @@ function App({ children }: { children: ReactNode }) {
 	);
 }
 
-async function start(): Promise<() => void> {
+async function start(more: { bot?: string; leave?: typeof leave } = {}): Promise<() => void> {
 	const { result, unmount } = renderHook(
 		() => {
 			const { sessionId, setSessionId } = useChatSession();
-			return { agent: useHomeAgent({ setMode }), session: sessionId, open: setSessionId };
+			return { agent: useHomeAgent({ setMode, ...more }), session: sessionId, open: setSessionId };
 		},
 		{ wrapper: App }
 	);
@@ -86,6 +93,10 @@ beforeEach(() => {
 	listeners = [];
 	snapshots = {};
 	setMode.mockReset();
+	leave.mockReset();
+	startBot.mockReset().mockImplementation(async (bot: string, session: string) => void (snapshots[session] = { messages: [], bot: { id: bot } } as unknown as AgentSessionSnapshot));
+	openChat.id = undefined;
+	Object.defineProperty(window, 'bots', { configurable: true, value: { start: startBot } });
 	followUp.mockReset().mockResolvedValue(true);
 	cancelFollowUp.mockReset().mockResolvedValue(true);
 	cancel.mockReset().mockResolvedValue(true);
@@ -198,6 +209,62 @@ describe('what is being written', () => {
 		await settle(400);
 		sent[0].emit({ type: 'run_started', sessionId: 'chat-a' });
 		expect(readDraft('chat-a')).toBe('And then');
+	});
+
+	it('no longer shows a message that waits for its turn when its chat is opened again, but keeps it on disk', async () => {
+		const close = await start();
+		await submit('Write about the market');
+		await open('chat-b');
+		await open('chat-a');
+		expect(agent().input).toBe('');
+		await settle(400);
+		expect(readDraft('chat-a')).toBe('Write about the market');
+		close();
+		await start();
+		expect(agent().input).toBe('');
+		await settle(400);
+		expect(readDraft('chat-a')).toBe('Write about the market');
+		await sent[0].fail('Offline');
+		expect(agent().input).toBe('Write about the market');
+	});
+
+	it('is kept while an earlier message waits for its turn, also when another chat was opened meanwhile', async () => {
+		await start();
+		await submit('Write about the market');
+		await write('And then');
+		await open('chat-b');
+		await open('chat-a');
+		expect(agent().input).toBe('And then');
+		sent[0].emit({ type: 'run_started', sessionId: 'chat-a' });
+		await settle(400);
+		await open('chat-b');
+		await open('chat-a');
+		expect(agent().input).toBe('And then');
+		expect(readDraft('chat-a')).toBe('And then');
+	});
+
+	it('gets words spoken into it after it was left, without the message that waits for its turn', async () => {
+		await start();
+		await submit('Write about the market');
+		await open('chat-b');
+		giveDraft('chat-a', 'And then', 'default', '');
+		sent[0].emit({ type: 'run_started', sessionId: 'chat-a' });
+		await sent[0].end();
+		expect(agent().input).toBe('');
+		await open('chat-a');
+		expect(agent().input).toBe('And then');
+	});
+
+	it('gets the words spoken into it in the place of those already written of them', async () => {
+		await start();
+		await write('Before. Hello wor After.');
+		act(() => giveDraft('chat-a', 'Hello world', 'default', 'Hello wor'));
+		expect(agent().input).toBe('Before. Hello world After.');
+		act(() => giveDraft('chat-a', 'Hello world again', 'default', 'Hello world'));
+		await settle(400);
+		expect(readDraft('chat-a')).toBe('Before. Hello world again After.');
+		giveDraft('chat-c', 'Elsewhere', 'work', '');
+		expect([agent().input, readDraft('chat-c', 'work'), readDraft('chat-c')]).toEqual(['Before. Hello world again After.', 'Elsewhere', '']);
 	});
 
 	it('comes back when the run ended without keeping the message', async () => {
@@ -335,6 +402,19 @@ describe('messages that wait behind an answer', () => {
 		await sent[0].end();
 		expect(sent.map(({ text }) => text)).toEqual(['Write about the market', 'And add a table']);
 		expect(waiting()).toEqual([]);
+	});
+
+	it('come back into the input before what was typed since when they are refused as a message of their own', async () => {
+		await start();
+		await submit('Write about the market');
+		await submit('And add a &lt;table>');
+		await sent[0].end();
+		expect(sent[1].text).toBe('And add a <table>');
+		await write('In Italian');
+		await sent[1].fail('Offline');
+		expect(agent()).toMatchObject({ input: 'And add a &lt;table>\n\nIn Italian', followUps: [] });
+		await settle(400);
+		expect(readDraft('chat-a')).toBe('And add a &lt;table>\n\nIn Italian');
 	});
 
 	it('come back into the input, not sent, when the answer was stopped or failed', async () => {
@@ -639,7 +719,95 @@ it('sends the message that is answered along, and keeps it when it could not be 
 	await settle();
 	await open('chat-b');
 	await sent[1].fail('Offline');
+	expect(agent()).toMatchObject({ replyTo: null, input: '' });
+	await open('chat-a');
+	expect(agent().input).toMatch(/Replying to Kucedr[^]*The market is up\n\nWhy\?$/);
+});
+
+it('keeps the message that is answered when its chat is opened again before it was refused', async () => {
+	const close = await start();
+	act(() => agent().replyToMessage({ id: 'm1', content: 'The market is up' }));
+	await submit('Why?');
+	await open('chat-b');
+	await open('chat-a');
 	expect(agent().replyTo).toBeNull();
+	close();
+	await start();
+	await sent[0].fail('Offline');
+	expect(agent()).toMatchObject({ input: 'Why?', replyTo: { id: 'm1', content: 'The market is up' } });
+	await settle(400);
+	expect(readDraft('chat-a')).toBe('Why?');
+});
+
+describe('the chat of a bot', () => {
+	const files = [{ path: '/files/one.txt', name: 'one.txt', mimeType: 'text/plain' }];
+	const ada = { id: 'ada', name: 'Ada' };
+
+	it('is kept as one never sent until a run took its first message', async () => {
+		const kept = (): unknown => JSON.parse(localStorage.getItem('unsent-bot-chats')!);
+		localStorage.setItem('unsent-bot-chats', JSON.stringify({ 'chat-a': { bot: 'ada' }, 'chat-b': { bot: 'ada' } }));
+		await start();
+		await submit('Hello');
+		await sent[0].fail('Offline');
+		expect(kept()).toEqual({ 'chat-a': { bot: 'ada' }, 'chat-b': { bot: 'ada' } });
+		act(() => void agent().handleSubmit());
+		await settle();
+		sent[1].emit({ type: 'run_started', sessionId: 'chat-a' });
+		await sent[1].end();
+		expect(kept()).toEqual({ 'chat-b': { bot: 'ada' } });
+	});
+
+	it('tells whom a message was written to, so that no one else gets it', async () => {
+		snapshots['chat-a'] = { messages: [user('Hi')], bot: ada } as unknown as AgentSessionSnapshot;
+		await start();
+		await submit('Hello');
+		expect(sent[0].options.bot).toBe('ada');
+		await open('chat-b');
+		await submit('Hello');
+		expect(sent[1].options).not.toHaveProperty('bot');
+	});
+
+	it('gives way to a new one with the bot when it was deleted elsewhere, with what waits in the prompt', async () => {
+		snapshots['chat-a'] = { messages: [user('Hi')], bot: ada } as unknown as AgentSessionSnapshot;
+		localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify({ 'chat-a': files }));
+		await start({ leave });
+		await write('Half a thought');
+		await settle(400);
+		saveDraft('chat-a', '');
+		snapshots['chat-a'] = { messages: [] } as unknown as AgentSessionSnapshot;
+		act(() => sessionsChanged());
+		act(() => sessionsChanged());
+		await settle();
+		expect(startBot.mock.calls).toEqual([['ada', expect.any(String), undefined]]);
+		const session = startBot.mock.calls[0][1];
+		expect(leave.mock.calls).toEqual([[{ bot: 'ada', session }]]);
+		expect([readDraft(session), readDraft('chat-a')]).toEqual(['Half a thought', '']);
+		expect(JSON.parse(localStorage.getItem(DRAFT_STORAGE_KEY)!)).toEqual({ [session]: files });
+	});
+
+	it('gives way to one with the assistant, without what was written to the bot, when the bot was deleted too', async () => {
+		startBot.mockRejectedValue(new Error('The bot is gone.'));
+		snapshots['chat-a'] = { messages: [] } as unknown as AgentSessionSnapshot;
+		saveDraft('chat-a', 'For Ada only');
+		await start({ bot: 'ada', leave });
+		expect(leave.mock.calls).toEqual([[]]);
+		expect(readDraft('chat-a')).toBe('For Ada only');
+	});
+
+	it('opens a new one by itself in a window that shows nothing else, and stays where the user went meanwhile', async () => {
+		let made = (): void => undefined;
+		startBot.mockReturnValueOnce(new Promise<void>((resolve) => (made = resolve)));
+		snapshots['chat-b'] = { messages: [user('Hi')], bot: ada } as unknown as AgentSessionSnapshot;
+		await start({ bot: 'ada' });
+		await open('chat-b');
+		await act(async () => made());
+		expect(chat.current.session).toBe('chat-b');
+
+		snapshots['chat-b'] = { messages: [] } as unknown as AgentSessionSnapshot;
+		act(() => sessionsChanged());
+		await settle();
+		expect(chat.current.session).toBe(startBot.mock.calls[1][1]);
+	});
 });
 
 describe('a message sent once more', () => {
@@ -671,6 +839,44 @@ describe('a message sent once more', () => {
 		expect(sent[1].text).toBe('Hello again');
 		expect(sent[1].options).not.toHaveProperty('reuseLastUserMessage');
 		expect(shown()).toEqual(['Hello again', '']);
+	});
+
+	it('comes back into the input as it was changed, once, when it is refused again', async () => {
+		await start();
+		await submit('Hello');
+		await sent[0].fail('Offline');
+		expect(agent().input).toBe('Hello');
+		const [message] = agent().chatState.messages.filter(({ role }) => role === 'user');
+		act(() => void agent().editUserMessage(message.id, 'Hello again'));
+		await settle();
+		await sent[1].fail('Offline');
+		expect(agent().input).toBe('Hello again');
+	});
+
+	it.each([
+		['another chat', () => open('chat-b')],
+		['another workspace', async (close: () => void) => {
+			active.id = 'work';
+			close();
+		}],
+	])('is answered in its own chat and workspace when %s was opened before it could be changed', async (_name, leaves) => {
+		snapshots['chat-a'] = stored;
+		let changed: (done: boolean) => void = () => undefined;
+		editUserMessage.mockReturnValue(new Promise((resolve) => (changed = resolve)));
+		const close = await start();
+		act(() => void agent().regenerate(replyTo('Second')));
+		await settle();
+		await leaves(close);
+		await act(async () => changed(true));
+		await settle();
+		expect(sent[0]).toMatchObject({ text: 'Two', options: { sessionId: 'chat-a', workspaceId: 'default', reuseLastUserMessage: true } });
+		if (chat.current.session !== 'chat-b') return;
+		expect(agent().isLoading).toBe(false);
+		await submit('For B');
+		sent[0].emit({ type: 'text_delta', delta: 'Of A' });
+		await sent[0].end();
+		expect(shown()).toEqual(['For B', '']);
+		expect(agent().isLoading).toBe(true);
 	});
 
 	it('changes nothing while the chat is answered elsewhere, but shows that', async () => {
@@ -747,4 +953,14 @@ it('opens a new chat of its own for each New chat', async () => {
 	expect(chat.current.session).not.toBe(first);
 	await open('chat-a');
 	expect(agent().input).toBe('For A');
+});
+
+it('brings the prompt back over what covers it when it is asked for', async () => {
+	const asked = jest.fn();
+	window.addEventListener(APP_EVENTS.focusChatInput, asked);
+	await start();
+	act(() => void window.dispatchEvent(new Event(APP_EVENTS.focusComposer)));
+	window.removeEventListener(APP_EVENTS.focusChatInput, asked);
+	expect(asked).toHaveBeenCalledTimes(1);
+	expect(setMode).toHaveBeenLastCalledWith('chat');
 });

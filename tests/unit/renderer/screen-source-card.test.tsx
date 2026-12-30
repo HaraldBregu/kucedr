@@ -53,6 +53,29 @@ it('submits a selected source immediately without a confirmation button', async 
 	expect(screen.queryByRole('button', { name: 'Start recording' })).not.toBeInTheDocument();
 });
 
+it('takes the focus right after its answer, and leaves the cursor in the prompt when it is drawn answered', async () => {
+	const user = userEvent.setup();
+	respondUserInput.mockResolvedValue(true);
+	const answered: AgentToolPart = { ...tool, state: 'output-available', output: { status: 'resolved', sourceId: 'window:2' } };
+	const page = (part: AgentToolPart, asked?: PendingUserInput) => (
+		<>
+			<textarea aria-label="Prompt" />
+			<ScreenSourceCard tool={part} pending={asked} />
+		</>
+	);
+	const { rerender, unmount } = render(page(tool, pending));
+	await user.click(screen.getByRole('button', { name: /Kucedr/i }));
+	rerender(page(answered));
+	expect(document.activeElement).toContainElement(screen.getByText('Screen selected'));
+	expect(document.activeElement).not.toBe(document.body);
+	unmount();
+
+	const again = render(page(tool, pending));
+	await user.click(screen.getByRole('textbox', { name: 'Prompt' }));
+	again.rerender(page(answered));
+	expect(screen.getByRole('textbox', { name: 'Prompt' })).toHaveFocus();
+});
+
 it('renders the selected source as a compact title and detail row', () => {
 	render(
 		<ScreenSourceCard

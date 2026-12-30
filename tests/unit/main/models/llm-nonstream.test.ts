@@ -94,27 +94,30 @@ const request = (
 	streaming: false,
 });
 
+const chunks = (...events: unknown[]) => (async function* () { yield* events; })();
+const messages = (...events: unknown[]) => Object.assign(chunks(...events), { done: async () => undefined });
+
 describe('LlmModel non-streaming transport', () => {
-	it('uses a batch OpenAI Responses request and preserves response items', async () => {
-		const create = jest.fn().mockResolvedValue({
-			id: 'response-1',
-			status: 'completed',
-			output: [
-				{
-					type: 'message',
-					content: [{ type: 'output_text', text: 'done', annotations: [] }],
-				},
-				{ type: 'reasoning', id: 'reasoning-1', summary: [], encrypted_content: 'sealed' },
-				{
-					type: 'function_call',
-					id: 'item-1',
-					call_id: 'call-1',
-					name: 'lookup',
-					arguments: '{"id":1}',
-				},
-			],
-			usage: { input_tokens: 3, output_tokens: 2 },
-		});
+	it('hands a streamed OpenAI Responses reply on as a whole and preserves response items', async () => {
+		const call = { type: 'function_call', id: 'item-1', call_id: 'call-1', name: 'lookup', arguments: '{"id":1}' };
+		const create = jest.fn().mockResolvedValue(chunks(
+			{ type: 'response.created', response: { id: 'response-1' } },
+			{ type: 'response.output_text.delta', output_index: 0, delta: 'do' },
+			{ type: 'response.output_text.delta', output_index: 0, delta: 'ne' },
+			{
+				type: 'response.output_item.done',
+				output_index: 1,
+				item: { type: 'reasoning', id: 'reasoning-1', summary: [], encrypted_content: 'sealed' },
+			},
+			{ type: 'response.output_item.added', output_index: 2, item: { ...call, arguments: '' } },
+			{ type: 'response.function_call_arguments.delta', output_index: 2, item_id: 'item-1', delta: '{"id":' },
+			{ type: 'response.function_call_arguments.delta', output_index: 2, item_id: 'item-1', delta: '1}' },
+			{ type: 'response.output_item.done', output_index: 2, item: call },
+			{
+				type: 'response.completed',
+				response: { id: 'response-1', output: [call], usage: { input_tokens: 3, output_tokens: 2 } },
+			}
+		));
 		const model = new LlmModel({
 			chatClientFactory: () => ({ responses: { create } }) as never,
 		});
@@ -138,7 +141,7 @@ describe('LlmModel non-streaming transport', () => {
 
 		expect(create).toHaveBeenCalledWith(
 			expect.objectContaining({
-				stream: false,
+				stream: true,
 				model: 'gpt-5.4',
 				input: [
 					{
@@ -175,17 +178,23 @@ describe('LlmModel non-streaming transport', () => {
 		);
 	});
 
-	it('uses Anthropic messages.stream and adapts complete tool blocks', async () => {
-		const create = jest.fn().mockReturnValue({
-			finalMessage: async () => ({
-				content: [
-					{ type: 'text', text: 'checking' },
-					{ type: 'tool_use', id: 'tool-1', name: 'lookup', input: { id: 1 } },
-				],
-				stop_reason: 'tool_use',
-				usage: { input_tokens: 4, cache_creation_input_tokens: 6, cache_read_input_tokens: 10, output_tokens: 3 },
-			}),
-		});
+	it('hands a streamed Anthropic reply on as a whole with its tool blocks', async () => {
+		const create = jest.fn().mockReturnValue(messages(
+			{
+				type: 'message_start',
+				message: { usage: { input_tokens: 4, cache_creation_input_tokens: 6, cache_read_input_tokens: 10, output_tokens: 1 } },
+			},
+			{ type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } },
+			{ type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: 'check' } },
+			{ type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: 'ing' } },
+			{ type: 'content_block_stop', index: 0 },
+			{ type: 'content_block_start', index: 1, content_block: { type: 'tool_use', id: 'tool-1', name: 'lookup', input: {} } },
+			{ type: 'content_block_delta', index: 1, delta: { type: 'input_json_delta', partial_json: '{"id":' } },
+			{ type: 'content_block_delta', index: 1, delta: { type: 'input_json_delta', partial_json: '1}' } },
+			{ type: 'content_block_stop', index: 1 },
+			{ type: 'message_delta', delta: { stop_reason: 'tool_use' }, usage: { output_tokens: 3 } },
+			{ type: 'message_stop' }
+		));
 		const model = new LlmModel({
 			messagesClientFactory: () => ({ messages: { stream: create } }) as never,
 		});
@@ -257,25 +266,14 @@ describe('LlmModel non-streaming transport', () => {
 		);
 	});
 
-	it('uses a batch OpenAI-compatible chat request', async () => {
-		const create = jest.fn().mockResolvedValue({
-			choices: [
-				{
-					finish_reason: 'tool_calls',
-					message: {
-						content: 'checking',
-						tool_calls: [
-							{
-								type: 'function',
-								id: 'tool-1',
-								function: { name: 'lookup', arguments: '{"id":1}' },
-							},
-						],
-					},
-				},
-			],
-			usage: { prompt_tokens: 5, completion_tokens: 4 },
-		});
+	it('hands a streamed OpenAI-compatible chat reply on as a whole', async () => {
+		const create = jest.fn().mockResolvedValue(chunks(
+			{ choices: [{ delta: { content: 'check' } }] },
+			{ choices: [{ delta: { content: 'ing' } }] },
+			{ choices: [{ delta: { tool_calls: [{ index: 0, id: 'tool-1', function: { name: 'lookup', arguments: '{"id":' } }] } }] },
+			{ choices: [{ delta: { tool_calls: [{ index: 0, function: { arguments: '1}' } }] }, finish_reason: 'tool_calls' }] },
+			{ choices: [], usage: { prompt_tokens: 5, completion_tokens: 4 } }
+		));
 		const model = new LlmModel({
 			chatClientFactory: () => ({ chat: { completions: { create } } }) as never,
 		});
@@ -287,8 +285,8 @@ describe('LlmModel non-streaming transport', () => {
 
 		expect(create).toHaveBeenCalledWith(
 			expect.objectContaining({
-				stream: false,
-				stream_options: undefined,
+				stream: true,
+				stream_options: { include_usage: true },
 				model: 'model',
 				messages: [
 					{
@@ -319,10 +317,10 @@ describe('LlmModel non-streaming transport', () => {
 	});
 
 	it('retains the cost reported by an OpenRouter model', async () => {
-		const create = jest.fn().mockResolvedValue({
-			choices: [{ message: { content: 'reply' }, finish_reason: 'stop' }],
-			usage: { prompt_tokens: 4, completion_tokens: 2, cost: 0.00012 },
-		});
+		const create = jest.fn().mockResolvedValue(chunks(
+			{ choices: [{ delta: { content: 'reply' }, finish_reason: 'stop' }] },
+			{ choices: [], usage: { prompt_tokens: 4, completion_tokens: 2, cost: 0.00012 } }
+		));
 		const model = new LlmModel({
 			chatClientFactory: () => ({ chat: { completions: { create } } }) as never,
 		});
@@ -336,10 +334,10 @@ describe('LlmModel non-streaming transport', () => {
 	});
 
 	it('uses custom OpenAI chat completions with the configured base URL', async () => {
-		const create = jest.fn().mockResolvedValue({
-			choices: [{ message: { content: 'custom reply' }, finish_reason: 'stop' }],
-			usage: { prompt_tokens: 4, completion_tokens: 2 },
-		});
+		const create = jest.fn().mockResolvedValue(chunks(
+			{ choices: [{ delta: { content: 'custom reply' }, finish_reason: 'stop' }] },
+			{ choices: [], usage: { prompt_tokens: 4, completion_tokens: 2 } }
+		));
 		const factory = jest.fn(() => ({ chat: { completions: { create } } }) as never);
 		const model = new LlmModel({ chatClientFactory: factory });
 		const events: LlmEvent[] = [];
@@ -353,7 +351,7 @@ describe('LlmModel non-streaming transport', () => {
 			baseURL: 'https://models.example/custom/v1',
 		});
 		expect(create).toHaveBeenCalledWith(
-			expect.objectContaining({ model: 'model', stream: false }),
+			expect.objectContaining({ model: 'model', stream: true }),
 			expect.objectContaining({ signal: undefined })
 		);
 		expect(events).toEqual(expect.arrayContaining([
@@ -365,7 +363,7 @@ describe('LlmModel non-streaming transport', () => {
 		]));
 	});
 
-	it('rejects generic chat PDF blocks before a batch network request', async () => {
+	it('rejects generic chat PDF blocks before a network request for a whole reply', async () => {
 		const create = jest.fn();
 		const model = new LlmModel({
 			chatClientFactory: () => ({ chat: { completions: { create } } }) as never,

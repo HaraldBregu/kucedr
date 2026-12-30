@@ -276,6 +276,37 @@ it('signs every request of a key pair with a short token of its own', async () =
 	await expect(settle(generate('jwt-task', { ...row, key: 'only-one-part' }))).rejects.toBeInstanceOf(VideoProviderAuthError);
 });
 
+it.each(rows)('%s: keeps asking for an ordered video while a check or the download fails for a moment, and orders it once', async (protocol, row) => {
+	const pieces = [new Uint8Array([1, 2])];
+	const torn = new Response(
+		new ReadableStream({
+			pull(stream) {
+				const piece = pieces.shift();
+				if (piece) stream.enqueue(piece);
+				else stream.error(new TypeError('terminated'));
+			},
+		})
+	);
+	const provider = new FakeProvider({
+		[row.submit]: [row.accepted],
+		[row.status]: [new Response('busy', { status: 503 }), new TypeError('fetch failed'), new Response('slow down', { status: 429 }), row.done],
+		...structuredClone(row.more),
+		[FILE]: [new Response('busy', { status: 502 }), ...(protocol === 'task' ? [] : [torn]), file('the video', 'video/webm')],
+	});
+
+	await expect(settle(generate(protocol, row))).resolves.toEqual({ base64: base64('the video'), mimeType: 'video/webm' });
+	expect(provider.sent.filter(({ url }) => url === row.submit)).toHaveLength(1);
+});
+
+it.each(rows)('%s: places an order that failed only once', async (protocol, row) => {
+	const provider = new FakeProvider({ [row.submit]: [new Response('busy', { status: 503 }), new TypeError('fetch failed'), row.accepted] });
+
+	await expect(settle(generate(protocol, row))).rejects.toThrow(/503.*busy/);
+	expect(provider.sent).toHaveLength(1);
+	await expect(settle(generate(protocol, row))).rejects.toThrow('fetch failed');
+	expect(provider.sent).toHaveLength(2);
+});
+
 it('takes a video that comes with the answer', async () => {
 	const provider = new FakeProvider({
 		[`${API}/interactions`]: [

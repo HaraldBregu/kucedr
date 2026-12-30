@@ -1,3 +1,7 @@
+jest.mock('node:timers/promises', () => ({
+	setTimeout: async (_ms: number, _value: unknown, options?: { signal?: AbortSignal }) => options?.signal?.throwIfAborted(),
+}));
+
 import {
 	generateImage,
 	ImageProviderAuthError,
@@ -276,15 +280,37 @@ it('ends a generation that the provider gave up on', async () => {
 	await expect(settle(generate('generations', failed))).rejects.toThrow('Not safe.');
 });
 
-it('ends a generation at once when the provider moderates it', async () => {
+it.each(['Request Moderated', 'Content Moderated'])('ends a generation at once when the provider answers %s, and says so', async (status) => {
 	const row = cases['polling-url'];
-	const provider = new FakeProvider({ [row.submit]: structuredClone(row.answers), [row.next?.[0] ?? '']: Array(200).fill({ status: 'Request Moderated' }) });
+	const provider = new FakeProvider({ [row.submit]: structuredClone(row.answers), [row.next?.[0] ?? '']: Array(200).fill({ status }) });
 
 	const work = generate('polling-url', row);
 	work.catch(() => undefined);
 	await jest.advanceTimersByTimeAsync(300_000);
 
-	await expect(work).rejects.not.toThrow(/timed out|too long/i);
+	await expect(work).rejects.toThrow(status);
+	expect(provider.sent).toHaveLength(2);
+});
+
+it.each(rows.filter(([, { link }]) => link))('%s: keeps asking for an ordered picture while a check or the download fails for a moment, and orders it once', async (protocol, row) => {
+	const answers = served(row);
+	const passing = (): unknown[] => [new Response('busy', { status: 503 }), new TypeError('fetch failed')];
+	const provider = new FakeProvider({
+		...answers,
+		...(row.next ? { [row.next[0]]: [...passing(), ...answers[row.next[0]]] } : {}),
+		[FILE]: [...passing(), ...answers[FILE]],
+	});
+
+	await expect(settle(generate(protocol, row))).resolves.toEqual({ base64: base64('picture'), mimeType: 'image/webp' });
+	expect(provider.sent.filter(({ url }) => url === row.submit)).toHaveLength(1);
+});
+
+it.each(rows)('%s: places an order that failed only once', async (protocol, row) => {
+	const provider = new FakeProvider({ [row.submit]: [new Response('busy', { status: 503 }), new TypeError('fetch failed'), ...structuredClone(row.answers)] });
+
+	await expect(settle(generate(protocol, row))).rejects.toThrow(/503.*busy/);
+	expect(provider.sent).toHaveLength(1);
+	await expect(settle(generate(protocol, row))).rejects.toThrow('fetch failed');
 	expect(provider.sent).toHaveLength(2);
 });
 

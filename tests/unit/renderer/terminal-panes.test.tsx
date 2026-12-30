@@ -204,6 +204,21 @@ describe('a shell of the workspace', () => {
 		expect(request).not.toHaveProperty('program');
 	});
 
+	it.each([
+		['a program', { program: 'claude' as const }],
+		['the shell of the user', { bot: undefined, program: undefined }],
+	])('can be shown alone from its menu only while there are others, with %s in it', async (_name, more) => {
+		await show(more);
+		const alone = async (id: string): Promise<boolean | undefined> => {
+			fireEvent.contextMenu(shown.get(id)!.element);
+			await tick();
+			return showContextMenu.mock.lastCall![0].find(({ label }: { label?: string }) => label === 'Maximize or Restore').enabled;
+		};
+		expect(await alone('chat')).toBe(false);
+		await split('chat');
+		expect(await alone('chat')).toBe(true);
+	});
+
 	it('asks before several pasted lines run one by one', async () => {
 		await show({ bot: undefined, program: undefined });
 		act(() => shown.get('chat')!.insert('rm a\nrm b'));

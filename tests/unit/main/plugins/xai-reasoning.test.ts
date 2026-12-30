@@ -29,10 +29,14 @@ jest.mock('../../../../src/main/plugins/plugins_providers', () => ({
 	],
 }));
 
+const answer = () => (async function* () {
+	yield { choices: [{ delta: { content: 'answer' }, finish_reason: 'stop' }] };
+})();
+
 it.each([['none', 'low'], ['xhigh', 'xhigh']] as const)(
 	'maps Grok 4.6 effort %s to supported value %s',
 	async (effort, expected) => {
-		const create = jest.fn().mockResolvedValue({ choices: [], usage: {} });
+		const create = jest.fn().mockResolvedValue(answer());
 		const model = new LlmModel({
 			chatClientFactory: () => ({ chat: { completions: { create } } }) as never,
 		});
@@ -47,7 +51,7 @@ it.each([['none', 'low'], ['xhigh', 'xhigh']] as const)(
 it.each(['grok-4.5', 'grok-4.6', 'grok-4.7'])(
 	'filters previously saved unsupported options for %s',
 	async (modelId) => {
-		const create = jest.fn().mockResolvedValue({ choices: [], usage: {} });
+		const create = jest.fn().mockResolvedValue(answer());
 		const model = new LlmModel({
 			chatClientFactory: () => ({ chat: { completions: { create } } }) as never,
 		});
@@ -65,7 +69,7 @@ it.each(['grok-4.5', 'grok-4.6', 'grok-4.7'])(
 );
 
 it('preserves custom provider options when no restrictions are declared', async () => {
-	const create = jest.fn().mockResolvedValue({ choices: [], usage: {} });
+	const create = jest.fn().mockResolvedValue(answer());
 	const model = new LlmModel({
 		chatClientFactory: () => ({ chat: { completions: { create } } }) as never,
 	});

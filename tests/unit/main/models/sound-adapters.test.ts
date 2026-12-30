@@ -1,3 +1,7 @@
+jest.mock('node:timers/promises', () => ({
+	setTimeout: async (_ms: number, _value: unknown, options?: { signal?: AbortSignal }) => options?.signal?.throwIfAborted(),
+}));
+
 import type { AddressInfo } from 'node:net';
 import { WebSocketServer } from 'ws';
 import {
@@ -131,6 +135,23 @@ describe('music and sounds', () => {
 		const provider = new FakeProvider(served(row));
 		await expect(settle(compose(protocol, row))).resolves.toEqual(sound);
 		checkSent(provider, row);
+	});
+
+	it.each(rows.filter(([, { next }]) => next))('%s: keeps asking for an ordered sound while a check or the download fails for a moment, and orders it once', async (protocol, row) => {
+		const answers = served(row);
+		const passing = (): unknown[] => [new Response('busy', { status: 503 }), new TypeError('fetch failed')];
+		const status = row.next?.[0] ?? '';
+		const provider = new FakeProvider({ ...answers, [status]: [...passing(), ...answers[status]], [FILE]: [...passing(), ...answers[FILE]] });
+		await expect(settle(compose(protocol, row))).resolves.toEqual(sound);
+		expect(provider.sent.filter(({ url }) => url === row.submit)).toHaveLength(1);
+	});
+
+	it.each(rows)('%s: places an order that failed only once', async (protocol, row) => {
+		const provider = new FakeProvider({ [row.submit]: [new Response('busy', { status: 503 }), new TypeError('fetch failed'), ...row.answers()] });
+		await expect(settle(compose(protocol, row))).rejects.toThrow(/503.*busy/);
+		expect(provider.sent).toHaveLength(1);
+		await expect(settle(compose(protocol, row))).rejects.toThrow('fetch failed');
+		expect(provider.sent).toHaveLength(2);
 	});
 
 	it.each(rows)('%s: tells a refused key from a failed request', async (protocol, row) => {

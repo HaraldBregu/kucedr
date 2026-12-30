@@ -74,17 +74,13 @@ const imageRequest = (providerId: string): LlmRequest => ({
 	],
 });
 
-function emptyStream(): AsyncIterable<never> {
-	return {
-		[Symbol.asyncIterator]: () => ({
-			next: async () => ({ done: true, value: undefined as never }),
-		}),
-	};
+async function* closing(event: object): AsyncIterable<object> {
+	yield event;
 }
 
 describe('LLM streaming attachment payloads', () => {
 	it('uses OpenAI Responses image and PDF payloads', async () => {
-		const create = jest.fn().mockResolvedValue(emptyStream());
+		const create = jest.fn().mockResolvedValue(closing({ type: 'response.completed', response: { id: 'r', output: [] } }));
 		const model = new LlmModel({
 			chatClientFactory: () => ({ responses: { create } }) as never,
 		});
@@ -128,7 +124,7 @@ describe('LLM streaming attachment payloads', () => {
 	});
 
 	it('uses Anthropic image and PDF payloads', async () => {
-		const stream = jest.fn().mockReturnValue({ ...emptyStream(), done: async () => undefined });
+		const stream = jest.fn().mockReturnValue(Object.assign(closing({ type: 'message_stop' }), { done: async () => undefined }));
 		const model = new LlmModel({
 			messagesClientFactory: () => ({ messages: { stream } }) as never,
 		});
@@ -177,7 +173,7 @@ describe('LLM streaming attachment payloads', () => {
 	});
 
 	it('uses image_url for generic compatible streaming requests', async () => {
-		const create = jest.fn().mockResolvedValue(emptyStream());
+		const create = jest.fn().mockResolvedValue(closing({ choices: [{ delta: {}, finish_reason: 'stop' }] }));
 		const model = new LlmModel({
 			chatClientFactory: () => ({ chat: { completions: { create } } }) as never,
 		});

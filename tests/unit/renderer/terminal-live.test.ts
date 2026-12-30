@@ -268,6 +268,19 @@ describe('what is put into a terminal', () => {
 		expect(sent()).toBe('npm test');
 	});
 
+	it('reaches the shell whole however long it is, in parts main takes', async () => {
+		sure.mockResolvedValue(true);
+		const live = await show();
+		const text = `${'a'.repeat(700_000)}\u{1f600}${'\u{1f680}'.repeat(400_000)}`;
+		live.insert(text);
+		await settle();
+		expect(sent() === text).toBe(true);
+		for (const [{ data }] of api.write.mock.calls) {
+			expect(data.length).toBeLessThanOrEqual(1024 * 1024);
+			expect(/^[\uDC00-\uDFFF]|[\uD800-\uDBFF]$/.test(data)).toBe(false);
+		}
+	});
+
 	it('is asked about when a shell would run several lines at once', async () => {
 		sure.mockResolvedValue(false);
 		const live = await show();

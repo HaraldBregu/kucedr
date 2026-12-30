@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { PageContainer } from '../../../src/renderer/src/components/app/base/page';
+import { SIDEBAR_KEYBOARD_SHORTCUT } from '../../../src/renderer/src/components/ui/sidebar';
 import { ChatSessionContext } from '../../../src/renderer/src/contexts/chat-session';
 import { Bots } from '../../../src/renderer/src/pages/home/bots/Bots';
 import { readDraft } from '../../../src/renderer/src/pages/home/draft/read';
@@ -18,6 +19,7 @@ jest.mock('../../../src/renderer/src/pages/home/bots/Edit', () => ({
 	BotEdit: ({ open, from, onSaved }: { open: boolean; from?: { name: string }; onSaved: (bot: unknown, created: boolean) => void }) =>
 		open ? (
 			<div role="dialog" aria-label={from ? `Copy ${from.name}` : 'New bot'}>
+				<input aria-label="Name" />
 				<button type="button" onClick={() => onSaved({ id: 'made', name: 'Made' }, true)}>
 					Create
 				</button>
@@ -259,6 +261,48 @@ it('starts a chat with a bot that was just made', async () => {
 	await userEvent.click(within(screen.getByRole('dialog', { name: 'New bot' })).getByRole('button', { name: 'Create' }));
 	await waitFor(() => expect(api.start).toHaveBeenCalledWith('made', expect.any(String), undefined));
 	expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+});
+
+it('keeps what is typed for a new bot while the sidebar folds and opens again, and while the first bots come', async () => {
+	const fold = () => act(async () => void fireEvent.keyDown(window, { key: SIDEBAR_KEYBOARD_SHORTCUT, ctrlKey: true }));
+	api.sessions.mockResolvedValue([]);
+	api.list.mockResolvedValue([]);
+	render(
+		<MemoryRouter>
+			<ChatSessionContext.Provider value={{ sessionId: 'home', setSessionId, setSessionTitle }}>
+				<div id="sidebar-footer-slot" />
+				<PageContainer>
+					<Bots />
+				</PageContainer>
+			</ChatSessionContext.Provider>
+		</MemoryRouter>
+	);
+	await flush();
+	await act(async () => changed());
+	await userEvent.click(screen.getByRole('button', { name: 'New bot' }));
+	const typed = (): HTMLElement => within(screen.getByRole('dialog', { name: 'New bot' })).getByRole('textbox', { name: 'Name' });
+	await userEvent.type(typed(), 'Marie');
+	api.list.mockResolvedValue(['Ada', 'Brunel', 'Curie', 'Darwin'].map((name) => bot(name)));
+	await act(async () => changed());
+	expect(typed()).toHaveValue('Marie');
+	await fold();
+	expect(screen.queryByText('Darwin')).not.toBeInTheDocument();
+	expect(typed()).toHaveValue('Marie');
+	await fold();
+	expect(screen.getByText('Darwin')).toBeInTheDocument();
+	expect(typed()).toHaveValue('Marie');
+});
+
+it('shows the settings of a bot whose sidebar was hidden, also when they are asked for on a page without one', async () => {
+	localStorage.setItem('bot-panel-hidden', '1');
+	await show([bot('Brunel')], [chat('mine', 'brunel')]);
+	const asked = jest.fn();
+	window.addEventListener('kucedr:bot-setup', asked);
+	await pick('Brunel', 'edit');
+	window.removeEventListener('kucedr:bot-setup', asked);
+	expect(asked).toHaveBeenCalledTimes(1);
+	expect(screen.getByTestId('place')).toHaveTextContent('/bots/brunel/mine');
+	expect(localStorage.getItem('bot-panel-hidden')).toBe('0');
 });
 
 it('keeps the list folded over a restart, and a single bot always in view', async () => {

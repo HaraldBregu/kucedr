@@ -643,6 +643,20 @@ describe('the agent channels', () => {
 			delegatedSessions.delete(chat);
 		});
 
+		it('refuse one written to a bot in a chat that is no longer the one of that bot, and hand it to no one', async () => {
+			const chat = botChat();
+			const [bot] = botStore().get('bots');
+			await call(AgentChannels.send, 'Hi', { sessionId: chat, bot: bot.id });
+			expect(team.send).toHaveBeenCalledTimes(1);
+			expect(team.send.mock.calls[0][2]).not.toHaveProperty('bot');
+			for (const [sessionId, to] of [[randomUUID(), bot.id], [chat, randomUUID()]])
+				await expect(call(AgentChannels.send, 'For Adam only', { sessionId, bot: to })).rejects.toThrow('This chat or its bot was deleted.');
+			botStore().set('bots', []);
+			await expect(call(AgentChannels.send, 'For Adam only', { sessionId: chat, bot: bot.id })).rejects.toThrow('This chat or its bot was deleted.');
+			expect(team.send).toHaveBeenCalledTimes(1);
+			expect(agent.send).not.toHaveBeenCalled();
+		});
+
 		it('wait for the turn a bot went on with while the app was closed', async () => {
 			const chat = botChat();
 			let restore = (): void => undefined;

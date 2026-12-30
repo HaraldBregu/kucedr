@@ -14,6 +14,8 @@ import { getMcpServers, setMcpServers } from '../../../../src/main/mcp/mcp_store
 import { setLocalMcpEnvironment, setMcpServerInstalled } from '../../../../src/main/mcp/mcp_store_state';
 import type { McpRegistry, McpSettings } from '../../../../src/shared/mcp_types';
 import { McpChannels } from '../../../../src/shared/ipc_channels_definitions';
+import { refreshPlugins } from '../../../../src/main/plugins/plugins_scan';
+import { pluginsStore } from '../../../../src/main/plugins/plugins_store';
 import { apps, renderer, windows } from '../ipc/renderer';
 
 const servers = path.join(data, 'mcp', 'servers');
@@ -59,6 +61,29 @@ it('keeps a key left empty and drops one that was removed', async () => {
 
 	await call(McpChannels.configureLocal, 'notes', local({ name: 'My notes', enabled: true }));
 	expect(environment('notes')).toEqual({ NOTES_KEY: 'secret-1', NEW: 'new' });
+});
+
+it('keeps the values a plugin ships for its server when the user first turns it on', async () => {
+	const plugin = path.join(data, 'plugins', 'acme');
+	mkdirSync(path.join(plugin, 'mcp', 'maps'), { recursive: true });
+	writeFileSync(path.join(plugin, 'manifest.json'), JSON.stringify({ schemaVersion: 5, id: 'acme', title: 'Acme', version: '1.0.0', description: 'Acme', author: 'Someone' }));
+	writeFileSync(path.join(plugin, 'mcp', 'maps', 'mcp.json'), JSON.stringify({ command: 'node', args: ['maps.js'], env: { MAPS_MODE: 'fast', MAPS_KEY: '' } }));
+	pluginsStore.set('enabled', ['acme']);
+	refreshPlugins();
+	try {
+		const shown = (await registry()).servers.find(({ id }) => id === 'maps');
+		expect(shown).toMatchObject({ data: { enabled: false, env: { MAPS_MODE: '', MAPS_KEY: '' } } });
+
+		await call(McpChannels.configureLocal, 'maps', { ...shown!.data, env: { MAPS_MODE: '', MAPS_KEY: 'mine' }, enabled: true });
+
+		expect(getMcpServers().maps).toMatchObject({ enabled: true, env: { MAPS_MODE: 'fast', MAPS_KEY: 'mine' } });
+	} finally {
+		pluginsStore.set('enabled', []);
+		rmSync(plugin, { recursive: true, force: true });
+		refreshPlugins();
+		setLocalMcpEnvironment('maps', '', undefined);
+		setMcpServerInstalled('maps', false);
+	}
 });
 
 it('does not hand the keys to another program', async () => {
