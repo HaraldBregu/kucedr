@@ -84,7 +84,7 @@ export async function summarize(
 		}
 		deadline.throwIfAborted();
 		summary = result.value.content.trim();
-		if (!summary || result.value.toolCalls.length > 0 || result.value.stopReason === 'max_tokens')
+		if (!summary || result.value.toolCalls.length > 0 || ['max_tokens', 'incomplete'].includes(result.value.stopReason ?? ''))
 			throw new Error(phrase('compactUnusable'));
 	}
 	return summary;
