@@ -39,6 +39,7 @@ it.each(['screenshot', 'pdf'] as const)(
 		});
 		const context = Object.assign(new EventEmitter(), {
 			pages: () => [page],
+			browser: () => ({ newBrowserCDPSession: async () => Object.assign(new EventEmitter(), { send: async () => undefined }) }),
 			setDefaultTimeout: jest.fn(),
 			route: jest.fn(async () => undefined),
 			routeWebSocket: jest.fn(async () => undefined),

@@ -1,3 +1,5 @@
+import childProcess from 'node:child_process';
+import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -113,11 +115,40 @@ describe('a command', () => {
 	});
 
 	it('reaches the sites approved for it only while it runs', async () => {
-		let during: (readonly string[])[] = [];
-		sandbox.track.mockImplementationOnce(() => (during = [...opened.values()]));
-		await run({ command: 'true', allowHosts: ['Example.com '] });
-		expect(during).toEqual([['example.com']]);
+		const go = path.join(workspace, 'sites');
+		const running = run({ command: `while [ ! -f '${go}' ]; do sleep 0.02; done`, allowHosts: ['Example.com '] });
+		while (opened.size === 0) await new Promise((resolve) => setImmediate(resolve));
+		expect([...opened.values()]).toEqual([['example.com']]);
+		fs.writeFileSync(go, '');
+		await running;
 		expect(opened.size).toBe(0);
+	});
+
+	it('leaves no site open when it cannot be started', async () => {
+		sandbox.wrap.mockResolvedValueOnce({ command: '/bin/sh', args: ['-c', 'a\0b'], env: { IN_SANDBOX: 'yes' } });
+		await expect(run({ command: 'true', allowHosts: ['example.com'] })).rejects.toThrow('null bytes');
+		expect(opened.size).toBe(0);
+		expect(sandbox.cleanup).toHaveBeenCalledTimes(1);
+	});
+
+	it('leaves no site open when the computer has no file handles left for it', async () => {
+		const spawn = jest.spyOn(childProcess, 'spawn').mockReturnValueOnce(Object.assign(new EventEmitter(), { kill: () => false }) as never);
+		await expect(run({ command: 'true', allowHosts: ['example.com'] })).rejects.toThrow();
+		spawn.mockRestore();
+		expect(opened.size).toBe(0);
+	});
+
+	it('goes on in the background once its longest wait is over, the wait for the sandbox counted in', async () => {
+		const real = Date.now;
+		const clock = jest.spyOn(Date, 'now');
+		sandbox.wrap.mockImplementationOnce(async (command) => {
+			clock.mockImplementation(() => real() + 60 * 60_000);
+			return { command: '/bin/sh', args: ['-c', command], env: { IN_SANDBOX: 'yes' } };
+		});
+		await expect(run({ command: 'exec sleep 30', yieldMs: 60_000 })).resolves.toMatchObject({ background: true });
+		clock.mockRestore();
+		registry.terminate();
+		while (sandbox.cleanup.mock.calls.length === 0) await new Promise((resolve) => setImmediate(resolve));
 	});
 
 	it.each(['com', 'co.uk', 'https://example.com', '*.example.com', ''])('may not ask for the site "%s"', async (host) => {

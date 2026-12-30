@@ -13,7 +13,7 @@ jest.mock('node:dns/promises', () => ({
 }));
 jest.mock('../../../../../src/main/shield/hosts', () => ({ hosts: () => new Set(['bad.example']) }));
 jest.mock('../../../../../src/main/shield/list', () => ({
-	list: () => ({ block: new Map([['ads.example', new Set(['script', 'xmlhttprequest'])]]), allow: new Map() }),
+	list: () => ({ block: new Map([['ads.example', new Set(['script', 'xmlhttprequest', 'popup'])]]), allow: new Map() }),
 }));
 jest.mock('../../../../../src/main/shield/secrets', () => ({ storedSecrets: () => ['stored-key-0123456789'] }));
 
@@ -34,8 +34,11 @@ function chrome() {
 		close: jest.fn(async () => void page.emit('close')),
 	});
 	const handlers: { request?: Handler; socket?: Handler } = {};
+	const loads = Object.assign(new EventEmitter(), { send: jest.fn(async (_method: string, _params: object) => undefined) });
 	const context = Object.assign(new EventEmitter(), {
 		pages: () => [],
+		browser: () => ({ newBrowserCDPSession: async () => loads }),
+		waitForEvent: (name: string) => new Promise((resolve) => context.once(name, resolve)),
 		newPage: jest.fn(async () => page),
 		setDefaultTimeout: jest.fn(),
 		route: jest.fn(async (_glob: string, handler: Handler) => void (handlers.request = handler)),
@@ -44,7 +47,13 @@ function chrome() {
 	});
 	mockLaunch.mockResolvedValue(context);
 	const frame = (parent: object | null = null) => ({ parentFrame: () => parent, page: () => page });
-	const request = async (url: string, { type = 'xhr', navigation = false, method = 'GET', body = null as Buffer | null, parent = null as object | null } = {}) => {
+	const unknown = (): never => {
+		throw new Error('Frame for this navigation request is not available');
+	};
+	const request = async (
+		url: string,
+		{ type = 'xhr', navigation = false, method = 'GET', body = null as Buffer | null, parent = null as object | null, opening = false } = {}
+	) => {
 		const route = {
 			request: () => ({
 				url: () => url,
@@ -53,7 +62,8 @@ function chrome() {
 				resourceType: () => type,
 				postDataBuffer: () => body,
 				serviceWorker: () => null,
-				frame: () => frame(parent),
+				headers: () => ({ referer: page.at }),
+				frame: () => (opening ? unknown() : frame(parent)),
 			}),
 			abort: jest.fn(async (_reason: string) => undefined),
 			fulfill: jest.fn(async (_answer: object) => undefined),
@@ -68,16 +78,24 @@ function chrome() {
 		await handlers.socket!(target);
 		return target.connectToServer.mock.calls.length ? 'sent' : 'closed';
 	};
-	const redirected = (url: string) =>
-		page.emit('request', {
+	const redirected = (url: string, from: () => object = frame) =>
+		context.emit('request', {
 			url: () => url,
 			method: () => 'GET',
 			resourceType: () => 'document',
 			redirectedFrom: () => ({}),
 			isNavigationRequest: () => true,
-			frame: () => frame(),
+			frame: () => from(),
 		});
-	return { page, request, socket, redirected };
+	const load = async (url: string, postData?: string) => {
+		const answered = new Promise<string>((resolve) => loads.send.mockImplementationOnce(async (method) => void resolve(method)));
+		loads.emit('Fetch.requestPaused', {
+			requestId: 'load-1',
+			request: { url, method: postData ? 'POST' : 'GET', ...(postData ? { postDataEntries: [{ bytes: Buffer.from(postData).toString('base64') }] } : {}) },
+		});
+		return (await answered) === 'Fetch.continueRequest' ? 'sent' : 'refused';
+	};
+	return { page, context, loads, frame, unknown, request, socket, redirected, load };
 }
 
 const browser = createBackgroundBrowser();
@@ -162,6 +180,35 @@ describe('what an open page may ask for', () => {
 			headers: { location: 'https://b.example/?a=1' },
 		});
 		await expect(site.request('https://b.example/?a=1&gclid=2', { navigation: true, type: 'document', parent: {} })).resolves.toBe('sent');
+	});
+
+	it('is a page in a new tab, whose address is checked as any other', async () => {
+		const opening = { navigation: true, type: 'document', opening: true };
+		await expect(site.request('https://b.example/', opening)).resolves.toBe('sent');
+		await expect(site.request('https://b.example/?a=1&gclid=2', opening)).resolves.toMatchObject({ status: 307 });
+		await expect(site.request('http://192.168.1.1/', opening)).resolves.toBe('blockedbyclient');
+		await expect(site.request('https://b.example/?k=stored-key-0123456789', opening)).resolves.toBe('blockedbyclient');
+		await expect(site.request('https://ads.example/', opening)).resolves.toBe('blockedbyclient');
+	});
+
+	it('has every page load held by Chrome until its address is checked, also one no page is known for', async () => {
+		expect(site.loads.send).toHaveBeenCalledWith('Fetch.enable', { patterns: [{ urlPattern: '*', resourceType: 'Document' }] });
+		await expect(site.load('https://b.example/')).resolves.toBe('sent');
+		await expect(site.load('http://169.254.169.254/')).resolves.toBe('refused');
+		await expect(site.load('https://bad.example/')).resolves.toBe('refused');
+		await expect(site.load('https://b.example/', '{}')).resolves.toBe('sent');
+		await expect(site.load('https://b.example/', 'k=stored-key-0123456789')).resolves.toBe('refused');
+		expect(site.loads.send).toHaveBeenLastCalledWith('Fetch.failRequest', { requestId: 'load-1', errorReason: 'BlockedByClient' });
+	});
+
+	it('closes a new tab that is sent on to a place it may not go before its page is known', async () => {
+		let known = false;
+		site.redirected('http://169.254.169.254/', () => (known ? site.frame() : site.unknown()));
+		await new Promise(setImmediate);
+		known = true;
+		site.context.emit('page', site.page);
+		await new Promise(setImmediate);
+		expect(site.page.close).toHaveBeenCalled();
 	});
 
 	it('closes the page when it is sent on to a place it may not go', async () => {

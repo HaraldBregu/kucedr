@@ -276,6 +276,21 @@ it('lists the bots of every workspace with the chats the user has with them', ()
 	]);
 });
 
+it('tells what a bot waits for also when only a background chat of it waits, and not for an archived one', () => {
+	botStore().set('bots', [bot('one'), bot('two'), bot('away', { workspace: away })]);
+	harness.listSessions.mockReturnValue([
+		{ id: 'a', bot: 'one' },
+		{ id: 'b', bot: 'one', delegatedBy: 'main', needs: 'Asks: which colour?' },
+		{ id: 'c', bot: 'two', needs: 'Asks: delete it?', archived: true },
+		{ id: 'd', bot: 'away', channelId: 'telegram:1', needs: 'Asks: send it?' },
+	] as never);
+	expect(call<{ bot: Bot; chats: AgentSessionSummary[]; needs?: string }[]>('all').map((item) => [item.bot.id, item.chats.length, item.needs])).toEqual([
+		['one', 1, 'Asks: which colour?'],
+		['two', 1, undefined],
+		['away', 0, 'Asks: send it?'],
+	]);
+});
+
 it('reads and forgets what a bot of the open workspace remembers, and of no other', async () => {
 	const remembered = memoryFor(botMemory(resolveWorkspace('default'), 'one'));
 	await remembered.remember('The shop opens at nine.');

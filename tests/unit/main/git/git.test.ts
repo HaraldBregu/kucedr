@@ -2,6 +2,8 @@ import { execFileSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { ensureSession } from '../../../../src/main/agent/session/session_ensure_session';
+import { createSessionState } from '../../../../src/main/agent/session/session_module_state';
 import { pendingBots } from '../../../../src/main/agent/session/session_pending_bots';
 import { pendingWorktrees } from '../../../../src/main/agent/session/session_pending_worktrees';
 import { botStore } from '../../../../src/main/bots/store';
@@ -348,6 +350,19 @@ describe('a chat in a worktree', () => {
 			keptTrees().set('trees', { [CHAT]: { folder: site } as never });
 			restoreTrees();
 			expect(pendingWorktrees.has(CHAT)).toBe(false);
+		});
+	});
+});
+
+describe('the worktree kept for a chat that was not sent yet', () => {
+	it('is forgotten once the first message is sent, and those of the other chats are kept', async () => {
+		const { id } = createWorkspace(site);
+		await withinWorkspace(id, async () => {
+			const sent = await startTree(CHAT, 'idea');
+			const open = await startTree(CHAT, 'other');
+			ensureSession(Object.assign(createSessionState(), { id: sent.sessionId, folderName: sent.sessionId, sessionsPath: currentWorkspace().sessions, workspace: id, category: 'main' }));
+			expect(Object.keys(keptTrees().get('trees'))).toEqual([open.sessionId]);
+			expect(treeWorkspace(sent.sessionId)?.files).toBe(path.join(folder, 'site-worktrees', 'idea'));
 		});
 	});
 });

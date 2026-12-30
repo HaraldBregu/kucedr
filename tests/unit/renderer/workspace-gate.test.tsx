@@ -72,9 +72,10 @@ it('opens a chat of another workspace there', async () => {
 	await screen.findByText('work at /settings/general');
 	await act(async () => open({ sessionId: 'mine', workspaceId: 'work' }));
 	expect(workspaces.select).not.toHaveBeenCalled();
+	const shown = localStorage.getItem('chat-session-id@work');
 	await act(async () => open({ sessionId: 'theirs', workspaceId: 'home' }));
 	expect(workspaces.select.mock.calls).toEqual([['home']]);
 	expect(localStorage.getItem('chat-session-id@home')).toBe('theirs');
-	expect(localStorage.getItem('chat-session-id@work')).toBeNull();
+	expect(localStorage.getItem('chat-session-id@work')).toBe(shown);
 	expect(screen.getByText('work at /home')).toBeInTheDocument();
 });

@@ -7,6 +7,8 @@ import type {
 	RealtimeVoiceAdapterRequest,
 	RealtimeVoiceConnection,
 } from '../../../../src/main/models/adapters/realtime_voice';
+import { loadMessagesBySessionId } from '../../../../src/main/agent/session/session_load_messages_by_session_id';
+import { toTextContent } from '../../../../src/main/agent/session/session_to_text_content';
 import { realtimeVoiceConversationFactory } from '../../../../src/main/agent/realtime_voice/conversation';
 import {
 	RealtimeVoiceManager,
@@ -533,6 +535,79 @@ describe('RealtimeVoiceManager', () => {
 			await manager.stopAll();
 			fs.rmSync(temporaryRoot, { recursive: true, force: true });
 		}
+	});
+});
+
+describe('what is kept of a voice conversation', () => {
+	const chatSessionId = '11111111-1111-4111-8111-111111111111';
+	let temporaryRoot: string;
+	let emit: RealtimeVoiceAdapterEventHandler;
+	let manager: RealtimeVoiceManager;
+	let kept: () => string[];
+	const say = (itemId: string, delta: string, responseId = 'response-1'): void =>
+		emit({ type: 'assistant_transcript_delta', itemId, responseId, delta });
+
+	beforeEach(() => {
+		temporaryRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'kucedr-voice-kept-'));
+		const workspace = buildWorkspace('default', temporaryRoot, path.join(temporaryRoot, 'agent'));
+		const converse = realtimeVoiceConversationFactory({ location: path.join(temporaryRoot, 'agent'), workspace });
+		manager = new RealtimeVoiceManager({
+			createAdapter: () => ({
+				connect: async (_request, handler) => {
+					emit = handler;
+					return new FakeConnection();
+				},
+			}),
+			resolveConfiguration: async () => configuration,
+			createConversation: (chat, model) => {
+				const conversation = converse(chat, model);
+				kept = () =>
+					loadMessagesBySessionId(conversation.persistenceSessionId!, workspace.sessions).map(
+						({ role, content }) => `${role}: ${toTextContent(content)}`
+					);
+				return conversation;
+			},
+			resources: new KeyedMutex(),
+			emit: () => undefined,
+		});
+	});
+	afterEach(async () => {
+		await manager.stopAll();
+		fs.rmSync(temporaryRoot, { recursive: true, force: true });
+	});
+
+	it.each(['talks over it', 'presses stop'])('is the part of a reply that was spoken when the user %s, once', async (how) => {
+		const session = await manager.start(1, { chatSessionId });
+		emit({ type: 'response_started', responseId: 'response-1' });
+		say('assistant-1', 'The first step ');
+		say('assistant-1', 'is easy.');
+		if (how === 'presses stop') await manager.interrupt(1, session.id);
+		else emit({ type: 'input_speech_started', itemId: 'user-1' });
+		expect(kept()).toEqual(['assistant: The first step is easy.']);
+		say('assistant-1', ' Nobody heard this.');
+		emit({ type: 'assistant_transcript_final', itemId: 'assistant-1', responseId: 'response-1', transcript: 'The first step is easy. Nobody heard this.' });
+		await manager.stop(1, session.id);
+		expect(kept()).toEqual(['assistant: The first step is easy.']);
+	});
+
+	it('is the last words of both sides when it ends in the middle of a reply', async () => {
+		const session = await manager.start(1, { chatSessionId });
+		emit({ type: 'input_speech_stopped', itemId: 'user-1' });
+		emit({ type: 'user_transcript_update', itemId: 'user-1', transcript: 'What is the' });
+		emit({ type: 'user_transcript_update', itemId: 'user-1', transcript: 'What is the first step?' });
+		emit({ type: 'response_started', responseId: 'response-1' });
+		say('assistant-1', 'It is easy.');
+		await manager.stop(1, session.id);
+		expect(kept()).toEqual(['user: What is the first step?', 'assistant: It is easy.']);
+	});
+
+	it('is every reply once when it was finished', async () => {
+		const session = await manager.start(1, { chatSessionId });
+		say('assistant-1', 'It is easy.');
+		emit({ type: 'assistant_transcript_final', itemId: 'assistant-1', responseId: 'response-1', transcript: 'It is easy.' });
+		emit({ type: 'input_speech_started', itemId: 'user-1' });
+		await manager.stop(1, session.id);
+		expect(kept()).toEqual(['assistant: It is easy.']);
 	});
 });
 

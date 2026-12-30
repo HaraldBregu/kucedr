@@ -306,6 +306,20 @@ describe('a message from a channel', () => {
 		expect(channel.sent.at(-1)).toEqual(['130', 'The run ended without an answer.']);
 	});
 
+	it('stops on /stop also what still works in a chat that /new ended', async () => {
+		const channel = await link('chat-q', '170');
+		const first = held(channel);
+		const one = receive('chat-q', message('170', 'one'), channel, NOW);
+		await settled();
+		const [[before]] = channel.runs;
+		await receive('chat-q', message('170', '/new'), channel, NOW);
+		channel.stop.mockImplementation((sessionId) => sessionId === before);
+		await receive('chat-q', message('170', '/stop'), channel, NOW);
+		first.fail(new Error('The run was cancelled.'));
+		await one;
+		expect(channel.sent.slice(1)).toEqual([['170', 'Stopped.']]);
+	});
+
 	it('takes the clock of the chat app into account when it says when a message was written', async () => {
 		const channel = await link('chat-n', '140');
 		await receive('chat-n', message('140', 'one', { at: NOW - 60_000 }), channel, NOW);

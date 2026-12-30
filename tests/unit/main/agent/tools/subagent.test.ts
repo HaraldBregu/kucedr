@@ -13,12 +13,14 @@ import { KeyedLimiter } from '../../../../../src/main/agent/limiter';
 import type { Tool } from '../../../../../src/main/agent/types';
 import { BOT_SPLITS } from '../../../../../src/shared/bot_splits';
 
+const HOUR = 60 * 60_000;
 const flush = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
 
 describe('subagentTool', () => {
 	beforeEach(() => {
 		mockStream.mockReset();
 	});
+	afterEach(() => jest.useRealTimers());
 
 	it('categorizes the subagent tool as core', () => {
 		expect(subagentTool({ location: '/agent' }, () => [], { type: 'default' }).category).toBe('core');
@@ -470,8 +472,7 @@ describe('subagentTool', () => {
 	});
 
 	it('gives back what is done when the hour is over and says which ran out of time', async () => {
-		const expiry = new AbortController();
-		const timeout = jest.spyOn(AbortSignal, 'timeout').mockReturnValue(expiry.signal);
+		jest.useFakeTimers({ doNotFake: ['setImmediate'] });
 		mockStream.mockImplementation((_config: unknown, _session: unknown, input: { message: string }, signal: AbortSignal) =>
 			(async function* () {
 				if (input.message === 'slow') await new Promise((resolve) => signal.addEventListener('abort', resolve));
@@ -481,7 +482,7 @@ describe('subagentTool', () => {
 		const tool = subagentTool({ location: '/agent' }, () => [], { type: 'default', subagentLimiter: new KeyedLimiter(2) });
 		const pending = tool.run({ tasks: ['quick', 'slow', 'quick', 'slow', 'slow'].map((task, index) => ({ id: `${index}`, task })) });
 		await flush();
-		expiry.abort(new DOMException('Too long', 'TimeoutError'));
+		jest.advanceTimersByTime(HOUR);
 		await expect(pending).resolves.toMatchObject([
 			{ id: '0', status: 'completed', text: 'quick' },
 			{ id: '1', status: 'cancelled', stopReason: 'timeout' },
@@ -489,6 +490,25 @@ describe('subagentTool', () => {
 			{ id: '3', status: 'cancelled', stopReason: 'timeout' },
 			{ id: '4', status: 'cancelled', stopReason: 'timeout', text: '' },
 		]);
+	});
+
+	it('leaves what a subagent keeps running in the background alone after the subagents are done', async () => {
+		jest.useFakeTimers({ doNotFake: ['setImmediate'] });
+		const timeout = jest.spyOn(AbortSignal, 'timeout').mockImplementation((ms) => {
+			const limit = new AbortController();
+			setTimeout(() => limit.abort(), ms);
+			return limit.signal;
+		});
+		let command: AbortSignal | undefined;
+		mockStream.mockImplementation((_config: unknown, _session: unknown, _input: unknown, signal: AbortSignal) =>
+			(async function* () {
+				command = signal;
+				yield { type: 'assistant_message', content: 'The server runs.', toolCalls: [] };
+			})()
+		);
+		await subagentTool({ location: '/agent' }, () => [], { type: 'default' }).run({ tasks: [{ id: 'a', task: 'start the server' }] });
+		jest.advanceTimersByTime(2 * HOUR);
+		expect(command?.aborted).toBe(false);
 		timeout.mockRestore();
 	});
 });

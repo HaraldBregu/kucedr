@@ -1,19 +1,19 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
-import { MemoryRouter, useLocation } from 'react-router-dom';
+import { MemoryRouter, matchPath, useLocation, useNavigate, type NavigateFunction } from 'react-router-dom';
 import en from '../../../resources/i18n/en/main.json';
 import { ResizablePanelGroup } from '../../../src/renderer/src/components/ui/resizable';
 import { TasksPanel } from '../../../src/renderer/src/pages/tasks/Panel';
 
 jest.mock('../../../src/renderer/src/pages/tasks/Form', () => ({
 	__esModule: true,
-	default: ({ spent, version, onShown }: { spent: React.ReactNode; version: string; onShown: (version: string) => void }) => (
+	default: ({ spent, latest, onShown }: { spent: React.ReactNode; latest: { updatedAt: string }; onShown: (version: string) => void }) => (
 		<div>
 			{spent}
-			<button type="button" onClick={() => onShown(`${version} on screen`)}>
+			<button type="button" onClick={() => onShown(`${latest.updatedAt} on screen`)}>
 				Settings loaded
 			</button>
 		</div>
@@ -54,25 +54,30 @@ const tasks = {
 };
 const getLastMessages = jest.fn();
 
-function Page({ session }: { readonly session?: string }): React.JSX.Element {
+let go: NavigateFunction;
+
+function Page(): React.JSX.Element {
 	const [list, setList] = useState<HTMLDivElement | null>(null);
 	const [title, setTitle] = useState<HTMLDivElement | null>(null);
 	const { pathname } = useLocation();
+	const route = matchPath('/tasks/:taskId/:sessionId?', pathname)?.params;
+	const navigate = useNavigate();
+	useEffect(() => void (go = navigate));
 	return (
 		<>
 			<p data-testid="place">{pathname}</p>
 			<div ref={setTitle} data-testid="title" />
 			<div ref={setList} />
 			<ResizablePanelGroup>
-				<TasksPanel list={list} title={title} picked="task-1" session={session} onLinks={jest.fn()} />
+				{route?.taskId && <TasksPanel list={list} title={title} picked={route.taskId} session={route.sessionId} onLinks={jest.fn()} />}
 			</ResizablePanelGroup>
 		</>
 	);
 }
 const open = (session?: string): void => {
 	render(
-		<MemoryRouter initialEntries={['/tasks/task-1']}>
-			<Page session={session} />
+		<MemoryRouter initialEntries={[session ? `/tasks/task-1/${session}` : '/tasks/task-1']}>
+			<Page />
 		</MemoryRouter>
 	);
 };
@@ -85,6 +90,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
 	localStorage.clear();
+	window.location.hash = '';
 	for (const call of Object.values(tasks)) call.mockReset().mockResolvedValue(undefined);
 	tasks.status.mockResolvedValue([task]);
 	tasks.history.mockResolvedValue([
@@ -206,6 +212,44 @@ it('leaves the page when the task is deleted elsewhere', async () => {
 	} finally {
 		jest.useRealTimers();
 	}
+});
+
+it('stays under Settings when the task is deleted there, and goes home once they close', async () => {
+	jest.useFakeTimers();
+	try {
+		open();
+		await act(async () => undefined);
+		window.location.hash = '#/settings/tasks';
+		tasks.status.mockResolvedValue([]);
+		await act(async () => void jest.advanceTimersByTime(2000));
+		expect(screen.queryByRole('button', { name: 'Run now' })).not.toBeInTheDocument();
+		expect(place()).toBe('/tasks/task-1');
+
+		window.location.hash = '#/tasks/task-1';
+		await act(async () => go('/tasks/task-1', { replace: true }));
+		expect(place()).toBe('/home');
+	} finally {
+		jest.useRealTimers();
+	}
+});
+
+it('opens a task that was not there yet when the list was last read, from the page of another one', async () => {
+	open();
+	expect(await screen.findByRole('button', { name: 'Run now' })).toBeInTheDocument();
+	let answer: (list: object[]) => void = () => undefined;
+	tasks.status.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+	await act(async () => go('/tasks/task-2'));
+	expect(place()).toBe('/tasks/task-2');
+	await act(async () => answer([task, { ...task, id: 'task-2', name: 'Evening mail' }]));
+	expect(place()).toBe('/tasks/task-2');
+	expect(screen.getByTestId('title')).toHaveTextContent('Evening mail');
+});
+
+it('goes home from a task that is not in the list read for it', async () => {
+	open();
+	expect(await screen.findByRole('button', { name: 'Run now' })).toBeInTheDocument();
+	await act(async () => go('/tasks/gone'));
+	await waitFor(() => expect(place()).toBe('/home'));
 });
 
 it('stays open when it cannot be read once', async () => {

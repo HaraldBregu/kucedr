@@ -25,6 +25,8 @@ import { Coding } from '../../../../src/main/coding/coding';
 import type { CodingStore } from '../../../../src/main/coding/store';
 import type { CodingProjectStore } from '../../../../src/main/coding/projects';
 import type { CodingHarness } from '../../../../src/main/coding/harness/types';
+import { CodingIpc } from '../../../../src/main/ipc/coding';
+import { CodingChannels } from '../../../../src/shared/ipc_channels_definitions';
 import type { CodingAuthEvent, CodingSettings } from '../../../../src/shared/coding_types';
 
 const settings: CodingSettings = {
@@ -141,4 +143,19 @@ test('sign-out of the agent removes the key also when the agent could not sign o
 	expect(keys['codex:openai']).toBe('sk-old');
 	await expect(coding.disconnect('codex')).rejects.toThrow('not installed');
 	expect(keys['codex:openai']).toBe('');
+});
+
+test('tells every window of an agent once it has an account or a key, and not of a sign-in that failed', async () => {
+	const { coding, keys } = signIn(jest.fn().mockRejectedValueOnce(new Error('Denied')).mockResolvedValue({ configured: true }));
+	const broadcastToWindows = jest.fn();
+	new CodingIpc().register({ coding, sessions: {}, windows: {}, appRegistry: {} } as never, { broadcastToWindows } as never);
+	await expect(coding.connect(1, jest.fn(), 'codex')).rejects.toThrow('Denied');
+	expect(broadcastToWindows).not.toHaveBeenCalled();
+	await coding.connect(1, jest.fn(), 'codex');
+	coding.setApiKey('sk-new', 'codex');
+	expect(keys['codex:openai']).toBe('sk-new');
+	expect(broadcastToWindows.mock.calls).toEqual([
+		[CodingChannels.accountChanged, 'codex'],
+		[CodingChannels.accountChanged, 'codex'],
+	]);
 });

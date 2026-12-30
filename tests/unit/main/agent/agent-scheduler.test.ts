@@ -256,6 +256,49 @@ it('gives the slot of a run away until every answer it waits for is there', asyn
 	expect(started).toEqual(['asking', 'first', 'second', 'third']);
 });
 
+it('gives the slot of a run away once it waits for the user', async () => {
+	const scheduler = new AgentRunScheduler(1);
+	const gate = deferred();
+	const started: string[] = [];
+	let resting = '';
+	scheduler.rests = (key) => key === resting;
+	const asking = scheduler.run('asking', async () => {
+		started.push('asking');
+		await gate.promise;
+	});
+	const next = scheduler.run('next', async () => void started.push('next'));
+	await flush();
+	expect(started).toEqual(['asking']);
+
+	resting = 'asking';
+	scheduler.pump();
+	await next;
+	expect(started).toEqual(['asking', 'next']);
+	gate.resolve();
+	await asking;
+});
+
+it('keeps every slot of the coding agents for the chats of the user, however many background tasks are at work on one', async () => {
+	const scheduler = new AgentRunScheduler(1, 2);
+	const gate = deferred();
+	const started: string[] = [];
+	const runs = (['low', 'low', 'high', 'high', 'high'] as const).map((priority, index) =>
+		scheduler.run(
+			`${priority}-${index}`,
+			async () => {
+				started.push(`${priority}-${index}`);
+				await gate.promise;
+			},
+			{ priority, coding: true }
+		)
+	);
+	await flush();
+	expect(started).toEqual(['low-0', 'low-1', 'high-2', 'high-3']);
+	gate.resolve();
+	await Promise.all(runs);
+	expect(started).toHaveLength(5);
+});
+
 it('starts nothing for a signal that is aborted already', async () => {
 	const scheduler = new AgentRunScheduler(1);
 	const task = jest.fn(async () => undefined);

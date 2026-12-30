@@ -1,7 +1,7 @@
 import { appPage } from './page';
 import { BrowserWindow, ipcMain } from 'electron';
 import { CodingIpc } from '../../../../src/main/ipc/coding';
-import { AgentChannels, CodingChannels, WindowChannels } from '../../../../src/shared/ipc_channels_definitions';
+import { AgentChannels, CodingChannels } from '../../../../src/shared/ipc_channels_definitions';
 import type { Coding } from '../../../../src/main/coding';
 import type { EventBus } from '../../../../src/main/event_bus';
 
@@ -132,16 +132,17 @@ describe('the coding sessions in Activity', () => {
 			remove: jest.fn(async () => true),
 			log: jest.fn(async () => ({})),
 		} as Record<string, jest.Mock> & { onChange?: () => void; onApproval?: (approval: object) => void };
-		const coding = { setApiKey: jest.fn(), answerLogin: jest.fn(() => true), disconnect: jest.fn(async () => undefined), saveSettings: jest.fn(), cancelLogin: jest.fn() };
+		const coding = { setApiKey: jest.fn(), answerLogin: jest.fn(() => true), disconnect: jest.fn(async () => undefined), saveSettings: jest.fn(), cancelLogin: jest.fn() } as Record<string, jest.Mock> & { onAccount?: (runtime: string) => void };
 		const bus = { broadcastToWindows: jest.fn() };
+		const showRoute = jest.fn();
 		(BrowserWindow.fromWebContents as jest.Mock).mockReturnValue({ id: 1, webContents: sender });
 		new CodingIpc().register(
-			{ coding: coding as never, sessions: sessions as never, appRegistry: { has: () => has, resolve: () => 'coder' } as never, windows: windows as never },
+			{ coding: coding as never, sessions: sessions as never, appRegistry: { has: () => has, resolve: () => 'coder' } as never, windows: windows as never, showRoute },
 			bus as never
 		);
 		const call = (channel: string, ...args: unknown[]): Promise<{ success: boolean; data?: unknown }> =>
 			(ipcMain.handle as jest.Mock).mock.calls.find(([name]) => name === channel)![1]({ sender, senderFrame: mainFrame }, ...args);
-		return { sessions, coding, bus, call, sender };
+		return { sessions, coding, bus, call, sender, showRoute };
 	};
 
 	it('are managed from a main window and never from an app, the Coding app included', async () => {
@@ -179,7 +180,7 @@ describe('the coding sessions in Activity', () => {
 		await expect(call(CodingChannels.answerLogin, 'a', 5)).resolves.toMatchObject({ success: false });
 		await expect(call(CodingChannels.disconnect, 'claude', 5)).resolves.toMatchObject({ success: false });
 		await expect(call(CodingChannels.saveSettings, { runtime: 'claude', toolMode: 'everything' })).resolves.toMatchObject({ success: false });
-		for (const method of Object.values(coding)) expect(method).not.toHaveBeenCalled();
+		for (const method of Object.values(coding)) if (jest.isMockFunction(method)) expect(method).not.toHaveBeenCalled();
 		await call(CodingChannels.answerLogin, 'a', 'openai');
 		expect(coding.answerLogin).toHaveBeenCalledWith(8, 'a', 'openai');
 	});
@@ -196,25 +197,24 @@ describe('the coding sessions in Activity', () => {
 	});
 
 	describe('that wait for a permission', () => {
-		const window = { isDestroyed: () => false, show: jest.fn(), focus: jest.fn(), webContents: { send: jest.fn() } };
+		const window = { isDestroyed: () => false };
 
 		beforeEach(() => {
 			Object.assign(mockNotification, { supported: true, enabled: true, shown: [] });
 			jest.mocked(BrowserWindow.getFocusedWindow).mockReturnValue(null);
-			jest.mocked(BrowserWindow.getAllWindows).mockReturnValue([{ isDestroyed: () => true }, window] as never);
 		});
 
 		it('notify a user who is elsewhere, and a click opens Activity', () => {
-			const { sessions, bus } = setup();
+			const { sessions, bus, showRoute } = setup();
 			sessions.onApproval!({ harness: 'Claude' });
 			expect(bus.broadcastToWindows).toHaveBeenCalledWith(AgentChannels.sessionsChanged);
 			expect(mockNotification.shown).toHaveLength(1);
 			const [{ options, click }] = mockNotification.shown;
 			expect(options.title).toBe('Claude');
 			expect(options.body).toMatch(/\w/);
+			expect(showRoute).not.toHaveBeenCalled();
 			click();
-			expect(window.show).toHaveBeenCalledTimes(1);
-			expect(window.webContents.send).toHaveBeenCalledWith(WindowChannels.openRoute, 'activity');
+			expect(showRoute.mock.calls).toEqual([['activity']]);
 		});
 
 		it('notify nobody who looks at the app or wants no notifications', () => {

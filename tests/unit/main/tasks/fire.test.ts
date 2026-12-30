@@ -4,10 +4,11 @@ import os from 'node:os';
 import path from 'node:path';
 import type { WorkEvent } from '../../../../src/shared/event_types';
 import { eventListeners } from '../../../../src/main/events/state';
-import { deleteSchedule, setTaskRunner, stopTask, updateSchedule } from '../../../../src/main/tasks';
+import { deleteSchedule, runScheduleNow, setTaskRunner, stopTask, updateSchedule } from '../../../../src/main/tasks';
+import { activate } from '../../../../src/main/tasks/tasks_activate';
 import { fire } from '../../../../src/main/tasks/tasks_fire';
 import { MAX_RUNNING_TASKS } from '../../../../src/main/tasks/tasks_limits';
-import { running, waiting } from '../../../../src/main/tasks/tasks_module_state';
+import { coded, running, waiting } from '../../../../src/main/tasks/tasks_module_state';
 import { getTaskState, setTaskState } from '../../../../src/main/tasks/tasks_store';
 import type { TaskRunResult, TaskSchedule } from '../../../../src/main/tasks/tasks_types';
 
@@ -55,6 +56,7 @@ afterEach(async () => {
 	eventListeners.delete(listen);
 	await stopTask();
 	running.clear();
+	coded.clear();
 	setTaskRunner(undefined);
 	jest.restoreAllMocks();
 	process.env.KUCEDR_E2E_DATA_ROOT = previous;
@@ -86,9 +88,70 @@ describe('more tasks than may run at once', () => {
 		expect(waiting.size).toBe(0);
 	});
 
-	it('drops a run asked for in any other way, which can be asked for again', async () => {
+	it('drops a run asked for by hand, by a web request or by a watched page, which come again by themselves', async () => {
 		const [first] = await full();
-		for (const by of ['manual', 'webhook', 'page', 'event', 'device', 'task', 'start'] as const) expect(fire('a', by)).toBe('capacity');
+		for (const by of ['manual', 'webhook', 'page'] as const) expect(fire('a', by)).toBe('capacity');
+		expect(waiting.size).toBe(0);
+		await finish(first);
+		expect(running.has('a')).toBe(false);
+	});
+
+	it.each(['start', 'task', 'device', 'event'] as const)('keeps a run that starts by "%s" waiting, with what set it off and what led to it', async (by) => {
+		const [first] = await full();
+		expect(fire('a', by, undefined, undefined, 'The invoices are filed.', ['bot-1'])).toBe('capacity');
+		await finish(first);
+		expect(running.has('a')).toBe(true);
+		expect(runner.mock.calls.at(-1)[0].prompt).toContain('The invoices are filed.');
+		expect(events.findLast(({ type }) => type === 'task.started')!.payload).toMatchObject({ chain: ['bot-1', 'a'] });
+		await finish('a');
+		expect(stored().runs).toMatchObject([{ trigger: by }]);
+	});
+
+	it('leaves the tasks on a coding agent places of their own, and they leave the others theirs', async () => {
+		const harness = { id: 'claude' };
+		const agents = Array.from({ length: MAX_RUNNING_TASKS }, (_, index) => `agent-${index}`);
+		const [first] = await full();
+		setTaskState({ schedules: [...getTaskState().schedules, ...agents.map((id) => schedule(id, { harness })), schedule('late', { harness })] });
+		for (const id of agents) runScheduleNow(id);
+		await settle();
+		expect(runner).toHaveBeenCalledTimes(2 * MAX_RUNNING_TASKS);
+		expect(() => runScheduleNow('late')).toThrow(String(MAX_RUNNING_TASKS));
+
+		expect(fire('late')).toBe('capacity');
+		expect(fire('a')).toBe('capacity');
+		await finish(agents[0]);
+		expect([running.has('late'), running.has('a')]).toEqual([true, false]);
+		await finish(first);
+		expect(running.has('a')).toBe(true);
+	});
+
+	it('runs a task once that starts on a coding agent while a run of it still waits for a place', async () => {
+		const [first] = await full();
+		fire('a', 'files', ['one.txt']);
+		updateSchedule('a', { harness: { id: 'claude' } });
+		expect(fire('a', 'files', ['two.txt'])).toBe('started');
+		await settle();
+		expect(runner.mock.calls.at(-1)[0].prompt).toContain(JSON.stringify(['one.txt', 'two.txt']));
+		await finish('a');
+		await finish(first);
+		expect(runner.mock.calls.filter(([task]) => task.id === 'a')).toHaveLength(1);
+		expect(waiting.size).toBe(0);
+	});
+
+	it('keeps a waiting run when something else than its start is changed, or when its workspace is armed again', async () => {
+		const [first] = await full();
+		fire('a');
+		updateSchedule('a', { name: 'Renamed', prompt: 'Do it well' });
+		activate(stored());
+		await finish(first);
+		expect(running.has('a')).toBe(true);
+		expect(runner.mock.calls.at(-1)[0].prompt).toBe('Do it well');
+	});
+
+	it('drops a waiting run when what starts the task is changed', async () => {
+		const [first] = await full();
+		fire('a');
+		updateSchedule('a', { trigger: { kind: 'schedule', cron: '0 9 * * *' } });
 		await finish(first);
 		expect(running.has('a')).toBe(false);
 	});

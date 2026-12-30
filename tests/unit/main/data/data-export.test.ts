@@ -72,7 +72,7 @@ beforeEach(() => {
 	put(path.join(root, 'settings', `notes-${CASE}.json`), '{"text":"the case"}');
 	put(path.join(root, 'settings', `notes-${CASE_BOT}.json`), '{}');
 	put(path.join(root, 'settings', 'activity.jsonl'), `{"id":"1","text":"open"}\n{"id":"2","workspace":"${CASE}","text":"the case"}\n`);
-	for (const name of ['vault.json', 'mask.json', 'lock.json', 'picked-files.json'])
+	for (const name of ['vault.json', 'mask.json', 'lock.json', 'picked-files.json', 'worktrees.json'])
 		put(path.join(root, 'settings', name), `private ${name}`);
 	put(path.join(root, 'providers', 'settings.json'), '{"models":[]}');
 	for (const [id, session] of Object.entries(sessions))
@@ -117,11 +117,11 @@ it('exports the sealed case that is open, under its own name', async () => {
 	expect(files[`sessions/${sessions[CASE]}/messages.json`]).toContain('chat in');
 });
 
-it('leaves the key of the encryption, the app lock and the hidden words out', async () => {
+it('leaves the key of the encryption, the app lock, the hidden words and the folders of chats not sent yet out', async () => {
 	await controller().exportAll(target);
 
 	const files = exported();
-	expect(Object.keys(files).filter((name) => /vault|mask|lock|picked-files/.test(name))).toEqual([]);
+	expect(Object.keys(files).filter((name) => /vault|mask|lock|picked-files|worktrees/.test(name))).toEqual([]);
 	expect(JSON.stringify(files)).not.toContain('private ');
 });
 
@@ -145,6 +145,44 @@ it('exports encrypted chats in a form that can be read', async () => {
 	} finally {
 		setVault(false);
 		warn.mockRestore();
+	}
+});
+
+it('exports and deletes chats with an encrypted file that cannot be opened, and gives that file as it is', async () => {
+	setVault(true);
+	try {
+		const directory = path.join(root, 'sessions', sessions.default);
+		const damaged = seal('[{"role":"user","content":"a sealed chat"}]').subarray(0, -4);
+		put(path.join(directory, 'messages.json'), damaged);
+		put(path.join(directory, 'run.jsonl'), sealLine('{"step":1}'));
+		await controller().exportAll(target);
+		const files = JSON.parse(readFileSync(target, 'utf8')).files as { path: string; data: string }[];
+		expect(files.find((file) => file.path.endsWith('messages.json') && file.path.includes(sessions.default))!.data).toBe(damaged.toString('base64'));
+		expect(exported()[`sessions/${sessions.default}/run.jsonl`]).toBe('{"step":1}');
+
+		const deleteSession = jest.fn(async () => undefined);
+		const agent = new DataController({
+			config: { workspace: resolveWorkspace('default') } as never,
+			listSessions: () => [{ id: sessions.default, title: 'Chat', createdAtMs: 1 }],
+			deleteSession,
+		});
+		const scope = { kind: 'sessions' as const, sessionIds: [sessions.default] };
+		await agent.purge(scope, (await agent.previewPurge(scope)).confirmationId);
+		expect(deleteSession).toHaveBeenCalledWith(sessions.default);
+	} finally {
+		setVault(false);
+	}
+});
+
+it('writes no memory it cannot open over an earlier export', async () => {
+	setVault(true);
+	try {
+		put(memoryPath(resolveWorkspace('default')), seal('I like tea').subarray(0, -4));
+		put(target, 'the last export');
+		await expect(controller().export({ kind: 'memory' }, target)).rejects.toThrow();
+		expect(readFileSync(target, 'utf8')).toBe('the last export');
+	} finally {
+		setVault(false);
 	}
 });
 

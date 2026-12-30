@@ -1,9 +1,12 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { readDraft } from '../../../src/renderer/src/pages/home/draft/read';
 import { saveDraft } from '../../../src/renderer/src/pages/home/draft/save';
 import TaskDetailsPage from '../../../src/renderer/src/pages/settings/pages/tasks/detail/Page';
+import { TaskDetails } from '../../../src/renderer/src/pages/tasks/Details';
+
+jest.mock('../../../src/renderer/src/pages/tasks/Form', () => ({ __esModule: true, default: () => null }));
 
 jest.mock('react-i18next', () => {
 	const translations: Record<string, string> = {
@@ -84,7 +87,6 @@ beforeEach(() => {
 			history,
 			approve,
 			runNow,
-			isRunning: jest.fn().mockResolvedValue(false),
 			delete: remove,
 			getRuntime: jest.fn(),
 			setRuntime: jest.fn(),
@@ -119,6 +121,56 @@ it('shows task history and sends a waiting task to its page, where all that is a
 
 	expect(screen.getByText('Task page')).toBeInTheDocument();
 	expect(approve).not.toHaveBeenCalled();
+});
+
+describe('what a task runs with', () => {
+	const show = async (change: object = {}): Promise<void> => {
+		status.mockResolvedValue([{ ...task, ...change }]);
+		render(
+			<MemoryRouter initialEntries={['/settings/tasks/task-1/detail']}>
+				<Routes>
+					<Route path="/settings/tasks/:taskId/detail" element={<TaskDetailsPage />} />
+				</Routes>
+			</MemoryRouter>
+		);
+		await screen.findByText('Nightly summary run');
+	};
+	const row = (title: string): string | null | undefined => screen.getByText(title).closest('[data-slot="item"]')?.textContent?.replace(title, '');
+	const section = (title: string): HTMLElement => screen.getByText(title).closest('section')!;
+
+	it('is all on its page: what starts it, its folder, model, skills and MCP tools', async () => {
+		await show({ cronExpression: undefined, fileTrigger: { folder: '/data/inbox' }, folder: '/data/mail', model: { providerId: 'openai', modelId: 'gpt' }, toolsAllow: ['skill'], skills: ['writer'], mcp: ['mcp__mail__list'] });
+		expect(row('bots.starts')).toMatch(/file/i);
+		expect(row('settings.cron.form.folder')).toBe('/data/mail');
+		expect(row('settings.cron.form.model')).toBe('openai · gpt');
+		expect(section('settings.cron.form.skills')).toHaveTextContent('writer');
+		expect(section('settings.cron.form.mcp')).toHaveTextContent('list (mail)');
+	});
+
+	it('tells its coding agent in place of a model, and every skill and tool of an old task', async () => {
+		await show({ harness: { id: 'codex', modelId: 'fast', toolMode: 'auto' } });
+		expect(row('bots.typeHarness')).toBe('codex · fast · bots.harnessAllow');
+		expect(screen.queryByText('settings.cron.form.model')).not.toBeInTheDocument();
+		expect(row('settings.cron.form.folder')).toBe('settings.cron.form.folderWorkspace');
+		expect(section('settings.cron.form.skills')).toHaveTextContent('settings.cron.detail.allSkills');
+		expect(section('settings.cron.form.mcp')).toHaveTextContent('settings.cron.detail.allMcp');
+	});
+
+	it('is read again while the page is open, with whether it runs', async () => {
+		jest.useFakeTimers();
+		try {
+			await show();
+			expect(screen.queryByText('Running...')).not.toBeInTheDocument();
+			status.mockResolvedValue([{ ...task, folder: '/data/moved' }]);
+			await act(async () => jest.advanceTimersByTimeAsync(5_000));
+			expect(row('settings.cron.form.folder')).toBe('/data/moved');
+			status.mockResolvedValue([{ ...task, folder: '/data/moved', running: true }]);
+			await act(async () => jest.advanceTimersByTimeAsync(5_000));
+			expect(screen.getByText('Running...')).toBeInTheDocument();
+		} finally {
+			jest.useRealTimers();
+		}
+	});
 });
 
 it('deletes a task only after the question is confirmed', async () => {
@@ -210,4 +262,60 @@ it('deletes a session from its history item', async () => {
 	await waitFor(() => expect(deleteSession).toHaveBeenCalledWith('session-1'));
 	expect(await screen.findByText('No history yet')).toBeInTheDocument();
 	expect(readDraft('session-1')).toBe('');
+});
+
+describe('what is seen before a task is approved', () => {
+	const setting = (title: string): string | null | undefined => screen.queryByText(title)?.closest('[data-slot="item"]')?.textContent?.replace(title, '');
+	const showPage = async (change: object): Promise<void> => {
+		status.mockResolvedValue([{ ...task, pending: true, ...change }]);
+		render(
+			<MemoryRouter initialEntries={['/settings/tasks/task-1/detail']}>
+				<Routes>
+					<Route path="/settings/tasks/:taskId/detail" element={<TaskDetailsPage />} />
+				</Routes>
+			</MemoryRouter>
+		);
+		expect(await screen.findByRole('heading', { name: 'Nightly summary' })).toBeInTheDocument();
+	};
+	const showCard = (change: object): string | null | undefined => {
+		render(
+			<TaskDetails
+				task={{ ...task, pending: true, ...change } as never}
+				starts="Every day at 09:00"
+				state=""
+				sessions={null}
+				onRun={jest.fn()}
+				onApprove={jest.fn()}
+				onRemove={jest.fn()}
+			/>
+		);
+		return screen.getByRole('heading', { name: 'Nightly summary' }).parentElement?.textContent;
+	};
+
+	it('says in Settings whether it works on a copy and makes up missed runs', async () => {
+		await showPage({ propose: true, catchUp: true });
+		expect(setting('settings.cron.proposal.label')).toBe('settings.cron.enabled');
+		expect(setting('settings.cron.form.catchUp')).toBe('settings.cron.enabled');
+	});
+
+	it('says in Settings that it changes the files themselves and skips missed runs', async () => {
+		await showPage({});
+		expect(setting('settings.cron.proposal.label')).toBe('settings.cron.disabled');
+		expect(setting('settings.cron.form.catchUp')).toBe('settings.cron.disabled');
+	});
+
+	it('tells nothing of missed runs in Settings when it has no schedule to miss', async () => {
+		await showPage({ cronExpression: undefined, catchUp: true });
+		expect(setting('settings.cron.proposal.label')).toBe('settings.cron.disabled');
+		expect(setting('settings.cron.form.catchUp')).toBeUndefined();
+	});
+
+	it('says both on its own page only when they are on', () => {
+		const on = showCard({ propose: true, catchUp: true });
+		expect(on).toContain('Every day at 09:00 · settings.cron.form.catchUp · settings.cron.proposal.label · Created');
+	});
+
+	it('says neither on its own page when they are off, nor of missed runs without a schedule', () => {
+		expect(showCard({ cronExpression: undefined, catchUp: true })).toContain('Every day at 09:00 · Created');
+	});
 });

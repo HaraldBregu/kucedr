@@ -34,6 +34,16 @@ it('counts its schedules anew when it is switched on again', () => {
 	expect(since(updateBot('one', input({ tasks: [DAILY] })))).toBeGreaterThanOrEqual(before);
 });
 
+it('can still be changed and switched off when its folder is gone, but takes no other folder that is not there', () => {
+	const gone = path.join(botPages({ id: 'one' }), 'gone');
+	const tasks: BotTask[] = [{ id: 'watch', text: 'Read what is new', trigger: { kind: 'files', folder: 'inbox' } }];
+	save(bot({ folder: gone, tasks }));
+	expect(updateBot('one', input({ name: 'Ada', disabled: true, folder: gone, tasks }))).toMatchObject({ name: 'Ada', disabled: true, folder: gone, tasks });
+	expect(() => updateBot('one', input({ folder: `${gone}-too` }))).toThrow("A bot's folder must be the absolute path of an existing folder.");
+	expect(updateBot('one', input())).not.toHaveProperty('folder');
+	expect(() => updateBot('one', input({ folder: gone }))).toThrow("A bot's folder must be the absolute path of an existing folder.");
+});
+
 it('is refused when the bot would wait for itself or take the name of another', () => {
 	const bots = [bot(), bot({ id: 'two', name: 'Ada' }), bot({ id: 'away', name: 'Eve', workspace: 'other' })];
 	save(...bots);

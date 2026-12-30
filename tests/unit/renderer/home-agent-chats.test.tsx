@@ -714,6 +714,14 @@ describe('a message sent once more', () => {
 	});
 });
 
+it('sends the first of several lines with its indentation, and one line without', async () => {
+	await start();
+	await submit('\n    if (open)\n        close();\n');
+	await sent[0].end();
+	await submit('  Why?  ');
+	expect(sent.map(({ text }) => text)).toEqual(['    if (open)\n        close();', 'Why?']);
+});
+
 it('unloads a skill without touching what is being written', async () => {
 	await start();
 	await write('Unfinished');

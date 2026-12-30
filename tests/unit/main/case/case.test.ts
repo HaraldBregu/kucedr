@@ -115,6 +115,11 @@ describe('the evidence bundle', () => {
 		return exportBundle(sealed, 'Shop: 1/2', path.join(folder, 'out'));
 	};
 
+	it('is put in a folder whose name every system can make', () => {
+		const directory = exportBundle(sealed, 'Who? "A" <b>|c* D:\\e/f', path.join(folder, 'out'));
+		expect(path.basename(directory)).toMatch(/^Who- -A- -b--c- D--e-f evidence \d{4}-\d\d-\d\d-\d\d-\d\d$/);
+	});
+
 	it('holds the captures, the log and their hashes, and passes its own check', () => {
 		const directory = make();
 		expect(path.dirname(directory)).toBe(path.join(folder, 'out'));

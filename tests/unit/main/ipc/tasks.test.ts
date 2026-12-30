@@ -88,7 +88,6 @@ it.each([
 	TaskChannels.discardProposal,
 	TaskChannels.inspectProposal,
 	TaskChannels.runNow,
-	TaskChannels.isRunning,
 	TaskChannels.stop,
 	TaskChannels.delete,
 	TaskChannels.approve,
@@ -121,9 +120,9 @@ it('approves a task that waits for the user, in the version that was on screen o
 
 it('stops the run of a task and tells whether it runs', () => {
 	const controller = new AbortController();
-	expect(call(TaskChannels.isRunning, 'task-1')).toBe(false);
+	expect(call(TaskChannels.status)).toMatchObject([{ id: 'task-1', running: false }]);
 	running.set('task-1', controller);
-	expect(call(TaskChannels.isRunning, 'task-1')).toBe(true);
+	expect(call(TaskChannels.status)).toMatchObject([{ id: 'task-1', running: true }]);
 	call(TaskChannels.stop, 'task-1');
 	expect(controller.signal.aborted).toBe(true);
 });

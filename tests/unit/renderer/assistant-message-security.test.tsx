@@ -127,6 +127,14 @@ it('does not load an arbitrary absolute image path from assistant Markdown', () 
 	expect(screen.getByRole('img', { name: 'private' })).not.toHaveAttribute('src');
 });
 
+it.each([
+	['/tmp/100% done/a%20b.png', 'local-resource://file/tmp/100%25%20done/a%2520b.png'],
+	['images/100% done.png', 'local-resource://agent/images/100%25%20done.png'],
+])('shows a generated picture whose path has a percent sign: %s', (path, src) => {
+	render(<AssistantMessage message={message('', [{ toolCallId: 'image-1', type: 'media', input: { kind: 'image' }, state: 'output-available', output: { path } }])} />);
+	expect(screen.getByRole('img', { name: 'Generated image' })).toHaveAttribute('src', src);
+});
+
 it('encodes reserved pathname characters in generated media URLs', () => {
 	render(
 		<AssistantMessage

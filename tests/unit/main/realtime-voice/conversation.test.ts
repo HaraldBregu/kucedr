@@ -81,13 +81,13 @@ it('persists only finalized voice transcripts at their reserved turn position', 
 		const conversation = realtimeVoiceConversationFactory(config)(SESSION_ID, 'model');
 		const voiceSessionId = conversation.persistenceSessionId;
 		expect(voiceSessionId).toBeDefined();
+		conversation.beginUserTurn('user-1');
+		conversation.addAssistantTranscript('First answer.');
 		expect(
 			JSON.parse(
 				fs.readFileSync(path.join(temporaryRoot, 'sessions', voiceSessionId!, 'info.json'), 'utf8')
 			)
 		).toEqual({ type: 'voice', workspace: 'default' });
-		conversation.beginUserTurn('user-1');
-		conversation.addAssistantTranscript('First answer.');
 		expect(loadMessagesBySessionId(voiceSessionId!, config.workspace.sessions)).toEqual([
 			expect.objectContaining({ role: 'assistant' }),
 		]);
@@ -108,6 +108,20 @@ it('persists only finalized voice transcripts at their reserved turn position', 
 		expect(messages[2].content).toBe('Second spoken message.');
 		expect(JSON.stringify(messages)).not.toContain('Voice message');
 		expect(realtimeVoiceConversationFactory(config)(SESSION_ID, 'model').history).toEqual([]);
+	} finally {
+		fs.rmSync(temporaryRoot, { recursive: true, force: true });
+	}
+});
+
+it('keeps no chat of a voice session in which nothing was said', () => {
+	const temporaryRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'kucedr-voice-silent-'));
+	const location = path.join(temporaryRoot, 'agent');
+	const config = { location, workspace: buildWorkspace('default', temporaryRoot, location) };
+	try {
+		const conversation = realtimeVoiceConversationFactory(config)(SESSION_ID, 'model');
+		conversation.beginUserTurn('user-1');
+		conversation.dispose?.();
+		expect(fs.existsSync(path.join(config.workspace.sessions, conversation.persistenceSessionId!))).toBe(false);
 	} finally {
 		fs.rmSync(temporaryRoot, { recursive: true, force: true });
 	}

@@ -175,16 +175,30 @@ describe('old chats', () => {
 		expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 	});
 
-	it('are purged with the id that the app gave for what it showed', async () => {
+	it('are purged as they are by then, with the id that the app gave for them', async () => {
 		const user = userEvent.setup();
 		dataControls.previewPurge.mockResolvedValue({ confirmationId: 'seen-1' });
-		dataControls.purge.mockResolvedValue(true);
+		dataControls.purge.mockImplementation(async () => {
+			dataControls.listScopes.mockResolvedValue([]);
+			return true;
+		});
 		show();
 		expect(await screen.findByText('2 sessions: chats, voice conversations, task runs and subagents.')).toBeInTheDocument();
-		dataControls.listScopes.mockResolvedValue([{ kind: 'sessions', sessionIds: [] }]);
+		dataControls.listScopes.mockResolvedValue([{ kind: 'sessions', sessionIds: ['b'] }]);
 		await user.click(screen.getByRole('button', { name: 'Purge' }));
-		await waitFor(() => expect(dataControls.purge).toHaveBeenCalledWith({ kind: 'sessions', sessionIds: ['a', 'b'] }, 'seen-1'));
+		await waitFor(() => expect(dataControls.purge).toHaveBeenCalledWith({ kind: 'sessions', sessionIds: ['b'] }, 'seen-1'));
+		expect(dataControls.previewPurge).toHaveBeenCalledWith({ kind: 'sessions', sessionIds: ['b'] });
 		expect(await screen.findByText('0 sessions: chats, voice conversations, task runs and subagents.')).toBeInTheDocument();
+	});
+
+	it('are exported without those deleted since the page was opened', async () => {
+		const user = userEvent.setup();
+		show();
+		expect(await screen.findByText('2 sessions: chats, voice conversations, task runs and subagents.')).toBeInTheDocument();
+		dataControls.listScopes.mockResolvedValue([{ kind: 'sessions', sessionIds: ['b'] }]);
+		await user.click(screen.getByRole('button', { name: 'Export' }));
+		await waitFor(() => expect(dataControls.export).toHaveBeenCalledWith({ kind: 'sessions', sessionIds: ['b'] }));
+		expect(await screen.findByText('1 session: chats, voice conversations, task runs and subagents.')).toBeInTheDocument();
 	});
 
 	it('are counted in the storage that is used', async () => {

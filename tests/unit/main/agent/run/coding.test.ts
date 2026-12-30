@@ -383,6 +383,15 @@ describe('the memory', () => {
 	});
 });
 
+it('is told what the app says ahead of the first message of the user, and only then', async () => {
+	const queued = [[{ id: 'f1', text: 'Also the tests' }], []];
+	const internal = [{ role: 'user', content: 'This chat moved to the workspace Shop.' }] as RuntimeInput['messages'];
+	await collect(run(open({ messages: internal, followUps: () => queued.shift() ?? [] }), { note: () => 'Today is Monday.' }));
+	expect(agent.turns[0].request.input).toBe('This chat moved to the workspace Shop.\n\nToday is Monday.\n\nFix the build');
+	expect(agent.turns[1].request.input).toContain('Also the tests');
+	expect(agent.turns[1].request.input).not.toContain('moved to the workspace');
+});
+
 it('sends a command of the agent as it is, with nothing ahead of it', async () => {
 	await collect(run(open({ message: '/compact' }), { note: () => 'Today is Monday.' }));
 	expect(agent.turns[0].request.input).toBe('/compact');

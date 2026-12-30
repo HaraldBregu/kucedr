@@ -49,6 +49,7 @@ function browserContext() {
 	const events = new EventEmitter();
 	return Object.assign(events, {
 		pages: () => [],
+		browser: () => ({ newBrowserCDPSession: async () => Object.assign(new EventEmitter(), { send: async () => undefined }) }),
 		setDefaultTimeout: jest.fn(),
 		route: jest.fn(async () => undefined),
 		routeWebSocket: jest.fn(async () => undefined),

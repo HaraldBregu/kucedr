@@ -32,6 +32,8 @@ export class FakeCoder {
 		listModels: this.listModels,
 		deleteSession: this.deleteSession,
 		holds: () => false,
+		hasSession: () => true,
+		dropSession: async () => undefined,
 		steer: async () => false,
 		cancel: (runId: string) => {
 			this.stops.get(runId)?.();

@@ -141,6 +141,38 @@ describe('history', () => {
 	});
 });
 
+describe('history of a tab the assistant worked in', () => {
+	const load = (tab: BrowserTab, url: string, initiator?: BrowserTab): void =>
+		void contents(tab).emit('did-start-navigation', { isMainFrame: true, isSameDocument: false, url, ...(initiator ? { initiator: { contents: contents(initiator) } } : {}) });
+	const arrive = (tab: BrowserTab, url: string): void => void contents(tab).emit('did-navigate', {}, url, 200);
+	const kept = (): string[] => history().map(({ url }) => url);
+
+	it('keeps out a page its click leads to, also one that comes after it is done', () => {
+		const tab = open('https://a.example/');
+		acting.set('chat', 1);
+		load(tab, 'https://a.example/slow', tab);
+		acting.delete('chat');
+		arrive(tab, 'https://a.example/slow');
+		expect(kept()).toEqual(['https://a.example/']);
+	});
+
+	it('goes on with the page the user opens next, by a click or an address', () => {
+		const tab = open('https://a.example/', { owner: 'run' });
+		acting.set('chat', 1);
+		load(tab, 'https://a.example/form', tab);
+		arrive(tab, 'https://a.example/form');
+		acting.delete('chat');
+		history([], true);
+		click(tab);
+		load(tab, 'https://a.example/clicked', tab);
+		arrive(tab, 'https://a.example/clicked');
+		jest.setSystemTime(Date.now() + 60_000);
+		load(tab, 'https://a.example/typed');
+		arrive(tab, 'https://a.example/typed');
+		expect(kept().sort()).toEqual(['https://a.example/clicked', 'https://a.example/typed']);
+	});
+});
+
 describe('a page that opens a window', () => {
 	it('gets a tab beside it, in the same chat and profile', () => {
 		const tab = open('https://a.example/');

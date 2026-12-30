@@ -53,3 +53,14 @@ it('passes on only a clear yes to what an agent asks', async () => {
 		[CodingChannels.activityRespond, 'q2', true],
 	]);
 });
+
+it('hears which agent was signed in to until it stops listening', () => {
+	const heard = jest.fn();
+	const stop = coding.onAccountChanged(heard);
+	const [channel, listener] = on.mock.calls[0];
+	expect(channel).toBe(CodingChannels.accountChanged);
+	listener({}, 'codex');
+	expect(heard.mock.calls).toEqual([['codex']]);
+	stop();
+	expect(removeListener).toHaveBeenCalledWith(channel, listener);
+});

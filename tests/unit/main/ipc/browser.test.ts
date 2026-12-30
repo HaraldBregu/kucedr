@@ -1,3 +1,4 @@
+import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -8,11 +9,18 @@ const mockHandlers = new Map<string, (event: object, ...args: unknown[]) => Prom
 const mockDialog = { showMessageBox: jest.fn(), showSaveDialog: jest.fn(), showOpenDialog: jest.fn() };
 const mockTrash = jest.fn(async (_file: string) => undefined);
 const mockCopied = { text: '' };
+const mockCopies = jest.fn(async (): Promise<string | undefined> => undefined);
+const mockApp = Object.assign(new EventEmitter(), { getName: () => 'Kucedr', getAppPath: () => process.cwd() });
 
 jest.mock('electron', () => {
 	const { electron } = jest.requireActual<typeof import('../browser/pane')>('../browser/pane');
 	return {
 		...electron,
+		app: mockApp,
+		screen: {
+			getCursorScreenPoint: () => ({ x: 0, y: 0 }),
+			getDisplayMatching: () => ({ workArea: { x: 0, y: 25, width: 1440, height: 875 } }),
+		},
 		ipcMain: { handle: (channel: string, handler: never) => mockHandlers.set(channel, handler) },
 		dialog: mockDialog,
 		shell: { trashItem: mockTrash, openExternal: jest.fn() },
@@ -28,6 +36,7 @@ jest.mock('electron', () => {
 });
 jest.mock('../../../../src/main/browser/tor', () => ({ findTor: async () => '127.0.0.1:9050' }));
 jest.mock('../../../../src/main/workspaces/open', () => ({ openWorkspace: jest.fn() }));
+jest.mock('../../../../src/main/browser/copies', () => ({ copies: () => mockCopies() }));
 
 import { SEARCH_ENGINES } from '../../../../src/shared/engines';
 import { BrowserChannels } from '../../../../src/shared/ipc_channels_definitions';
@@ -42,6 +51,7 @@ import { foundProfiles } from '../../../../src/main/browser/sources';
 import { DetachedBrowser } from '../../../../src/main/browser_window';
 import { BrowserIpc } from '../../../../src/main/ipc/browser';
 import { phrase } from '../../../../src/main/phrase';
+import { quitWork } from '../../../../src/main/quit/when';
 import { currentWorkspace } from '../../../../src/main/workspaces/current';
 import { closePages, openPage } from '../browser/page';
 import { flush, sessions, Window, type Contents, type View } from '../browser/pane';
@@ -174,6 +184,20 @@ describe('saved passwords', () => {
 		mockCopied.text = 'something else';
 		await jest.advanceTimersByTimeAsync(30_000);
 		expect(mockCopied.text).toBe('something else');
+	});
+
+	it('leave the clipboard before the app ends, also when it quits while the copy is still being counted', async () => {
+		setPrimary('', PRIMARY, false);
+		let counted: (() => void) | undefined;
+		mockCopies.mockImplementationOnce(() => new Promise((resolve) => void (counted = () => resolve('7'))));
+		const copying = call(BrowserChannels.passwordsCopy, id(), PRIMARY);
+		while (!counted) await flush();
+		expect(mockCopied.text).toBe('correct horse');
+		mockApp.emit('before-quit');
+		await Promise.all(quitWork);
+		expect(mockCopied.text).toBe('');
+		counted();
+		await copying;
 	});
 
 	it('are written out only after a warning, for the user alone', async () => {
@@ -423,6 +447,34 @@ describe('the browser in its own window', () => {
 		expect(Window.all).toHaveLength(count);
 		expect(own().restore).toHaveBeenCalled();
 		expect(own().focus).toHaveBeenCalled();
+	});
+
+	it('stays on the screen when the browser was too narrow for a window at the edge', async () => {
+		const tab = open();
+		main.bounds = { x: 900, y: 0, width: 540, height: 300 };
+		await call(BrowserChannels.view, area(tab, { width: 240 }));
+		await call(BrowserChannels.detach);
+		expect(own().options).toMatchObject({ x: 960, y: 25, width: 480, height: 400 });
+		own().close();
+		main.bounds = { x: 900, y: 600, width: 540, height: 300 };
+		await call(BrowserChannels.view, area(tab, { width: 240 }));
+		await call(BrowserChannels.detach);
+		expect(own().options).toMatchObject({ x: 960, y: 500, width: 480, height: 400 });
+	});
+
+	it('goes back and forward with the buttons and the swipe of the mouse', async () => {
+		await call(BrowserChannels.detach);
+		const { entries } = own().webContents;
+		entries.push({ url: 'a', title: '' }, { url: 'b', title: '' });
+		own().webContents.index = 1;
+		own().emit('app-command', {}, 'browser-backward');
+		expect(own().webContents.index).toBe(0);
+		own().emit('app-command', {}, 'browser-forward');
+		expect(own().webContents.index).toBe(1);
+		own().emit('swipe', {}, 'left');
+		expect(own().webContents.index).toBe(0);
+		own().emit('swipe', {}, 'right');
+		expect(own().webContents.index).toBe(1);
 	});
 
 	it('is brought up by a page opened from the chat', async () => {

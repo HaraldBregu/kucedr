@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpath
 import os from 'node:os';
 import path from 'node:path';
 import { BrowserWindow, dialog, ipcMain, session, shell } from 'electron';
-import { paneTabs, type BrowserTab } from '../../../../src/main/agent/tools/web/browser/pane';
+import { paneTabs, paneWindows, type BrowserTab } from '../../../../src/main/agent/tools/web/browser/pane';
 import { infoFile } from '../../../../src/main/agent/session/session_info_file';
 import { loadNotes } from '../../../../src/main/bots/board/load';
 import { saveNotes } from '../../../../src/main/bots/board/save';
@@ -51,6 +51,7 @@ const chats = {
 const moveSession = jest.fn(async () => undefined);
 const clearData = jest.fn(async () => undefined);
 const bots = { stopBot: jest.fn(async () => undefined), dropShells: jest.fn(async () => undefined) };
+const terminals = { closeWorkspace: jest.fn(async () => undefined) };
 let folder: string;
 const at = (...names: string[]): string => path.join(folder, ...names);
 
@@ -78,7 +79,7 @@ beforeEach(() => {
 	jest.mocked(BrowserWindow.getAllWindows).mockReturnValue([window] as never);
 	jest.mocked(session.fromPartition).mockReturnValue({ clearData, storagePath: at('partition') } as never);
 	new WorkspacesIpc().register(
-		{ chats: chats as never, bots: bots as never, windows: { has: () => true } as never, apps: { has: () => false } as never },
+		{ chats: chats as never, bots: bots as never, terminals, windows: { has: () => true } as never, apps: { has: () => false } as never },
 		{} as never
 	);
 });
@@ -127,6 +128,35 @@ it('changes the excluded folders of a workspace later and tells the windows to r
 	await expect(call(WorkspacesChannels.setExcluded, DEFAULT_WORKSPACE, ['x'])).rejects.toThrow();
 	expect(excludedFolders(id)).toEqual([at('shop', 'docs')]);
 	expect(send).not.toHaveBeenCalled();
+});
+
+it('tells the windows to read the files of the folder a workspace was located at', async () => {
+	const { id } = createWorkspace(at('shop'));
+	pick(at('other'));
+	await expect(call(WorkspacesChannels.locate, id)).resolves.toBe(true);
+	expect(readWorkspaces()).toMatchObject([{ id, folder: at('other') }]);
+	expect(send).toHaveBeenCalledWith(AgentChannels.workspaceChanged, { type: 'rename', path: '' });
+	send.mockClear();
+	pick();
+	await expect(call(WorkspacesChannels.locate, id)).resolves.toBe(false);
+	expect(send).not.toHaveBeenCalled();
+});
+
+it('closes the terminals and the own browser window of a deleted workspace, and of no other', async () => {
+	const { id } = createWorkspace(at('shop'));
+	const other = createWorkspace(at('other'));
+	const windows = [id, other.id].map((workspace) => {
+		const close = jest.fn();
+		paneWindows.set(workspace, { close } as never);
+		return close;
+	});
+	try {
+		await call(WorkspacesChannels.remove, id, false);
+		expect(windows.map((close) => close.mock.calls.length)).toEqual([1, 0]);
+		expect(terminals.closeWorkspace.mock.calls).toEqual([[id]]);
+	} finally {
+		paneWindows.clear();
+	}
 });
 
 it('deletes a workspace without touching its folder and moves its chats to Personal', async () => {

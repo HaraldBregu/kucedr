@@ -299,7 +299,7 @@ describe('in a worktree of its own', () => {
 		const ignored = path.join(open.cwd, 'build');
 		mkdirSync(ignored);
 		writeFileSync(path.join(open.cwd, '.gitignore'), 'build\n');
-		await expect(agent.run({ ...open.run, cwd: ignored }, open.io)).rejects.toThrow('git ignores');
+		await expect(agent.run({ ...open.run, cwd: ignored }, open.io)).rejects.toThrow('Git ignores');
 		expect(existsSync(path.join(open.home, 'worktrees'))).toBe(false);
 	});
 

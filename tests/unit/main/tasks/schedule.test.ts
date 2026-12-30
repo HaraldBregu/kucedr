@@ -297,7 +297,7 @@ describe('the folder of a task', () => {
 		const { id } = create({ folder });
 		expect(runFolder(stored(id).folder!)).toBe(folder);
 		fs.rmdirSync(folder);
-		expect(() => runFolder(folder)).toThrow();
+		expect(() => runFolder(folder)).toThrow(`folder was not found: ${folder}`);
 		fs.symlinkSync(elsewhere, folder);
 		expect(() => runFolder(folder)).toThrow(phrase('taskFolderLink', { folder }));
 	});
@@ -353,6 +353,17 @@ describe('the ceilings of a task', () => {
 		updateSchedule(id, { ceilings: { monthMicros: 2000 } });
 		expect(listStatus()[0]!.held).toBeUndefined();
 		expect(stored(id).ceilings).toEqual({ monthMicros: 2000 });
+	});
+});
+
+describe('the monthly ceiling of a task', () => {
+	it('does not hold one that runs on a coding agent, whose cost the app does not know', () => {
+		const spend = { month: new Date().toISOString().slice(0, 7), tokens: 0, costMicros: 5000, unknownCalls: 1 };
+		const { id } = create({ ceilings: { monthMicros: 1000 } });
+		setTaskState({ schedules: [{ ...stored(id), spend }] });
+		expect(listStatus()[0]!.held).toBeDefined();
+		updateSchedule(id, { harness: { id: 'claude' } });
+		expect(listStatus()[0]!.held).toBeUndefined();
 	});
 });
 

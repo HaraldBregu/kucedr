@@ -13,6 +13,12 @@ afterEach(async () => {
 	await rm(root, { recursive: true, force: true });
 });
 
+it('leaves out the files the system puts into a folder', async () => {
+	await mkdir(path.join(root, 'documents'));
+	for (const name of ['.DS_Store', '._photo.png', 'Thumbs.db', 'photo.png', 'documents/.DS_Store', 'documents/.hidden.md']) await writeFile(path.join(root, name), 'x');
+	expect((await listLibraryFiles(root)).map((file) => file.name).sort()).toEqual(['.hidden.md', 'documents', 'photo.png']);
+});
+
 it('creates the library root and lists every regular file recursively', async () => {
 	await rm(root, { recursive: true });
 	await expect(listLibraryFiles(root)).resolves.toEqual([]);

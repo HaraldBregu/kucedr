@@ -507,6 +507,45 @@ it('keeps the file when deletion is cancelled', async () => {
 	expect(screen.getByRole('article', { name: 'notes.txt' })).toBeInTheDocument();
 });
 
+describe('work that stops part way', () => {
+	const user = userEvent.setup();
+	const remove = async (): Promise<void> => user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'common.delete' }));
+	const dropZone = (): HTMLElement => screen.getByRole('region', { name: 'settings.library.dropZone' });
+
+	it.each([
+		['an upload', 'uploadError', async () => {
+			select.mockRejectedValue(new Error('EACCES'));
+			await user.click(screen.getByRole('button', { name: 'settings.library.upload' }));
+		}],
+		['a drop', 'uploadError', async () => {
+			add.mockRejectedValue(new Error('EACCES'));
+			fireEvent.drop(dropZone(), { dataTransfer: { types: ['Files'], files: [new File(['draft'], 'draft.md')] } });
+		}],
+		['deleting one item', 'deleteError', async () => {
+			deleteFile.mockRejectedValue(new Error('EACCES'));
+			showContextMenu.mockResolvedValue('delete');
+			fireEvent.contextMenu(screen.getByRole('article', { name: 'file-000.png' }));
+			await remove();
+		}],
+		['deleting several files', 'deleteError', async () => {
+			deleteFile.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('EACCES'));
+			await user.click(screen.getByRole('button', { name: 'settings.library.list' }));
+			await user.click(screen.getByRole('button', { name: 'settings.library.edit' }));
+			await user.click(screen.getByRole('checkbox', { name: 'settings.library.select' }));
+			await user.click(screen.getByRole('button', { name: 'settings.library.deleteSelected' }));
+			await remove();
+		}],
+	])('shows what %s left, and the error', async (_work, error, start) => {
+		list.mockResolvedValueOnce([manyFiles[0], manyFiles[1]]).mockResolvedValue([manyFiles[1], manyFiles[2]]);
+		render(<LibraryPage />);
+		await screen.findByText('file-000.png');
+		await start();
+		expect(await screen.findByText('file-002.png')).toBeInTheDocument();
+		expect(screen.queryByText('file-000.png')).not.toBeInTheDocument();
+		expect(await screen.findByText(`settings.library.${error}`)).toBeInTheDocument();
+	});
+});
+
 it('uploads selected files and reloads the list', async () => {
 	const user = userEvent.setup();
 	render(<LibraryPage />);

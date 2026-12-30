@@ -19,6 +19,7 @@ import { createSessionState, init, loadMessages, type SessionState } from '../..
 import { readUsageEvents } from '../../../../../src/main/agent/session/events';
 import { SESSION_MESSAGES_BACKUP_FILE } from '../../../../../src/main/agent/session/session_types';
 import type { Config, Message } from '../../../../../src/main/agent/types';
+import * as catalog from '../../../../../src/main/models';
 import { LlmModel, type LlmRequest } from '../../../../../src/main/models/adapters/llm';
 import { buildWorkspace } from '../../../../../src/main/workspaces/build';
 
@@ -28,6 +29,7 @@ let data: string;
 let config: Config;
 let id: string;
 let reply: (request: LlmRequest) => string;
+let stopReason: string | undefined;
 
 const file = (): string => path.join(config.workspace.sessions, id, 'messages.json');
 const prompt = (request: LlmRequest): string => String(request.messages[0].content);
@@ -58,13 +60,14 @@ beforeEach(() => {
 	id = randomUUID();
 	requests.length = 0;
 	reply = () => 'They talked.';
+	stopReason = undefined;
 	mockProvider.mockImplementation((provider: string) => (provider ? { id: provider, apiKey: '' } : undefined));
 	setDefaultModel(model);
 	jest.spyOn(LlmModel.prototype, 'stream').mockImplementation(async function* (request: LlmRequest) {
 		requests.push(request);
 		yield { type: 'model_call_start', model: 'small' } as never;
 		yield { type: 'model_call_delta', delta: reply(request) } as never;
-		yield { type: 'model_call_end', model: 'small', usage: { inputTokens: 50, outputTokens: 5 } } as never;
+		yield { type: 'model_call_end', model: 'small', stopReason, usage: { inputTokens: 50, outputTokens: 5 } } as never;
 	});
 });
 afterEach(() => {
@@ -107,6 +110,24 @@ describe('compacting a chat by hand', () => {
 		reply = broken;
 		await expect(compact()).rejects.toThrow();
 		expect(JSON.parse(fs.readFileSync(file(), 'utf8'))).toEqual(messages);
+	});
+
+	it.each(['max_tokens', 'incomplete'])('keeps the chat as it was when its summary ended halfway with %s', async (reason) => {
+		const messages = talk(10);
+		store(messages);
+		stopReason = reason;
+		await expect(compact()).rejects.toThrow();
+		expect(JSON.parse(fs.readFileSync(file(), 'utf8'))).toEqual(messages);
+	});
+
+	it('leaves the model room to finish the summary, whatever limit the chat has', async () => {
+		setModelOptions({ max_output_tokens: 300 });
+		store(talk(10));
+		await compact();
+		jest.spyOn(catalog, 'findModel').mockReturnValue({ metadata: { contextWindow: 8_192 } } as never);
+		store(talk(10));
+		await compact();
+		expect(requests.map(({ maxTokens }) => maxTokens)).toEqual([undefined, 2_048]);
 	});
 
 	it('keeps the whole chat beside it as the copy to go back to', async () => {
@@ -227,7 +248,7 @@ describe('compacting a chat that grew too long while it runs', () => {
 describe('the parts a long chat is read in', () => {
 	it('hold every character once, whole, and break where a paragraph ends', () => {
 		const text = Array.from({ length: 400 }, (_, index) => `Zeile ${index} – Grüße 👋🏽`).join('\n\n');
-		const parts = splitChunks(text, 6_144 + 512);
+		const parts = splitChunks(text, 6_144);
 		expect(parts.length).toBeGreaterThan(5);
 		expect(parts.join('')).toBe(text);
 		expect(parts.every((part) => Buffer.byteLength(part) <= 1_024 && !part.includes('\ufffd'))).toBe(true);

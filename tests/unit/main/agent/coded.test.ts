@@ -221,6 +221,31 @@ it('tells the agent to stay out of the folders the workspace excludes', async ()
 	expect(agent.turns[1].request.system).not.toContain('excluded these folders');
 });
 
+it('tells the agent that what it leaves running ends with its turn', async () => {
+	await chat();
+	expect(agent.turns[0].request.system).toContain('What you leave running in the background is stopped when your turn ends');
+});
+
+it('ends the turn of a chat that moved to another workspace, so the work goes on there and not in both', async () => {
+	const folder = path.join(root, 'shop');
+	fs.mkdirSync(folder, { recursive: true });
+	writeWorkspaces([{ id: randomUUID(), name: 'Shop', folder }]);
+	const move = note({ id: 'workspace', name: 'Workspace', schema: { type: 'object', properties: { action: { type: 'string' }, name: { type: 'string' } } } });
+	const followUps = jest.fn(() => []);
+	agent.script = async (_request, emit, turn) => {
+		await ask(turn, 'tools/call', { name: 'workspace', arguments: { action: 'list' } });
+		emit({ type: 'text-delta', delta: 'I will move there.' });
+		await ask(turn, 'tools/call', { name: 'workspace', arguments: { action: 'switch', name: 'Shop' } }).catch(() => undefined);
+		await turn.cancelled;
+	};
+	const { events, messages } = await chat({ tools: [move] }, { followUps });
+
+	expect(events.at(-1)).toMatchObject({ type: 'run_finished', result: { stopReason: 'moved' } });
+	expect(agent.turns).toHaveLength(1);
+	expect(followUps).not.toHaveBeenCalled();
+	expect(messages.at(-1)).toMatchObject({ role: 'assistant', content: [{ type: 'text', text: 'I will move there.' }] });
+});
+
 it('ends a chat whose agent is signed out with the reason', async () => {
 	agent.signedIn = [];
 	const events: RuntimeEvent[] = [];

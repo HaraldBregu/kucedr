@@ -1,5 +1,7 @@
 import { BrowserWindow, Menu as ElectronMenu } from 'electron';
+import { paneWindows } from '../../../../src/main/agent/tools/web/browser/pane';
 import { Menu } from '../../../../src/main/menu';
+import { getShortcutAccelerator } from '../../../../src/shared/app_types';
 
 jest.mock('@electron-toolkit/utils', () => ({ is: { dev: true } }));
 jest.mock('../../../../src/main/i18n', () => ({
@@ -25,7 +27,8 @@ type MenuEntry = {
 	role?: string;
 	checked?: boolean;
 	submenu?: MenuEntry[];
-	click?: () => void;
+	enabled?: boolean;
+	click?: (item?: unknown, window?: unknown, event?: object) => void;
 };
 
 describe('application menu', () => {
@@ -123,6 +126,33 @@ describe('application menu', () => {
 		expect(newWindow?.accelerator).toBe('CmdOrCtrl+Shift+N');
 		newWindow?.click?.();
 		expect(onNewWindow).toHaveBeenCalledTimes(1);
+	});
+
+	it('offers the entries of the browser where a workspace or the own window of the browser is in front', () => {
+		const buildFromTemplate = ElectronMenu.buildFromTemplate as jest.Mock;
+		buildFromTemplate.mockImplementation((template: MenuEntry[]) => template);
+		const onBrowse = jest.fn();
+		let workspace: string | undefined;
+		const menu = new Menu({ onLanguageChange: jest.fn(), onNewWindow: jest.fn(), getWindowWorkspace: () => workspace, onBrowse });
+		const newTab = (): MenuEntry => {
+			menu.create();
+			const entries = (buildFromTemplate.mock.calls.at(-1)?.[0] as MenuEntry[]).flatMap((entry) => entry.submenu ?? []);
+			return entries.find((entry) => entry.accelerator === getShortcutAccelerator('browserNewTab'))!;
+		};
+		let focused = false;
+		paneWindows.set('one', { isFocused: () => focused } as never);
+		try {
+			expect(newTab().enabled).toBe(false);
+			focused = true;
+			expect(newTab().enabled).toBe(true);
+			newTab().click?.({}, undefined, {});
+			expect(onBrowse).toHaveBeenCalledWith('browserNewTab');
+			focused = false;
+			workspace = 'one';
+			expect(newTab().enabled).toBe(true);
+		} finally {
+			paneWindows.clear();
+		}
 	});
 
 	it('provides macOS back and forward navigation shortcuts', () => {

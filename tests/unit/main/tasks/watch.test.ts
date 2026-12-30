@@ -2,7 +2,7 @@ import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { deleteSchedule, setTaskRunner, stopTask } from '../../../../src/main/tasks';
+import { deleteSchedule, setTaskRunner, stopTask, updateSchedule } from '../../../../src/main/tasks';
 import { activate } from '../../../../src/main/tasks/tasks_activate';
 import { running, watchers } from '../../../../src/main/tasks/tasks_module_state';
 import { getTaskState, setTaskState } from '../../../../src/main/tasks/tasks_store';
@@ -181,4 +181,22 @@ it('lets go of a folder that can no longer be watched', () => {
 	watcher.emit('error', new Error('EPERM'));
 	expect(watcher.close).toHaveBeenCalled();
 	expect(watchers.has('task-1')).toBe(false);
+});
+
+it('keeps the changed files it has gathered when the name or the text of the task is changed', async () => {
+	const { change, watcher } = watch({ folder: 'inbox', quietSeconds: 5 });
+	change('a.txt');
+	updateSchedule('task-1', { name: 'Sorting', prompt: 'Sort it' });
+	expect(watcher.close).not.toHaveBeenCalled();
+	await pass(5_000);
+	expect(prompts()).toHaveLength(1);
+	expect(prompts()[0]).toContain('Sort it');
+	expect(prompts()[0]).toContain(JSON.stringify(['a.txt']));
+});
+
+it('watches a folder again whose watch broke off, with the next change of the task', () => {
+	watch({ folder: 'inbox' }).watcher.emit('error', new Error('EPERM'));
+	updateSchedule('task-1', { name: 'Sorting' });
+	expect(watched).toHaveLength(2);
+	expect(watchers.has('task-1')).toBe(true);
 });

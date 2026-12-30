@@ -7,7 +7,10 @@ import en from '../../../resources/i18n/en/main.json';
 import WorkspacesPage from '../../../src/renderer/src/pages/settings/pages/workspaces/Page';
 import WorkspaceDetailsPage from '../../../src/renderer/src/pages/settings/pages/workspaces/details/Page';
 import { SpacesContext } from '../../../src/renderer/src/spaces/context';
+import { SpacesGate } from '../../../src/renderer/src/spaces/Gate';
 import type { WorkspaceInfo } from '../../../src/shared/workspaces_types';
+
+jest.mock('../../../src/renderer/src/pages/home/terminal/Shells', () => ({ Shells: ({ children }: { children: unknown }) => children }));
 
 const work: WorkspaceInfo = { id: 'w1', name: 'Work', folder: '/data/work', missing: false, route: 'direct', excluded: ['private'] };
 const personal: WorkspaceInfo = { id: 'default', name: 'Personal', folder: '/data/personal', missing: false, route: 'direct' };
@@ -42,16 +45,19 @@ function Place(): React.JSX.Element {
 	return <p data-testid="place">{useLocation().pathname}</p>;
 }
 
+const pages = (
+	<>
+		<Routes>
+			<Route path="/settings/workspaces" element={<WorkspacesPage />} />
+			<Route path="/settings/workspaces/:workspaceId" element={<WorkspaceDetailsPage />} />
+		</Routes>
+		<Place />
+	</>
+);
 const show = (path: string, ...workspaces: WorkspaceInfo[]): ReturnType<typeof userEvent.setup> => {
 	render(
 		<SpacesContext.Provider value={{ current: 'default', workspaces, select: jest.fn() }}>
-			<MemoryRouter initialEntries={[path]}>
-				<Routes>
-					<Route path="/settings/workspaces" element={<WorkspacesPage />} />
-					<Route path="/settings/workspaces/:workspaceId" element={<WorkspaceDetailsPage />} />
-				</Routes>
-				<Place />
-			</MemoryRouter>
+			<MemoryRouter initialEntries={[path]}>{pages}</MemoryRouter>
 		</SpacesContext.Provider>
 	);
 	return userEvent.setup();
@@ -83,7 +89,8 @@ describe('deleting a workspace', () => {
 		expect(dialog).toHaveTextContent('BudgetUntitled chat · archived');
 		expect(dialog).toHaveTextContent('They will be moved to Personal.');
 		expect(dialog).toHaveTextContent('1 scheduled task: Morning mail');
-		expect(dialog).toHaveTextContent('2 bots, with their notes on the white board: Ada, Bob');
+		expect(dialog).toHaveTextContent('2 bots, with their instructions, background tasks, memory and notes on the white board: Ada, Bob');
+		expect(dialog).toHaveTextContent('Open terminals, with the programs still running in them');
 		expect(dialog).toHaveTextContent('Browser tabs, history, passwords, bookmarks and sign-ins');
 		const confirm = within(dialog).getByRole('button', { name: 'Delete workspace' });
 		await user.type(within(dialog).getByLabelText('Type Work to confirm.'), 'work{Enter}');
@@ -114,13 +121,29 @@ describe('deleting a workspace', () => {
 		localStorage.setItem('kucedr-prompt-drafts@w1', JSON.stringify({ c1: { text: 'Unsent', at: 2 }, never: { text: 'Never sent', at: 3 } }));
 		localStorage.setItem('chat-session-id@w1', 'c1');
 		localStorage.setItem('chat-session-id@w10', 'other');
-		const user = show('/settings/workspaces/w1', personal, work);
+		let changed: () => void = () => undefined;
+		const list = jest.fn().mockResolvedValue({ current: 'default', workspaces: [personal, work] });
+		Object.assign(window, {
+			workspaces: { ...calls, list, onChanged: (callback: () => void) => ((changed = callback), () => undefined) },
+			agent: { holdPromptFiles: jest.fn(), onOpenSession: () => () => undefined },
+		});
+		calls.remove.mockImplementation(async () => {
+			list.mockResolvedValue({ current: 'default', workspaces: [personal] });
+			changed();
+			return null;
+		});
+		render(
+			<MemoryRouter initialEntries={['/settings/workspaces/w1']}>
+				<SpacesGate>{pages}</SpacesGate>
+			</MemoryRouter>
+		);
+		const user = userEvent.setup();
 		const dialog = await askDelete(user);
 		if (deleteChats) await user.click(within(dialog).getByRole('checkbox'));
 		await user.type(within(dialog).getByLabelText('Type Work to confirm.'), 'Work{Enter}');
 		await waitFor(() => expect(screen.getByTestId('place')).toHaveTextContent(/workspaces$/));
+		await waitFor(() => expect(Object.keys(localStorage).filter((key) => key.includes('@'))).toEqual(['chat-session-id@w10']));
 		expect(JSON.parse(localStorage.getItem('kucedr-prompt-drafts')!)).toEqual(drafts);
-		expect(Object.keys(localStorage).filter((key) => key.includes('@'))).toEqual(['chat-session-id@w10']);
 	});
 
 	it('offers the evidence of a sealed case first', async () => {
@@ -155,6 +178,17 @@ describe('deleting a workspace', () => {
 		await user.type(within(dialog).getByLabelText('Type Work to confirm.'), 'Work{Enter}');
 		expect(await screen.findByText('A task is running here.')).toBeInTheDocument();
 		expect(screen.getByTestId('place')).toHaveTextContent('/settings/workspaces/w1');
+	});
+
+	it('gives the unsent messages back to it when it failed', async () => {
+		calls.remove.mockRejectedValue(new Error('A task is running here.'));
+		localStorage.setItem('kucedr-prompt-drafts@w1', JSON.stringify({ c1: { text: 'Unsent', at: 2 } }));
+		const user = show('/settings/workspaces/w1', personal, work);
+		const dialog = await askDelete(user);
+		await user.type(within(dialog).getByLabelText('Type Work to confirm.'), 'Work{Enter}');
+		expect(await screen.findByText('A task is running here.')).toBeInTheDocument();
+		expect(JSON.parse(localStorage.getItem('kucedr-prompt-drafts@w1')!)).toEqual({ c1: { text: 'Unsent', at: 2 } });
+		expect(JSON.parse(localStorage.getItem('kucedr-prompt-drafts') ?? '{}')).toEqual({});
 	});
 
 	it('is not offered when what it holds cannot be shown first', async () => {

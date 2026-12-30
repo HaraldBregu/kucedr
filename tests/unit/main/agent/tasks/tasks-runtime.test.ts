@@ -15,6 +15,7 @@ const setAgentProfileModel = jest.fn((_profileId, _modelKey, value) => {
 jest.mock('../../../../../src/main/agent/agent_profiles', () => ({
 	getAgentProfileModel,
 	setAgentProfileModel,
+	agentProfileStorePath: () => '/tasks.json',
 }));
 
 import { getRuntime } from '../../../../../src/main/tasks/tasks_get_runtime';

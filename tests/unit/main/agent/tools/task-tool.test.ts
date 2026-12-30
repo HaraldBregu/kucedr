@@ -62,6 +62,25 @@ it('creates a task with every setting the user named, still waiting for approval
 	});
 });
 
+it('shows a task with its last runs only, and without the text of the changes they propose', async () => {
+	const patch = 'x'.repeat(1_000);
+	const task = {
+		id: 't1',
+		name: 'Nightly',
+		sessionIds: ['s1', 's2'],
+		runs: Array.from({ length: 8 }, (_, index) => ({ id: `r${index}`, status: 'ok', ...(index ? {} : { proposal: { state: 'open', patch } }) })),
+	};
+	const shown = {
+		id: 't1',
+		name: 'Nightly',
+		runs: [{ id: 'r0', status: 'ok', proposal: 'open' }, ...[1, 2, 3, 4].map((index) => ({ id: `r${index}`, status: 'ok' }))],
+	};
+	tasks.listTasks.mockReturnValueOnce([task] as never);
+	await expect(run({ action: 'list' })).resolves.toEqual([shown]);
+	tasks.updateTask.mockReturnValueOnce(task);
+	await expect(changed({ name: 'Nightly' })).resolves.toEqual(shown);
+});
+
 it.each([
 	{ kind: 'files', folder: 'inbox' },
 	{ kind: 'start' },

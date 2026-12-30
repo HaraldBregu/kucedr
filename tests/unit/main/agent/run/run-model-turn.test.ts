@@ -335,11 +335,43 @@ describe('what a call may spend', () => {
 		return { types, turn: next.value };
 	};
 
-	it('sends no limit for the answer when the model declares none', async () => {
+	const limits = (stream: jest.Mock): unknown[] => stream.mock.calls.map(([request]) => request.maxTokens);
+
+	it('sends no limit for the answer when the model declares none, but for what the ceiling of the run leaves', async () => {
 		const stream = jest.fn(answer);
 		await play(turn(stream));
+		await play(turn(stream, { budget: new ExecutionBudget({}) }));
 		await play(turn(stream, { budget: new ExecutionBudget({ tokens: 1_000_000 }) }));
-		expect(stream.mock.calls.map(([request]: unknown[]) => (request as { maxTokens?: number }).maxTokens)).toEqual([undefined, undefined]);
+		const [open, free, bounded] = limits(stream);
+		expect([open, free]).toEqual([undefined, undefined]);
+		expect(bounded).toBeGreaterThan(990_000);
+		expect(bounded).toBeLessThan(1_000_000);
+	});
+
+	it('goes again without a limit when the provider refuses the one it was sent, and gives no retry up for it', async () => {
+		const budget = new ExecutionBudget({ tokens: 1_000_000 });
+		const stream = jest.fn<ReturnType<ModelTurnStream['stream']>, []>(answer).mockImplementationOnce(async function* () {
+			throw Object.assign(new Error('max_tokens is too large'), { status: 400 });
+			yield* [];
+		});
+		const { types } = await play(turn(stream, { budget }));
+		expect(limits(stream)).toEqual([expect.any(Number), undefined]);
+		expect(types).not.toContain('model_retry');
+		expect(budget.usage).toEqual({ inputTokens: 100, outputTokens: 10 });
+		expect(budget.estimatedTokens).toBe(0);
+	});
+
+	it('is at the ceiling of the run only when the reply used up what was left, not when the model stopped at its own maximum', async () => {
+		const cut = (outputTokens?: number): ModelTurnStream['stream'] =>
+			async function* (request) {
+				yield { type: 'model_call_end' as const, model: 'model', stopReason: 'max_tokens', usage: { inputTokens: 1, outputTokens: outputTokens ?? request.maxTokens! } };
+			};
+		const own = new ExecutionBudget({ tokens: 1_000_000 });
+		expect((await play(turn(cut(4_096), { budget: own }))).turn).not.toHaveProperty('budgetCapped');
+		expect(own.exhausted).toBe(false);
+		const spent = new ExecutionBudget({ tokens: 1_000_000 });
+		expect((await play(turn(cut(), { budget: spent }))).turn).toHaveProperty('budgetCapped', true);
+		expect(spent.exhausted).toBe(true);
 	});
 
 	it('is refused before it goes out when the run has no room for it', async () => {

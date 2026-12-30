@@ -1,10 +1,13 @@
+import { useEffect, useState } from 'react';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
-import { MemoryRouter, useLocation } from 'react-router-dom';
+import { MemoryRouter, matchPath, useLocation, useNavigate, type NavigateFunction } from 'react-router-dom';
 import en from '../../../resources/i18n/en/main.json';
+import { ResizablePanelGroup } from '../../../src/renderer/src/components/ui/resizable';
 import { ChannelsModal } from '../../../src/renderer/src/pages/channels/Modal';
+import { ChannelsPanel } from '../../../src/renderer/src/pages/channels/Panel';
 import type { ChannelInfo, ChannelsState } from '../../../src/shared/channel';
 
 jest.mock('../../../src/renderer/src/pages/tasks/Session', () => ({ TaskSession: ({ sessionId }: { sessionId: string }) => <p>session {sessionId}</p> }));
@@ -95,6 +98,7 @@ beforeEach(() => {
 			listHarnesses: jest.fn().mockResolvedValue([{ id: 'codex', name: 'Codex', features: {} }]),
 			listModels: jest.fn().mockResolvedValue({ providers: [{ configured: true, models: [{ id: 'fast', name: 'Fast' }] }] }),
 			getSettings: jest.fn().mockResolvedValue({ modelId: '' }),
+			onAccountChanged: () => () => undefined,
 		},
 		provider: { list: jest.fn().mockResolvedValue([]) },
 	});
@@ -281,6 +285,58 @@ describe('chats of a channel', () => {
 	it('says so when there is none', async () => {
 		await open();
 		expect(await screen.findByText('No chats yet')).toBeInTheDocument();
+	});
+});
+
+describe('the page of a channel', () => {
+	let go: NavigateFunction;
+
+	function Page(): React.JSX.Element {
+		const [list, setList] = useState<HTMLDivElement | null>(null);
+		const channel = matchPath('/channels/:channelId', useLocation().pathname)?.params.channelId;
+		const navigate = useNavigate();
+		useEffect(() => void (go = navigate));
+		return (
+			<>
+				<div ref={setList} />
+				<ResizablePanelGroup>{channel && <ChannelsPanel list={list} title={null} picked={channel} />}</ResizablePanelGroup>
+				<Place />
+			</>
+		);
+	}
+
+	const openPage = async (): Promise<void> => {
+		show(added);
+		render(
+			<MemoryRouter initialEntries={['/channels/telegram:x1']}>
+				<Page />
+			</MemoryRouter>
+		);
+		expect(await screen.findByRole('switch', { name: 'Switch Telegram @ada_bot on' })).toBeInTheDocument();
+	};
+
+	afterEach(() => {
+		window.location.hash = '';
+	});
+
+	it('goes home once the channel is removed', async () => {
+		await openPage();
+		show();
+		act(() => changed());
+		await waitFor(() => expect(screen.getByTestId('place')).toHaveTextContent('/home'));
+	});
+
+	it('stays under Settings when the channel is removed there, and goes home once they close', async () => {
+		await openPage();
+		window.location.hash = '#/settings/channels';
+		show();
+		act(() => changed());
+		await waitFor(() => expect(screen.queryByRole('switch')).not.toBeInTheDocument());
+		expect(screen.getByTestId('place')).toHaveTextContent('/channels/telegram:x1');
+
+		window.location.hash = '#/channels/telegram:x1';
+		await act(async () => go('/channels/telegram:x1', { replace: true }));
+		expect(screen.getByTestId('place')).toHaveTextContent('/home');
 	});
 });
 

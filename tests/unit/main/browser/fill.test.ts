@@ -12,6 +12,7 @@ import { fillLogin } from '../../../../src/main/browser/fill';
 import { addLogins, clearLogins, listLogins, lockPasswords, setPrimary, unlockPrimary } from '../../../../src/main/browser/passwords';
 import { fillOrUnlock } from '../../../../src/main/browser/unlock';
 import { frameWorlds } from '../../../../src/main/agent/tools/web/browser/frames';
+import { paneShown } from '../../../../src/main/agent/tools/web/browser/pane';
 import { words } from '../../../../src/main/agent/tools/web/browser/words';
 import { phrase } from '../../../../src/main/phrase';
 import { closePages, openPage } from './page';
@@ -24,7 +25,10 @@ function saved(url: string, username = 'sam', password = 'correct horse'): strin
 }
 
 beforeEach(() => clearLogins());
-afterEach(closePages);
+afterEach(() => {
+	paneShown.clear();
+	closePages();
+});
 afterAll(() => fs.rmSync(root, { recursive: true, force: true }));
 
 describe('filling a saved login', () => {
@@ -121,7 +125,11 @@ describe('filling a saved login', () => {
 		setPrimary('', 'open sesame', false);
 		lockPasswords();
 		await fillOrUnlock(page.tab, id);
-		expect(page.tab.pendingFill).toEqual({ id, frame: undefined });
+		expect(page.tab.pendingFill).toEqual({ id, frame: undefined, asked: false });
+		expect(page.sent).not.toHaveBeenCalled();
+		paneShown.set(page.tab.host!.webContents, page.tab);
+		await fillOrUnlock(page.tab, id);
+		expect(page.tab.pendingFill).toEqual({ id, frame: undefined, asked: true });
 		expect(page.sent).toHaveBeenCalledWith(BrowserChannels.passwordsLocked, 't1');
 		expect(page.scripts).toEqual([]);
 		unlockPrimary('open sesame');

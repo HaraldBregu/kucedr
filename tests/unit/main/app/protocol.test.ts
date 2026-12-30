@@ -10,6 +10,7 @@ import {
 	appResourceUrl,
 	registerLocalResourceProtocolHandler,
 	registerLocalResourceProtocolScheme,
+	isTrustedAppRendererUrl,
 	setupMediaPermissionHandlers,
 } from '../../../../src/main/protocol';
 
@@ -82,6 +83,10 @@ describe('protocol security', () => {
 			appHandler(new Request(`${APP_RESOURCE_SCHEME}://draw/..%2F..%2Fprivate.txt`))
 		).resolves.toMatchObject({ status: 403 });
 		expect(net.fetch).toHaveBeenCalledTimes(1);
+
+		const odd = path.join(appsRoot(), 'draw', '100% done', 'a%20b.html');
+		await expect(appHandler(new Request(appResourceUrl(odd, 'draw')))).resolves.toMatchObject({ status: 200 });
+		expect(net.fetch).toHaveBeenLastCalledWith(pathToFileURL(odd).toString(), expect.anything());
 	});
 
 	it('keeps sensitive read and capture permissions out of app views', async () => {
@@ -195,6 +200,21 @@ describe('protocol security', () => {
 		expect(checked(own, 'media', { mediaType: 'unknown' })).toBe(false);
 		for (const permission of ['geolocation', 'notifications', 'usb', 'fullscreen']) expect([permission, checked(own, permission), asked(own, permission)]).toEqual([permission, false, false]);
 		for (const [permission, allowed] of [['fullscreen', true], ['clipboard-sanitized-write', true], ['clipboard-read', false], ['media', false]] as const) expect([permission, checked(view, permission), asked(view, permission)]).toEqual([permission, allowed, allowed]);
+	});
+
+	it('takes only the main page for the main window, also while the app is developed', () => {
+		const built = (page: string): string => pathToFileURL(path.join(app.getAppPath(), 'out/renderer', page)).toString();
+		expect(['index.html', 'bots.html', 'browser.html'].map((page) => isTrustedAppRendererUrl(built(page)))).toEqual([true, false, false]);
+		const before = process.env.ELECTRON_RENDERER_URL;
+		process.env.ELECTRON_RENDERER_URL = 'http://localhost:5173';
+		try {
+			const served = ['/', '/index.html?workspace=one#/home', '/bots.html', '/browser.html', '/app.html'];
+			expect(served.map((page) => isTrustedAppRendererUrl(`http://localhost:5173${page}`))).toEqual([true, true, false, false, false]);
+			expect(isTrustedAppRendererUrl('http://localhost:5174/')).toBe(false);
+		} finally {
+			if (before === undefined) delete process.env.ELECTRON_RENDERER_URL;
+			else process.env.ELECTRON_RENDERER_URL = before;
+		}
 	});
 
 	it('asks the user when more than one source is available', async () => {

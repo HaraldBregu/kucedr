@@ -185,6 +185,19 @@ describe('read', () => {
 		await expect(read({ offset: 2 })).resolves.toMatch(/^\[Line 2 is larger than 50 KB/);
 	});
 
+	it('skips a line longer than one answer and finds the next one, whatever its line ends', async () => {
+		for (const [first, end] of [[64 * 1024 - 1, '\r\n'], [64 * 1024, '\r\n'], [300_000, '\n'], [300_000, '\r']] as const) {
+			put('a.txt', `${'y'.repeat(first)}${end}zwei Grüße${end}drei${end}`);
+			await expect(read({ offset: 2, limit: 2 })).resolves.toBe('zwei Grüße\ndrei');
+		}
+	});
+
+	it('refuses a line too long for the app to hold before it reads to its end', async () => {
+		put('a.txt', 'one\n');
+		fs.truncateSync(at('a.txt'), 600 * 1024 * 1024);
+		await expect(read({ offset: 2, limit: 1 })).rejects.toThrow('byte limit');
+	});
+
 	it('reads nothing the call was not allowed to touch', async () => {
 		put('a.txt', 'one');
 		put('secret.txt', 'two');

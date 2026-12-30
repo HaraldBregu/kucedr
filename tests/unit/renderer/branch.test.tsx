@@ -2,6 +2,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { GitRepository } from '../../../src/shared/git';
 import { APP_EVENTS } from '../../../src/renderer/src/lib/events';
+import { UNSENT_KEY } from '../../../src/renderer/src/pages/home/bots/keep';
 import { Branch } from '../../../src/renderer/src/pages/home/components/Branch';
 
 jest.mock('react-i18next', () => ({
@@ -32,6 +33,7 @@ const agent = { getRepository: jest.fn(), getPullRequest: jest.fn(), switchBranc
 
 beforeEach(() => {
 	jest.resetAllMocks();
+	localStorage.clear();
 	agent.getRepository.mockResolvedValue(repository);
 	agent.getPullRequest.mockResolvedValue(undefined);
 	agent.switchBranch.mockResolvedValue(undefined);
@@ -145,7 +147,7 @@ it.each([
 	expect(agent[other]).not.toHaveBeenCalled();
 });
 
-it('starts a chat in a worktree with the same bot, and leads there only from the chat it was asked in', async () => {
+it('starts a chat in a worktree with the same bot, which it keeps over a restart before its first message, and leads there only from the chat it was asked in', async () => {
 	const answers: Array<(chat: { sessionId: string; botId?: string }) => void> = [];
 	agent.startWorktree.mockImplementation(() => new Promise((resolve) => answers.push(resolve)));
 	const onStart = jest.fn();
@@ -158,6 +160,7 @@ it('starts a chat in a worktree with the same bot, and leads there only from the
 	await act(async () => answers[0]({ sessionId: 'new', botId: 'ada' }));
 	expect(onStart).toHaveBeenCalledWith('new', 'ada');
 	expect(told).toHaveBeenCalledTimes(1);
+	expect(JSON.parse(localStorage.getItem(UNSENT_KEY)!)).toEqual({ new: { bot: 'ada' } });
 
 	onStart.mockClear();
 	await open();
@@ -165,5 +168,6 @@ it('starts a chat in a worktree with the same bot, and leads there only from the
 	rerender(<Branch sessionId="two" onStart={onStart} />);
 	await act(async () => answers[1]({ sessionId: 'newer' }));
 	expect(onStart).not.toHaveBeenCalled();
+	expect(JSON.parse(localStorage.getItem(UNSENT_KEY)!)).toEqual({ new: { bot: 'ada' } });
 	window.removeEventListener(APP_EVENTS.botChat, told);
 });

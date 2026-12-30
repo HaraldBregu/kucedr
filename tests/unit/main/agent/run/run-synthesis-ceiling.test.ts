@@ -109,6 +109,27 @@ it('answers with a local message instead of a synthesis call the token ceiling h
 	});
 });
 
+it('tells the model near the end of its run to finish, beside the results of its tools and not in them', async () => {
+	let asked = 0;
+	llmStream.mockImplementation(async function* () {
+		const id = `search-${(asked += 1)}`;
+		if (asked > 3) yield { type: 'model_call_delta', delta: 'A final answer.' };
+		else {
+			yield { type: 'model_tool_call_start', id, name: 'search_web' };
+			yield { type: 'model_tool_call_args_delta', id, jsonDelta: JSON.stringify({ query: id }) };
+			yield { type: 'model_tool_call_end', id };
+		}
+		yield { type: 'model_call_end', model: 'test-model', usage: { inputTokens: 200, outputTokens: 100 } };
+	});
+	const { session } = await run(new ExecutionBudget({ calls: 4 }), jest.fn(async () => 'Two hits.'));
+
+	const requests = llmStream.mock.calls.map(([request]) => JSON.stringify(request));
+	expect(requests.map((request) => request.includes('Stop gathering and finish now'))).toEqual([false, false, false, true]);
+	const results = session.messages.flatMap((message) => ('toolCalls' in message ? (message.toolCalls ?? []) : [])).map(({ result }) => result?.content);
+	expect(results).toHaveLength(3);
+	expect(new Set(results).size).toBe(1);
+});
+
 it('answers with the local message when the first call has no room either', async () => {
 	const budget = new ExecutionBudget({ tokens: 1 });
 

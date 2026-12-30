@@ -77,6 +77,15 @@ describe('debug app folders', () => {
 		expect(listApps()).toEqual([]);
 	});
 
+	it('opens the installed app of the same name when its folder was deleted from disk', () => {
+		const directory = createApp(root);
+		addDebugApp(directory);
+		const installed = createApp(path.join(userData, 'apps'));
+		expect(appEntryPath('debug-app', 'dist/index.html')).toBe(path.join(directory, 'dist/index.html'));
+		fs.rmSync(directory, { recursive: true });
+		expect(appEntryPath('debug-app', 'dist/index.html')).toBe(path.join(installed, 'dist/index.html'));
+	});
+
 	it('replaces a previously registered debug path with the same ID', () => {
 		const previous = createApp(path.join(root, 'previous'), 'workspace');
 		const replacement = createApp(path.join(root, 'replacement'), 'workspace');

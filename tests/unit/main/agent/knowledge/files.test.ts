@@ -1,6 +1,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { Writable } from 'node:stream';
+import { ZipArchive } from '../../../../mocks/archiver';
 import { extractText } from '../../../../../src/main/agent/knowledge/extract/extract';
 import { htmlText } from '../../../../../src/main/agent/knowledge/extract/html';
 import { KNOWLEDGE_MAX_DEPTH, KNOWLEDGE_MAX_ENTRIES } from '../../../../../src/main/agent/knowledge/limits';
@@ -34,6 +36,30 @@ describe('the text of a file', () => {
 		const html = Buffer.from('<p>Tea</p>');
 		await expect(extractText('A.HTML', html)).resolves.toEqual([{ text: 'Tea' }]);
 		await expect(extractText('a.md', html)).resolves.toEqual([{ text: '<p>Tea</p>' }]);
+	});
+
+	it.each(['', 'x:'])('is each row of an Excel sheet, with the texts of its cells in place, when its elements are written as "%srow"', async (p) => {
+		const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'kucedr-sheet-'));
+		const archive = new ZipArchive();
+		const parts = {
+			'xl/workbook.xml': `<?xml version="1.0"?><${p}workbook xmlns:r="r"><${p}sheets><${p}sheet name="Menu" sheetId="1" r:id="rId1"/></${p}sheets></${p}workbook>`,
+			'xl/_rels/workbook.xml.rels': '<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/></Relationships>',
+			'xl/sharedStrings.xml': `<${p}sst><${p}si><${p}t>Tea</${p}t></${p}si><${p}si/><${p}si><${p}t>Coffee</${p}t></${p}si></${p}sst>`,
+			'xl/worksheets/sheet1.xml': `<${p}worksheet><${p}sheetData><${p}row r="1"><${p}c t="s"><${p}v>0</${p}v></${p}c><${p}c><${p}v>3</${p}v></${p}c></${p}row><${p}row r="2"><${p}c t="s"><${p}v>2</${p}v></${p}c><${p}c t="inlineStr"><${p}is><${p}t>black</${p}t></${p}is></${p}c></${p}row></${p}sheetData></${p}worksheet>`,
+		};
+		try {
+			for (const [name, xml] of Object.entries(parts)) {
+				const file = path.join(folder, path.basename(name));
+				fs.writeFileSync(file, xml);
+				archive.file(file, { name });
+			}
+			const chunks: Buffer[] = [];
+			archive.pipe(new Writable({ write: (chunk, _encoding, done) => (chunks.push(chunk), done()) }));
+			await archive.finalize();
+			await expect(extractText('menu.xlsx', Buffer.concat(chunks))).resolves.toEqual([{ label: 'sheet Menu', text: 'Tea\t3\nCoffee\tblack' }]);
+		} finally {
+			fs.rmSync(folder, { recursive: true, force: true });
+		}
 	});
 
 	it('is none for what is no text, or is damaged', async () => {
@@ -75,11 +101,12 @@ describe('the files of a knowledge folder', () => {
 		fs.writeFileSync(path.join(root, 'private', 'secret.md'), 'secret');
 		fs.symlinkSync(path.join(root, 'private'), path.join(root, 'notes', 'folder'));
 		fs.symlinkSync(path.join(root, 'private', 'secret.md'), path.join(root, 'notes', 'file.md'));
+		const source = path.join(root, 'notes');
 		const { files, skipped } = await list();
 		expect(files).toEqual(['a.md']);
 		expect(skipped.sort((left, right) => left.path.localeCompare(right.path))).toEqual([
-			{ path: path.join('notes', 'file.md'), reason: 'symlink' },
-			{ path: path.join('notes', 'folder'), reason: 'symlink' },
+			{ path: path.join('notes', 'file.md'), source, reason: 'symlink' },
+			{ path: path.join('notes', 'folder'), source, reason: 'symlink' },
 		]);
 	});
 
@@ -89,7 +116,7 @@ describe('the files of a knowledge folder', () => {
 		write(...folders, 'out.md');
 		const { files, skipped } = await list();
 		expect(files).toEqual(['a.md', path.join(...folders.slice(1), 'in.md')]);
-		expect(skipped).toEqual([{ path: path.join('notes', ...folders), reason: 'limit' }]);
+		expect(skipped).toEqual([{ path: path.join('notes', ...folders), source: path.join(root, 'notes'), reason: 'limit' }]);
 	});
 
 	it('are refused when there are too many, and none where the folder is gone', async () => {

@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { runToolCall } from '../../../../../src/main/agent/runner/run_tool_call';
+import { KeyedMutex } from '../../../../../src/main/agent/mutex';
 import { jsonTool } from '../../../../../src/main/agent/tools/tool';
 import type { ToolCall } from '../../../../../src/main/agent/types';
 import { requestUserInputTool } from '../../../../../src/main/agent/tools/system/ask';
@@ -249,6 +250,38 @@ describe('runToolCall', () => {
 		expect(call.result).toMatchObject({
 			content: JSON.stringify({ status: 'resolved', sourceId: 'window:2' }),
 		});
+	});
+
+	it('shows no picker in a voice conversation, and has the user asked aloud', async () => {
+		const call: ToolCall = {
+			id: 'spoken-source',
+			name: 'application',
+			args: { source: 'screen', action: 'record_select_source', sources: [{ id: 'screen:1', name: 'Display 1', type: 'screen' }] },
+		};
+		const events: string[] = [];
+		for await (const event of runToolCall(applicationTool(), call, new AbortController().signal, undefined, { runId: 'run', windowId: 7, toolProfile: 'voice' }))
+			events.push(event.type);
+		expect(events).toEqual(['tool_call_start', 'tool_call_end']);
+		expect(call.result).toMatchObject({ isError: true });
+		expect(call.result?.content).toContain('Ask the user aloud');
+	});
+
+	it('watches a command without holding up its folder, while one that works in it waits', async () => {
+		const resources = new KeyedMutex();
+		const project = path.resolve('/project');
+		const release = await resources.acquire([project]);
+		const call = async (id: string): Promise<string> => {
+			const run = { ...jsonTool({ id, category: 'core', name: id, description: id, capability: { effects: ['execute'] }, schema: { type: 'object' }, execute: async () => 'ran' }), access: () => ({ exec: [project], managed: true }) };
+			const made: ToolCall = { id: `${id}-call`, name: id, args: {} };
+			for await (const event of runToolCall(run, made, undefined, undefined, { runId: 'run', granted: true }, resources)) void event;
+			return String(made.result?.content);
+		};
+		const order: string[] = [];
+		const working = call('bash').then((text) => order.push(`bash ${text}`));
+		order.push(`process ${await call('process')}`);
+		release();
+		await working;
+		expect(order).toEqual(['process ran', 'bash ran']);
 	});
 
 	describe('a folder a writing coding session holds', () => {

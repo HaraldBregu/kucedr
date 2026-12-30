@@ -13,6 +13,9 @@ import type { EnvironmentManager } from '../../../../src/main/terminal/environme
 import { PtyManager } from '../../../../src/main/terminal/manager';
 import type { ShellDetector } from '../../../../src/main/terminal/shell';
 import { userDataLocation } from '../../../../src/main/shared/user_data_location';
+import { resolveWorkspace } from '../../../../src/main/workspaces/resolve';
+import { workspaceScope } from '../../../../src/main/workspaces/scope';
+import { writeWorkspaces } from '../../../../src/main/workspaces/write';
 import { TerminalChannels } from '../../../../src/shared/ipc_channels_definitions';
 
 jest.mock('@xterm/xterm', () => ({ __esModule: true, default: jest.requireActual('@xterm/xterm') }));
@@ -85,6 +88,7 @@ function createBotManager(spawn: jest.Mock, launch: BotLaunch): PtyManager {
 	);
 }
 
+const SHOP = '11111111-1111-4111-8111-111111111111';
 const chat = { id: 'chat-12345678', session: 'chat-12345678', program: 'claude' as const, cols: 80, rows: 24 };
 
 it('routes PTY data only to the owner and enforces owner control', async () => {
@@ -626,6 +630,31 @@ describe('with the agents daemon', () => {
 		pty.emitExit(3);
 		expect(dispose).toHaveBeenCalledWith(3, 'KEY=*************');
 		expect(manager.count).toBe(0);
+	});
+
+	it('ends the shells of a workspace that is removed, also those it kept running, and no other', async () => {
+		const [own, other, bots, old, plain] = Array.from({ length: 5 }, createPtyHarness);
+		const daemon = daemonOf(new Map([['p1', old]]), [{ ...item('p1', 'shell-old'), meta: { ...kept('shell-old'), workspace: SHOP } }]);
+		const started = [own, other, bots];
+		daemon.spawn.mockImplementation(async () => started.shift()!.process);
+		const launch = jest.fn(async () => ({ args: [], dispose: jest.fn() }));
+		const { manager } = managerOf(daemon, { launch, spawn: jest.fn(() => plain.process) });
+		const within = <T>(id: string, run: () => T): T => workspaceScope.run(resolveWorkspace(id), run);
+		const shell = (id: string) => ({ id, session: id, cols: 80, rows: 24 });
+		writeWorkspaces([{ id: SHOP, name: 'Shop', folder: tmpdir() }]);
+		try {
+			await manager.adopt(Promise.resolve());
+			await within(SHOP, () => manager.create(createOwner(42), shell('shell-own')));
+			await within('default', () => manager.create(createOwner(42), shell('shell-other')));
+			await within(SHOP, () => manager.create(createOwner(42), chat));
+			expect(daemon.spawn.mock.calls.map(([, , , , meta]) => (meta as { workspace?: string }).workspace)).toEqual([SHOP, 'default', undefined]);
+
+			await manager.closeWorkspace(SHOP);
+			expect([own, old, other, bots].map(({ kill }) => kill.mock.calls.length)).toEqual([1, 1, 0, 0]);
+		} finally {
+			writeWorkspaces([]);
+			for (const { emitExit } of [own, old]) emitExit(0);
+		}
 	});
 
 	it('takes on those of an earlier version of the app too', async () => {
