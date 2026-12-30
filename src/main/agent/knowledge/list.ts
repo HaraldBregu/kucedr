@@ -30,7 +30,7 @@ export async function listKnowledgeFiles(
 		const current = pending.pop()!;
 		const shown = path.join(path.basename(canonicalRoot), current.relative);
 		if (current.depth > KNOWLEDGE_MAX_DEPTH) {
-			skipped.push({ path: shown, reason: 'limit' });
+			skipped.push({ path: shown, source: canonicalRoot, reason: 'limit' });
 			continue;
 		}
 		try {
@@ -49,7 +49,7 @@ export async function listKnowledgeFiles(
 					}
 				);
 				if (stat?.isSymbolicLink())
-					skipped.push({ path: path.join(shown, entry.name), reason: 'symlink' });
+					skipped.push({ path: path.join(shown, entry.name), source: canonicalRoot, reason: 'symlink' });
 				else if (stat?.isDirectory()) pending.push({ relative, depth: current.depth + 1 });
 				else if (stat?.isFile()) files.push(relative);
 				if (JSON.stringify(validateFilePath(directory)) !== identity)
@@ -58,7 +58,7 @@ export async function listKnowledgeFiles(
 		} catch (error) {
 			signal?.throwIfAborted();
 			if (!current.relative || budget.entries > KNOWLEDGE_MAX_ENTRIES) throw error;
-			skipped.push({ path: shown, reason: 'unreadable' });
+			skipped.push({ path: shown, source: canonicalRoot, reason: 'unreadable' });
 		}
 	}
 	return files.sort();

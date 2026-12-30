@@ -7,6 +7,7 @@ import { validateVector } from './validate';
 import { adoptRagManifest } from './adopt';
 import { ragRecipient } from './recipient';
 import { ragService } from './service';
+import { identifyRagSource } from './identify';
 import { purgeRagManifest } from './rag_manifest_purge';
 import { isLocalRagDatabase } from '../../../../shared/rag_database';
 import type { RagSkipped } from '../../../../shared/rag_status';
@@ -146,10 +147,8 @@ export async function indexRag(
 			planned <= KNOWLEDGE_MAX_RECORDS && (!width || planned * width <= KNOWLEDGE_MAX_VECTOR_VALUES)
 		);
 	};
-	const identify = (source: string, file: string): string =>
-		createHash('sha256').update(path.resolve(source)).update('\0').update(file).digest('hex');
 	const unchanged = (source: string, file: string, size: number, modified: number): boolean => {
-		const sourceId = identify(source, file);
+		const sourceId = identifyRagSource(source, file);
 		const stored = vectorStore.source(selectedIndexName, sourceId);
 		if (stored?.size !== size || stored.modified !== modified || stored.stamp !== stamp)
 			return false;
@@ -183,7 +182,7 @@ export async function indexRag(
 		)) {
 			signal.throwIfAborted();
 			const shown = path.join(path.basename(source), file);
-			const sourceId = identify(source, file);
+			const sourceId = identifyRagSource(source, file);
 			const chunks = (segments ?? []).flatMap((segment) =>
 				chunkSpans(segment.text).map((chunk) => ({
 					...chunk,
@@ -206,7 +205,7 @@ export async function indexRag(
 				: (known.get(sourceId)?.count ?? 0);
 			if (count > 0 && active) {
 				if (!fits(count, dimensions ?? active.dimensions)) {
-					skipped.push({ path: shown, reason: 'limit' });
+					skipped.push({ path: shown, source, reason: 'limit' });
 					continue;
 				}
 				vectorValues += count * active.dimensions;
@@ -229,7 +228,7 @@ export async function indexRag(
 			}
 			if (!segments) continue;
 			if (!fits(chunks.length)) {
-				skipped.push({ path: shown, reason: 'limit' });
+				skipped.push({ path: shown, source, reason: 'limit' });
 				continue;
 			}
 			stamps.push({ sourceId, size, modified, stamp, fingerprint: sourceFingerprint });
