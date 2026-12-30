@@ -6,6 +6,7 @@ import { createTask, deleteTask, getTask, listTasks, runTaskNow, updateTask } fr
 import { taskStorePath } from '../../../tasks/tasks_store';
 import { executionScope } from '../../execution/scope';
 import { tool } from '../tool';
+import { light } from './light';
 
 const [schedule, , appStart, , page, event, , device] = triggerSchema.options;
 
@@ -97,7 +98,7 @@ export const taskTool = tool({
 		const scope = executionScope.getStore();
 		if (scope?.profile === 'tasks' && action !== 'list')
 			throw new Error('A scheduled task can only list tasks.');
-		if (action === 'list') return listTasks();
+		if (action === 'list') return listTasks().map(light);
 		const { start, ceilings, ...fields } = request ?? {};
 		const settings = {
 			...fields,
@@ -135,6 +136,6 @@ export const taskTool = tool({
 		}
 		if (!request || Object.keys(request).length === 0) throw new Error('update needs at least one field in request.');
 		const powers = ['prompt', 'start', 'toolsAllow', 'skills', 'mcp', 'folder'] as const;
-		return updateTask(taskId, powers.some((key) => request[key] !== undefined) ? { ...settings, pending: true } : settings);
+		return light(updateTask(taskId, powers.some((key) => request[key] !== undefined) ? { ...settings, pending: true } : settings));
 	},
 });
