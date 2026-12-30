@@ -159,7 +159,7 @@ registerIpcHandlers(services, eventBus, {
 		mainWindow.openMain();
 		eventBus.emit('main:opened', {});
 	},
-	showRoute: (route) => (isLocked() ? mainWindow.showOrCreate() : mainWindow.showRoute(route)),
+	showRoute: (route, workspaceId) => (isLocked() ? mainWindow.showOrCreate() : mainWindow.showRoute(route, workspaceId)),
 	openStart: () => mainWindow.openStart(),
 	openBots,
 	openWorkspaceWindow: (workspaceId) => void mainWindow.createAdditionalWindow(workspaceId),

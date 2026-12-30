@@ -7,6 +7,7 @@ import { isLocked } from './lock/state';
 import { bindWorkspace } from './workspaces/bind';
 import { boundWorkspaces } from './workspaces/bound';
 import { readWorkspaces } from './workspaces/read';
+import { switchWorkspace } from './workspaces/switch';
 import { getPlatformTranslucencyOptions } from './translucency';
 import { attachRouteNavigation } from './attach_route_navigation';
 import { reloadAfterCrash } from './reload_after_crash';
@@ -241,14 +242,20 @@ export class Main {
 		preferredWindow.focus();
 	}
 
-	showRoute(route: string): void {
-		const win = this.getPreferredWindow();
-		if (!win) {
+	// workspaceId: opens the route in a window of that workspace, or else moves the main one there.
+	showRoute(route: string, workspaceId?: string): void {
+		const shows = (win: BrowserWindow): boolean =>
+			workspaceId === undefined || (boundWorkspaces.get(win.webContents.id) ?? DEFAULT_WORKSPACE) === workspaceId;
+		const preferred = this.getPreferredWindow();
+		if (!preferred) {
+			if (workspaceId !== undefined) setLastWorkspace(workspaceId);
 			this.route = route;
 			this.create();
 			return;
 		}
 
+		const win = [preferred, ...this.getOpenAppWindows()].find(shows) ?? preferred;
+		if (!shows(win) && workspaceId !== undefined) switchWorkspace(win.webContents, workspaceId);
 		if (win.webContents.isLoading()) this.windowFactory.loadContent(win, { hash: route });
 		else win.webContents.send(WindowChannels.openRoute, route);
 		if (win.isMinimized()) win.restore();
