@@ -1,7 +1,7 @@
 create table public.purchases (
   id text primary key,
   owner_id uuid not null references auth.users(id) on delete cascade,
-  payment_intent text not null unique,
+  payment_intent text not null,
   credits bigint not null check (credits > 0),
   reversed bigint not null default 0 check (reversed between 0 and credits),
   amount bigint not null check (amount >= 0),
@@ -21,9 +21,10 @@ grant select on public.purchases to authenticated;
 grant all on public.purchases to service_role;
 
 alter table public.usage add column paid bigint not null default 0;
+alter table public.usage add column held boolean not null default false;
 alter table public.usage add constraint usage_paid_check check (paid between 0 and credits);
 
-create index usage_owner_paid on public.usage(owner_id) include (paid) where paid > 0;
+create index usage_owner_paid on public.usage(owner_id) include (paid, held) where paid > 0;
 
 create function public.purchased_of(p_owner_id uuid)
 returns bigint language sql stable security invoker set search_path = '' as $$
@@ -71,7 +72,8 @@ create function public.record_usage(
   p_model text,
   p_credits bigint,
   p_cost_micros bigint,
-  p_id bigint default null
+  p_id bigint default null,
+  p_hold boolean default false
 )
 returns bigint language plpgsql security invoker set search_path = '' as $$
 declare
@@ -79,15 +81,16 @@ declare
   v_at timestamptz;
   v_monthly bigint;
   v_free bigint;
+  v_bought bigint;
 begin
   select monthly_tokens into strict v_monthly from public.accounts where owner_id = p_owner_id for update;
 
   if p_id is null then
-    insert into public.usage(owner_id, kind, model, credits, cost_micros)
-    values (p_owner_id, p_kind, p_model, 0, 0)
+    insert into public.usage(owner_id, kind, model, credits, cost_micros, held)
+    values (p_owner_id, p_kind, p_model, 0, 0, p_hold)
     returning id, created_at into v_id, v_at;
   else
-    update public.usage set credits = 0, paid = 0
+    update public.usage set credits = 0, paid = 0, held = false
     where id = p_id and owner_id = p_owner_id
     returning id, created_at into strict v_id, v_at;
   end if;
@@ -95,16 +98,29 @@ begin
   select greatest(v_monthly - coalesce(sum(u.credits - u.paid), 0), 0) into v_free
   from public.usage u, (select date_trunc('month', v_at at time zone 'utc') as start_at) p
   where u.owner_id = p_owner_id
+    and (p_hold or not u.held)
     and u.created_at >= p.start_at at time zone 'utc'
     and u.created_at < (p.start_at + interval '1 month') at time zone 'utc';
+
+  select greatest(public.purchased_of(p_owner_id) + coalesce(sum(u.paid), 0), 0) into v_bought
+  from public.usage u
+  where u.owner_id = p_owner_id and u.paid > 0 and u.held and not p_hold;
+
+  if p_hold then
+    if v_free + v_bought = 0 then
+      delete from public.usage where id = v_id;
+      return null;
+    end if;
+    p_credits := least(p_credits, v_free + v_bought);
+  end if;
 
   update public.usage
   set credits = p_credits,
     cost_micros = p_cost_micros,
-    paid = least(greatest(p_credits - v_free, 0), greatest(public.purchased_of(p_owner_id), 0))
+    paid = least(greatest(p_credits - v_free, 0), v_bought)
   where id = v_id;
 
   return v_id;
 end $$;
-revoke all on function public.record_usage(uuid, text, text, bigint, bigint, bigint) from public, anon, authenticated;
-grant execute on function public.record_usage(uuid, text, text, bigint, bigint, bigint) to service_role;
+revoke all on function public.record_usage(uuid, text, text, bigint, bigint, bigint, boolean) from public, anon, authenticated;
+grant execute on function public.record_usage(uuid, text, text, bigint, bigint, bigint, boolean) to service_role;

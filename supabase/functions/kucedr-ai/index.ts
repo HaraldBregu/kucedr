@@ -6,7 +6,7 @@ import { usage } from './usage.ts';
 declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void };
 
 const CREDITS_PER_USD = 1_000_000;
-const HOLD_USD = 0.05;
+const HOLD_USD = 0.2;
 const OPENROUTER = { url: 'https://openrouter.ai/api/v1', key: 'OPENROUTER_API_KEY' };
 const OPENAI = { url: 'https://api.openai.com/v1', key: 'OPENAI_API_KEY' };
 const IMAGE = { kind: 'image', upstream: OPENAI, models: ['gpt-image-2.6-flare'] };
@@ -50,8 +50,8 @@ Deno.serve(async (request) => {
 		if (quotaError) throw quotaError;
 		if (!quota) return json({ error: 'No Kucedr account' }, 403);
 		const resets = new Date(quota.periodEnd).toISOString().slice(0, 10);
-		const usedUp = () =>
-			json({ error: `Your Kucedr tokens are used up. Buy credits in Settings > Account, or wait until ${resets}.` }, 402);
+		const wait = Deno.env.get('STRIPE_SECRET_KEY') ? 'Buy credits in Settings > Account, or wait' : 'Wait';
+		const usedUp = () => json({ error: `Not enough Kucedr tokens left. ${wait} until ${resets}.` }, 402);
 
 		const headers: Record<string, string> = {
 			authorization: `Bearer ${upstreamKey}`,
@@ -61,7 +61,7 @@ Deno.serve(async (request) => {
 		let characters = 0;
 		let reported: unknown;
 		let hold: number | undefined;
-		const record = (usd: number, id?: number) =>
+		const record = (usd: number, id?: number, holding = false) =>
 			database.rpc('record_usage', {
 				p_owner_id: ownerId,
 				p_kind: route.kind,
@@ -69,6 +69,7 @@ Deno.serve(async (request) => {
 				p_credits: Math.ceil(usd * CREDITS_PER_USD),
 				p_cost_micros: Math.round(usd * 1e6),
 				p_id: id,
+				p_hold: holding,
 			});
 		const release = async () => {
 			if (hold === undefined) return;
@@ -114,15 +115,10 @@ Deno.serve(async (request) => {
 		}
 		if (quota.remaining + quota.purchased <= 0) return usedUp();
 		if (route.kind !== 'realtime') {
-			const { data: held, error: holdError } = await record(HOLD_USD);
+			const { data: held, error: holdError } = await record(HOLD_USD, undefined, true);
 			if (holdError) throw holdError;
+			if (held === null) return usedUp();
 			hold = held;
-			const { data: left, error: leftError } = await database.rpc('account_of', { p_owner_id: ownerId });
-			if (leftError || !left || left.remaining + left.purchased <= 0) {
-				await release();
-				if (leftError) throw leftError;
-				return usedUp();
-			}
 		}
 
 		let upstream: Response;
@@ -150,7 +146,11 @@ Deno.serve(async (request) => {
 		EdgeRuntime.waitUntil((async () => {
 			const decoder = new TextDecoder();
 			let text = '';
-			for await (const chunk of meter) text += decoder.decode(chunk, { stream: true });
+			try {
+				for await (const chunk of meter) text += decoder.decode(chunk, { stream: true });
+			} catch (error) {
+				console.error('kucedr-ai: reply cut off', error instanceof Error ? error.message : error);
+			}
 			await charge(usage(text + decoder.decode()));
 		})().catch((error) => console.error('kucedr-ai: reply not metered', error instanceof Error ? error.message : error)));
 		return new Response(client, { status: upstream.status, headers: responseHeaders });

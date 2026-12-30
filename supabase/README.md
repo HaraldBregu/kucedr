@@ -115,8 +115,12 @@ repeated, late and unordered events give the same result. A refund takes back it
 credits, an open or lost dispute takes back all of them, and a failed refund or a won dispute returns
 them. Credits taken back after they were spent are deducted from the next purchase.
 
-`record_usage` splits each call between the monthly allowance and the credits while it holds the
-account's row, so parallel calls cannot spend the same credits twice.
+Each call first reserves up to 200,000 tokens and is refused when nothing is left to reserve. When its
+reply ends, `record_usage` replaces the reservation with the real cost and splits it between the monthly
+allowance and the credits. Both steps hold the account's row, so parallel calls cannot spend the same
+credits twice. A call can cost more than it reserved, at most $0.78 with the chat models of
+2026-12-30, and what goes past the balance is not charged. If the function is stopped before a reply
+ends, for example at the time limit of the Supabase plan, the reservation stays as the charge.
 
 ### Set up Stripe
 

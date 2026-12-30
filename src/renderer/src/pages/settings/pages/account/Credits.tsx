@@ -9,7 +9,7 @@ const CHECK_MS = 3_000;
 const CHECKS = 10;
 
 interface CreditsProps {
-	readonly balance: number;
+	readonly balance: number | undefined;
 	readonly onRefresh: () => void;
 }
 
@@ -56,6 +56,7 @@ export function Credits({ balance, onRefresh }: CreditsProps): React.JSX.Element
 
 	const buy = (pack: string): void => {
 		setError('');
+		setWaiting(false);
 		setOpening(pack);
 		void window.auth
 			.buyCredits(pack)
@@ -87,7 +88,7 @@ export function Credits({ balance, onRefresh }: CreditsProps): React.JSX.Element
 			) : null}
 			<SettingsPanel>
 				<SettingsRow title={t('settings.account.credits.balance', 'Balance')}>
-					<SettingsValue>{balance.toLocaleString()}</SettingsValue>
+					<SettingsValue>{balance?.toLocaleString() ?? '—'}</SettingsValue>
 				</SettingsRow>
 				{credits.packs.map(({ id, credits: count, amount, currency }) => (
 					<SettingsRow

@@ -20,7 +20,11 @@ export async function settle(stripe: Stripe, source: Stripe.Checkout.Session | S
 	const refunded = refunds.data
 		.filter(({ status }) => status !== 'failed' && status !== 'canceled')
 		.reduce((sum, { amount }) => sum + amount, 0);
-	const reversed = disputes.data.some(({ status }) => WITHDRAWN.includes(status))
+	const withdrawn = disputes.data.some(
+		({ status, payment_method_details: method }) =>
+			WITHDRAWN.includes(status) || (status === 'prevented' && method?.card?.case_type === 'resolution')
+	);
+	const reversed = withdrawn
 		? credits
 		: Math.min(credits, Math.ceil((credits * refunded) / session.amount_total));
 

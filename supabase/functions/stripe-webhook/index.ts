@@ -16,8 +16,9 @@ Deno.serve(async (request) => {
 			request.headers.get('stripe-signature') ?? '',
 			secret
 		);
-	} catch {
-		return json({ error: 'Invalid signature' }, 400);
+	} catch (error) {
+		console.error('stripe-webhook:', error instanceof Error ? error.message : error);
+		return json({ error: 'Invalid event' }, 400);
 	}
 	try {
 		await settle(stripe, event.data.object as Parameters<typeof settle>[1]);

@@ -28,15 +28,20 @@ const AccountPage: React.FC = () => {
 	const [activityRange, setActivityRange] = useState<ActivityRange>('untilToday');
 	const signedIn = state.status === 'signedIn' && !localOnly;
 	const [usage, setUsage] = useState<AccountUsage | null>(null);
+	const [usageError, setUsageError] = useState('');
 	const loadUsage = useCallback((): void => {
 		void window.auth
 			.usage()
-			.then(setUsage)
-			.catch((cause) => setError(cause instanceof Error ? cause.message : i18next.t('settings.account.usageFailed', 'Could not load usage.')));
+			.then((next) => {
+				setUsage(next);
+				setUsageError('');
+			})
+			.catch((cause) => setUsageError(cause instanceof Error ? cause.message : i18next.t('settings.account.usageFailed', 'Could not load usage.')));
 	}, []);
 	useEffect(() => {
-		if (!signedIn) return setUsage(null);
-		loadUsage();
+		if (signedIn) return loadUsage();
+		setUsage(null);
+		setUsageError('');
 	}, [signedIn, loadUsage]);
 
 	return (
@@ -57,9 +62,9 @@ const AccountPage: React.FC = () => {
 				<ActivityHeader range={activityRange} onRangeChange={setActivityRange} />
 				<Activity range={activityRange} />
 			</section>
-			{error ? (
+			{error || usageError ? (
 				<SettingsNotice icon={AlertCircle} variant="destructive">
-					{error}
+					{error || usageError}
 				</SettingsNotice>
 			) : null}
 			{signedIn ? (
@@ -110,7 +115,7 @@ const AccountPage: React.FC = () => {
 							</SettingsPanel>
 						</SettingsSection>
 					) : null}
-					<Credits key={state.user?.id} balance={usage?.purchased ?? 0} onRefresh={loadUsage} />
+					<Credits key={state.user?.id} balance={usage?.purchased} onRefresh={loadUsage} />
 					<SettingsSection title={t('settings.account.session', 'Session')}>
 						<SettingsPanel>
 							<SettingsRow

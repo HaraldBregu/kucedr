@@ -30,7 +30,7 @@ drop table if exists public.profiles cascade;
 
 drop trigger if exists create_account on auth.users;
 drop function if exists public.account(), public.account_of(uuid), public.create_account(), public.purchased_of(uuid),
-  public.record_usage(uuid, text, text, bigint, bigint, bigint) cascade;
+  public.record_usage(uuid, text, text, bigint, bigint, bigint, boolean) cascade;
 drop table if exists public.purchases, public.usage, public.accounts cascade;
 
 drop policy if exists agent_relay_receive on realtime.messages;
