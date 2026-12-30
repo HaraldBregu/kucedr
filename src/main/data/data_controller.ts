@@ -37,7 +37,7 @@ import { withinWorkspace } from '../workspaces/within';
 import { phrase } from '../phrase';
 
 // The vault key stays on the machine: it never leaves in an export.
-const PRIVATE_SETTINGS = ['vault.json', 'mask.json', 'lock.json', 'picked-files.json'];
+const PRIVATE_SETTINGS = ['vault.json', 'mask.json', 'lock.json', 'picked-files.json', 'worktrees.json'];
 
 interface AgentDataPort {
 	memory?: Pick<MemoryService, 'clear'>;
