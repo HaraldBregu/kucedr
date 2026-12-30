@@ -1,9 +1,9 @@
 [Adblock Plus 1.1]
-! Version: 202612232128
+! Version: 202612301153
 ! Title: EasyPrivacy
-! Last modified: 23 Dec 2026 21:28 UTC
+! Last modified: 30 Dec 2026 11:53 UTC
 ! Expires: 4 days (update frequency)
-! Commit: 7e1d7a3a3ec69936e31f4af1ac03858be976cf63
+! Commit: 3d3ccc9fc694d7947ac7c985f877702edda87254
 ! *** easylist:template_header.txt ***
 ! 
 ! Please report any unblocked adverts or problems
@@ -318,6 +318,7 @@
 /analytics/click?
 /analytics/collect?
 /analytics/comscore.js
+/analytics/data-collector.
 /analytics/dist/analytics.min.js
 /analytics/embed/*
 /analytics/event$domain=~app.diagrams.net
@@ -1343,6 +1344,8 @@
 /index.track?
 /indextools.js
 /ingest/array/*/config.js
+/ingest/e/*$~third-party,xmlhttprequest
+/ingest/event?
 /ingest/i/v0/*
 /init?*&fallbackUserId=
 /inline-pixel.js
@@ -2278,7 +2281,7 @@
 /sluurpy_track.js
 /smart-pixel.min.js
 /smartpixel-1.js
-/smartpixel.$domain=~smartpixel.com|~smartpixel.tv
+/smartpixel.$domain=~smartpixel.com|~smartpixel.com.do|~smartpixel.tv
 /smartTag.bundle.js
 /smarttag/smarttag-
 /smetrics.*/b/ss/*
@@ -2873,6 +2876,7 @@
 /web-pixel-shopify-app-pixel@
 /web-pixel-shopify-custom-pixel@
 /web-pixels@*/web-pixel-*/sandbox/modern/*
+/web-reports?context=
 /web-vitals-analytics.js
 /web-vitals-ga4.js
 /web-vitals-with-attribution.js
@@ -3018,6 +3022,7 @@
 ://analytics.*/impression
 ://analytics.*/page_entry
 ://analytics.*/pageview/
+://analytics2.*/api/event
 ://backstory.ebay.
 ://beacon.*/track
 ://blue.*/script.js
@@ -3025,10 +3030,10 @@
 ://cmpworker.
 ://collect.*/pageview
 ://collector.*/event
+://cp.*/now.js
 ://data.*/v1/interact?
 ://data.*=L2cvY29sbGVjd
 ://datacollector.*/event
-://dd.*/tags.js
 ://dwh-prod.*/de.npg/
 ://elqtrk.
 ://fallback.*/collector
@@ -3254,6 +3259,7 @@ _WebVitalsReporter_
 .backblaze.com/e2t/$image
 .backcountry.com/o/$image
 .bahn.de/op/$image
+.baitoru.com/c/*.gif
 .benchurl.com/c/o?$image
 .bhphotovideo.com/mo/
 .birdsend.net/o/$image
@@ -3343,6 +3349,7 @@ _WebVitalsReporter_
 .nordvpn.com/q/$image
 .oculus.com/collect/
 .online.costco.com/t?$image
+.openbank.com//r/?id=$image
 .personaclick.com/track/$image
 .pledgebox.com/t/$image
 .pstmrk.it/open^
@@ -3389,6 +3396,7 @@ _WebVitalsReporter_
 .vzbv.de/-open2/$image
 .vzbv.de/-open3/$image
 .warehousefashion.com/warehouse/e/$image
+.webcas.net/mail/u/l?
 .webex.com/q/
 .wix.com/_api/ping/
 .zalando.com/images/probe.png
@@ -3423,6 +3431,7 @@ _WebVitalsReporter_
 /condor.slgnt.eu/optiext/optiextension.dll?$image
 /cp.gap.com/o/*$image
 /e.customeriomail.com/e/o/*$image
+/em.lycbiz.com/trk?$image
 /email-link.adtidy.org/open/*$image
 /email-pixel?
 /email.t.*/o/*$image
@@ -3438,6 +3447,7 @@ _WebVitalsReporter_
 /eventing.coursera.org/img/*
 /exmo.email/open.html
 /gate.amnesty-international.*/open.php?
+/gif.mb.softbank.jp/img.gif?cid=$image
 /github.com/notifications/beacon=$image
 /global-cdm.net:443/sap/public/cuan/*/pixel.gif
 /go.email.fly.io/e/o/*$image
@@ -3503,6 +3513,7 @@ _WebVitalsReporter_
 /pqt.email/o/*$image
 /prod-puc-all/*/open^$image
 /px/track?
+/r.rakuten.co.jp/*.gif$image
 /redir.inxmail-commerce.com/r/*$image
 /rover.ebay.com/roveropen/*
 /rw/beacon_
@@ -3531,11 +3542,13 @@ _WebVitalsReporter_
 /tracking.srv2.de/op/*$image
 /tracking/email.php
 /trcksp.
+/ums.jejuair.net/tms-msg-api/tracking?$image
 /us.list-manage.com^*?e=*&c2id=$image
 /us.list-manage.com^*?i=$image
 /use1-track.atlassian.com/*
 /wf/open?upn=$image
 /wizrocketmail.net/r?$image
+/x.com/scribe/ibis?
 /znsrc.com/c/*$image
 /znsrc.com/o/*$image
 ://2ip.*/member_photo/$third-party
@@ -5213,6 +5226,7 @@ omni.soundestlink.com$image
 ||inphonic.com^$third-party
 ||inpwrd.com^$third-party
 ||inside-graph.com^$third-party
+||insightech.com^$third-party
 ||insightera.com^$third-party
 ||insightgrit.com^$third-party
 ||insitemetrics.com^$third-party
@@ -5401,6 +5415,7 @@ omni.soundestlink.com$image
 ||loginfra.com^$third-party
 ||logmatic.io^$third-party
 ||lognormal.net^$third-party
+||logr-in.com^$third-party
 ||logr-ingest.com^$third-party
 ||logrocket.com^$third-party
 ||logrocket.io^$third-party
@@ -6880,6 +6895,7 @@ omni.soundestlink.com$image
 ||actuallysheep.com^
 ||actuallysnake.com^
 ||adamantsnail.com^
+||adddiv.com^
 ||addictedattention.com^
 ||addmoves.com^
 ||addressfriend.com^
@@ -6897,6 +6913,7 @@ omni.soundestlink.com$image
 ||agonyshark.com^
 ||agreeablearch.com^
 ||agreeabletouch.com^
+||ahaphim.com^
 ||aheadday.com^
 ||aheadgrow.com^
 ||ahousewaits.com^
@@ -6968,6 +6985,7 @@ omni.soundestlink.com$image
 ||aspiringapples.com^
 ||aspiringattempt.com^
 ||aspiringtoy.com^
+||assistingauto.com^
 ||assuredroute.com^
 ||astonishingfood.com^
 ||astralhustle.com^
@@ -7030,6 +7048,8 @@ omni.soundestlink.com$image
 ||basketballbelieve.com^
 ||baskettexture.com^
 ||bastingart.com^
+||bathchannel.com
+||bathchannel.com^
 ||battleburst.com^
 ||battlekite.com^
 ||bawdybalance.com^
@@ -7038,6 +7058,7 @@ omni.soundestlink.com$image
 ||beancontrol.com^
 ||beandelight.com^
 ||beastbook.net^
+||beasthabits.com^
 ||beautifulrope.com^
 ||beautylulu.com^
 ||becomemummy.com^
@@ -7068,6 +7089,7 @@ omni.soundestlink.com$image
 ||bewilderedblade.com^
 ||beyondgoodness.com^
 ||bhcumsc.com^
+||bidfall.com^
 ||bidpapers.com^
 ||bigfishapparel.com^
 ||biggerbling.com^
@@ -7232,8 +7254,14 @@ omni.soundestlink.com$image
 ||captivatingpanorama.com^
 ||captivatingperformance.com^
 ||carbongarden.net^
+||carcheetah.com^
+||carconqueror.com^
+||cardcolleague.com^
+||cardcoyote.com^
+||cardmanor.com^
 ||cardmethod.com^
 ||cardproducer.com^
+||cardscouting.com^
 ||carefuldolls.com^
 ||cargrasp.com^
 ||caringcast.com^
@@ -7304,6 +7332,7 @@ omni.soundestlink.com$image
 ||cinemafair.com^
 ||circascope.com^
 ||circlelevel.com^
+||cispromos.com^
 ||citizensactive.com^
 ||citydeal.net^
 ||clammychicken.com^
@@ -7323,6 +7352,7 @@ omni.soundestlink.com$image
 ||cloudhustles.com^
 ||cloudjumbo.com^
 ||cloudninefresh.com^
+||cloudroute.net^
 ||clovehall.com^
 ||cloverkeys.com^
 ||clumsycar.com^
@@ -7489,6 +7519,7 @@ omni.soundestlink.com$image
 ||dancingmarmot.com^
 ||dandydune.com^
 ||dandyglow.com^
+||dangaholiday.com^
 ||dapperdiscussion.com^
 ||darkartsyoga.com^
 ||darklinear.net^
@@ -7567,6 +7598,7 @@ omni.soundestlink.com$image
 ||distributionpocket.com^
 ||distributiontomatoes.com^
 ||disturbedquiet.com^
+||divadd.com^
 ||dockdigestion.com^
 ||dockerverse.com^
 ||documentstock.com^
@@ -7587,6 +7619,7 @@ omni.soundestlink.com$image
 ||dotshellmain.com^
 ||doubtdrawer.com^
 ||dq95d35.com^
+||draftsbox.com^
 ||dragcal.com^
 ||dragonbats.com^
 ||dragonlace.net^
@@ -7607,6 +7640,7 @@ omni.soundestlink.com$image
 ||dualping.com^
 ||duckshelf.com^
 ||duetcode.com^
+||durablepromo.com^
 ||dusthorses.com^
 ||dustydime.com^
 ||dustyhammer.com^
@@ -7780,6 +7814,7 @@ omni.soundestlink.com$image
 ||finalleague.com^
 ||finaloptics.com^
 ||financefear.com^
+||financegrab.com^
 ||financepunch.com^
 ||findcalculator.com^
 ||findpenny.com^
@@ -7837,6 +7872,7 @@ omni.soundestlink.com$image
 ||flysupercars.com^
 ||flyyoung.net^
 ||focalvocabulary.com^
+||focusedrider.com^
 ||focusfitwear.com^
 ||folderplan.com^
 ||followborder.com^
@@ -7876,6 +7912,7 @@ omni.soundestlink.com$image
 ||friendlycrayon.com^
 ||friendlyfold.com^
 ||friendlylook.com^
+||friskyfever.com^
 ||frogator.com^
 ||fronttoad.com^
 ||frozekitchen.com^
@@ -7885,14 +7922,19 @@ omni.soundestlink.com$image
 ||fuelfever.net^
 ||fuelinspector.com^
 ||fuelreaction.com^
+||fullpeek.com^
 ||fullrestore.net^
 ||fumblingform.com^
 ||functionalcrown.com^
 ||functionalfeather.com^
+||fundguidebook.com^
+||fundsrevealed.com^
 ||funkpit.com^
+||funnyhobby.com^
 ||funoverbored.com^
 ||funoverflow.com^
 ||funtoyplanet.com^
+||funwithamber.com^
 ||furiousvinyl.com^
 ||furryfork.com^
 ||fusedcontent.com^
@@ -7912,6 +7954,7 @@ omni.soundestlink.com$image
 ||geckohost.net^
 ||geekactive.com^
 ||geekbackyard.com^
+||geekexcess.com^
 ||gemlithium.com^
 ||gemorganic.com^
 ||generalprose.com^
@@ -7950,6 +7993,7 @@ omni.soundestlink.com$image
 ||goblinindex.com^
 ||godseedband.com^
 ||goldfishgrowth.com^
+||goldrevue.com^
 ||goldstudies.com^
 ||golfcartlaws.com^
 ||golfersrow.com^
@@ -8032,6 +8076,7 @@ omni.soundestlink.com$image
 ||healthyclad.com^
 ||heartbreakingmind.com^
 ||hearthow.com^
+||heateon.com^
 ||heathstyle.com^
 ||heatrave.com^
 ||heavydetail.com^
@@ -8042,7 +8087,9 @@ omni.soundestlink.com$image
 ||helpflame.com^
 ||helpingbits.com^
 ||hensonempire.com^
+||hexcask.com^
 ||heycomputers.com^
+||heycrate.com^
 ||heyhotshots.com^
 ||hfc195b.com^
 ||higherhub.com^
@@ -8057,6 +8104,7 @@ omni.soundestlink.com$image
 ||historyfiesta.com^
 ||historytrade.com^
 ||hitboxdesigns.com^
+||hiteast.net^
 ||hocgeese.com^
 ||hockeyfool.com^
 ||hollowafterthought.com^
@@ -8078,6 +8126,7 @@ omni.soundestlink.com$image
 ||hospitablehall.com^
 ||hospitablehat.com^
 ||hostchutney.com^
+||hostwaves.com^
 ||hotelcloset.com^
 ||houseahoy.com^
 ||housewheels.com^
@@ -8098,6 +8147,7 @@ omni.soundestlink.com$image
 ||hypnoticwound.com^
 ||hystericalcloth.com^
 ||hystericalfinger.com^
+||icebinder.com^
 ||icywinter.com^
 ||ideamornings.com^
 ||idlecollect.com^
@@ -8117,6 +8167,7 @@ omni.soundestlink.com$image
 ||incompetentjoke.com^
 ||inconclusiveaction.com^
 ||indieskills.com^
+||indoorluxury.com^
 ||indscout.com^
 ||infamousstream.com^
 ||infinityhedge.com^
@@ -8226,6 +8277,7 @@ omni.soundestlink.com$image
 ||landwestern.com^
 ||largebrass.com^
 ||largetony.com^
+||lashparlor.com^
 ||lastanonymous.com^
 ||lasttaco.com^
 ||laughcloth.com^
@@ -8244,6 +8296,7 @@ omni.soundestlink.com$image
 ||leapquick.com^
 ||leftliquid.com^
 ||lemonsandjoy.com^
+||lessongoods.com^
 ||lessonsnetwork.com^
 ||letsruminate.com^
 ||libraryfacts.com^
@@ -8263,6 +8316,7 @@ omni.soundestlink.com$image
 ||limitowl.com^
 ||limotrolley.com^
 ||linkmil.com^
+||linkpremiere.com^
 ||linksoutside.com^
 ||linkstable.com^
 ||littlegeese.com^
@@ -8286,6 +8340,7 @@ omni.soundestlink.com$image
 ||longingtrees.com^
 ||longloops.com^
 ||looprecycled.com^
+||loopsknitting.com^
 ||loosecase.com^
 ||looseloaf.com^
 ||looseunits.com^
@@ -8334,8 +8389,11 @@ omni.soundestlink.com$image
 ||maliciousmusic.com^
 ||manamoment.com^
 ||manateemotors.com^
+||mandalafairy.com^
 ||mangamad.com^
 ||manilazoo.com^
+||mansempire.com^
+||mansionroar.com^
 ||manydiamonds.com^
 ||manyfishes.com^
 ||mapbasin.com^
@@ -8350,6 +8408,7 @@ omni.soundestlink.com$image
 ||marriedmailbox.com^
 ||marriedvalue.com^
 ||marsnextdoor.com^
+||marsnextstop.com^
 ||mascguys.com^
 ||maskdomains.com^
 ||maskedadmin.com^
@@ -8357,6 +8416,7 @@ omni.soundestlink.com$image
 ||masseurexpress.com^
 ||massivemark.com^
 ||masterenter.com^
+||matelike.com^
 ||materialisticmoon.com^
 ||materialmilk.com^
 ||materialparcel.com^
@@ -8455,15 +8515,18 @@ omni.soundestlink.com$image
 ||mundanenail.com^
 ||mushroomgods.com^
 ||mushywaste.com^
+||musicactivists.com^
 ||musicenforcer.com^
 ||musicflashcard.com^
 ||muteknife.com^
 ||mutemailbox.com^
 ||mutualdocs.com^
 ||mysketchpad.com^
+||myskinguru.com^
 ||mysticalagoon.com^
 ||mythweaver.net^
 ||nablounge.com^
+||nailcal.com^
 ||naillearn.com^
 ||naivestatement.com^
 ||nappyattack.com^
@@ -8485,6 +8548,7 @@ omni.soundestlink.com$image
 ||neighborlywatch.com^
 ||neonsites.com^
 ||nerdworldcon.com^
+||nerdyflair.com^
 ||nervoussummer.com^
 ||nestbuyers.com^
 ||netandbytes.com^
@@ -8496,6 +8560,7 @@ omni.soundestlink.com$image
 ||newscompiler.com^
 ||newsuccesssecret.com^
 ||newsvehicles.com^
+||nextfemale.com^
 ||nextsmarty.com^
 ||nexttopchef.com^
 ||nicefollows.com^
@@ -8589,6 +8654,7 @@ omni.soundestlink.com$image
 ||originblocks.com^
 ||orionember.com^
 ||ourblogthing.com^
+||ourcozycubbyhole.com^
 ||oursustainable.com^
 ||outdoorsoil.com^
 ||outdoorthingy.com^
@@ -8606,6 +8672,7 @@ omni.soundestlink.com$image
 ||owlthegoodies.com^
 ||owltin.com^
 ||oxygenfuse.com^
+||packetgarden.com^
 ||paidjourneys.com^
 ||pailcrime.com^
 ||pailpatch.com^
@@ -8669,7 +8736,9 @@ omni.soundestlink.com$image
 ||piquantpigs.com^
 ||piquantprice.com^
 ||piquantvortex.com^
+||piratekarma.com^
 ||pitmanmusic.com^
+||pitykitty.com^
 ||pivotfresh.com^
 ||pixeledhub.com^
 ||pixelmoonstudio.com^
@@ -8682,6 +8751,7 @@ omni.soundestlink.com$image
 ||planebasin.com^
 ||plantcourse.com^
 ||plantscafe.net^
+||playdynamo.com^
 ||playerhappy.com^
 ||playerscache.com^
 ||playfulriver.com^
@@ -8694,6 +8764,7 @@ omni.soundestlink.com$image
 ||pluckypocket.com^
 ||pluckyzone.com^
 ||pluggedlabs.com^
+||pluginsforyou.com^
 ||pluxpdzouwubj.space^
 ||pocketfaucet.com^
 ||podname.com^
@@ -8718,6 +8789,7 @@ omni.soundestlink.com$image
 ||popmixradio.com^
 ||popplantation.com^
 ||porksoda.com^
+||poshtubs.com^
 ||possibleboats.com^
 ||possiblepencil.com^
 ||potatoinvention.com^
@@ -8745,8 +8817,10 @@ omni.soundestlink.com$image
 ||pricklypollution.com^
 ||prideproms.com^
 ||princessbeak.com^
+||printasylum.com^
 ||pristinecanyon.com^
 ||pristinegale.com^
+||privyrecords.com^
 ||probablepartner.com^
 ||processplantation.com^
 ||procollecting.com^
@@ -8784,8 +8858,10 @@ omni.soundestlink.com$image
 ||puppetcorp.com^
 ||puppiesart.com^
 ||purebloom.net^
+||puritytowers.com^
 ||purposepipe.com^
 ||pursuitwomen.com^
+||pyramidarts.net^
 ||q20jqurls0y7gk8.info^
 ||quadquality.com^
 ||quantifygolf.com^
@@ -8866,6 +8942,7 @@ omni.soundestlink.com$image
 ||recycleweights.com^
 ||redbasketball.com^
 ||redbricksoap.com^
+||redefinethe.net^
 ||redexecs.com^
 ||redmaceta.com^
 ||redmillgroup.com^
@@ -8905,6 +8982,7 @@ omni.soundestlink.com$image
 ||retrievemint.com^
 ||retrocrypt.com^
 ||retrorays.com^
+||retrorecap.com^
 ||reversetickets.com^
 ||reviewacousticguitar.com^
 ||revivalvoice.com^
@@ -8941,6 +9019,7 @@ omni.soundestlink.com$image
 ||rollconnection.com^
 ||roosteasy.com^
 ||roseincome.com^
+||rotproof.com^
 ||rottenray.com^
 ||routebug.com^
 ||rovememoirs.com^
@@ -9022,6 +9101,7 @@ omni.soundestlink.com$image
 ||screechingfurniture.com^
 ||screechingstocking.com^
 ||screechingstove.com^
+||screenandhire.com^
 ||screenphotos.com^
 ||scribblestring.com^
 ||scrollservice.com^
@@ -9053,6 +9133,8 @@ omni.soundestlink.com$image
 ||sendingpanel.com^
 ||sendingspire.com^
 ||seniordynamic.com^
+||senscal.com^
+||sensorysurvey.com^
 ||sentinelp.com^
 ||sentrymagic.com^
 ||separatesort.com^
@@ -9081,6 +9163,7 @@ omni.soundestlink.com$image
 ||shatterloop.com^
 ||sheargovernor.com^
 ||shesubscriptions.com^
+||shinycreated.com^
 ||shinypond.com^
 ||shipsboats.com^
 ||shipsonwheels.com^
@@ -9088,9 +9171,11 @@ omni.soundestlink.com$image
 ||shirtsidewalk.com^
 ||shiveringspot.com^
 ||shiverscissors.com^
+||shoalgames.com^
 ||shockinggrass.com^
 ||shockingship.com^
 ||shoeboxclubhouse.com^
+||showntour.com^
 ||showsteel.com^
 ||shredform.com^
 ||shredquiz.com^
@@ -9100,6 +9185,7 @@ omni.soundestlink.com$image
 ||sicksmash.com^
 ||siderain.com^
 ||sidetrades.com^
+||sierraflow.net^
 ||sierrakermit.com^
 ||sigmawizard.com^
 ||signalartists.com^
@@ -9111,6 +9197,7 @@ omni.soundestlink.com$image
 ||siliconslow.com^
 ||siliconuser.com^
 ||silkyslumber.com^
+||sillyconfusion.com^
 ||sillyscrew.com^
 ||simplenaming.com^
 ||simplesafari.com^
@@ -9164,6 +9251,7 @@ omni.soundestlink.com$image
 ||smoggysongs.com^
 ||smoggystation.com^
 ||smoketester.com^
+||snackmittens.com^
 ||snacksalive.com^
 ||snacktoken.com^
 ||snakenecklace.com^
@@ -9228,6 +9316,7 @@ omni.soundestlink.com$image
 ||specialtypin.com^
 ||speciesjewelry.com^
 ||spectacularstamp.com^
+||speedhelper.com^
 ||speedmethod.com^
 ||speedysteaks.com^
 ||spellingthoughts.com^
@@ -9236,6 +9325,7 @@ omni.soundestlink.com$image
 ||spicesonwheels.com^
 ||spicevikings.com^
 ||spicyframes.com^
+||spicyprints.com^
 ||spiffymachine.com^
 ||spirebaboon.com^
 ||spiredevelop.com^
@@ -9261,6 +9351,7 @@ omni.soundestlink.com$image
 ||springsnails.com^
 ||sproutingbag.com^
 ||sprysummit.com^
+||spudgap.com^
 ||spuriousair.com^
 ||spurioussquirrel.com^
 ||spuriousstranger.com^
@@ -9290,6 +9381,7 @@ omni.soundestlink.com$image
 ||starsmarter.com^
 ||startercost.com^
 ||starwinmedia.com^
+||statcatch.com^
 ||statshunt.com^
 ||statuesqueship.com^
 ||statusinside.com^
@@ -9343,6 +9435,7 @@ omni.soundestlink.com$image
 ||strokesystem.com^
 ||strongercity.com^
 ||studioalkaline.com^
+||studioportray.com^
 ||studycooking.com^
 ||stupendoussleet.com^
 ||stupendoussnow.com^
@@ -9365,6 +9458,7 @@ omni.soundestlink.com$image
 ||suggestionbridge.com^
 ||sulkycook.com^
 ||summerobject.com^
+||summerroofer.com^
 ||sunflaggroup.com^
 ||sunlong.net^
 ||sunnylettings.com^
@@ -9381,6 +9475,7 @@ omni.soundestlink.com$image
 ||supportwaves.com^
 ||surfacesmedia.com^
 ||surfform.com^
+||surfingfor.com^
 ||surftogether.net^
 ||sushivolant.com^
 ||sustaindenim.com^
@@ -9465,6 +9560,7 @@ omni.soundestlink.com$image
 ||themangotea.com^
 ||themegoats.com^
 ||themepicker.com^
+||themerun.com^
 ||thepetcube.com^
 ||thepowerstones.com^
 ||therapeuticcars.com^
@@ -9480,6 +9576,7 @@ omni.soundestlink.com$image
 ||thomastorch.com^
 ||thoseshades.com^
 ||thoughtlessknot.com^
+||threeaxioms.com^
 ||threechurch.com^
 ||threetruck.com^
 ||thriftyguru.com^
@@ -9513,6 +9610,7 @@ omni.soundestlink.com$image
 ||toolcapital.com^
 ||toolforthought.com^
 ||topcrazypress.com^
+||topfishingadvice.com^
 ||topicalcartel.com^
 ||topicjungle.com^
 ||topicspin.com^
@@ -9530,6 +9628,7 @@ omni.soundestlink.com$image
 ||tradedeli.com^
 ||traderbyte.com^
 ||tradetooth.com^
+||trailsec.com^
 ||trainingreality.com^
 ||trainyourlab.com^
 ||tranquilcan.com^
@@ -9637,6 +9736,7 @@ omni.soundestlink.com$image
 ||verybark.com^
 ||verybinary.com^
 ||verybouncy.com^
+||vesselposition.com^
 ||vibrantcelebration.com^
 ||vibrantgale.com^
 ||vibranthaven.com^
@@ -9663,6 +9763,7 @@ omni.soundestlink.com$image
 ||vocalsure.com^
 ||voicepins.com^
 ||voicewinds.com^
+||voidcolor.com^
 ||voidgoo.com^
 ||volatileprofit.com^
 ||volatilevessel.com^
@@ -9672,6 +9773,7 @@ omni.soundestlink.com$image
 ||wackysketch.com^
 ||wafflemakers.net^
 ||waitingnumber.com^
+||walkingsmiles.com^
 ||walkourworld.com^
 ||wanmatures.com^
 ||wantingwindow.com^
@@ -10610,6 +10712,7 @@ $third-party,xmlhttprequest,domain=opensubtitles.org
 ||tgknt.com^$third-party
 ||thesmilingpencils.com^$third-party
 ||track.robee.tech^$third-party
+||tracker-ec-force.com^$third-party
 ||trackfeed.com^$third-party
 ||uncn.jp^$third-party
 ||valis-cpx.jp^$third-party
@@ -10977,6 +11080,12 @@ $third-party,xmlhttprequest,domain=opensubtitles.org
 ||ade.googlesyndication.com^
 ||adfox.yandex.ru^
 ||adlog.com.com^
+||adnz.co/api/ws-clickstream-collector/
+||adnz.co/api/ws-convey/
+||adnz.co/api/ws-visitor/
+||adnz.co/cis/
+||adnz.co/semantiq/
+||adnz.co/yaleo/track/
 ||adobedc.net/collector/
 ||adora-cdn.com/adora-start.js
 ||ads-tracking.beop.io^
@@ -10996,6 +11105,7 @@ $third-party,xmlhttprequest,domain=opensubtitles.org
 ||afterpay.com^*/v1/event
 ||ai-sentiment.foundryco.app^
 ||aim-tag.hcn.health^
+||airwallex.com/airtracker/
 ||akamaihd.net/p1lakjen.gif
 ||akamaized.net/cookie_check/
 ||aktion.esprit-club.com^$image
@@ -11125,6 +11235,7 @@ $third-party,xmlhttprequest,domain=opensubtitles.org
 ||analytics.favcy.com^
 ||analytics.firespring.com^
 ||analytics.foresee.com^
+||analytics.formassembly.com^
 ||analytics.formstack.com^
 ||analytics.genial.ly^
 ||analytics.getlimy.ai^
@@ -11262,6 +11373,7 @@ $third-party,xmlhttprequest,domain=opensubtitles.org
 ||api.country.is^$third-party
 ||api.croct.io^
 ||api.dappier.com/app/widget/logwidgetevent
+||api.data.pt.mcclatchy.com^
 ||api.firecrown.com/v1/events
 ||api.gist.ai/v1/analytics/track
 ||api.gleap.io/sessions/ping
@@ -11279,9 +11391,11 @@ $third-party,xmlhttprequest,domain=opensubtitles.org
 ||api.picox.bendingspoons.com/v1/events
 ||api.reo.dev^$third-party
 ||api.sardine.ai/assets/loader.min.js$third-party
+||api.sdk.letscooee.com/v1/event/track-page-unload
 ||api.sided.co/embed/registerDebateEvent
 ||api.sided.co/embed/updateSession
 ||api.sovendus.com/js/landing.js
+||api.tagembed.com/embed/log-uri
 ||api.tally.so/forms/*/events
 ||api.trackship.shipengine.com^
 ||api.transtore.app/api/v2/storefront/tracking
@@ -11345,6 +11459,7 @@ $third-party,xmlhttprequest,domain=opensubtitles.org
 ||appspot.com/take?
 ||appspot.com/track-analytics-event
 ||appvtexio.weni.ai/pixel.js
+||aptimesi.cmsfly.com^
 ||aramuz.net/frontapi/*/analyticsEvent?
 ||arc.pub/clavis/training/events
 ||arclk.net/trax?
@@ -11570,6 +11685,10 @@ $third-party,xmlhttprequest,domain=opensubtitles.org
 ||cdn-js.xyz/code?
 ||cdn-staging.delivr.ai/pixels/
 ||cdn.9gtb.com^
+||cdn.adnz.co/channel-host/
+||cdn.adnz.co/convey-scripts/
+||cdn.adnz.co/oneid/
+||cdn.adnz.co/viewability-tracker/
 ||cdn.app.cfigroup.com/webmon/$script
 ||cdn.clkmc.com/cmc.js
 ||cdn.cuty.io/fps.js
@@ -12004,6 +12123,7 @@ $third-party,xmlhttprequest,domain=opensubtitles.org
 ||egmontpublishing.dk/tracking/
 ||elpais.com/t.gif
 ||emarketeer.com/tracker/
+||embedo.cc/api/beacon
 ||emrld.cc^$script
 ||emrld.ltd/collect
 ||emrldco.com/collect
@@ -12663,6 +12783,7 @@ $third-party,xmlhttprequest,domain=opensubtitles.org
 ||logs.spilgames.com^
 ||longtailvideo.com^*/yourlytics-
 ||loomia.com^*/setcookie.html
+||ls.dycdn.net^
 ||lsimg.net^*/vs.js
 ||ltwebstatic.com/she_dist/libs/devices/fpv2.
 ||ltwebstatic.com^*/libs/sensors/
@@ -13014,6 +13135,7 @@ $third-party,xmlhttprequest,domain=opensubtitles.org
 ||ph.cto.new^
 ||photobox.com/event
 ||photobox.com/logs
+||photos.pixlee.co^
 ||phrasetech.com/api/collect
 ||pi.ispot.tv^
 ||pi.pardot.com/analytics?
@@ -13462,6 +13584,7 @@ $third-party,xmlhttprequest,domain=opensubtitles.org
 ||ssl-images-amazon.com/images/I/31YXrY93hfL.js$domain=imdb.com
 ||ssl.ceneo.pl/ct/
 ||ssr.streamrail.net^
+||sst.merchology.com^
 ||st.cdnco.us^
 ||st.linkfire.com^
 ||st.putler.com^
@@ -13486,6 +13609,7 @@ $third-party,xmlhttprequest,domain=opensubtitles.org
 ||static.parsely.com^$third-party
 ||static.rebelboost.com/tracking/
 ||static.shopmy.us/Affiliates/sms_aff_clicktrack.js
+||static.slatecdn.net/mixpanel/
 ||staticmoly.me/metric.php
 ||statistics.tattermedia.com^
 ||statistics.wibiya.com^
@@ -14261,6 +14385,7 @@ $third-party,xmlhttprequest,domain=opensubtitles.org
 ! cloudfront
 ||d10lpsik1i8c69.cloudfront.net^
 ||d11bdev7tcn7wh.cloudfront.net^
+||d142xaskhyz56v.cloudfront.net^
 ||d169bbxks24g2u.cloudfront.net^
 ||d16fk4ms6rqz1v.cloudfront.net^
 ||d16hi2v1mh7lg7.cloudfront.net^
@@ -15386,6 +15511,7 @@ $third-party,xmlhttprequest,domain=opensubtitles.org
 ||t.seesaa.net^
 ||tag.cribnotes.jp^
 ||tag.eisa.mercari.com^
+||tag.flvcdn.net/ltag.js
 ||tag.flvcdn.net/lytag.js
 ||targeting.focas.jp^
 ||tetori-colorme.com/share/js/tracking.js
@@ -15860,6 +15986,7 @@ $third-party,xmlhttprequest,domain=opensubtitles.org
 ||a.sputniknews.com/js/sputnik.js
 ||a.streamed.pk/js/script.js
 ||a.tellonym.me^
+||a.www.walmart.com/analytics
 ||a10.nationalreview.com^
 ||aa.avvo.com^
 ||aa.com/aileron/api/log
@@ -16040,6 +16167,7 @@ $third-party,xmlhttprequest,domain=opensubtitles.org
 ||api-router.kaspersky-labs.com/logger2/metrics/
 ||api-visitor-analytics.intercom.com^
 ||api.audio.com/analytics/event
+||api.browser.lol/*/client/logs
 ||api.channel.io/*/events
 ||api.deepai.org/log_stat
 ||api.doodle.com/data-layer/track
@@ -16604,6 +16732,7 @@ $third-party,xmlhttprequest,domain=opensubtitles.org
 ||extendoffice.com/analytics.js
 ||extremetech.com/js/ga.js
 ||ezoicanalytics.com/analytics.js
+||ezremove.ai/common/js/ga.js
 ||f.pie.org^
 ||f362.nola.com^
 ||facebook.com/a/bz?
@@ -16868,6 +16997,8 @@ $third-party,xmlhttprequest,domain=opensubtitles.org
 ||impressions.svc.abillion.com^
 ||improve.tempest.com^
 ||in.brilliant.org^
+||incogni.com/api/web-vitals
+||incogni.com/fpomup/
 ||indeed.com/cmp/_rpc/dwell-log?
 ||indeed.com/cmp/_rpc/flog
 ||indeed.com/cmp/_rpc/logentry
@@ -17029,6 +17160,8 @@ $third-party,xmlhttprequest,domain=opensubtitles.org
 ||log.hypebeast.com^
 ||log.klook.com^
 ||log.quora.com^
+||log.shortbread.analytics.console.aws.a2z.com^
+||log.shortbread.console.api.aws^
 ||log.snapdeal.com^
 ||log.strawpoll.com^
 ||log.webnovel.com^
@@ -17367,6 +17500,7 @@ $third-party,xmlhttprequest,domain=opensubtitles.org
 ||pks-analytics.raenonx.cc^
 ||pl.elements.video^
 ||pl.letsblock.it^
+||pla.uqload.vc^
 ||plausible.bots.gg^
 ||plausible.corsme.com^
 ||plausible.dragonfru.it^
@@ -17423,6 +17557,7 @@ $third-party,xmlhttprequest,domain=opensubtitles.org
 ||prop.astonvillanews.co.uk^
 ||proporn.com/ajax/log/
 ||proxima.midjourney.com^
+||ps.log.rw^
 ||psychcentral.com/api/drivers/
 ||pt.blubrry.com^
 ||public.tableau.com/inst?v=
@@ -17969,6 +18104,8 @@ $third-party,xmlhttprequest,domain=opensubtitles.org
 ||toms.com/*/FacebookCAPI-Event
 ||toms.com/*/PinterestCAPI-Event
 ||tongji-res.meizu.com^
+||tools.shortbread.analytics.console.aws.a2z.com^
+||tools.shortbread.panorama.console.api.aws^
 ||top.gg/api/auctions/i
 ||top.wn.com^
 ||torbobit.net/js/analytics/
@@ -18597,6 +18734,7 @@ $csp=child-src 'none'; frame-src *; worker-src 'none',domain=thepiratebay.org|vi
 ||kickstarter.com/Uy3R669N/init.js
 ||kiehls.com/IZ/PXG8ATFja1/init.js
 ||kiva.org/r3pNVz1F/init.js
+||kron4.com/CvbtpUrj/init.js
 ||ktla.com/CvbtpUrj/init.js
 ||lancome-usa.com/IZ/PXq99AlOxk/init.js
 ||lmtonline.com/413gkwMT/init.js
@@ -18611,6 +18749,7 @@ $csp=child-src 'none'; frame-src *; worker-src 'none',domain=thepiratebay.org|vi
 ||nyxcosmetics.com/IZ/PXLZNv2dn4/init.js
 ||octopart.com/kdRQnL15/init.js
 ||oshkosh.com/0F3091f3/init.js
+||pix11.com/CvbtpUrj/init.js
 ||priceline.com/9aTjSd0n/init.js
 ||ralphlauren.com^*/init.js
 ||realtor.com/rdc_user_check/init.js
@@ -18730,12 +18869,12 @@ bolighub.dk##+js(acs, document.getElementsByTagName, gtm.js)
 ||static.chartbeat.com/js/chartbeat.js$redirect=chartbeat.js,script
 ||static.chartbeat.com/js/chartbeat_mab.js$redirect=chartbeat.js,script
 ! Admiral
-birdsandblooms.com,familyhandyman.com,foxbusiness.com,foxnews.com,krem.com,nbcsports.com,oregonlive.com,rd.com,tasteofhome.com,thefashionspot.com,thehealthy.com,vancouversun.com,variety.com##+js(abort-current-inline-script, setTimeout, succeedscene.com)
+birdsandblooms.com,edmontonjournal.com,familyhandyman.com,foxbusiness.com,foxnews.com,futbin.com,krem.com,nbcsports.com,oregonlive.com,rd.com,tasteofhome.com,thefashionspot.com,thehealthy.com,vancouversun.com,variety.com,walterfootball.com##+js(abort-current-inline-script, setTimeout, succeedscene.com)
 tweaktown.com##+js(acis, decodeURI, QS02)
 danslescoulisses.com,kiiitv.com,nationalpost.com,news.com.au,sacbee.com##+js(acs, decodeURI, /Array\.isArray.+?\.unshift|\|pubads|blocker/)
 iphoneincanada.ca##+js(acs, document.createElement, __apNoHold)
 247sports.com,al.com,arstechnica.com,bringmethenews.com,cattime.com,cbr.com,cheatsheet.com,collider.com,comingsoon.net,crooksandliars.com,cwtv.com,dogtime.com,esportstales.com,forums.hfboards.com,freep.com,fresnobee.com,gamerant.com,gbatemp.net,golfdigest.com,grabify.link,hancinema.net,hemmings.com,howtogeek.com,ijr.com,informazionefiscale.it,inquirer.net,insider-gaming.com,knowyourmeme.com,magesypro.pro,makeuseof.com,mlive.com,money.it,motorbiscuit.com,movieweb.com,nationalreview.com,nbcnews.com,neopets.com,nofilmschool.com,nypost.com,omg.blog,order-order.com,pcwelt.de,pennlive.com,playstationlifestyle.net,pwinsider.com,savvytime.com,screenrant.com,siliconera.com,simpleflying.com,sporcle.com,stealthoptional.com,techlicious.com,technicpack.net,thedraftnetwork.com,thefashionspot.com,thegamer.com,thelayoff.com,thenerdstash.com,theprovince.com,titantv.com,topspeed.com,twinfinite.net,videogamer.com,webmail.wiki,wnd.com,worldpopulationreview.com,wral.com,wrestlezone.com,wrestlinginc.com,xda-developers.com##+js(acs, document.createElement, admiral)
-10tv.com,11alive.com,12news.com,12newsnow.com,13newsnow.com,13wmaz.com,5newsonline.com,9news.com,abc10.com,al.com,aol.com,apnews.com,artforum.com,artnews.com,bellinghamherald.com,billboard.com,birdsandblooms.com,calgaryherald.com,calgarysun.com,cbs19.tv,cbs8.com,chattanoogacw.com,cleveland.com,crazygames.com,crooksandliars.com,cwtv.com,dpreview.com,driving.ca,edmontonjournal.com,edmontonsun.com,familyhandyman.com,financialpost.com,firstcoastnews.com,fox43.com,fox61.com,futbin.com,golfdigest.com,gulflive.com,indiewire.com,kare11.com,kcentv.com,kens5.com,kgw.com,khou.com,kiiitv.com,king5.com,komonews.com,krem.com,ktvb.com,kvue.com,lehighvalleylive.com,lfpress.com,localmemphis.com,masslive.com,mlive.com,motor1.com,myfoxzone.com,newscentermaine.com,newswest9.com,nydailynews.com,ottawacitizen.com,ottawasun.com,pcworld.com,pennlive.com,rd.com,sherdog.com,sidereel.com,silive.com,sportico.com,superherohype.com,syracuse.com,tasteofhome.com,techcrunch.com,thehealthy.com,thv11.com,tj.news,torontosun.com,twinfinite.net,vancouversun.com,variety.com,vibe.com,wbir.com,wcnc.com,weareiowa.com,wfaa.com,wfmynews2.com,wgrz.com,whas11.com,windsorstar.com,wkyc.com,wltx.com,wnep.com,wowhead.com,wqad.com,wthr.com,wtol.com,wtsp.com,wusa9.com,wwd.com,wwltv.com,wzzm13.com##+js(acs, document.getElementsByTagName, .pubads)
+10tv.com,11alive.com,12news.com,12newsnow.com,13newsnow.com,13wmaz.com,5newsonline.com,9news.com,abc10.com,al.com,aol.com,apnews.com,artforum.com,artnews.com,bellinghamherald.com,billboard.com,birdsandblooms.com,calgaryherald.com,calgarysun.com,cbs19.tv,cbs8.com,chattanoogacw.com,cleveland.com,crazygames.com,crooksandliars.com,cwtv.com,dpreview.com,driving.ca,edmontonsun.com,familyhandyman.com,financialpost.com,firstcoastnews.com,fox43.com,fox61.com,golfdigest.com,gulflive.com,indiewire.com,kare11.com,kcentv.com,kens5.com,kgw.com,khou.com,kiiitv.com,king5.com,komonews.com,krem.com,ktvb.com,kvue.com,lehighvalleylive.com,lfpress.com,localmemphis.com,masslive.com,mlive.com,motor1.com,myfoxzone.com,newscentermaine.com,newswest9.com,nydailynews.com,ottawacitizen.com,ottawasun.com,pcworld.com,pennlive.com,rd.com,sherdog.com,sidereel.com,silive.com,sportico.com,superherohype.com,syracuse.com,tasteofhome.com,techcrunch.com,thehealthy.com,thv11.com,tj.news,torontosun.com,twinfinite.net,vancouversun.com,variety.com,vibe.com,wbir.com,wcnc.com,weareiowa.com,wfaa.com,wfmynews2.com,wgrz.com,whas11.com,windsorstar.com,wkyc.com,wltx.com,wnep.com,wowhead.com,wqad.com,wthr.com,wtol.com,wtsp.com,wusa9.com,wwd.com,wwltv.com,wzzm13.com##+js(acs, document.getElementsByTagName, .pubads)
 billboard.com,deadline.com,goldderby.com,hollywoodreporter.com,nj.com,robbreport.com,rollingstone.com,weather.com##+js(acs, setTimeout, succeedscene.com)
 foxbusiness.com,foxnews.com##+js(aeld, /load|error/, \,G=null)\,clearTimeout(K)\,!)
 ranker.com##+js(aost, HTMLElement.prototype.insertBefore, /[A-Z] .+chunks\/\d{4}\./)
@@ -56337,6 +56476,7 @@ ekitan.com##+js(set, initHomesTracking, noopFunc)
 ||logcollector.note.com^
 ||logql.yahoo.co.jp^
 ||m-oo-m.com/data/report/
+||m-tag.tver.jp^
 ||majikichi.com/js/tracking.js
 ||mangaraw.to/api/v1/view/
 ||masutabe.info/js/access.js
@@ -56351,6 +56491,7 @@ ekitan.com##+js(set, initHomesTracking, noopFunc)
 ||muragon.com/js/normal/gtag-event.js
 ||mwed.jp/assets/packs/js/measurements/
 ||mxmkitchen.com/in/pcl/track.php
+||nasubi-no-oniwa.com/daitai/measure.js
 ||netkeiba.com/img.dir//ndtracker/
 ||next.rikunabi.com/api/logRecommendRealtimeI2AV2
 ||nhk.or.jp/mpulse/boomerang/
@@ -57077,7 +57218,6 @@ ekitan.com##+js(set, initHomesTracking, noopFunc)
 @@||datadoghq-browser-agent.com^$script,domain=bbcgoodfood.com|cdn.spatialbuzz.com|dashboard.getdriven.app|espn.com|goindigo.in|hungryroot.com|usa.experian.com|wirecutterstore.nytimes.com
 @@||datadome.monster.com.first-party-js.datadome.co^$script,domain=monster.com
 @@||dc.services.visualstudio.com/v2/track$xmlhttprequest,domain=aiskillsnavigator.microsoft.com
-@@||dd.auspost.com.au/tags.js$script,~third-party
 @@||dekra-akademie.de/resource/*/eCom_FrontendV3/assets/js/gtm.js$~third-party
 @@||delta.com/dlhome/ruxitagentjs$~third-party
 @@||dishtv.in/scripts/adobeAnalytics.js$~third-party
@@ -57394,7 +57534,7 @@ ekitan.com##+js(set, initHomesTracking, noopFunc)
 @@||api.lab.amplitude.com^$domain=watch.outsideonline.com
 @@||flag.lab.amplitude.com^$domain=watch.outsideonline.com
 ! ! googletagmanager.com/gtm.js
-@@||googletagmanager.com/gtm.js$domain=3djuegosguias.com|3djuegospc.com|9to5mac.com|acehardware.com|acornonline.com|adorama.com|ads.spotify.com|aena.es|aeon.co.jp|aeromexico.com|afisha.timepad.ru|airhaifa.com|aliexpress.com|almamedia.fi|ampparit.com|anacondastores.com|animeanime.jp|anond.hatelabo.jp|app.joinhandshake.com|applesfera.com|aruba.it|arvopaperi.fi|atgtickets.com|atlasobscura.com|atptour.com|aussiebum.com|auth.max.com|autobild.de|autoplus.fr|autorevue.cz|avis.com|axeptio.eu|b2c.voegol.com.br|backcountry.com|baywa-re.com|bbcgoodfood.com|benesse-style-care.co.jp|besplatka.ua|beterbed.nl|betten.de|biletix.com|binglee.com.au|bombas.com|book.impress.co.jp|bsa-whitelabel.com|bunte.de|businessinsider.jp|butcherblockco.com|bybit.com|bybitglobal.com|caminteresse.fr|campograndenews.com.br|canadiantire.ca|capital.it|carcareplus.jp|carhartt-wip.com|casa.it|cashier.dmm.co.jp|cashier.dmm.com|ccleaner.com|cdek.ru|cdon.fi|checkout.ao.com|chipotle.com|chronopost.fr|cinemacafe.net|cityheaven.net|ckdtrialfinder.natera.com|clickup.com|cmoa.jp|como.fi|complex.com|compradiccion.com|computerbild.de|coolermaster.com|cora.fr|cosmo-hairshop.de|costco.co.jp|costco.co.uk|courses.monoprix.fr|cram.com|crello.com|currys.co.uk|cyclestyle.net|cyclingnews.com|cypress.io|dazeddigital.com|de.hgtv.com|deejay.it|dengekionline.com|dholic.co.jp|digitalocean.com|directoalpaladar.com|directv.com|dlsite.com|dmax.de|dmv.ca.gov|doodle.com|dropps.com|e15.cz|easternbank.com|eat.co.nz|ecmweb.com|ecovacs.com|edwardjones.com|eki-net.com|elcorteingles.es|elnuevodia.com|enmotive.com|episodi.fi|eprice.it|ergotron.com|espinof.com|euronics.ee|euronics.it|expressvpn.com|famesupport.com|fandom.com|farmaciabolli1833.it|feex.co.il|festoolusa.com|finanzen.at|finanzen.ch|finanzen.net|findernet.com|flets.com|flytap.com|focus.de|formula1.com|fortress.com.hk|fortune.com|freenet-funk.de|froxy.com|fum.fi|gamebusiness.jp|gamespark.jp|genbeta.com|glamusha.ru|globalblue.com|globo.com|gorillamind.com|grandhood.dk|gravitydefyer.com|gumtree.com|harveynorman.co.nz|harveynorman.com.au|hatenacorp.jp|headlightrevolution.com|hepsiburada.com|herculesstands.com|hobbyhall.fi|hobbystock.jp|hokkaido-np.co.jp|homeinspector.org|hostingvergelijker.nl|hotelfountaingate.com.au|idealo.at|idealo.co.uk|idealo.de|idealo.es|idealo.fr|idealo.it|iexprofs.nl|iltalehti.fi|independent.co.uk|inferno.fi|inside-games.jp|insiderstore.com.br|insightsoftware.com|investor.natera.com|iodonna.it|iphoneitalia.com|ireland.ie|j-wave.co.jp|jalan.net|jbhifi.co.nz|jbhifi.com.au|jn.pt|join.kazm.com|journaldunet.com|jreastmall.com|junonline.jp|kakuyomu.jp|karriere.at|karriere.heldele.de|kauppalehti.fi|kedronparkhotel.com.au|kfc.co.jp|kilian-metall.de|kinepolis.be|kinepolis.ch|kinepolis.es|kinepolis.fr|kinepolis.lu|kinepolis.nl|kitamura.jp|komputronik.pl|konami.com|kontan.co.id|la7.it|ladepeche.fr|larousse.fr|lastampa.it|lasvegasentuidioma.com|lbc.co.uk|lecker.de|lequipeur.com|level.travel|libellud.com|life.fi|lift.co.za|linternaute.com|lippu.fi|locautorent.com|loopearplugs.com|luko.eu|m1.com|m2o.it|magazineluiza.com.br|mainichi.jp|makitani.net|mall.heiwa.jp|mangaseek.net|marks.com|mcgeeandco.com|mecindo.no|mediamarkt.nl|medibank.com.au|medibankoshc.com.au|mediuutiset.fi|mercell.com|meritonsuites.com.au|midilibre.fr|mikrobitti.fi|mirapodo.de|mobilmania.cz|montcopa.org|morimotohid.com|mustar.meitetsu.co.jp|mycar-life.com|mysmartprice.com|nanikanokami.github.io|nap-camp.com|net-chuko.com|netcombo.com.br|news-postseven.com|newscafe.ne.jp|nexon.com|nflgamepass.com|ngv.vic.gov.au|nielsendodgechryslerjeepram.com|nihontsushin.com|noelleeming.co.nz|nordvpn.com|nourison.com|nove.tv|nowtv.com.tr|o2.co.uk|oakandfort.com|odia.ig.com.br|oetker-shop.de|okwave.jp|olx.ro|onepodcast.it|online-shop.mb.softbank.jp|online.ysroad.co.jp|onlineshop.ocn.ne.jp|order.fiveguys.com|orpi.com|oxylabs.io|papajohns.com|pccomponentes.com|petsathome.com|petzl.com|pgatoursuperstore.com|philips.com|pioneer.eu|plaion.com|plantsome.ca|plex.tv|pohjanmaanhyvinvointi.fi|poprosa.com|porsche.com|portofoonwinkel.nl|post.ch|posti.fi|pptvhd36.com|primeoak.co.uk|prisjakt.nu|prisonfellowship.org|prizehometickets.com.au|proxyscrape.com|qrcode-monkey.com|radiko.jp|radiobob.de|radiorur.de|rbbtoday.com|reanimal.jp|remax.com.ar|resemom.jp|response.jp|rhbgroup.com|rocketnews24.com|rtl.de|rumba.fi|rustih.ru|rydercup.com|sanwacompany.co.jp|saraiva.com.br|saturn.at|savethechildren.it|scan.netsecurity.ne.jp|sciencesetavenir.fr|scotsman.com|service.smt.docomo.ne.jp|servicing.loandepot.com|shonenjumpplus.com|shop.clifbar.com|shop.moen.com|shoprite.com|sloways.eu|smartbox.com|soranews24.com|soundguys.com|soundi.fi|spektrum.de|sport1.de|sportingnews.com|sportiva.shueisha.co.jp|sportmaster.ru|spyder7.com|stage.parco.jp|store-jp.nintendo.com|str.toyokeizai.net|stressless.com|stuttgarter-nachrichten.de|subscribe.greenbuildingadvisor.com|sunnybankhotel.com.au|superesportes.com.br|support.bose.com|support.brother.com|support.creative.com|support.knivesandtools.com|swarajyamag.com|swb.de|talent.lowes.com|talouselama.fi|tbsradio.jp|teddyfood.com|tekniikkatalous.fi|telia.no|thecw.com|theretrofitsource.com|thesandshotel.com.au|tickethour.com|ticketmaster.ae|ticketmaster.at|ticketmaster.be|ticketmaster.ca|ticketmaster.ch|ticketmaster.cl|ticketmaster.co.il|ticketmaster.co.nz|ticketmaster.co.uk|ticketmaster.co.za|ticketmaster.com|ticketmaster.com.au|ticketmaster.com.br|ticketmaster.com.mx|ticketmaster.cz|ticketmaster.de|ticketmaster.dk|ticketmaster.es|ticketmaster.fi|ticketmaster.fr|ticketmaster.gr|ticketmaster.ie|ticketmaster.it|ticketmaster.nl|ticketmaster.no|ticketmaster.pe|ticketmaster.pl|ticketmaster.se|ticketmaster.sg|tickets.georgiaaquarium.org|tide.com|tilt.fi|time.com|tivi.fi|tixcraft.com|tn.com.ar|tomshw.it|topper.com.br|toyota-forklifts.se|trademe.co.nz|tradera.com|transa.ch|tredz.co.uk|trendencias.com|trendenciashombre.com|trendyol-milla.com|trendyol.com|trespa.info|tribuna.com|truckspring.com|tugatech.com.pt|tumi.com|tv-asahi.co.jp|type.jp|uclabruins.com|unieuro.it|uniqlo.com|upc.pl|upwork.com|uqr.to|uusisuomi.fi|veho.fi|vidaextra.com|video.lacnews24.it|video.repubblica.it|vip.de|virginmedia.com|vitonica.com|viviennewestwood-tokyo.com|vox.de|vtvgo.vn|vuokraovi.com|wamiz.com|watson.ch|watsons.com.tr|willyweather.com.au|workingclassheroes.co.uk|wowma.jp|wpb.shueisha.co.jp|www.gov.pl|xatakamovil.com|xxl.se|ybt.sapporobeer.jp|ymobile.jp|yotsuba-shop.com|youpouch.com|zakzak.co.jp|zazzle.com|zennioptical.com|zf1.tohoku-epco.co.jp|zinio.com|zipair.net|zive.cz|zozo.jp
+@@||googletagmanager.com/gtm.js$domain=3djuegosguias.com|3djuegospc.com|9to5mac.com|acehardware.com|acornonline.com|adorama.com|ads.spotify.com|aena.es|aeon.co.jp|aeromexico.com|afisha.timepad.ru|airhaifa.com|aliexpress.com|almamedia.fi|ampparit.com|anacondastores.com|animeanime.jp|anond.hatelabo.jp|app.joinhandshake.com|applesfera.com|aruba.it|arvopaperi.fi|atgtickets.com|atlasobscura.com|atptour.com|aussiebum.com|auth.max.com|autobild.de|autoplus.fr|autorevue.cz|avis.com|axeptio.eu|b2c.voegol.com.br|backcountry.com|baywa-re.com|bbcgoodfood.com|benesse-style-care.co.jp|besplatka.ua|beterbed.nl|betten.de|biletix.com|binglee.com.au|bombas.com|book.impress.co.jp|bsa-whitelabel.com|bunte.de|businessinsider.jp|butcherblockco.com|bybit.com|bybitglobal.com|caminteresse.fr|campograndenews.com.br|canadiantire.ca|capital.it|carcareplus.jp|carhartt-wip.com|casa.it|cashier.dmm.co.jp|cashier.dmm.com|ccleaner.com|cdek.ru|cdon.fi|checkout.ao.com|chipotle.com|chronopost.fr|cinemacafe.net|cityheaven.net|ckdtrialfinder.natera.com|clickup.com|cmoa.jp|colorful.futabanet.jp|como.fi|complex.com|compradiccion.com|computerbild.de|coolermaster.com|cora.fr|cosmo-hairshop.de|costco.co.jp|costco.co.uk|courses.monoprix.fr|cram.com|crello.com|currys.co.uk|cyclestyle.net|cyclingnews.com|cypress.io|dazeddigital.com|de.hgtv.com|deejay.it|dengekionline.com|dholic.co.jp|digitalocean.com|directoalpaladar.com|directv.com|dlsite.com|dmax.de|dmv.ca.gov|doodle.com|dropps.com|e15.cz|easternbank.com|eat.co.nz|ecmweb.com|ecovacs.com|edwardjones.com|eki-net.com|elcorteingles.es|elnuevodia.com|enmotive.com|episodi.fi|eprice.it|ergotron.com|espinof.com|euronics.ee|euronics.it|expressvpn.com|famesupport.com|fandom.com|farmaciabolli1833.it|feex.co.il|festoolusa.com|finanzen.at|finanzen.ch|finanzen.net|findernet.com|flets.com|flytap.com|focus.de|formula1.com|fortress.com.hk|fortune.com|freenet-funk.de|froxy.com|fum.fi|gamebusiness.jp|gamespark.jp|genbeta.com|glamusha.ru|globalblue.com|globo.com|gorillamind.com|grandhood.dk|gravitydefyer.com|gumtree.com|harveynorman.co.nz|harveynorman.com.au|hatenacorp.jp|headlightrevolution.com|hepsiburada.com|herculesstands.com|hobbyhall.fi|hobbystock.jp|hokkaido-np.co.jp|homeinspector.org|hostingvergelijker.nl|hotelfountaingate.com.au|idealo.at|idealo.co.uk|idealo.de|idealo.es|idealo.fr|idealo.it|iexprofs.nl|iltalehti.fi|independent.co.uk|inferno.fi|inside-games.jp|insiderstore.com.br|insightsoftware.com|investor.natera.com|iodonna.it|iphoneitalia.com|ireland.ie|j-wave.co.jp|jalan.net|jbhifi.co.nz|jbhifi.com.au|jn.pt|join.kazm.com|journaldunet.com|jreastmall.com|junonline.jp|kakuyomu.jp|karriere.at|karriere.heldele.de|kauppalehti.fi|kedronparkhotel.com.au|kfc.co.jp|kilian-metall.de|kinepolis.be|kinepolis.ch|kinepolis.es|kinepolis.fr|kinepolis.lu|kinepolis.nl|kitamura.jp|komputronik.pl|konami.com|kontan.co.id|la7.it|ladepeche.fr|larousse.fr|lastampa.it|lasvegasentuidioma.com|lbc.co.uk|lecker.de|lequipeur.com|level.travel|libellud.com|life.fi|lift.co.za|linternaute.com|lippu.fi|locautorent.com|loopearplugs.com|luko.eu|m1.com|m2o.it|magazineluiza.com.br|mainichi.jp|makitani.net|mall.heiwa.jp|mangaseek.net|marks.com|mcgeeandco.com|mecindo.no|mediamarkt.nl|medibank.com.au|medibankoshc.com.au|mediuutiset.fi|mercell.com|meritonsuites.com.au|midilibre.fr|mikrobitti.fi|mirapodo.de|mobilmania.cz|montcopa.org|morimotohid.com|mustar.meitetsu.co.jp|mycar-life.com|mysmartprice.com|nanikanokami.github.io|nap-camp.com|net-chuko.com|netcombo.com.br|news-postseven.com|newscafe.ne.jp|nexon.com|nflgamepass.com|ngv.vic.gov.au|nielsendodgechryslerjeepram.com|nihontsushin.com|noelleeming.co.nz|nordvpn.com|nourison.com|nove.tv|nowtv.com.tr|o2.co.uk|oakandfort.com|odia.ig.com.br|oetker-shop.de|okwave.jp|olx.ro|onepodcast.it|online-shop.mb.softbank.jp|online.ysroad.co.jp|onlineshop.ocn.ne.jp|order.fiveguys.com|orpi.com|oxylabs.io|papajohns.com|pccomponentes.com|petsathome.com|petzl.com|pgatoursuperstore.com|philips.com|pioneer.eu|plaion.com|plantsome.ca|plex.tv|pohjanmaanhyvinvointi.fi|poprosa.com|porsche.com|portofoonwinkel.nl|post.ch|posti.fi|pptvhd36.com|primeoak.co.uk|prisjakt.nu|prisonfellowship.org|prizehometickets.com.au|proxyscrape.com|qrcode-monkey.com|radiko.jp|radiobob.de|radiorur.de|rbbtoday.com|reanimal.jp|remax.com.ar|resemom.jp|response.jp|rhbgroup.com|rocketnews24.com|rtl.de|rumba.fi|rustih.ru|rydercup.com|sanwacompany.co.jp|saraiva.com.br|saturn.at|savethechildren.it|scan.netsecurity.ne.jp|sciencesetavenir.fr|scotsman.com|service.smt.docomo.ne.jp|servicing.loandepot.com|shonenjumpplus.com|shop.clifbar.com|shop.moen.com|shoprite.com|sloways.eu|smartbox.com|soranews24.com|soundguys.com|soundi.fi|spektrum.de|sport1.de|sportingnews.com|sportiva.shueisha.co.jp|sportmaster.ru|spyder7.com|stage.parco.jp|store-jp.nintendo.com|str.toyokeizai.net|stressless.com|stuttgarter-nachrichten.de|subscribe.greenbuildingadvisor.com|sunnybankhotel.com.au|superesportes.com.br|support.bose.com|support.brother.com|support.creative.com|support.knivesandtools.com|swarajyamag.com|swb.de|talent.lowes.com|talouselama.fi|tbsradio.jp|teddyfood.com|tekniikkatalous.fi|telia.no|thecw.com|theretrofitsource.com|thesandshotel.com.au|tickethour.com|ticketmaster.ae|ticketmaster.at|ticketmaster.be|ticketmaster.ca|ticketmaster.ch|ticketmaster.cl|ticketmaster.co.il|ticketmaster.co.nz|ticketmaster.co.uk|ticketmaster.co.za|ticketmaster.com|ticketmaster.com.au|ticketmaster.com.br|ticketmaster.com.mx|ticketmaster.cz|ticketmaster.de|ticketmaster.dk|ticketmaster.es|ticketmaster.fi|ticketmaster.fr|ticketmaster.gr|ticketmaster.ie|ticketmaster.it|ticketmaster.nl|ticketmaster.no|ticketmaster.pe|ticketmaster.pl|ticketmaster.se|ticketmaster.sg|tickets.georgiaaquarium.org|tide.com|tilt.fi|time.com|tivi.fi|tixcraft.com|tn.com.ar|tomshw.it|topper.com.br|toyota-forklifts.se|trademe.co.nz|tradera.com|transa.ch|tredz.co.uk|trendencias.com|trendenciashombre.com|trendyol-milla.com|trendyol.com|trespa.info|tribuna.com|truckspring.com|tugatech.com.pt|tumi.com|tv-asahi.co.jp|type.jp|uclabruins.com|unieuro.it|uniqlo.com|upc.pl|upwork.com|uqr.to|uusisuomi.fi|veho.fi|vidaextra.com|video.lacnews24.it|video.repubblica.it|vip.de|virginmedia.com|vitonica.com|viviennewestwood-tokyo.com|vox.de|vtvgo.vn|vuokraovi.com|wamiz.com|watson.ch|watsons.com.tr|willyweather.com.au|workingclassheroes.co.uk|wowma.jp|wpb.shueisha.co.jp|www.gov.pl|xatakamovil.com|xxl.se|ybt.sapporobeer.jp|ymobile.jp|yotsuba-shop.com|youpouch.com|zakzak.co.jp|zazzle.com|zennioptical.com|zf1.tohoku-epco.co.jp|zinio.com|zipair.net|zive.cz|zozo.jp
 ! ! google-analytics.com/analytics.js
 @@||google-analytics.com/analytics.js$domain=beinsports.com|brooklinen.com|carnesvizzera.ch|cmoa.jp|ecmweb.com|enmotive.com|healthrangerstore.com|hobbyhall.fi|infoconso-multimedia.fr|jackbox.tv|k2radio.com|koel.com|kowb1290.com|ligtv.com.tr|meritonsuites.com.au|nabortu.ru|news.gamme.com.tw|novatv.bg|papajohns.com|poiskstroek.ru|rzd.ru|saturn.at|schweizerfleisch.ch|skaties.lv|stressless.com|teddyfood.com|tracking.narvar.com|tradera.com|tribuna.com|truwin.com|tuasaude.com|unicef.de|viandesuisse.ch|vox.de|westernunion.com|worldsbiggestpacman.com|xxl.se
 ! ! googletagmanager.com/gtag/js
