@@ -330,8 +330,11 @@ export function BotEdit({
 					own.current = saved;
 					setTasks((current) =>
 						current.map((task) => {
-							const hook = saved.tasks?.find((item) => item.id === task.id)?.hook;
-							return hook ? { ...task, hook } : task;
+							const stored = saved.tasks?.find((item) => item.id === task.id);
+							if (!stored) return task;
+							// The app's own: a task that no longer starts by itself is not paused any more.
+							const { paused: _paused, ...rest } = task;
+							return { ...rest, ...(stored.hook ? { hook: stored.hook } : {}), ...(stored.paused ? { paused: true } : {}) };
 						})
 					);
 				}
