@@ -10,7 +10,8 @@ export type ChatLink =
 	| { kind: 'file' | 'folder'; key: string; path: string; name: string; parent: string }
 	| { kind: 'asset'; key: string; path: string; name: string; parent: string };
 
-export type WorkspaceIndex = { root: string; kinds: ReadonlyMap<string, 'file' | 'directory'> };
+// folder: the one the chat works in, when a bot or a task has one of its own; its relative paths start there.
+export type WorkspaceIndex = { root: string; folder?: string; kinds: ReadonlyMap<string, 'file' | 'directory'> };
 
 type Tabs = Map<unknown, Route | undefined>;
 
@@ -64,6 +65,7 @@ function item(value: unknown, workspace: WorkspaceIndex | undefined): ChatLink |
 	if (!workspace || typeof value !== 'string') return undefined;
 	const root = workspace.root.replace(/\\/g, '/').replace(/\/$/, '');
 	let path = value.trim().replace(/\\/g, '/');
+	if (workspace.folder && !/^(\/|[A-Za-z]:\/)/.test(path)) path = `${workspace.folder.replace(/\\/g, '/').replace(/\/$/, '')}/${path.replace(/^\.\//, '')}`;
 	if (path.startsWith(`${root}/`)) path = path.slice(root.length + 1);
 	path = path.replace(/^\.\//, '').replace(/\/$/, '');
 	const kind = workspace.kinds.get(path);

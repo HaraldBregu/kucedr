@@ -478,7 +478,9 @@ function PageContent(): ReactElement {
 			staleIndexRef.current = true;
 		});
 	}, [agent.isLoading, chatSessionId]);
-	const links = useMemo(() => chatLinks(visibleMessages, workspaceIndex), [visibleMessages, workspaceIndex]);
+	const botFolder = (agent.bot ?? startedBot)?.folder;
+	const chatIndex = useMemo(() => workspaceIndex && { ...workspaceIndex, folder: botFolder }, [workspaceIndex, botFolder]);
+	const links = useMemo(() => chatLinks(visibleMessages, chatIndex), [visibleMessages, chatIndex]);
 	useEffect(() => {
 		setChatSearch((current) => (!current.query || current.session === chatSessionId ? current : { query: '' }));
 	}, [chatSessionId]);
