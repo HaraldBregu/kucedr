@@ -97,6 +97,7 @@ export function registerIpcHandlers(
 			{
 				chats,
 				bots: botHarness,
+				terminals: terminalManager,
 				windows: windowContextManager,
 				apps: appRegistry,
 				openWindow: options.openWorkspaceWindow,
