@@ -1,4 +1,5 @@
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import fsPromises from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -11,14 +12,15 @@ jest.mock('../../../../src/main/shared/user_data_location', () => ({
 jest.mock('../../../../src/main/events/emit', () => ({ emit: mockEmit }));
 jest.mock('../../../../src/main/events/flush', () => ({ flushOutput: jest.fn() }));
 
-type Runs = typeof import('../../../../src/main/runs');
+type Runs = typeof import('../../../../src/main/runs') & typeof import('../../../../src/main/runs/move');
 
 const folder = path.join(root, 'logs', 'runs');
 
-function load(): Runs {
+function load(keyAvailable = (): boolean => true): Runs {
 	let runs: Runs | undefined;
 	jest.isolateModules(() => {
-		runs = jest.requireActual<Runs>('../../../../src/main/runs');
+		jest.requireActual<typeof import('electron')>('electron').safeStorage.isEncryptionAvailable = keyAvailable;
+		runs = { ...jest.requireActual<Runs>('../../../../src/main/runs'), ...jest.requireActual<Runs>('../../../../src/main/runs/move') };
 	});
 	return runs!;
 }
@@ -33,6 +35,11 @@ function start(runs: Runs, id: string, output = `output of ${id}`, chatId = 'c')
 }
 
 const states = (runs: Runs): string[] => runs.listRuns().map(({ id, state }) => `${id} ${state}`);
+const outputs = (): string[] => readdirSync(path.join(root, 'sandbox')).sort();
+const left = async (...names: string[]): Promise<void> => {
+	for (const end = Date.now() + 3_000; outputs().join() !== names.join() && Date.now() < end; ) await new Promise((resolve) => setImmediate(resolve));
+	expect(outputs()).toEqual(names);
+};
 
 beforeEach(() => {
 	rmSync(root, { recursive: true, force: true });
@@ -104,7 +111,7 @@ describe('commands in the background', () => {
 		expect(runs.readRunLog('other')).toBe('');
 	});
 
-	it('removes everything a deleted chat ran and leaves other chats alone', () => {
+	it('removes everything a deleted chat ran and leaves other chats alone', async () => {
 		const runs = load();
 		start(runs, 'mine', 'private', 'a');
 		runs.finishRun('mine', 0, null);
@@ -119,10 +126,21 @@ describe('commands in the background', () => {
 
 		expect(states(runs)).toEqual(['other done']);
 		expect(readdirSync(folder).sort()).toEqual(['other.log', 'runs.json']);
-		expect(readdirSync(path.join(root, 'sandbox')).sort()).toEqual(['bash-a-1.txt', 'bash-b-1.log']);
+		await left('bash-a-1.txt', 'bash-b-1.log');
 		expect(mockEmit.mock.calls).toEqual([['script.exited', 'script/open', expect.objectContaining({ signal: 'SIGTERM' })]]);
 		runs.finishRun('open', 0, null);
 		expect(readdirSync(folder).sort()).toEqual(['other.log', 'runs.json']);
+		expect(states(load())).toEqual(['other done']);
+	});
+
+	it('takes the commands of a moved chat along, also for the next start, and no others', () => {
+		const runs = load();
+		for (const [id, chat] of [['mine', 'a'], ['other', 'b']]) {
+			start(runs, id, undefined, chat);
+			runs.finishRun(id, 0, null);
+		}
+		runs.moveRuns('a', 'elsewhere');
+		for (const of of [runs, load()]) expect(Object.fromEntries(of.listRuns().map(({ id, workspaceId }) => [id, workspaceId]))).toEqual({ mine: 'elsewhere', other: 'w' });
 	});
 
 	it('does not clear outputs through a linked folder', () => {
@@ -130,10 +148,25 @@ describe('commands in the background', () => {
 		mkdirSync(other, { recursive: true });
 		writeFileSync(path.join(other, 'bash-a-1.log'), 'kept');
 		symlinkSync(other, path.join(root, 'sandbox'), 'junction');
+		const rm = jest.spyOn(fsPromises, 'rm');
 
 		load().removeOutputs();
 
+		expect(rm).not.toHaveBeenCalled();
 		expect(existsSync(path.join(other, 'bash-a-1.log'))).toBe(true);
+	});
+
+	it('removes at the start all that commands left, but nothing a link there leads to', async () => {
+		const other = path.join(root, 'elsewhere');
+		for (const name of [other, path.join(root, 'sandbox', 'cache')]) mkdirSync(name, { recursive: true });
+		writeFileSync(path.join(other, 'mine.txt'), 'kept');
+		for (const name of ['bash-a-1.log', 'key.pem', path.join('cache', 'x')]) writeFileSync(path.join(root, 'sandbox', name), 'x');
+		symlinkSync(other, path.join(root, 'sandbox', 'link'), 'junction');
+
+		load().removeOutputs();
+
+		await left();
+		expect(readdirSync(other)).toEqual(['mine.txt']);
 	});
 
 	it('keeps the last hundred ended commands and every open one', () => {
@@ -163,5 +196,27 @@ describe('commands in the background', () => {
 		start(runs, 'a');
 		runs.finishRun('a', 0, null);
 		expect(JSON.parse(readFileSync(path.join(folder, 'runs.json'), 'utf8'))).toHaveLength(1);
+		const [aside] = readdirSync(folder).filter((name) => name.startsWith('runs.json.damaged-'));
+		expect(readFileSync(path.join(folder, aside), 'utf8')).toBe('[{"id":');
+	});
+
+	it('saves nothing over a history it cannot read without the key, and reads it once the key is back', () => {
+		mkdirSync(path.join(root, 'settings'), { recursive: true });
+		const key = Buffer.from(Buffer.alloc(32, 7).toString('base64')).toString('base64');
+		writeFileSync(path.join(root, 'settings', 'vault.json'), JSON.stringify({ enabled: true, key }));
+		const before = load();
+		start(before, 'good');
+		before.finishRun('good', 0, null);
+		const saved = readFileSync(path.join(folder, 'runs.json'));
+		expect(saved.toString('latin1')).not.toContain('npm run dev');
+		let available = false;
+		const runs = load(() => available);
+
+		expect(runs.listRuns()).toEqual([]);
+		runs.forgetRuns('b');
+		available = true;
+		expect(states(runs)).toEqual(['good done']);
+		expect(readdirSync(folder).sort()).toEqual(['good.log', 'runs.json']);
+		expect(readFileSync(path.join(folder, 'runs.json'))).toEqual(saved);
 	});
 });

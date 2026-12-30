@@ -101,17 +101,18 @@ describe('the captures of a case', () => {
 	});
 });
 
+const edit = (directory: string, change: (manifest: { files: Record<string, string> }) => void): void => {
+	const file = path.join(directory, 'manifest.json');
+	const manifest = JSON.parse(readFileSync(file, 'utf8')) as { files: Record<string, string> };
+	change(manifest);
+	writeFileSync(file, JSON.stringify(manifest));
+};
+
 describe('the evidence bundle', () => {
 	const make = (): string => {
 		capture('a.png', { title: '=HYPERLINK("http://bad.example")', url: 'https://example.com/?a=1,2' });
 		logCase('note', { text: 'done' }, sealed);
 		return exportBundle(sealed, 'Shop: 1/2', path.join(folder, 'out'));
-	};
-	const edit = (directory: string, change: (manifest: { files: Record<string, string> }) => void): void => {
-		const file = path.join(directory, 'manifest.json');
-		const manifest = JSON.parse(readFileSync(file, 'utf8')) as { files: Record<string, string> };
-		change(manifest);
-		writeFileSync(file, JSON.stringify(manifest));
 	};
 
 	it('holds the captures, the log and their hashes, and passes its own check', () => {
@@ -161,6 +162,41 @@ describe('the evidence bundle', () => {
 				edit(directory, ({ files }) => void (files['case-log.jsonl'] = sha256(readFileSync(file))));
 			},
 		],
+		['a file nobody listed', 'notes.txt', (directory) => writeFileSync(path.join(directory, 'notes.txt'), '')],
+		[
+			'a picture the log does not know, listed in the manifest',
+			'captures/b.png',
+			(directory) => {
+				writeFileSync(path.join(directory, 'captures', 'b.png'), 'b');
+				edit(directory, ({ files }) => void (files['captures/b.png'] = sha256('b')));
+			},
+		],
+		[
+			'a record taken out together with its line in the manifest',
+			'captures/a.png.json',
+			(directory) => {
+				rmSync(path.join(directory, 'captures', 'a.png.json'));
+				edit(directory, ({ files }) => void delete files['captures/a.png.json']);
+			},
+		],
+		[
+			'an entry of the log changed together with its hash in the manifest',
+			'log',
+			(directory) => {
+				const file = path.join(directory, 'case-log.jsonl');
+				writeFileSync(file, readFileSync(file, 'utf8').replace('"done"', '"gone"'));
+				edit(directory, ({ files }) => void (files['case-log.jsonl'] = sha256(readFileSync(file))));
+			},
+		],
+		[
+			'a token the log does not know, listed in the manifest',
+			'timestamps/log-1.tsr',
+			(directory) => {
+				mkdirSync(path.join(directory, 'timestamps'));
+				writeFileSync(path.join(directory, 'timestamps', 'log-1.tsr'), 'token');
+				edit(directory, ({ files }) => void (files['timestamps/log-1.tsr'] = sha256('token')));
+			},
+		],
 		[
 			'a file outside of it',
 			'../../outside',
@@ -208,8 +244,13 @@ describe('the trusted timestamp', () => {
 		const directory = exportBundle(sealed, 'Shop', path.join(folder, 'out'));
 		expect(checkBundle(directory)).toMatchObject({ ok: true, stampedThrough: 1 });
 		const token = path.join(directory, 'timestamps', path.basename(file));
+		const name = `timestamps/${path.basename(file)}`;
 		writeFileSync(token, 'other');
+		edit(directory, ({ files }) => void (files[name] = sha256('other')));
 		expect(checkBundle(directory)).toMatchObject({ ok: false, stampedThrough: null });
+		rmSync(token);
+		edit(directory, ({ files }) => void delete files[name]);
+		expect(checkBundle(directory)).toMatchObject({ ok: false, stampedThrough: null, problems: [expect.stringContaining(path.basename(file))] });
 	});
 
 	it.each<[string, (request: Buffer) => Buffer, number]>([
@@ -217,6 +258,8 @@ describe('the trusted timestamp', () => {
 		['a refusal', (request) => granted(request, 2), 200],
 		['a page', () => Buffer.from('<html>sign in</html>'), 200],
 		['a token for something else', () => granted(Buffer.alloc(80, 1)), 200],
+		['a token for this entry from an earlier request', (request) => granted(request.subarray(0, -8)), 200],
+		['a token for another entry', (request) => granted(request.subarray(-14)), 200],
 	])('keeps no token when the service answers with %s', async (_name, body, status) => {
 		logCase('note', {}, sealed);
 		setTimestampService(sealed, service);

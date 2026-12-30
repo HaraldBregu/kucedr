@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { dialog } from 'electron';
@@ -120,6 +120,36 @@ it('puts the installed code back at the next start when the app went down during
 
 	expect(read('plugins/mine/index.js')).toBe('installed');
 	expect(read('skills/new/SKILL.md')).toBeUndefined();
+	expect(existsSync(hold)).toBe(false);
+});
+
+it('leaves enough behind during a restore to put the installed code back after a crash', async () => {
+	answer('keep');
+	const crashed = mkdtempSync(path.join(tmpdir(), 'kucedr-hold-crashed-'));
+	await holdRestoredCode(async () => {
+		await inPlace();
+		cpSync(data, crashed, { recursive: true });
+	});
+	rmSync(data, { recursive: true, force: true });
+	process.env.KUCEDR_E2E_DATA_ROOT = data = crashed;
+	expect(read('plugins/mine/index.js')).toBe('restored');
+
+	recoverRestoredCode();
+
+	expect(read('plugins/mine/index.js')).toBe('installed');
+	expect(read('skills/new/SKILL.md')).toBeUndefined();
+});
+
+it('goes on where a start that broke off had put some of the code back', () => {
+	const hold = unfinished();
+	write(hold, 'ready', JSON.stringify(['plugins', 'skills']));
+	write(hold, 'before/skills/mine/SKILL.md', 'installed skill');
+	write(data, 'skills/mine/SKILL.md', 'restored skill');
+
+	recoverRestoredCode();
+
+	expect(read('plugins/mine/index.js')).toBe('installed');
+	expect(read('skills/mine/SKILL.md')).toBe('installed skill');
 	expect(existsSync(hold)).toBe(false);
 });
 

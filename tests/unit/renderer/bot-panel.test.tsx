@@ -8,6 +8,8 @@ import { useChatRoute } from '../../../src/renderer/src/chat/route';
 import { ResizablePanelGroup } from '../../../src/renderer/src/components/ui/resizable';
 import { ChatSessionContext } from '../../../src/renderer/src/contexts/chat-session';
 import { BotPanel } from '../../../src/renderer/src/pages/home/bots/Panel';
+import { readDraft } from '../../../src/renderer/src/pages/home/draft/read';
+import { saveDraft } from '../../../src/renderer/src/pages/home/draft/save';
 import type { AgentSessionSummary } from '../../../src/shared/agent_types';
 import type { Bot } from '../../../src/shared/bot';
 import { flush } from './flush';
@@ -29,7 +31,7 @@ jest.mock('../../../src/renderer/src/pages/home/bots/Edit', () => ({
 }));
 
 const bots = { list: jest.fn(), sessions: jest.fn(), start: jest.fn(), remove: jest.fn(), pause: jest.fn() };
-const agent = { holdPromptFiles: jest.fn(), renameSession: jest.fn(), archiveSession: jest.fn(), deleteSession: jest.fn(), setSessionModel: jest.fn(), clearMessages: jest.fn(), openSessionFolder: jest.fn() };
+const agent = { holdPromptFiles: jest.fn(), renameSession: jest.fn(), archiveSession: jest.fn(), deleteSession: jest.fn(), setSessionModel: jest.fn(), clearMessages: jest.fn(), compactSession: jest.fn(), openSessionFolder: jest.fn() };
 const showContextMenu = jest.fn();
 const setTitle = jest.fn();
 let changed = (): void => undefined;
@@ -121,14 +123,21 @@ it('knows the bot of a chat that has no message yet', async () => {
 });
 
 it('lists the chats, the ones that wait for the user on top, and who started the others', async () => {
-	await show([bot('Ada'), bot('Bea')], [chat('one'), chat('asks', { needs: 'May I write?' }), chat('night', { delegatedBy: 'schedule' }), chat('sent', { delegatedBy: 'bea' }), chat('still', { program: 'claude', paused: true }), chat('gone', { archived: true })]);
+	await show([bot('Ada'), bot('Bea')], [chat('one'), chat('asks', { needs: 'May I write?' }), chat('night', { delegatedBy: 'schedule' }), chat('sent', { delegatedBy: 'bea' }), chat('still', { program: 'claude', paused: true }), chat('gone', { archived: true }), chat('own', { delegatedBy: 'ada' })]);
 	const waiting = within(document.getElementById('needs')?.closest('section') ?? panel().getByText('Needs you').closest('section')!);
 	expect(waiting.getByText('Chat asks')).toBeInTheDocument();
 	expect(waiting.queryByText('Chat one')).not.toBeInTheDocument();
 	expect(row('night')).toHaveTextContent('Scheduled');
 	expect(row('sent')).toHaveTextContent('From Bea');
+	expect(row('own')).not.toHaveTextContent('From Ada');
 	expect(row('still')).toHaveTextContent('Paused');
 	expect(panel().queryByText('Chat gone')).not.toBeInTheDocument();
+});
+
+it('lists an archived chat while that one is open', async () => {
+	await show([bot('Ada')], [chat('one'), chat('gone', { archived: true }), chat('past', { archived: true })], { start: 'gone' });
+	expect(row('gone')).toHaveAttribute('aria-current', 'page');
+	expect(panel().queryByText('Chat past')).not.toBeInTheDocument();
 });
 
 it('does not start the form again while the bot works, only when its settings changed', async () => {
@@ -144,12 +153,13 @@ it('does not start the form again while the bot works, only when its settings ch
 });
 
 it('moves to the next chat when the open one is archived, and stays when another is', async () => {
-	await show([bot('Ada')], [chat('one'), chat('two'), chat('three')]);
+	await show([bot('Ada')], [chat('one'), chat('two'), chat('three')], { start: 'two' });
+	await menu('three', 'archive');
+	await flush();
+	expect(agent.archiveSession.mock.calls).toEqual([['three', true]]);
+	expect(screen.getByTestId('open')).toHaveTextContent('two');
 	await menu('two', 'archive');
-	expect(agent.archiveSession.mock.calls).toEqual([['two', true]]);
-	expect(screen.getByTestId('open')).toHaveTextContent('one');
-	await menu('one', 'archive');
-	await waitFor(() => expect(screen.getByTestId('open')).toHaveTextContent('two'));
+	await waitFor(() => expect(screen.getByTestId('open')).toHaveTextContent('one'));
 	expect(screen.getByTestId('place')).toHaveTextContent('/bots/ada/');
 });
 
@@ -159,6 +169,17 @@ it('leaves for a new chat when its last one is deleted', async () => {
 	await confirmed('Delete');
 	expect(agent.deleteSession.mock.calls).toEqual([['one']]);
 	await waitFor(() => expect(screen.getByTestId('open')).toHaveTextContent(/^[0-9a-f-]{36}$/));
+});
+
+it('deletes the chat whose menu was opened, not the others that were picked', async () => {
+	await show([bot('Ada')], [chat('one'), chat('two'), chat('three')]);
+	saveDraft('three', 'Not sent');
+	fireEvent.click(row('one'), { ctrlKey: true });
+	fireEvent.click(row('two'), { ctrlKey: true });
+	await menu('three', 'delete');
+	await confirmed('Delete');
+	expect(agent.deleteSession.mock.calls).toEqual([['three']]);
+	expect(readDraft('three')).toBe('');
 });
 
 it('deletes every chat of the bot only from the menu that says so', async () => {
@@ -185,6 +206,23 @@ it('clears a chat only once confirmed, and tells the chat that is open', async (
 	window.removeEventListener('kucedr:session-history-cleared', listen);
 });
 
+it('tells a chat that it was compacted only when it was', async () => {
+	const compacted = jest.fn();
+	const listen = (event: Event): void => void compacted((event as CustomEvent<string>).detail);
+	window.addEventListener('kucedr:session-compacted', listen);
+	await show([bot('Ada')], [chat('one')]);
+	agent.compactSession.mockResolvedValue({ status: 'not_needed', retainedMessages: 2, removedMessages: 0 });
+	await menu('one', 'compact');
+	await confirmed('Compact conversation');
+	expect(agent.compactSession.mock.calls).toEqual([['one']]);
+	expect(compacted).not.toHaveBeenCalled();
+	agent.compactSession.mockResolvedValue({ status: 'compacted', retainedMessages: 2, removedMessages: 9 });
+	await menu('one', 'compact');
+	await confirmed('Compact conversation');
+	await waitFor(() => expect(compacted.mock.calls).toEqual([['one']]));
+	window.removeEventListener('kucedr:session-compacted', listen);
+});
+
 it.each<[string, Partial<AgentSessionSummary>, string[], string[]]>([
 	['a chat', {}, ['clear', 'compact', 'export:md'], []],
 	['a chat on a coding agent', { harness: 'claude' }, ['clear', 'export:md'], ['compact']],
@@ -205,13 +243,16 @@ it('renames the open chat in its title too', async () => {
 	await userEvent.keyboard('Ideas{Enter}');
 	expect(agent.renameSession.mock.calls).toEqual([['one', 'Ideas']]);
 	await waitFor(() => expect(setTitle).toHaveBeenCalledWith('Ideas', 'one'));
+	await menu('one', 'rename');
+	await userEvent.keyboard('Other{Escape}');
+	expect(agent.renameSession).toHaveBeenCalledTimes(1);
 });
 
 it('starts a chat or a terminal, and tells when that failed', async () => {
 	await show([bot('Ada')], [chat('one')]);
 	await userEvent.click(panel().getByRole('button', { name: 'New Chat' }));
 	await waitFor(() => expect(bots.start).toHaveBeenCalledWith('ada', expect.any(String), undefined));
-	expect(screen.getByTestId('open')).toHaveTextContent(bots.start.mock.calls[0][1]);
+	await waitFor(() => expect(screen.getByTestId('open')).toHaveTextContent(bots.start.mock.calls[0][1]));
 
 	bots.start.mockClear().mockRejectedValue(new Error('no'));
 	const open = screen.getByTestId('open').textContent!;
@@ -251,6 +292,7 @@ it('folds away beside another panel and comes back, the choice of the user kept'
 	expect(shown()).toBe(true);
 	await userEvent.click(screen.getByRole('button', { name: 'Toggle bot sidebar' }));
 	expect(shown()).toBe(false);
+	expect(localStorage.getItem('bot-panel-hidden')).toBe('1');
 	await fold(true);
 	await fold(false);
 	expect(shown()).toBe(false);

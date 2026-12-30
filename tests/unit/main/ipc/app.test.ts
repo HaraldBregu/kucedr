@@ -75,7 +75,7 @@ describe('the menu of a picture, a sound or a video', () => {
 		await call(channel, `made/one.${type}`);
 		await menu().at(-1)?.click?.();
 		menu().at(-3)?.click?.();
-		await new Promise((resolve) => setTimeout(resolve, 20));
+		for (let tries = 0; !(existsSync(copy) && readFileSync(copy, 'utf8')) && tries < 200; tries += 1) await new Promise((resolve) => setTimeout(resolve, 5));
 
 		expect(readFileSync(copy, 'utf8')).toBe('content');
 		expect(electron.clipboard.writeText).toHaveBeenCalledWith(path.join(files, `made/one.${type}`));

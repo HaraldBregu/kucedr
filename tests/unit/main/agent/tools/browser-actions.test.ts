@@ -162,14 +162,16 @@ describe('which tab is used', () => {
 		expect(all()).toEqual([user, elsewhere]);
 	});
 
-	it('is marked as worked in for as long as an action runs, also one that fails', async () => {
+	it('is marked as worked in for as long as an action runs, also one that fails, and warns again of sites the user went on to', async () => {
 		const { tab } = show('<button data-hit>Go</button>');
 		let during: number | undefined;
 		contents(tab).script = () => {
 			during = acting.get('chat');
 			throw new Error('broken');
 		};
+		tab.passed = new Set(['bad.example']);
 		await expect(browse({ action: 'snapshot' })).rejects.toThrow('broken');
+		expect(tab.passed).toBeUndefined();
 		expect(during).toBe(1);
 		expect(acting.size).toBe(0);
 	});

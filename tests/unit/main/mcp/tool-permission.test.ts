@@ -83,6 +83,17 @@ it('asks again after the server moved to another address', () => {
 	expect(getMcpToolPermission('mail', 'send')).toBe('ask');
 });
 
+it('asks again when all servers are saved at once and one has another address', () => {
+	setMcpToolPermission('mail', 'send', 'allow');
+	setAgentProfileTool('chat', reference, { permission: 'allow' });
+
+	setMcpServers({ mail: { type: 'http', url: 'https://other.example/mcp', enabled: true } });
+	saveMcpToolCatalog('mail', [send, read]);
+
+	expect(getMcpToolPermission('mail', 'send')).toBe('ask');
+	expect(getAgentProfileGrant('chat', reference)).toBeUndefined();
+});
+
 it('asks before a tool runs, and takes no lasting yes for it, while the tools of a changed server are not listed again', () => {
 	setMcpToolPermission('mail', 'send', 'allow');
 	upsertMcpServer('mail', { type: 'http', url, enabled: true, headers: { 'X-Team': 'new' } });

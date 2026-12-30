@@ -144,6 +144,10 @@ it('cancels an inline folder rename with Escape', async () => {
 	await user.keyboard('{Escape}');
 	expect(screen.queryByRole('textbox', { name: 'Name' })).not.toBeInTheDocument();
 	expect(screen.getByText('Notes')).toBeInTheDocument();
+	fireEvent.contextMenu(screen.getByText('Notes').closest('summary') as HTMLElement);
+	await screen.findByRole('textbox', { name: 'Name' });
+	await user.keyboard('{Enter}');
+	expect(screen.queryByRole('textbox', { name: 'Name' })).not.toBeInTheDocument();
 	expect(renameWorkspaceEntry).not.toHaveBeenCalled();
 });
 
@@ -196,9 +200,9 @@ describe('several entries', () => {
 	const file = (path: string): object => ({ type: 'file', name: path.split('/').at(-1), path });
 	const onEntryDeleted = jest.fn();
 	const work = { id: 'work', name: 'Work', folder: '/work', missing: false, route: 'direct' as const };
-	const show = async (beforeEntryChange?: () => Promise<void>): Promise<ReturnType<typeof userEvent.setup>> => {
+	const show = async (beforeEntryChange?: () => Promise<void>): Promise<ReturnType<typeof userEvent.setup> & { unmount: () => void }> => {
 		listWorkspaceFiles.mockResolvedValue([file('a.md'), file('b.md'), file('c.md')]);
-		render(
+		const { unmount } = render(
 			<SpacesContext.Provider value={{ current: 'default', workspaces: [{ ...work, id: 'default', name: 'Personal' }, work, { ...work, id: 'gone', name: 'Gone', missing: true }], select: jest.fn() }}>
 				<MemoryRouter>
 					<WorkspaceSidebar onFileSelect={jest.fn()} onEntryRenamed={jest.fn()} onEntryDeleted={onEntryDeleted} selectedPath={null} beforeEntryChange={beforeEntryChange} />
@@ -206,7 +210,7 @@ describe('several entries', () => {
 			</SpacesContext.Provider>
 		);
 		await screen.findByRole('button', { name: 'a.md' });
-		return userEvent.setup();
+		return Object.assign(userEvent.setup(), { unmount });
 	};
 	const pick = async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
 		await user.click(screen.getByRole('button', { name: 'a.md' }));
@@ -265,6 +269,30 @@ describe('several entries', () => {
 		fireEvent.contextMenu(screen.getByRole('button', { name: 'b.md' }));
 		expect(await screen.findByRole('alert')).toHaveTextContent('Unable to save file.');
 		expect(transferWorkspaceEntry).not.toHaveBeenCalled();
+	});
+
+	it('are left alone by the menu of another one', async () => {
+		const user = await show();
+		await pick(user);
+		showContextMenu.mockResolvedValue('delete');
+		fireEvent.contextMenu(screen.getByRole('button', { name: 'b.md' }));
+		await waitFor(() => expect(deleteWorkspaceFile).toHaveBeenCalled());
+		await act(async () => undefined);
+		expect(deleteWorkspaceFile.mock.calls).toEqual([['b.md']]);
+	});
+
+	it('are told about elsewhere when they arrive after the page was left', async () => {
+		const notify = jest.fn().mockResolvedValue(undefined);
+		Object.defineProperty(window, 'app', { configurable: true, value: { notify } });
+		const { unmount } = await show();
+		let arrive: (result: string) => void = () => undefined;
+		transferWorkspaceEntry.mockReturnValue(new Promise((resolve) => (arrive = resolve)));
+		showContextMenu.mockResolvedValue('copy:work');
+		fireEvent.contextMenu(screen.getByRole('button', { name: 'b.md' }));
+		await waitFor(() => expect(transferWorkspaceEntry).toHaveBeenCalled());
+		unmount();
+		await act(async () => arrive('done'));
+		expect(notify.mock.calls).toEqual([['workspaceSidebar.copyDone b.md']]);
 	});
 
 	it('stay when a folder is deleted with the keyboard', async () => {

@@ -168,6 +168,35 @@ describe('protocol security', () => {
 		});
 	});
 
+	it('gives the microphone and the clipboard only to the main page of a window of the app, and nothing else to anyone', () => {
+		const appRegistry = new AppRegistry();
+		const [own, view, stray] = [{ id: 8 }, { id: 7, once: jest.fn() }, { id: 9 }];
+		appRegistry.register(view, 'workspace');
+		jest.mocked(BrowserWindow.fromWebContents).mockImplementation((contents) => ((contents as unknown) === stray ? null : ({} as Electron.BrowserWindow)));
+		setupMediaPermissionHandlers(appRegistry);
+		const check = jest.mocked(session.defaultSession.setPermissionCheckHandler).mock.calls[0][0]!;
+		const request = jest.mocked(session.defaultSession.setPermissionRequestHandler).mock.calls[0][0]!;
+		const page = pathToFileURL(path.join(app.getAppPath(), 'out/renderer/index.html')).toString();
+		const checked = (contents: object | null, permission: string, change: object = {}, origin = 'file://'): boolean =>
+			check(contents as never, permission as never, origin, { isMainFrame: true, mediaType: 'audio', requestingUrl: page, ...change } as never);
+		const asked = (contents: object, permission: string, change: object = {}): boolean => {
+			const callback = jest.fn();
+			request(contents as never, permission as never, callback, { isMainFrame: true, mediaTypes: ['audio'], requestingUrl: page, ...change } as never);
+			expect(callback).toHaveBeenCalledTimes(1);
+			return callback.mock.calls[0][0];
+		};
+
+		expect([checked(own, 'media'), checked(own, 'clipboard-read'), checked(own, 'clipboard-sanitized-write'), asked(own, 'media'), asked(own, 'clipboard-read')]).toEqual([true, true, true, true, true]);
+		const foreign = { requestingUrl: 'https://site.example/' };
+		for (const permission of ['media', 'clipboard-read', 'clipboard-sanitized-write']) {
+			expect([permission, checked(own, permission, { isMainFrame: false }), checked(own, permission, foreign, 'https://site.example'), checked(stray, permission), checked(null, permission)]).toEqual([permission, false, false, false, false]);
+			expect([permission, asked(own, permission, { isMainFrame: false }), asked(own, permission, foreign), asked(stray, permission)]).toEqual([permission, false, false, false]);
+		}
+		expect(checked(own, 'media', { mediaType: 'unknown' })).toBe(false);
+		for (const permission of ['geolocation', 'notifications', 'usb', 'fullscreen']) expect([permission, checked(own, permission), asked(own, permission)]).toEqual([permission, false, false]);
+		for (const [permission, allowed] of [['fullscreen', true], ['clipboard-sanitized-write', true], ['clipboard-read', false], ['media', false]] as const) expect([permission, checked(view, permission), asked(view, permission)]).toEqual([permission, allowed, allowed]);
+	});
+
 	it('asks the user when more than one source is available', async () => {
 		const appRegistry = new AppRegistry();
 		const mainContents = { id: 8 };

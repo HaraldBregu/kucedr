@@ -34,6 +34,11 @@ it('lists each page of a chat once, by its title, without what follows an addres
 	expect(chatLinks([agent('[a](javascript:alert(1)) `file:///etc/passwd`')])).toEqual([]);
 });
 
+it('does not break on a tool call whose path is no text', () => {
+	const workspace = { root: '/work', kinds: new Map([['a.ts', 'file' as const]]) };
+	expect(chatLinks([agent('', { type: 'read', input: { path: ['a.ts'] } }, { type: 'read', input: { path: '/work/a.ts' } })], workspace)).toMatchObject([{ kind: 'file', path: 'a.ts' }]);
+});
+
 it('keeps the way a page was opened, in later calls of the same tab too', () => {
 	const links = chatLinks([
 		agent('', browser({ action: 'open', url: 'https://one.onion.example/', route: 'tor' }, { targetId: 'a', route: 'tor' })),
@@ -71,4 +76,14 @@ it('links only files that are in the workspace', () => {
 	]);
 	expect(chatLinks([agent('`src/app.ts`')])).toEqual([]);
 	expect(links.filter((link) => linkMatches(link, 'app'))).toHaveLength(1);
+});
+
+it.each([
+	['/work/ada', ['ada/notes.md']],
+	['C:\\work\\ada\\', []],
+	['/work-worktrees/idea', []],
+])('reads a relative path from the folder the chat works in, not as the file of that name in the workspace: %s', (folder, paths) => {
+	const workspace = { root: '/work', folder, kinds: new Map([['notes.md', 'file'], ['ada/notes.md', 'file']] as const) };
+	expect(chatLinks([agent('Changed `./notes.md`.')], workspace).map((link) => link.kind === 'file' && link.path)).toEqual(paths);
+	expect(chatLinks([agent('Changed `/work/notes.md`.')], workspace)).toHaveLength(1);
 });

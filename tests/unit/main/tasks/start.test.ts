@@ -1,6 +1,6 @@
 import { EventEmitter } from 'node:events';
 import cron from 'node-cron';
-import { setTaskRunner, startTask, stopTask } from '../../../../src/main/tasks';
+import { initTask, setTaskRunner, startTask, stopTask } from '../../../../src/main/tasks';
 import { missed } from '../../../../src/main/tasks/tasks_missed';
 import { running, setTaskEnabled, tasks } from '../../../../src/main/tasks/tasks_module_state';
 import { getTaskState, setTaskState } from '../../../../src/main/tasks/tasks_store';
@@ -56,6 +56,7 @@ describe('starting the app', () => {
 				schedule('not-caught-up', { catchUp: false }),
 				schedule('waits-for-approval', { pending: true }),
 				schedule('by-hand', { cronExpression: undefined }),
+				schedule('too-often', { cronExpression: '* * * * *', catchUp: false }),
 			],
 		});
 		await startTask();
@@ -85,6 +86,15 @@ describe('starting the app', () => {
 		await settle();
 		expect(ran()).toEqual([]);
 		expect(tasks.size).toBe(0);
+	});
+
+	it('keeps tasks turned off that were turned off when the app closed', async () => {
+		setTaskState({ enabled: false, schedules: [schedule('with-app', { trigger: { kind: 'start' } })] });
+		initTask();
+		await startTask();
+		await settle();
+		expect(ran()).toEqual([]);
+		setTaskState({ enabled: true, schedules: [] });
 	});
 
 	it('clears a timer whose task is gone', async () => {

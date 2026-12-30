@@ -1,4 +1,5 @@
 import { appPage } from './page';
+import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -428,6 +429,7 @@ describe('the agent channels', () => {
 			chats.listSessions.mockReturnValue([]);
 			chats.has.mockReturnValue(true);
 			chats.send.mockResolvedValue('reply');
+			for (const gone of [chats.clearMessages, chats.deleteSession]) gone.mockResolvedValue(undefined);
 		}
 		broadcast = jest.fn();
 		sendTo = jest.fn();
@@ -561,6 +563,15 @@ describe('the agent channels', () => {
 		expect(agent.pinSession).toHaveBeenCalledWith(SESSION, false);
 		expect(team.deleteSession).toHaveBeenCalledWith(chat);
 		expect(agent.deleteSession).not.toHaveBeenCalled();
+	});
+
+	it('clear a chat together with what is kept of it outside its own folder', async () => {
+		const transcript = path.join(data, 'memory', `${SESSION}.md`);
+		fs.mkdirSync(path.dirname(transcript), { recursive: true });
+		fs.writeFileSync(transcript, 'My illness');
+		await call(AgentChannels.clearMessages, SESSION);
+		expect(agent.clearMessages.mock.calls).toEqual([[SESSION]]);
+		expect(fs.existsSync(transcript)).toBe(false);
 	});
 
 	describe('for the model of a chat', () => {
@@ -757,6 +768,48 @@ describe('the agent channels', () => {
 		await expect(call(AgentChannels.renameWorkspaceEntry, '../project/todo.md', 'mine.md')).rejects.toThrow();
 		await expect(call(AgentChannels.moveWorkspaceEntry, '../project/todo.md', '')).rejects.toThrow();
 		expect(fs.readFileSync(path.join(data, 'project', 'todo.md'), 'utf8')).toBe('new');
+	});
+
+	it('save what was typed last as a page closes, after what is still being written and not over a file changed since', async () => {
+		const file = path.join(data, 'project', 'todo.md');
+		const listener = (ipcMain.on as jest.Mock).mock.calls.filter(([name]) => name === AgentChannels.leaveWorkspaceFile).at(-1)[1];
+		const leave = (event: object, ...args: unknown[]): Promise<boolean> =>
+			new Promise((resolve) => listener(Object.defineProperty({ ...event }, 'returnValue', { set: resolve }), ...args));
+		fs.writeFileSync(file, 'old');
+		const writing = call(AgentChannels.writeWorkspaceFile, 'todo.md', 'typed', PROJECT);
+		expect(await leave(own, 'todo.md', 'typed last', 'typed', PROJECT)).toBe(true);
+		await writing;
+		expect(fs.readFileSync(file, 'utf8')).toBe('typed last');
+
+		expect(await leave(own, 'todo.md', 'mine', 'typed', PROJECT)).toBe(false);
+		expect(await leave(own, 'todo.md', undefined, 'typed last', PROJECT)).toBe(false);
+		expect(await leave(own, '../project/todo.md', 'mine', 'typed last')).toBe(false);
+		expect(await leave({ sender, senderFrame: { ...appPage } }, 'todo.md', 'mine', 'typed last', PROJECT)).toBe(false);
+		const web = { url: 'https://example.com/index.html' };
+		const page = { id: 1, mainFrame: web };
+		(BrowserWindow.fromWebContents as jest.Mock).mockReturnValueOnce({ id: 7, webContents: page });
+		expect(await leave({ sender: page, senderFrame: web }, 'todo.md', 'mine', 'typed last', PROJECT)).toBe(false);
+		(BrowserWindow.fromWebContents as jest.Mock).mockReset().mockReturnValue({ id: 7, webContents: sender });
+		inApp = 'somebodys-app';
+		expect(await leave(own, 'todo.md', 'mine', 'typed last', PROJECT)).toBe(false);
+		expect(fs.readFileSync(file, 'utf8')).toBe('typed last');
+	});
+
+	it('switch the branch of the folder of a chat, but not under a terminal at work in it', async () => {
+		const git = (...args: string[]): string =>
+			execFileSync('git', ['-C', path.join(data, 'workspace'), '-c', 'user.name=Ada', '-c', 'user.email=ada@example.com', '-c', 'commit.gpgsign=false', ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+		git('init', '-q', '-b', 'main');
+		git('commit', '-q', '--allow-empty', '--no-verify', '-m', 'First');
+		let atWork = [randomUUID()];
+		Object.assign(team, { terminals: { atWork: () => atWork } });
+		await expect(call(AgentChannels.switchBranch, SESSION, 'idea')).rejects.toThrow('is working in this folder');
+		expect(await call(AgentChannels.getRepository, SESSION)).toMatchObject({ branch: 'main' });
+		atWork = [];
+		await call(AgentChannels.switchBranch, SESSION, ' idea ');
+		expect(await call(AgentChannels.getRepository, SESSION)).toMatchObject({ branch: 'idea' });
+		fs.rmSync(path.join(data, 'workspace', '.git'), { recursive: true });
+		expect(await call(AgentChannels.getRepository, SESSION)).toBeUndefined();
+		await expect(call(AgentChannels.switchBranch, SESSION, 'main')).rejects.toThrow('repository');
 	});
 
 	it('keep the categories of each workspace apart and drop what is no category', async () => {

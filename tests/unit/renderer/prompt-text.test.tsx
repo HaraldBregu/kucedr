@@ -46,6 +46,13 @@ it.each([
 	expect(sent()).toBe(text);
 });
 
+it('shows a word typed between stars as bold, and sends no mark of the editor for the spaces before it', async () => {
+	await open();
+	type('    **bold** word');
+	expect(editor.view.dom.querySelector('strong')?.textContent).toBe('bold');
+	expect(sent()).toBe('**bold** word');
+});
+
 it.each([
 	['lines with their indentation', 'def run():\n    if a_b:\n        return "x"\n\n\nrun()'],
 	['one line each', 'one\ntwo\nthree'],

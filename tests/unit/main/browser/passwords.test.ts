@@ -227,8 +227,8 @@ describe('the pages a login is for', () => {
 describe('changing saved logins', () => {
 	it('needs the password again when the site changes, and otherwise keeps it', () => {
 		const passwords = start();
-		passwords.addLogins([login('https://a.example/', 'sam', 'one')]);
-		const [{ id }] = passwords.listLogins();
+		passwords.addLogins([login('https://a.example/', 'sam', 'one'), login('https://c.example/', 'jo', 'kept')]);
+		const [{ id }, other] = passwords.listLogins();
 		expect(() => passwords.updateLogin(id, login('https://b.example/', 'sam', ''))).toThrow(phrase('passwordForSite'));
 		expect(() => passwords.updateLogin(id, login('file:///etc/passwd', 'sam', 'x'))).toThrow(phrase('enterHttps'));
 		expect(() => passwords.updateLogin('gone', login('https://a.example/', 'sam', 'x'))).toThrow(phrase('passwordGone'));
@@ -236,6 +236,8 @@ describe('changing saved logins', () => {
 		expect(passwords.secretFor(id)).toEqual({ url: 'https://a.example/new', username: 'samuel', password: Buffer.from('one') });
 		passwords.updateLogin(id, login('https://b.example/', 'samuel', 'two'));
 		expect(secret(start(), id)).toBe('two');
+		expect(start().listLogins()).toContainEqual(other);
+		expect(secret(start(), other.id)).toBe('kept');
 	});
 
 	it('adds one typed by hand for a site without a scheme and refuses a second for the same account', () => {
@@ -258,6 +260,17 @@ describe('changing saved logins', () => {
 		passwords.restoreLogin();
 		expect(passwords.listLogins().map(({ id }) => id)).toEqual([second.id]);
 		expect(secret(passwords, second.id)).toBe('two');
+	});
+
+	it('leaves a deleted login in no copy of the store, and still brings it back', () => {
+		const passwords = start();
+		for (const name of ['ann', 'bob', 'cara']) passwords.saveLogin('https://example.com', name, Buffer.from(name));
+		expect(fs.readFileSync(`${store()}.bak`, 'utf8')).toContain('bob');
+		passwords.deleteLogin(passwords.listLogins().find(({ username }) => username === 'bob')!.id);
+		for (const file of fs.readdirSync(folder)) expect(fs.readFileSync(path.join(folder, file), 'utf8')).not.toContain('bob');
+		expect(passwords.listLogins().map(({ username }) => username).sort()).toEqual(['ann', 'cara']);
+		passwords.restoreLogin();
+		expect(passwords.listLogins().map(({ username }) => username).sort()).toEqual(['ann', 'bob', 'cara']);
 	});
 
 	it('does not bring a login back in another workspace', () => {
@@ -312,11 +325,12 @@ describe('offering to save a sign-in', () => {
 	it('saves only the site of the page, and changes the entry it already has', () => {
 		const passwords = start();
 		passwords.saveLogin('https://a.example/login?token=1', 'sam', Buffer.from('one'));
-		const [saved] = passwords.listLogins();
+		passwords.saveLogin('https://b.example/', 'jo', Buffer.from('kept'));
+		const [saved, other] = passwords.listLogins();
 		expect(saved.url).toBe('https://a.example/');
 		passwords.saveLogin('https://a.example/other', 'sam', Buffer.from('two'));
-		expect(passwords.listLogins()).toEqual([saved]);
-		expect(secret(passwords, saved.id)).toBe('two');
+		expect(passwords.listLogins()).toEqual([saved, other]);
+		expect([saved.id, other.id].map((id) => secret(passwords, id))).toEqual(['two', 'kept']);
 	});
 
 	it('stays quiet on a site the user excluded until it is taken off the list', () => {
@@ -414,10 +428,12 @@ describe('the primary password', () => {
 
 it('tells when a login was last filled', () => {
 	const passwords = start();
-	passwords.addLogins([login('https://a.example/', 'sam', 'one')]);
-	const [{ id }] = passwords.listLogins();
+	passwords.addLogins([login('https://a.example/', 'sam', 'one'), login('https://b.example/', 'jo', 'two')]);
+	const [{ id }, other] = passwords.listLogins();
 	const before = Date.now();
 	passwords.markUsed(id);
-	expect(start().listLogins()[0].lastUsed).toBeGreaterThanOrEqual(before);
+	const [used, unused] = start().listLogins();
+	expect(used.lastUsed).toBeGreaterThanOrEqual(before);
+	expect(unused).toEqual(other);
 	expect(secret(passwords, id)).toBe('one');
 });

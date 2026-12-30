@@ -70,8 +70,9 @@ it('filters voice and task histories by their stored session category', async ()
 	expect(screen.getByText('settings.cron.history.pageTitle')).toBeInTheDocument();
 });
 
-it('confirms and deletes every stored chat from the header actions', async () => {
+it('confirms and deletes every stored chat from the header actions, with the text typed in it', async () => {
 	const user = userEvent.setup();
+	saveDraft('session-2', 'half a question');
 	render(<ChatHistoryPage />);
 
 	await screen.findByText('First chat');
@@ -82,6 +83,7 @@ it('confirms and deletes every stored chat from the header actions', async () =>
 	await user.click(screen.getByRole('button', { name: 'common.delete' }));
 	await waitFor(() => expect(agentApi.deleteSession).toHaveBeenCalledWith('session-1'));
 	expect(agentApi.deleteSession).toHaveBeenCalledWith('session-2');
+	await waitFor(() => expect(readDraft('session-2')).toBe(''));
 });
 
 it('keeps a chat when its question is cancelled', async () => {

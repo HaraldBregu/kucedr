@@ -1,5 +1,8 @@
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
 import type { Bot, BotInput, BotTask } from '../../../../src/shared/bot';
 import { mergeBot } from '../../../../src/main/bots/merge';
+import { botPages } from '../../../../src/main/bots/pages';
 import { botStore } from '../../../../src/main/bots/store';
 import { updateBot } from '../../../../src/main/bots/update';
 
@@ -44,6 +47,16 @@ it('takes the start from a task of another bot that waited for one that is gone'
 	save(bot({ tasks: [{ id: 'first', text: 'First' }] }), bot({ id: 'two', name: 'Ada', tasks: [{ id: 'next', text: 'Next', trigger: { kind: 'task', task: 'first', on: 'end' } }] }));
 	updateBot('one', input());
 	expect(botStore().get('bots')[1].tasks).toEqual([{ id: 'next', text: 'Next' }]);
+});
+
+it('drops the copy of a watched page with the task or its trigger, and keeps it otherwise', () => {
+	const watch = (id: string): BotTask => ({ id, text: 'Compare it', trigger: { kind: 'page', url: 'https://example.com/', minutes: 5 } });
+	const copy = (id: string): string => path.join(botPages({ id: 'one' }), `${id}.json`);
+	save(bot({ tasks: [watch('kept'), watch('by-hand'), watch('gone')] }));
+	mkdirSync(botPages({ id: 'one' }), { recursive: true });
+	for (const id of ['kept', 'by-hand', 'gone']) writeFileSync(copy(id), '{}');
+	updateBot('one', input({ tasks: [{ ...watch('kept'), text: 'Compare it well' }, { id: 'by-hand', text: 'Compare it' }] }));
+	expect(['kept', 'by-hand', 'gone'].map((id) => existsSync(copy(id)))).toEqual([true, false, false]);
 });
 
 it('merges only the changed fields and tasks into what is saved', () => {

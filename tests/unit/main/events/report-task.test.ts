@@ -20,5 +20,8 @@ it('wakes the origin chat once per minute and only when it is idle', () => {
 	reportTask(ended('chat-a'), () => false, wake);
 	reportTask(ended('chat-b', 'task.failed'), () => false, wake);
 	expect(wake).toHaveBeenCalledTimes(2);
-	expect(wake.mock.calls[0]).toEqual(['chat-a', 'default', expect.stringContaining('Daily')]);
+	expect(wake.mock.calls).toEqual([
+		['chat-a', 'default', expect.stringMatching(/Task "Daily" finished\..*<task_result>\ndone\n/s)],
+		['chat-b', 'default', expect.stringContaining('Task "Daily" failed')],
+	]);
 });

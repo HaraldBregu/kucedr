@@ -5,6 +5,7 @@ import path from 'node:path';
 const mockRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'kucedr-shield-lists-'));
 jest.mock('../../../../src/main/shared/resource_root', () => ({ resourceRoot: () => mockRoot }));
 
+import { check } from '../../../../src/main/shield/check';
 import { cosmetic } from '../../../../src/main/shield/cosmetic';
 import { dangerous } from '../../../../src/main/shield/dangerous';
 import { hosts } from '../../../../src/main/shield/hosts';
@@ -116,6 +117,7 @@ describe('known malware sites', () => {
 		for (const address of ['https://bad.example/x', 'https://BAD.example./', 'http://upper.example/', 'http://203.0.113.7/', 'http://[::ffff:203.0.113.7]/'])
 			expect(() => refuse(new URL(address))).toThrow('known malware sites');
 		expect(() => refuse(new URL('https://good.example/'))).not.toThrow();
+		expect(() => check(new URL('https://bad.example/x'))).toThrow('known malware sites');
 		expect(dangerous('notbad.example')).toBe(false);
 	});
 

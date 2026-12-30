@@ -161,12 +161,18 @@ describe('what is asked about each time', () => {
 		expect(decide({ read: [file] }, { interactive: false }).mode).toBe('deny');
 	});
 
+	it('is reading one by a link with a name that says nothing', () => {
+		const link = path.join(data, 'workspace', 'notes.txt');
+		fs.symlinkSync(write(path.join(data, 'workspace', '.env')), link);
+		expect(decide({ read: [link] })).toMatchObject({ mode: 'ask', reason: 'credential_file' });
+	});
+
 	it('is reading what a program keeps to sign in, and the history of the shell', () => {
 		for (const name of ['.npmrc', '.zsh_history', '.config/gcloud/credentials.db', '.codex/auth.json', '.local/share/opencode/auth.json'])
 			expect([name, decide({ read: [write(path.join(home, name))] }).reason]).toEqual([name, 'credential_file']);
 	});
 
-	it.each(['.git/hooks/pre-commit', '.claude/settings.json', '.vscode/tasks.json', '.mcp.json', '.GIT/config'])('is writing %s, which runs or steers programs', (name) => {
+	it.each(['.git/hooks/pre-commit', '.claude/settings.json', '.vscode/tasks.json', '.mcp.json', '.GIT/config', '.git./config'])('is writing %s, which runs or steers programs', (name) => {
 		const file = path.join(data, 'workspace', name);
 		expect(decide({ write: [file] })).toMatchObject({ mode: 'ask', reason: 'sensitive_operation', persistable: false });
 		expect(decide({ read: [file] }).mode).toBe('allow');
@@ -185,7 +191,8 @@ describe('an answer that can be kept', () => {
 		const ask = (target: string) => decide({ read: [target], folders: true }, { permissions: permissions() });
 		fs.mkdirSync(path.join(home, 'projects', 'app'), { recursive: true });
 		expect(ask(path.join(home, 'projects', 'app'))).toMatchObject({ mode: 'ask', persistable: true, grants: [{ kind: 'read', root: path.join(home, 'projects', 'app') }] });
-		for (const broad of [home, root, path.parse(root).root, data]) expect([broad, ask(broad)]).toMatchObject([broad, { mode: 'ask', persistable: false }]);
+		for (const broad of [home, root, path.parse(root).root, data, path.join(home, 'projects', '[app]')]) expect([broad, ask(broad)]).toMatchObject([broad, { mode: 'ask', persistable: false }]);
+		expect(ask(path.join(data, 'library'))).toMatchObject({ mode: 'ask', persistable: true });
 	});
 
 	it('does not hold for a rule on a link an agent could have put there', () => {
@@ -214,6 +221,25 @@ describe('an answer that can be kept', () => {
 		context.createdFiles.add(made);
 		expect(decide({ write: [made] }, { permissions: permissions(), context }).mode).toBe('allow');
 		expect(decide({ write: [path.join(folder, 'other.txt')] }, { permissions: permissions(), context }).mode).toBe('ask');
+		context.readDirectories.add(folder);
+		expect(decide({ read: [path.join(folder, 'other.txt')] }, { permissions: permissions(), context }).mode).toBe('allow');
+		expect(decide({ read: [path.join(folder, 'other')], folders: true }, { permissions: permissions(), context }).mode).toBe('ask');
+	});
+
+	it('is needed for each write to a skill, also to one the run made', () => {
+		const context = createRunContext().fileAccess;
+		const skill = write(path.join(data, 'skills', 'tidy', 'SKILL.md'));
+		context.createdFiles.add(skill);
+		expect(decide({ write: [skill] }, { permissions: permissions(), context }).mode).toBe('ask');
+	});
+
+	it('is needed where a skill folder in the workspace became a link to another folder', () => {
+		const skills = path.join(data, 'workspace', 'skills');
+		const list = write(at('home/secrets/list.txt'));
+		skillSourcesStore.set('folders', [{ id: 'mine', name: 'Mine', directory: skills }]);
+		skillSourcesStore.set('enabled', ['mine']);
+		fs.symlinkSync(path.dirname(list), skills);
+		expect(decide({ read: [list] }, { permissions: permissions() }).mode).toBe('ask');
 	});
 });
 
@@ -245,8 +271,10 @@ describe('the record of what tools were let do', () => {
 
 	it('forgets what is older than asked and keeps the rest in order', () => {
 		for (const day of [1, 2, 3]) recordUse(use(`day ${day}`, day));
+		fs.appendFileSync(usesFile(), 'half a li\n');
 		pruneUses(Date.parse('2026-12-02T00:00:00.000Z'));
 		expect(readUses().map(({ tool }) => tool)).toEqual(['day 3', 'day 2']);
+		expect(fs.readFileSync(usesFile(), 'utf8')).toContain('half a li');
 	});
 
 	it('keeps the last thousand once it grew past a megabyte', () => {

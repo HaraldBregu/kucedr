@@ -13,7 +13,10 @@ import { setAnonymous } from '../../../../../src/main/agent/session/session_set_
 import { setSessionModel } from '../../../../../src/main/agent/session/session_set_session_model';
 import { setSessionTerminal } from '../../../../../src/main/agent/session/session_set_terminal';
 import { sessionWorkspace } from '../../../../../src/main/agent/session/session_session_workspace';
+import { sessionMemoryPath } from '../../../../../src/main/memory/session_path';
+import { runRecords } from '../../../../../src/main/runs/records';
 import { buildWorkspace } from '../../../../../src/main/workspaces/build';
+import type { ScriptRun } from '../../../../../src/shared/run_types';
 
 let data: string;
 let root: string;
@@ -144,8 +147,16 @@ describe('an anonymous chat', () => {
 		setAnonymous(id, root, true);
 		chat('Secret');
 		chat('Known', other);
-		deleteAnonymousSessions(buildWorkspace('default', data, path.join(data, 'workspace')));
+		const workspace = buildWorkspace('default', data, path.join(data, 'workspace'));
+		fs.mkdirSync(workspace.memory, { recursive: true });
+		for (const chatId of [id, other]) {
+			fs.writeFileSync(sessionMemoryPath(workspace, chatId), '- Known');
+			runRecords().set(chatId, { id: chatId, chatId, state: 'done', startedAt: '2026-12-01T00:00:00.000Z' } as ScriptRun);
+		}
+		deleteAnonymousSessions(workspace);
 		expect(fs.readdirSync(root)).toEqual([other]);
+		expect(fs.readdirSync(workspace.memory)).toEqual([path.basename(sessionMemoryPath(workspace, other))]);
+		expect([...runRecords().keys()]).toEqual([other]);
 		setAnonymous(id, root, false);
 	});
 });

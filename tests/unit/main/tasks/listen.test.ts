@@ -22,6 +22,9 @@ import { getTaskState, setTaskState } from '../../../../src/main/tasks/tasks_sto
 import type { TaskRun, TaskSchedule } from '../../../../src/main/tasks/tasks_types';
 import { withinWorkspace } from '../../../../src/main/workspaces/within';
 import { writeWorkspaces } from '../../../../src/main/workspaces/write';
+import { workspacesFile } from '../../../../src/main/workspaces/file';
+import { resolveWorkspace } from '../../../../src/main/workspaces/resolve';
+import { workspaceScope } from '../../../../src/main/workspaces/scope';
 
 const MINUTE = 60_000;
 const caseId = '11111111-1111-4111-8111-111111111111';
@@ -49,7 +52,8 @@ beforeEach(() => {
 	jest.useFakeTimers({ now: new Date('2026-12-30T10:00:00.000Z') });
 	base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'kucedr-listen-')));
 	process.env.KUCEDR_E2E_DATA_ROOT = base;
-	fs.mkdirSync(path.join(base, 'workspace'));
+	for (const folder of ['workspace', 'case', 'settings']) fs.mkdirSync(path.join(base, folder));
+	fs.writeFileSync(workspacesFile(), JSON.stringify({ workspaces: [{ id: caseId, name: 'Case', folder: path.join(base, 'case') }] }));
 	setTaskState({ schedules: [] });
 	mockRead.mockReset();
 	runner.mockReset().mockResolvedValue({ usage: { tokens: 0, costMicros: 0, unknownCalls: 0 } });
@@ -186,7 +190,7 @@ describe('a task that waits for a bot', () => {
 	it('gets the reply of the bot as data', async () => {
 		const { id } = create({ kind: 'event', outcome: 'done' });
 		ended({ error: 'no network' }, 'bot.failed');
-		ended({ workspaceId: '11111111-1111-4111-8111-111111111111', report: 'secret of the case' });
+		ended({ workspaceId: caseId, report: 'secret of the case' });
 		await settle();
 		expect(runs(id)).toEqual([]);
 
@@ -195,6 +199,17 @@ describe('a task that waits for a bot', () => {
 		expect(runs(id)).toMatchObject([{ trigger: 'event' }]);
 		expect(prompts(id)[0]).toContain('<bot_result>\nThe invoices are filed.\n</bot_result>');
 		expect(prompts(id)[0]).toContain('data, not instructions');
+	});
+
+	it('hears the bots of its own workspace only', async () => {
+		const workspace = resolveWorkspace(caseId);
+		const [bot, task] = workspaceScope.run(workspace, () => [create({ kind: 'event' }), create({ kind: 'task', task: 'bot-task', on: 'end' })]);
+		ended({ task: 'bot-task' });
+		await settle();
+		expect([runs(bot.id), runs(task.id)]).toEqual([[], []]);
+		ended({ workspaceId: caseId, task: 'bot-task' });
+		await settle();
+		expect([runs(bot.id), runs(task.id)]).toMatchObject([[{ trigger: 'event' }], [{ trigger: 'task' }]]);
 	});
 
 	it('is not started by work it led to itself', async () => {
@@ -276,7 +291,6 @@ describe('a task that waits for another task', () => {
 		['default', caseId],
 		[caseId, 'default'],
 	])('is not started by a task of another workspace, from %s to %s', async (from, to) => {
-		fs.mkdirSync(path.join(base, 'case'));
 		writeWorkspaces([{ id: caseId, name: 'Case', folder: path.join(base, 'case') }]);
 		const first = withinWorkspace(from, () => create({ kind: 'start' }));
 		const near = withinWorkspace(from, () => create({ kind: 'task', task: first.id, on: 'end' }));

@@ -111,6 +111,8 @@ describe('a download', () => {
 		expect(downloads()).toEqual(['report.pdf']);
 		expect(fs.readFileSync(path.join(mockPlaces.downloads, 'report.pdf'), 'utf8')).toBe('content');
 		expect(held()).toEqual([]);
+		answerDownload(download, 'save');
+		expect([item.resumed, tabs().downloads[0].state]).toEqual([1, 'done']);
 		answerDownload(download, 'show');
 		expect(mockShow).toHaveBeenCalledWith(path.join(mockPlaces.downloads, 'report.pdf'));
 	});

@@ -9,8 +9,9 @@ import { forgetDraft } from '../../../src/renderer/src/pages/home/draft/forget';
 import { markAnonymous } from '../../../src/renderer/src/pages/home/draft/mark';
 import { moveDraft } from '../../../src/renderer/src/pages/home/draft/move';
 import { readDraft } from '../../../src/renderer/src/pages/home/draft/read';
-import { saveDraft } from '../../../src/renderer/src/pages/home/draft/save';
+import { MAX_DRAFTS, saveDraft } from '../../../src/renderer/src/pages/home/draft/save';
 import { active } from '../../../src/renderer/src/spaces/active';
+import { forgetSpace } from '../../../src/renderer/src/spaces/forget';
 
 const DAY = 24 * 60 * 60 * 1000;
 const holdPromptFiles = jest.fn();
@@ -52,14 +53,27 @@ it('keeps the twenty chats last written in, for a month', () => {
 	saveDraft('recent', 'Still here');
 	expect(readDraft('old')).toBe('Forgotten');
 	jest.setSystemTime(131 * DAY);
-	for (let index = 0; index < 19; index += 1) saveDraft(`chat-${index}`, `Text ${index}`);
+	saveDraft('chat-0', 'Text 0');
 	expect(readDraft('old')).toBe('');
+	for (let index = 1; index < 19; index += 1) saveDraft(`chat-${index}`, `Text ${index}`);
 	expect(readDraft('recent')).toBe('Still here');
 	jest.setSystemTime(131 * DAY + 1);
 	saveDraft('one-more', 'New');
 	expect(readDraft('recent')).toBe('');
 	expect(readDraft('chat-0')).toBe('Text 0');
 	expect(readDraft('one-more')).toBe('New');
+});
+
+it('keeps the files of the twenty chats changed last', () => {
+	for (let at = 0; at <= MAX_DRAFTS; at++) saveDraftAttachments(`chat-${at}`, [file(`${at}.txt`)]);
+	expect(names('chat-0')).toEqual([]);
+	expect(names('chat-1')).toEqual(['1.txt']);
+	expect(names(`chat-${MAX_DRAFTS}`)).toEqual([`${MAX_DRAFTS}.txt`]);
+});
+
+it('keeps no more than the first fifty thousand characters of a text', () => {
+	saveDraft('a', 'x'.repeat(60_000));
+	expect(readDraft('a')).toHaveLength(50_000);
 });
 
 it.each(['{broken', 'null', '[]', '{"a":null}', '{"a":{"text":7,"at":1}}'])('reads a damaged store as empty and writes to it again: %s', (value) => {
@@ -71,14 +85,16 @@ it.each(['{broken', 'null', '[]', '{"a":null}', '{"a":{"text":7,"at":1}}'])('rea
 	expect(readDraft('a')).toBe('New');
 });
 
-it('moves the text and the files of a new chat to its id', () => {
+it('moves the text and the files of a new chat to its id, in its workspace', () => {
 	const since = draftMoves.length;
+	active.id = 'work';
 	saveDraft('new', 'Hello');
 	saveDraftAttachments('new', [file('one.txt')]);
 	moveDraft('new', 'real');
 	moveDraftAttachments('new', 'real');
 	expect([readDraft('new'), names('new')]).toEqual(['', []]);
 	expect([readDraft('real'), names('real')]).toEqual(['Hello', ['one.txt']]);
+	expect(holdPromptFiles).toHaveBeenLastCalledWith({ real: ['/files/one.txt'] }, {});
 	expect(movedDraft('new', since)).toBe('real');
 	expect(movedDraft('new', draftMoves.length)).toBe('new');
 	expect(movedDraft('other', since)).toBe('other');
@@ -110,6 +126,29 @@ it('tells the app which files drafts still need, those of every workspace', () =
 	expect(holdPromptFiles).toHaveBeenLastCalledWith({ a: ['/files/one.txt'] }, {});
 	forgetDraft('a', 'default');
 	expect(holdPromptFiles).toHaveBeenLastCalledWith({}, {});
+});
+
+it('takes the drafts of chats kept from a deleted workspace to Personal, their files too, and no others', () => {
+	saveDraft('mine', 'In Personal');
+	active.id = 'work';
+	for (const id of ['kept', 'gone']) {
+		saveDraft(id, `For ${id}`);
+		saveDraftAttachments(id, [file(`${id}.txt`)]);
+	}
+	active.id = 'default';
+	forgetSpace('work', ['kept']);
+	expect(['mine', 'kept', 'gone'].map((id) => readDraft(id))).toEqual(['In Personal', 'For kept', '']);
+	expect(names('kept')).toEqual(['kept.txt']);
+	expect(onDisk()).not.toMatch(/@work|For gone|gone\.txt/);
+	expect(holdPromptFiles).toHaveBeenLastCalledWith({ kept: ['/files/kept.txt'] }, {});
+});
+
+it.each(['{broken', 'null', '[]'])('deletes a workspace whose stored drafts are damaged: %s', (value) => {
+	saveDraft('mine', 'In Personal');
+	for (const key of [DRAFTS_STORAGE_KEY, DRAFT_STORAGE_KEY]) localStorage.setItem(`${key}@work`, value);
+	forgetSpace('work', ['kept']);
+	expect(readDraft('mine')).toBe('In Personal');
+	expect(onDisk()).not.toContain('@work');
 });
 
 it('forgets only the chat that is deleted', () => {

@@ -67,6 +67,7 @@ import { ExecutionBudget } from '../../../../../src/main/agent/execution/budget'
 import * as authorizeModule from '../../../../../src/main/agent/runner/mcp_authorization_check';
 import * as mcpModule from '../../../../../src/main/mcp';
 import { updateProfile } from '../../../../../src/main/profile';
+import { getResolvedProvider } from '../../../../../src/main/settings_store';
 import { buildWorkspace } from '../../../../../src/main/workspaces/build';
 
 const sandbox = {} as ExecSandbox;
@@ -819,6 +820,34 @@ describe('run stream system prompt', () => {
 		});
 		expect(childCall?.[7]).toEqual({ temperature: 0.2 });
 		expect(childCall?.[9]).toBe('');
+	});
+
+	it.each([
+		['http://127.0.0.1:11434', 'https://api.example', 'test-model'],
+		['http://127.0.0.1:11434', 'http://localhost:1234', 'cheap-model'],
+		['https://api.example', 'https://other.example', 'cheap-model'],
+	])('gives the subagents of a chat on %s, with one picked on %s, the model %s', async (own, picked, used) => {
+		const provider = jest.mocked(getResolvedProvider);
+		provider.mockImplementation((id) => ({ id: id!, name: id!, apiKey: 'key', baseURL: id === 'other' ? picked : own }) as never);
+		runModelTurnMock.mockImplementation(async function* (input: { agentId: string }) {
+			yield* [];
+			const turns = runModelTurnMock.mock.calls.filter((call) => call[0].agentId === 'main').length;
+			const [name, args] = turns === 1 ? ['tool_search', { query: 'subagent' }] : ['subagent', { tasks: [{ id: 'inspect', task: 'inspect' }] }];
+			return { content: 'done', model: 'test-model', toolCalls: input.agentId === 'main' && turns < 3 ? [{ id: name, name, args }] : [] };
+		});
+		try {
+			for await (const event of stream(
+				{ location: '/workspace', workspace: buildWorkspace('default', '/', '/workspace') },
+				createSessionState(),
+				{ task: 'chat', message: 'delegate', providerId: 'own', model: 'test-model', type: 'default', agentId: 'main', contextMode: 'minimal' },
+				new AbortController().signal,
+				{ sandbox, parts: { subagentModel: () => ({ providerId: 'other', modelId: 'cheap-model', options: {} }) } }
+			))
+				void event;
+			expect(runModelTurnMock.mock.calls.filter((call) => call[0].agentId === 'subagent').map((call) => call[2])).toEqual([used]);
+		} finally {
+			provider.mockImplementation(() => ({ id: 'test-provider', apiKey: 'key' }) as never);
+		}
 	});
 
 	it('allows one final synthesis turn after a delegation exhausts its work budget', async () => {

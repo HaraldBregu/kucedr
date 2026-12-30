@@ -54,6 +54,7 @@ it('deletes the note picked and no other', async () => {
 	bots.board.mockResolvedValue([note('1'), note('2')]);
 	show();
 	await screen.findByText('Note 2');
+	expect(screen.getAllByText(/^From Main assistant, /)).toHaveLength(2);
 	bots.board.mockResolvedValue([note('1')]);
 	await user.click(within(row('Note 2')).getByRole('button', { name: 'Delete note' }));
 	await waitFor(() => expect(screen.queryByText('Note 2')).not.toBeInTheDocument());

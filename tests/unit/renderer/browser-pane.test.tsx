@@ -354,6 +354,14 @@ describe('saved passwords', () => {
 		expect(pane.passwordsFill.mock.calls).toEqual([['one', 'b']]);
 	});
 
+	it('are not opened with Touch ID when only the primary password was chosen', async () => {
+		pane.passwordsStatus.mockResolvedValue({ primary: { touch: false }, touchIdAvailable: true });
+		await show();
+		await tell('locked', 'one');
+		expect(await screen.findByRole('dialog', { name: 'Open saved passwords' })).toBeInTheDocument();
+		expect(pane.passwordsUnlock).not.toHaveBeenCalled();
+	});
+
 	it('are opened with Touch ID, or with the primary password when that fails', async () => {
 		pane.passwordsStatus.mockResolvedValue({ primary: { touch: true }, touchIdAvailable: true });
 		await show();
@@ -449,6 +457,14 @@ describe('the toolbar', () => {
 		await press('Reload');
 		expect(screen.getByRole('alert')).toHaveTextContent('Tor is not running.');
 		await press('Reload');
+		expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+	});
+
+	it('does not tell what failed on a page once another one is open', async () => {
+		pane.command.mockRejectedValueOnce(new Error('Tor is not running.'));
+		const { again } = await show();
+		await press('Reload');
+		await again({ tabs: [tab({ url: 'https://other.example/' })] });
 		expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 	});
 
@@ -704,6 +720,12 @@ describe('the page itself', () => {
 		expect(screen.getByRole('alert')).toHaveTextContent('This page could not be loaded');
 		await press('Try again');
 		expect(commands()).toEqual([{ targetId: 'one', command: 'reload' }]);
+	});
+
+	it('is not tried again while it has no address', async () => {
+		await show({ tabs: [tab({ url: '', error: 'No connection' })] });
+		expect(screen.getByRole('alert')).toBeInTheDocument();
+		expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
 	});
 });
 

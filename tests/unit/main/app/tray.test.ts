@@ -6,6 +6,7 @@ jest.mock('electron', () => ({
 	Tray: class {
 		on = trayOn;
 		setToolTip = jest.fn();
+		setContextMenu = jest.fn();
 		popUpContextMenu = jest.fn();
 		destroy = jest.fn();
 	},

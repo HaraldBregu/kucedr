@@ -138,10 +138,12 @@ describe('anonymous mode of a chat', () => {
 	it('is not shown as on when it could not be switched on', async () => {
 		app.getAnonymousMode.mockResolvedValue(false);
 		app.setAnonymousMode.mockRejectedValue(new Error('no'));
+		saveDraft('anonymous-2', 'no secret');
 		render(<ChatAnonymous sessionId="anonymous-2" empty />);
 		await flush();
 		await userEvent.click(button());
 		await waitFor(() => expect(button()).toHaveAttribute('aria-pressed', 'false'));
+		expect(onDisk()).toContain('no secret');
 	});
 
 	it('can be switched on only before the first message', async () => {
@@ -152,6 +154,20 @@ describe('anonymous mode of a chat', () => {
 		rerender(<ChatAnonymous sessionId="anonymous-3" empty={false} />);
 		await flush();
 		expect(button()).toHaveAttribute('aria-pressed', 'true');
+		saveDraft('anonymous-3', 'my secret');
+		expect(readDraft('anonymous-3')).toBe('my secret');
+		expect(onDisk()).not.toContain('my secret');
+	});
+
+	it('is not shown for the chat that was opened since', async () => {
+		let tell: (anonymous: boolean) => void = () => undefined;
+		app.getAnonymousMode.mockImplementationOnce(() => new Promise((resolve) => (tell = resolve))).mockResolvedValue(false);
+		const { rerender } = render(<ChatAnonymous sessionId="anonymous-4" empty />);
+		rerender(<ChatAnonymous sessionId="plain" empty />);
+		await flush();
+		tell(true);
+		await flush();
+		expect(button()).toHaveAttribute('aria-pressed', 'false');
 	});
 });
 

@@ -9,7 +9,7 @@ jest.mock('../../../../../src/main/settings_store', () => ({
 	getResolvedProvider: (id: string) => mockProvider(id),
 }));
 
-import { setCompactModel, setDefaultModel } from '../../../../../src/main/agent/agent_store';
+import { setCompactModel, setDefaultModel, setModelOptions } from '../../../../../src/main/agent/agent_store';
 import { autoCompact } from '../../../../../src/main/agent/compaction/automatic';
 import { splitChunks } from '../../../../../src/main/agent/compaction/chunks';
 import { compactConversation } from '../../../../../src/main/agent/compaction/compact';
@@ -126,6 +126,28 @@ describe('compacting a chat by hand', () => {
 		await expect(compact()).rejects.toThrow(/model/i);
 	});
 
+	it.each([
+		['a local chat on its own model when the one picked is hosted', 'http://127.0.0.1:11434', 'https://api.example', 'small'],
+		['a local chat on the one picked when that is local too', 'http://127.0.0.1:11434', 'http://localhost:1234', 'cheap'],
+		['a hosted chat on the one picked', 'https://api.example', 'https://other.example', 'cheap'],
+	])('summarises %s', async (_name, own, picked, used) => {
+		mockProvider.mockImplementation((provider: string) => ({ id: provider, apiKey: '', baseURL: provider === 'test' ? own : picked }));
+		setCompactModel({ providerId: 'other', modelId: 'cheap', options: {} });
+		store(talk(10));
+		await compact();
+		expect(requests.map((request) => request.model)).toEqual([used]);
+		setCompactModel({ providerId: '', modelId: '', options: {} });
+	});
+
+	it('gives a chat on another model none of the settings of the default one', async () => {
+		setModelOptions({ temperature: 0.2 });
+		store(talk(10));
+		await compact();
+		store(talk(10));
+		await compactConversation(config, id, { providerId: 'other', modelId: 'big' }, new KeyedLimiter(1));
+		expect(requests.map(({ options }) => options?.temperature)).toEqual([0.2, undefined]);
+	});
+
 	it('leaves the attachments it keeps out of the transcript', async () => {
 		const state = createSessionState();
 		init(state, config, { task: 'chat', message: 'Look', sessionId: id, files: [{ type: 'image', name: 'a.png', mimeType: 'image/png', bytes: 5, base64: 'MTIzNDU=' }] } as never);
@@ -159,6 +181,16 @@ describe('compacting a chat that grew too long while it runs', () => {
 		expect(projectHistory(state.messages)[0]).toEqual({ role: 'summary', content: 'They talked.' });
 		expect(projectHistory(state.messages)[1].content).toMatch(/^Question 4 /);
 		expect(projectHistory(loadMessages(config, id)).map(({ role }) => role)).toEqual(projectHistory(state.messages).map(({ role }) => role));
+	});
+
+	it('keeps out of the way of a later summary made meanwhile', async () => {
+		const state = open(talk(5));
+		reply = () => {
+			state.messages.at(-1)!.compaction = { summary: 'Newer.' };
+			return 'Older.';
+		};
+		await expect(auto(state)).resolves.toBeUndefined();
+		expect(state.messages.flatMap(({ compaction }) => compaction?.summary ?? [])).toEqual(['Newer.']);
 	});
 
 	it('goes on from the summary before it the next time', async () => {

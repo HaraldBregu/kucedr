@@ -269,3 +269,18 @@ it('shows saved OAuth credentials as authenticated without exposing them', async
 	expect(await screen.findByText('Authenticated')).toBeInTheDocument();
 	expect(screen.queryByRole('button', { name: 'Connect with OAuth' })).not.toBeInTheDocument();
 });
+
+it('keeps the sign-in made on the page with the next change, and lists the tools it gave', async () => {
+	server = { id: 'docs', source: 'configured', data: { type: 'http', name: 'Docs', url: 'https://docs.example/mcp' } };
+	mcpApi.oauthStart.mockImplementation(async () => {
+		server = { ...server, data: { ...server.data, client_id: 'registered' } as McpData };
+		mcpApi.catalog.mockResolvedValue({ tools: ['search'], toolDetails: [{ name: 'search', description: 'Search documents.' }] });
+	});
+	renderDetails('docs');
+	await userEvent.click(await screen.findByRole('button', { name: 'Connect with OAuth' }));
+	expect(await screen.findByText('Authenticated')).toBeInTheDocument();
+	expect(await screen.findByText('Search documents.')).toBeInTheDocument();
+	mcpApi.upsert.mockClear();
+	fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Papers' } });
+	await waitFor(() => expect(mcpApi.upsert).toHaveBeenCalledWith('docs', expect.objectContaining({ name: 'Papers', client_id: 'registered' })));
+});

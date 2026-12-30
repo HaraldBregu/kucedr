@@ -11,9 +11,15 @@ import { createSessionState } from '../../../../../src/main/agent/session/sessio
 import { persist } from '../../../../../src/main/agent/session/session_persist';
 import { persistSystemPrompt } from '../../../../../src/main/agent/session/session_persist_system';
 import { runFilePath } from '../../../../../src/main/agent/session/session_run_file_path';
+import { SessionCoordinator } from '../../../../../src/main/agent/session/coordinator';
+import { ensureSession } from '../../../../../src/main/agent/session/session_ensure_session';
+import { storedMessages } from '../../../../../src/main/agent/session/session_stored_messages';
 import { insertUserMessage } from '../../../../../src/main/agent/session/session_insert_user_message';
 import { deleteSession } from '../../../../../src/main/agent/session/session_delete_session';
 import { updateUserMessageBySessionId } from '../../../../../src/main/agent/session/session_update_user_message_by_session_id';
+import { attachmentsFolder } from '../../../../../src/main/attachments/folder';
+import { VaultError } from '../../../../../src/main/vault/error';
+import * as sealed from '../../../../../src/main/vault/read';
 import { buildWorkspace } from '../../../../../src/main/workspaces/build';
 
 const SESSION_ID = '11111111-1111-4111-8111-111111111111';
@@ -76,12 +82,52 @@ describe('session persistence', () => {
 			state.sessionsPath = workspace.sessions;
 			state.messages = [{ role: 'user', content: id }];
 			persist(state);
+			fs.mkdirSync(path.join(attachmentsFolder(), id), { recursive: true });
 		}
 
 		deleteSession(createSessionState(), { location, workspace }, SESSION_ID);
 
 		expect(fs.existsSync(path.join(temporaryRoot, 'sessions', SESSION_ID))).toBe(false);
 		expect(fs.existsSync(path.join(temporaryRoot, 'sessions', otherId))).toBe(true);
+		expect(fs.existsSync(path.join(attachmentsFolder(), SESSION_ID))).toBe(false);
+		expect(fs.existsSync(path.join(attachmentsFolder(), otherId))).toBe(true);
+	});
+
+	it('writes nothing more of a chat that was deleted while it answered', () => {
+		const coordinator = new SessionCoordinator();
+		const state = createSessionState();
+		state.id = SESSION_ID;
+		state.folderName = SESSION_ID;
+		state.sessionsPath = path.join(temporaryRoot, 'sessions');
+		state.messages = [{ role: 'user', content: 'first' }];
+		coordinator.open('chat', []).release();
+		state.lease = coordinator.open('chat', state.messages);
+		const other = coordinator.open('chat', []);
+		other.release();
+		expect(coordinator.open('chat', []).messages).toBe(state.messages);
+		coordinator.invalidate('chat');
+
+		persist(state);
+		expect(() => ensureSession(state)).toThrow('Session writer is no longer active.');
+		expect(fs.existsSync(state.sessionsPath)).toBe(false);
+	});
+
+	it.each([
+		['the messages are closed for now', false],
+		['both copies are damaged', true],
+	])('does not take a chat for an empty one when %s', (_case, damaged) => {
+		const state = createSessionState();
+		state.id = SESSION_ID;
+		state.folderName = SESSION_ID;
+		state.sessionsPath = path.join(temporaryRoot, 'sessions');
+		state.messages = [{ role: 'user', content: 'first' }];
+		persist(state);
+		const read = jest.spyOn(sealed, 'readSealed').mockImplementation(() => {
+			throw new VaultError(damaged);
+		});
+		expect(() => [...storedMessages([messagesFilePath(state), messagesBackupFilePath(state)])]).toThrow(VaultError);
+		expect(read).toHaveBeenCalledTimes(damaged ? 2 : 1);
+		read.mockRestore();
 	});
 
 	it('keeps the target intact and removes the temporary file when rename fails', () => {

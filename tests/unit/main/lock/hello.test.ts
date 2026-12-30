@@ -104,13 +104,20 @@ test('unlocks with Windows Hello when the user verifies, and stays locked when t
 	await hello.unlockWithHello();
 	expect(state.getLock().locked).toBe(false);
 
-	execFileMock.mockImplementation((_cmd: string, _args: string[], _opts: unknown, callback: (error: Error | null, stdout: string) => void) =>
-		callback(null, 'KUCEDR_VERIFICATION=6\r\n')
-	);
+	const answer = (error: Error | null, stdout: string): void =>
+		void execFileMock.mockImplementation((_cmd: string, _args: string[], _opts: unknown, callback: (error: Error | null, stdout: string) => void) =>
+			callback(error, stdout)
+		);
+	answer(null, 'KUCEDR_AVAILABILITY=0\r\n');
 	const { hello: later, state: laterState } = loadFresh();
 	await later.checkHelloAvailability();
-	expect(laterState.getLock().locked).toBe(true);
+	expect(laterState.getLock()).toMatchObject({ locked: true, helloAvailable: true });
+	execFileMock.mockClear();
+	answer(null, 'KUCEDR_VERIFICATION=6\r\n');
 	await later.unlockWithHello();
+	answer(new Error('PowerShell failed.'), 'KUCEDR_VERIFICATION=0\r\n');
+	await later.unlockWithHello();
+	expect(execFileMock).toHaveBeenCalledTimes(2);
 	expect(laterState.getLock().locked).toBe(true);
 });
 

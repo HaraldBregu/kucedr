@@ -25,6 +25,7 @@ import { proposalDir } from '../../../../src/main/tasks/tasks_proposal_dir';
 import { propose as runOnCopy } from '../../../../src/main/tasks/tasks_propose';
 import { pruneProposals } from '../../../../src/main/tasks/tasks_prune';
 import { acceptChange } from '../../../../src/main/tasks/tasks_trigger_accept';
+import { workspacesFile } from '../../../../src/main/workspaces/file';
 
 const scheduleId = randomUUID();
 const proposalId = randomUUID();
@@ -158,6 +159,30 @@ describe('proposed changes under review', () => {
 		);
 	});
 
+	it('does not write through a folder the user replaced with a link meanwhile', async () => {
+		await fs.mkdir(path.join(root, 'notes'));
+		await fs.writeFile(path.join(root, 'notes', 'b.txt'), 'one');
+		const proposal = await propose(() => fs.writeFile(path.join(work, 'notes', 'b.txt'), 'changed'));
+		await fs.rename(path.join(root, 'notes'), path.join(base, 'moved'));
+		await fs.symlink(path.join(base, 'moved'), path.join(root, 'notes'));
+		expect(await acceptProposal(scheduleId, proposalId, proposal.digest!)).toMatchObject({ applied: 0, skipped: 1 });
+		expect(await fs.readFile(path.join(base, 'moved', 'b.txt'), 'utf8')).toBe('one');
+	});
+
+	it('gives a changed file the mode the task gave it', async () => {
+		const proposal = await propose(async () => {
+			await fs.writeFile(path.join(work, 'a.txt'), 'changed\n');
+			await fs.chmod(path.join(work, 'a.txt'), 0o755);
+		});
+		await acceptProposal(scheduleId, proposalId, proposal.digest!);
+		expect((await fs.stat(path.join(root, 'a.txt'))).mode & 0o777).toBe(0o755);
+	});
+
+	it('shows no text of a binary file', async () => {
+		const proposal = await propose(() => fs.writeFile(path.join(work, 'a.bin'), Buffer.from([1, 0, 2])));
+		expect(proposal.diff).toBe('Binary or large file a.bin added');
+	});
+
 	it('does not overwrite a file the user made meanwhile where the task made one', async () => {
 		const proposal = await propose(() => fs.writeFile(path.join(work, 'b.txt'), 'by the task'));
 		await fs.writeFile(path.join(root, 'b.txt'), 'by the user');
@@ -232,6 +257,15 @@ describe('the copy a run works on', () => {
 		expect(await fs.readdir(work)).toEqual(['a.txt']);
 	});
 
+	it('counts a file as changed only when its content is another', async () => {
+		await fs.writeFile(path.join(root, 'large.bin'), '');
+		await fs.truncate(path.join(root, 'large.bin'), 6 * 1024 * 1024);
+		work = await prepare(root, dir);
+		await fs.writeFile(path.join(work, 'a.txt'), 'one\ntwo\nthree\n');
+		await fs.utimes(path.join(work, 'a.txt'), 1, 1);
+		expect(await collect(proposalId, dir, root)).toBeUndefined();
+	});
+
 	it('is not made of a folder that is too large, and leaves nothing of it behind', async () => {
 		await fs.writeFile(path.join(root, 'large.bin'), '');
 		await fs.truncate(path.join(root, 'large.bin'), 201 * 1024 * 1024);
@@ -261,6 +295,29 @@ describe('a run on a copy', () => {
 	it('changes the copy, not the files of the user, and brings back what to review', async () => {
 		await expect(start(change)).resolves.toMatchObject({ result: 'Done', usage, proposal: { id: proposalId, files: [{ path: 'a.txt', status: 'modified' }] } });
 		expect(await read('a.txt')).toBe('one\ntwo\nthree\n');
+	});
+
+	it('holds nothing of the folders the workspace leaves out, and takes the place of copies nobody reviewed for 14 days', async () => {
+		const workspaceId = randomUUID();
+		await fs.mkdir(path.join(base, 'settings'), { recursive: true });
+		await fs.writeFile(workspacesFile(), JSON.stringify({ workspaces: [{ id: workspaceId, name: 'Project', folder: root, excluded: ['private'] }] }));
+		await fs.mkdir(path.join(root, 'private'));
+		await fs.writeFile(path.join(root, 'private', 'keys.txt'), 'secret');
+		const old = proposalDir(scheduleId, randomUUID());
+		await fs.mkdir(old, { recursive: true });
+		await fs.utimes(old, 1, 1);
+		let seen: string[] = [];
+		await runOnCopy(
+			async (_schedule, _signal, options) => {
+				seen = await fs.readdir(options!.files!);
+				return {};
+			},
+			{ ...schedule(), workspaceId },
+			new AbortController().signal,
+			proposalId
+		);
+		expect(seen).toEqual(['a.txt']);
+		expect(await missing(old)).toBe(true);
 	});
 
 	it('keeps the changes of a run that failed', async () => {

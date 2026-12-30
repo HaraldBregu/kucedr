@@ -7,11 +7,11 @@ const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'kucedr-codin
 process.env.KUCEDR_E2E_DATA_ROOT = root;
 
 import { respondToolPermission } from '../../../../../src/main/agent/permissions';
-import { codingRun, type CodingRun } from '../../../../../src/main/agent/runner/coding';
+import { codingRun, type CodingPort, type CodingRun } from '../../../../../src/main/agent/runner/coding';
 import { createSessionState, init, loadMessages, type SessionState } from '../../../../../src/main/agent/session';
 import { setAnonymous } from '../../../../../src/main/agent/session/session_set_anonymous';
 import { toTextContent } from '../../../../../src/main/agent/session/session_to_text_content';
-import type { RuntimeEvent, RuntimeInput } from '../../../../../src/main/agent/types';
+import type { RuntimeEvent, RuntimeInput, ToolCall } from '../../../../../src/main/agent/types';
 import { respondUserInput } from '../../../../../src/main/agent/user_input/user_input_pending';
 import { CodingSessions } from '../../../../../src/main/coding/background';
 import { resolveWorkspace } from '../../../../../src/main/workspaces/resolve';
@@ -219,6 +219,16 @@ describe('a question the agent asks', () => {
 		expect(agent.turns[0].responses).toEqual([{ requestId: 'question', response: { approved: true, answers: { branch: 'dev' } } }]);
 	});
 
+	it('is put to the user in the chat also when no window sent the message', async () => {
+		agent.script = ask(false);
+		const opened = open({ approvalWindowId: undefined });
+		await collect(run(opened), (request) => {
+			const scope = { requestId: (request as { requestId: string }).requestId, runId: opened.input.runId, toolCallId: request.toolCallId, inputFingerprint: request.inputFingerprint };
+			expect(respondUserInput(scope, [{ questionId: 'branch', answer: 'dev' }], WINDOW)).toBe(true);
+		});
+		expect(agent.turns[0].responses).toEqual([{ requestId: 'question', response: { approved: true, answers: { branch: 'dev' } } }]);
+	});
+
 	it('is refused without a card when it wants a password or key', async () => {
 		agent.script = ask(true);
 		const events = await collect(run(open()));
@@ -240,6 +250,32 @@ it('stops the agent with the chat and keeps what it said so far', async () => {
 	expect(events.at(-1)).toMatchObject({ type: 'run_finished', result: { stopReason: 'cancelled' } });
 	expect(kept(opened.session.id).at(-1)).toEqual({ role: 'assistant', text: 'Half of it' });
 	expect(followUps).not.toHaveBeenCalled();
+});
+
+it('makes no call of an app tool once the chat is stopped', async () => {
+	const controller = new AbortController();
+	const port: CodingPort = {};
+	const events = jest.fn(async function* (): AsyncGenerator<RuntimeEvent, void> {
+		yield* [];
+	});
+	agent.script = async () => {
+		const shown = port.show!({ id: 'call', name: 'send_mail', arguments: {} } as ToolCall, events);
+		controller.abort(new Error('stopped'));
+		await shown;
+	};
+	await collect(run(open(), { port }, controller.signal));
+	expect(events).not.toHaveBeenCalled();
+});
+
+it('follows a turn that ran on while the app was closed, and gives it nothing again', async () => {
+	const queued = [[{ id: 'f1', text: 'Next' }], []];
+	const image = { type: 'image' as const, name: 'shot.png', mimeType: 'image/png', bytes: 3, base64: 'AAEC' };
+	const turn = jest.spyOn(coding, 'turn').mockResolvedValue({ status: 'idle', changedFiles: [], task: '' } as never);
+	await collect(run(open({ files: [image] as never, followUps: () => queued.shift() ?? [] }), { attach: true }));
+	expect(turn.mock.calls.map(([request]) => request)).toMatchObject([
+		{ attach: true, files: [] },
+		{ attach: false, task: 'Next' },
+	]);
 });
 
 it('reports what the agent failed with and keeps what it said before', async () => {
@@ -323,6 +359,16 @@ describe('the memory', () => {
 		const log = jest.fn(async () => undefined);
 		await collect(run(open({}, sessionId), { memory: memory(), log }));
 		expect(agent.turns[0].request.input).toBe('Fix the build');
+		expect(log).not.toHaveBeenCalled();
+	});
+
+	it('leaves out what this chat put there itself, and takes no line while it is off', async () => {
+		const sessionId = randomUUID();
+		const log = jest.fn(async () => undefined);
+		const off = { ...memory(`- The user lives in Rome.\n- Session on 2026-12-01: fixed the build. <!-- kucedr:source:${sessionId} -->\n`), getConfig: () => ({ includeInPrompt: true, enabled: false }) } as unknown as MemoryService;
+		await collect(run(open({}, sessionId), { memory: off, log }));
+		expect(agent.turns[0].request.input).toContain('Rome');
+		expect(agent.turns[0].request.input).not.toContain('Session on');
 		expect(log).not.toHaveBeenCalled();
 	});
 

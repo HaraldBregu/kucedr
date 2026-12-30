@@ -5,7 +5,8 @@ import { infoFile } from '../../../../src/main/agent/session/session_info_file';
 import { workspaceTool } from '../../../../src/main/agent/tools/system/workspace';
 import { channelCase } from '../../../../src/main/channels/case';
 import { converse } from '../../../../src/main/channels/converse';
-import type { ChannelIo } from '../../../../src/main/channels/receive';
+import { hello } from '../../../../src/main/channels/hello';
+import { receive, type ChannelIo } from '../../../../src/main/channels/receive';
 import { channelRecord } from '../../../../src/main/channels/record';
 import { channelSession } from '../../../../src/main/channels/session';
 import { resolveWorkspace } from '../../../../src/main/workspaces/resolve';
@@ -87,6 +88,41 @@ it('ends the turn at a sealed case and gives the case a chat of its own', async 
 	expect(inside).not.toBe(outside);
 	expect(channelRecord(id)).toMatchObject({ session: outside, cases: { [CASE]: inside } });
 	expect(channelSession(inside!)).toEqual({ id, conversation: '1' });
+});
+
+it('stays in the case when the chat outside it was deleted in the app', async () => {
+	await talk(async (session) => keep(session));
+	channelRecord(id, (record) => {
+		record.workspace = CASE;
+	});
+	rmSync(resolveWorkspace('default').sessions, { recursive: true });
+	const run = jest.fn(async () => 'done');
+	await expect(talk(run)).resolves.toBe('done');
+	expect(run).toHaveBeenCalledWith(channelRecord(id).cases![CASE], 'hi', { workspace: CASE, at: 5 });
+});
+
+it('does not go on in the workspace the chat was moved to once the user sent /stop', async () => {
+	const write = (text: string): Promise<void> => receive(id, { id: `m${text.length}`, conversation: { id: '1', kind: 'direct' }, sender: { id: '1' }, text }, io);
+	const sent: string[] = [];
+	const run = jest.fn(async (session: string) => {
+		keep(session);
+		await change(session, 'Shop');
+		await write('/stop');
+	});
+	const io: ChannelIo = { run, send: (_conversation, text) => void sent.push(text), typing: () => undefined, stop: () => true };
+	await write('hi');
+	expect(run).toHaveBeenCalledTimes(1);
+	expect(sent).toEqual(['Stopped.']);
+});
+
+it('names the workspace it works in and the others that can be used', () => {
+	expect(hello(id)).toContain('Shop, Case');
+	channelRecord(id, (record) => {
+		record.workspace = SHOP;
+	});
+	expect(hello(id)).toContain('Personal, Case');
+	rmSync(path.join(folder, 'case'), { recursive: true });
+	expect(hello(id)).not.toContain('Case');
 });
 
 it('stops an agent that keeps changing the workspace', async () => {

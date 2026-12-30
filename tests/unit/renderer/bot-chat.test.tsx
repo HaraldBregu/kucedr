@@ -57,14 +57,23 @@ it('offers nothing in a chat a model answers in', async () => {
 });
 
 it('offers only what the agent and its model have', async () => {
-	await show({ id: 'claude' }, { of: info({ features: ['plan'] }), models: [model({ fast: false, ultra: false }), model({ id: 'other' })] });
-	expect(toggles()).toEqual(['Auto', 'Plan']);
+	await show({ id: 'claude' }, { of: info({ features: ['plan'] }), models: [model({ ultra: false }), model({ id: 'other', fast: false })] });
+	expect(toggles()).toEqual(['Auto', 'Plan', 'Fast']);
 	expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
 });
 
 it('shows the modes of the model the chat picked, by the name the agent gives them', async () => {
 	await show({ id: 'claude', modelId: 'other' }, { of: info({ features: [], ultraName: 'Ultracode' }), models: [model({ fast: false, ultra: false }), model({ id: 'other', fast: false })] });
 	expect(toggles()).toEqual(['Auto', 'Ultracode']);
+});
+
+it('offers nothing of the agent before while the next one is being read', async () => {
+	await show({ id: 'claude' });
+	expect(toggles()).toContain('Plan');
+	agent.getSessionModel.mockResolvedValue({ harness: { id: 'codex' } });
+	coding.listHarnesses.mockReturnValue(new Promise(() => undefined));
+	await act(async () => changed());
+	expect(toggles()).toEqual([]);
 });
 
 it('says that the agent works without asking when the settings or the chat say so', async () => {

@@ -11,12 +11,17 @@ jest.mock('electron', () => ({
 
 import { safeStorage } from 'electron';
 import {
+	acceptProposal,
 	approveSchedule,
 	createSchedule,
 	deleteSchedule,
+	discardProposal,
+	generateHook,
 	getSchedule,
+	inspectProposal,
 	listSchedules,
 	listStatus,
+	readHook,
 	runScheduleNow,
 	setTaskRunner,
 	stopTask,
@@ -28,6 +33,8 @@ import { MAX_RUNNING_TASKS } from '../../../../src/main/tasks/tasks_limits';
 import { listeners, running, tasks, watchers } from '../../../../src/main/tasks/tasks_module_state';
 import { proposalDir } from '../../../../src/main/tasks/tasks_proposal_dir';
 import { getTaskState, setTaskState } from '../../../../src/main/tasks/tasks_store';
+import { runFolder } from '../../../../src/main/tasks/tasks_run_folder';
+import { phrase } from '../../../../src/main/phrase';
 import { workspacesFile } from '../../../../src/main/workspaces/file';
 import { resolveWorkspace } from '../../../../src/main/workspaces/resolve';
 import { workspaceScope } from '../../../../src/main/workspaces/scope';
@@ -283,6 +290,26 @@ describe('the folder of a task', () => {
 		updateSchedule(id, { folder: null, trigger: null });
 		expect(stored(id)).not.toHaveProperty('folder');
 	});
+
+	it('is checked again when the task runs', () => {
+		const folder = path.join(base, 'workspace', 'notes');
+		fs.mkdirSync(folder);
+		const { id } = create({ folder });
+		expect(runFolder(stored(id).folder!)).toBe(folder);
+		fs.rmdirSync(folder);
+		expect(() => runFolder(folder)).toThrow();
+		fs.symlinkSync(elsewhere, folder);
+		expect(() => runFolder(folder)).toThrow(phrase('taskFolderLink', { folder }));
+	});
+
+	it('is where a watched folder picked later is looked for', () => {
+		const { id } = create({ folder: elsewhere });
+		fs.mkdirSync(path.join(elsewhere, 'only-here'));
+		fs.mkdirSync(path.join(base, 'workspace', 'only-there'));
+		updateSchedule(id, { trigger: { kind: 'files', folder: 'only-here' } });
+		expect(stored(id).fileTrigger).toEqual({ folder: 'only-here' });
+		expect(() => updateSchedule(id, { trigger: { kind: 'files', folder: 'only-there' } })).toThrow();
+	});
 });
 
 describe('what a task runs on', () => {
@@ -357,6 +384,23 @@ describe('tasks of two workspaces', () => {
 		for (const act of [getSchedule, runScheduleNow, approve, deleteSchedule]) expect(() => act(foreign.id)).toThrow('not found');
 		expect(() => updateSchedule(foreign.id, { prompt: 'Read the case' })).toThrow('not found');
 		expect(stored(foreign.id).prompt).toBe('Do it');
+	});
+
+	it('keep the web address, the runs and the proposed changes of a task to its own', async () => {
+		const { id } = inOther(() => create({ name: 'Case work', trigger: { kind: 'webhook' } }));
+		const { token } = stored(id).webhook!;
+		const proposalId = randomUUID();
+		const runs = [{ at: '2026-12-17T10:00:00.000Z', read: false, proposal: { id: proposalId, state: 'pending' as const, files: [], diff: '' } }];
+		setTaskState({ schedules: [{ ...stored(id), runs }] });
+		const before = stored(id);
+
+		await expect(generateHook(id)).rejects.toThrow('not found');
+		await expect(readHook(id)).rejects.toThrow('not found');
+		await expect(acceptProposal(id, proposalId, '')).rejects.toThrow('not found');
+		await expect(discardProposal(id, proposalId)).rejects.toThrow('not found');
+		await expect(inspectProposal(id, proposalId, 'a.txt')).rejects.toThrow('not found');
+		expect(stored(id)).toEqual(before);
+		expect(stored(id).webhook!.token).toBe(token);
 	});
 });
 

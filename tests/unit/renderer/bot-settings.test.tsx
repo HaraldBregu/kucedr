@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import userEvent from '@testing-library/user-event';
 import { BotEdit } from '../../../src/renderer/src/pages/home/bots/Edit';
 import { BOT_TOOL_GROUPS } from '../../../src/renderer/src/pages/home/bots/tools';
+import { loadCatalog } from '../../../src/renderer/src/lib/providers';
 import { mergeTasks } from '../../../src/shared/bot_tasks';
 import { BOT_DEFAULT_TOOLS, BOT_TOOL_IDS } from '../../../src/shared/bot_tools';
 import type { Bot, BotTask } from '../../../src/shared/bot';
@@ -38,6 +39,8 @@ const bot = (more: Partial<Bot> = {}): Bot =>
 		createdAt: '2026-01-01T00:00:00.000Z',
 		...more,
 	}) as Bot;
+const acme = { id: 'acme', name: 'Acme', baseUrl: 'https://acme.example', authentication: 'none' };
+const model = (id: string, kind: string) => ({ id, name: id, type: kind, provider: acme });
 const fails = { at: '2026-01-01T00:00:00.000Z', session: 's', trigger: 'schedule' as const, durationMs: 1, error: 'No key' };
 
 const settle = (ms = 0): Promise<void> => act(async () => void (await jest.advanceTimersByTimeAsync(ms)));
@@ -66,7 +69,7 @@ const saved = (call = 0): { id: string; input: Bot; fields: string[]; tasks: str
 	return { id, input, fields: change.fields, tasks: change.tasks };
 };
 
-beforeEach(() => {
+beforeEach(async () => {
 	jest.useFakeTimers();
 	Object.defineProperty(window, 'PointerEvent', { configurable: true, value: MouseEvent });
 	localStorage.clear();
@@ -81,9 +84,10 @@ beforeEach(() => {
 	Object.defineProperty(window, 'win', { configurable: true, value: { showContextMenu } });
 	Object.defineProperty(window, 'skills', {
 		configurable: true,
-		value: { list: jest.fn().mockResolvedValue([{ name: 'tidy', description: 'Tidies' }, { name: 'write', description: 'Writes' }]) },
+		value: { list: jest.fn().mockResolvedValue([{ name: 'tidy', description: 'Tidies', manifest: {} }, { name: 'write', description: 'Writes', manifest: {} }]) },
 	});
-	Object.defineProperty(window, 'provider', { configurable: true, value: { list: jest.fn().mockResolvedValue([]) } });
+	Object.defineProperty(window, 'provider', { configurable: true, value: { list: jest.fn().mockResolvedValue([]), getModelProviders: async () => [acme] } });
+	Object.defineProperty(window, 'services', { configurable: true, value: { list: async () => [] } });
 	Object.defineProperty(window, 'mcp', {
 		configurable: true,
 		value: {
@@ -100,7 +104,7 @@ beforeEach(() => {
 		configurable: true,
 		value: { listHarnesses: jest.fn().mockResolvedValue([]), listModels: jest.fn(), getSettings: jest.fn() },
 	});
-	Object.defineProperty(window, 'app', { configurable: true, value: { getWorkspaceImageModel: jest.fn().mockResolvedValue({}), onModelsChanged: () => () => undefined } });
+	Object.defineProperty(window, 'app', { configurable: true, value: { getWorkspaceImageModel: jest.fn().mockResolvedValue({}), onModelsChanged: () => () => undefined, models: async () => [model('one', 'llm'), model('two', 'llm'), model('ear', 'speech-to-text')], vectorDatabases: async () => [], mcps: async () => [], storages: async () => [] } });
 	Object.defineProperty(window, 'models', { configurable: true, value: { image: { createImage } } });
 	Object.defineProperty(window, 'agent', {
 		configurable: true,
@@ -113,6 +117,7 @@ beforeEach(() => {
 			},
 		},
 	});
+	await loadCatalog();
 });
 
 afterEach(() => jest.useRealTimers());
@@ -272,6 +277,35 @@ describe('a bot in the sidebar', () => {
 		expect(saved().input).not.toHaveProperty('model');
 	});
 
+	it('is saved with the skills that are left, once one of all is taken away', async () => {
+		await show({ bot: bot({ skills: undefined }), inline: true });
+		await user.click(screen.getByRole('button', { name: 'Skills' }));
+		await user.click(screen.getByRole('menuitem', { name: 'tidy' }));
+		await settle(400);
+		expect(saved()).toMatchObject({ input: { skills: ['write'] }, fields: ['skills'] });
+	});
+
+	it('keeps what its settings do not show', async () => {
+		await show({ bot: bot({ online: true, tools: ['read', 'bash'], toolsAsk: ['bash', 'mail_send'] }), inline: true, page: 'about' });
+		type('Detail', 'Economist');
+		await settle(400);
+		expect(saved().input).toMatchObject({ online: true, toolsAsk: ['bash', 'mail_send'] });
+	});
+
+	it('is saved with the models picked, the effort and the voice of the one before with it', async () => {
+		await show({ bot: bot({ effort: 'high' }), inline: true });
+		await user.click(screen.getByRole('button', { name: 'Model' }));
+		await user.click(screen.getByRole('menuitemradio', { name: /two/ }));
+		await settle(400);
+		expect(saved().input.model).toEqual({ providerId: 'acme', modelId: 'two' });
+		expect([...saved().fields].sort()).toEqual(['effort', 'model', 'voice']);
+		await user.keyboard('{Escape}');
+		await user.click(screen.getByRole('button', { name: 'Transcription model' }));
+		await user.click(screen.getByRole('menuitemradio', { name: /ear/ }));
+		await settle(400);
+		expect(saved(1)).toMatchObject({ input: { transcription: { providerId: 'acme', modelId: 'ear' } }, fields: ['transcription'] });
+	});
+
 	it('gets a picture that was still being drawn when the user went away', async () => {
 		let drawn = (_result: { path: string }): void => undefined;
 		createImage.mockReturnValue(new Promise((resolve) => (drawn = resolve)));
@@ -324,6 +358,41 @@ describe('the background tasks of a bot', () => {
 		await settle(400);
 		expect(saved().tasks).toEqual(['inbox']);
 		expect(mergeTasks([other, inbox], saved().input.tasks!, saved().tasks)).toEqual([other, { id: 'inbox', text: 'File the inbox by sender' }]);
+	});
+
+	it('are sent again with the next change when they could not be saved', async () => {
+		bots.update.mockRejectedValueOnce(new Error('The disk is full.'));
+		await show({ bot: bot({ tasks: [news, inbox] }), inline: true });
+		await pickFromMenu(row('Read the news'), 'remove');
+		await confirm('Remove');
+		await settle(400);
+		await user.click(screen.getByRole('switch', { name: 'Enabled' }));
+		await settle(400);
+		expect(saved(1)).toMatchObject({ fields: ['disabled'], tasks: ['news'] });
+	});
+
+	it('can wait for those of the other bots of its workspace, not for its own or those of another workspace', async () => {
+		const waits = async (...found: Bot[]): Promise<HTMLElement> => {
+			bots.all.mockResolvedValue(found.map((item) => ({ bot: item, chats: [] })));
+			const { unmount } = await show({ bot: bot({ tasks: [inbox], workspace: 'work' }), workspace: { id: 'work', folder: '/work' }, inline: true, page: { task: 'inbox' } });
+			const button = screen.getByRole('button', { name: 'Another task' });
+			unmount();
+			return button;
+		};
+		const adam = bot({ tasks: [inbox], workspace: 'work' });
+		expect(await waits(adam, bot({ id: 'eve', tasks: [news] }))).toBeDisabled();
+		expect(await waits(adam, bot({ id: 'eve', tasks: [news], workspace: 'work' }))).toBeEnabled();
+	});
+
+	it('show the address of a web request once the task is saved', async () => {
+		await show({ bot: bot({ tasks: [inbox] }), inline: true, page: { task: 'inbox' } });
+		bots.update.mockImplementation(async (id: string, input: Bot) => bot({ ...input, id, tasks: input.tasks!.map((item) => ({ ...item, hook: 'sealed' })) }));
+		await user.click(screen.getByRole('button', { name: 'Web request' }));
+		await settle();
+		expect(screen.queryByRole('textbox', { name: 'Address' })).not.toBeInTheDocument();
+		bots.hook.mockResolvedValue({ port: 4100, token: 'secret' });
+		await settle(400);
+		expect(field('Address')).toHaveValue('http://127.0.0.1:4100/hook/inbox');
 	});
 
 	it.each([

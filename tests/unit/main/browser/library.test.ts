@@ -7,6 +7,9 @@ import path from 'node:path';
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'kucedr-library-'));
 process.env.KUCEDR_E2E_DATA_ROOT = root;
 
+let mockKeystore = true;
+jest.mock('../../../../src/main/shared/safe_storage', () => ({ isSafeStorageAvailable: () => mockKeystore }));
+
 import { phrase } from '../../../../src/main/phrase';
 
 const vault = path.join(root, 'settings', 'vault.json');
@@ -31,6 +34,7 @@ function attach(directory: string, id: string) {
 		...jest.requireActual<typeof import('../../../../src/main/browser/import')>('../../../../src/main/browser/import'),
 		...jest.requireActual<typeof import('../../../../src/main/browser/bookmarks')>('../../../../src/main/browser/bookmarks'),
 		...jest.requireActual<typeof import('../../../../src/main/browser/forms')>('../../../../src/main/browser/forms'),
+		...jest.requireActual<typeof import('../../../../src/main/browser/addresses')>('../../../../src/main/browser/addresses'),
 	};
 	const workspace = { id, browser: directory } as never;
 	return Object.fromEntries(
@@ -107,6 +111,24 @@ describe('the file of the bookmarks', () => {
 		fs.writeFileSync(vault, JSON.stringify(good));
 		expect(start().library().bookmarks).toEqual([page('a')]);
 		expect(start().history()).toHaveLength(1);
+	});
+
+	it('keeps what was typed and saved for forms when the key opens later in the same session', () => {
+		fs.mkdirSync(path.dirname(vault), { recursive: true });
+		fs.writeFileSync(vault, JSON.stringify({ enabled: true, key: Buffer.from(randomBytes(32).toString('base64')).toString('base64') }));
+		const before = start();
+		before.rememberForm('https://a.example', [['city', 'Rome']]);
+		before.saveAddress(null, { city: 'Rome' });
+
+		mockKeystore = false;
+		const app = start();
+		expect(() => app.formValues('https://a.example', 'city')).toThrow(phrase('vaultClosed'));
+		expect(() => app.listAddresses()).toThrow(phrase('vaultClosed'));
+		mockKeystore = true;
+		app.rememberForm('https://a.example', [['city', 'Paris']]);
+		app.saveAddress(null, { city: 'Paris' });
+		expect(start().formValues('https://a.example', 'city')).toEqual(['Paris', 'Rome']);
+		expect(start().listAddresses().map(({ city }) => city)).toEqual(['Rome', 'Paris']);
 	});
 
 	it('keeps workspaces apart', () => {

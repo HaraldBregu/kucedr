@@ -5,6 +5,9 @@ import { CodingSessions, type BotChat } from '../../../../src/main/coding/backgr
 import type { Coder } from '../../../../src/main/coding/coding';
 import type { CodingResponseEvent, CodingRunRequest, CodingRunResult } from '../../../../src/shared/coding_types';
 
+let mockLocked = false;
+jest.mock('../../../../src/main/vault/locked', () => ({ isVaultLocked: () => mockLocked }));
+
 const roots: string[] = [];
 
 beforeEach(() => jest.useFakeTimers());
@@ -413,6 +416,21 @@ describe('after a restart of the app', () => {
 		error.mockRestore();
 	});
 
+	it('leaves its file alone while the key of the vault cannot be read, and knows its sessions once it can', async () => {
+		const { sessions, folder, file, open, status } = agents();
+		await sessions.start('chat', { folder: folder('a'), task: 'one', workspaceId: 'w' });
+		const saved = readFileSync(file, 'utf8');
+		const again = open();
+		mockLocked = true;
+		try {
+			expect(status(again)).toEqual({});
+		} finally {
+			mockLocked = false;
+		}
+		expect(readFileSync(file, 'utf8')).toBe(saved);
+		expect(status(again)).toEqual({ one: 'cancelled' });
+	});
+
 	it('starts nothing beside a turn the daemon still has', async () => {
 		const { sessions, folder, turns, open, coder } = agents();
 		const { session } = await sessions.start('chat', { folder: folder('a'), task: 'one', workspaceId: 'w' });
@@ -489,6 +507,18 @@ describe('a chat that runs on a coding agent', () => {
 		expect((await run('Four', { folder: folder('b'), name: 'codex' })).settings).toMatchObject({ runtime: 'codex' });
 		expect(coder.deleteSession.mock.calls).toEqual([['project', 'chat-1'], ['project', 'chat-1']]);
 		expect(turns).toHaveLength(4);
+	});
+
+	it('goes on in the workspace its chat was moved to, as what that chat started does', async () => {
+		const { run, sessions, coder, folder, open } = setup();
+		await run('One');
+		await sessions.start('chat-1', { folder: folder('b'), task: 'Two', workspaceId: 'w' });
+		await sessions.start('chat-2', { folder: folder('c'), task: 'Three', workspaceId: 'w' });
+		sessions.moveChat('chat-1', 'elsewhere');
+		for (const of of [sessions, open()])
+			expect(Object.fromEntries(of.activity().sessions.map(({ task, workspaceId }) => [task, workspaceId]))).toEqual({ One: 'elsewhere', Two: 'elsewhere', Three: 'w' });
+		expect((await run('Four', { workspaceId: 'elsewhere' })).projectId).toBe('project');
+		expect(coder.deleteSession).not.toHaveBeenCalled();
 	});
 
 	it('works beside another session in its folder and holds the folder from none', async () => {

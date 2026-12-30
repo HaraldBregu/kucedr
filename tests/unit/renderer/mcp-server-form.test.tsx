@@ -124,6 +124,33 @@ describe('a remote server', () => {
 		expect(sent().client_secret).toBeUndefined();
 	});
 
+	it('loses its client secret in the same way', async () => {
+		const user = userEvent.setup();
+		render(<McpServerForm initial={{ id: 'docs', entry: remote }} onSubmit={onSubmit} />);
+		await user.click(screen.getByRole('button', { name: 'Remove the saved client secret', hidden: true }));
+		await saved();
+		expect(sent().client_secret).toBe('');
+		expect(sent().token).toBeUndefined();
+	});
+
+	it('loses its saved client ID only when the field is emptied', async () => {
+		render(<McpServerForm initial={{ id: 'docs', entry: { ...remote, client_id: 'saved-id' } as McpData }} onSubmit={onSubmit} />);
+		fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Papers' } });
+		await saved();
+		expect(sent()).toMatchObject({ client_id: 'saved-id' });
+		onSubmit.mockClear();
+		fireEvent.change(screen.getByLabelText('Client ID (optional)'), { target: { value: '' } });
+		await saved();
+		expect(sent()).toMatchObject({ client_id: '' });
+	});
+
+	it('keeps when its tools ask first', async () => {
+		render(<McpServerForm initial={{ id: 'docs', entry: { ...remote, require_approval: 'always' } }} onSubmit={onSubmit} />);
+		fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Papers' } });
+		await saved();
+		expect(sent().require_approval).toBe('always');
+	});
+
 	it('gets a new address only when the field is left, and never an empty one', async () => {
 		const user = userEvent.setup();
 		render(<McpServerForm initial={{ id: 'docs', entry: remote }} onSubmit={onSubmit} />);

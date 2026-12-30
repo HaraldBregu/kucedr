@@ -5,7 +5,7 @@ import { Spaces } from '../../../src/renderer/src/pages/home/Spaces';
 import { SpacesContext } from '../../../src/renderer/src/spaces/context';
 import { flush } from './flush';
 
-const workspaces = { pick: jest.fn(), openWindow: jest.fn(), rename: jest.fn(), locate: jest.fn(), pickImage: jest.fn(), removeImage: jest.fn() };
+const workspaces = { pick: jest.fn(), create: jest.fn(), openWindow: jest.fn(), rename: jest.fn(), locate: jest.fn(), pickImage: jest.fn(), removeImage: jest.fn() };
 const select = jest.fn();
 const shop = { id: 'shop', name: 'Shop', folder: '/work/shop' };
 
@@ -56,7 +56,20 @@ describe('the workspace menu', () => {
 		expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 		await userEvent.click(screen.getByRole('button', { name: 'spaces.switch' }));
 		await userEvent.click(await screen.findByRole('menuitem', { name: 'spaces.create' }));
-		expect(await screen.findByRole('dialog')).toHaveTextContent('/work/new');
+		const dialog = await screen.findByRole('dialog');
+		expect(dialog).toHaveTextContent('/work/new');
+		expect(select).not.toHaveBeenCalled();
+		workspaces.create.mockResolvedValue({ id: 'new', name: 'new', folder: '/work/new' });
+		await userEvent.click(within(dialog).getByRole('button', { name: 'spaces.createConfirm' }));
+		await waitFor(() => expect(select.mock.calls).toEqual([['new']]));
+	});
+
+	it('opens the picked workspace in a window of its own and stays in this one', async () => {
+		await userEvent.hover(within(await open('default')).getByRole('menuitem', { name: 'spaces.openWindow' }));
+		await userEvent.keyboard('{ArrowRight}');
+		await waitFor(() => expect(screen.getAllByRole('menu')).toHaveLength(2));
+		await userEvent.click(within(screen.getAllByRole('menu')[1]).getByRole('menuitem', { name: /Shop/ }));
+		expect(workspaces.openWindow.mock.calls).toEqual([['shop']]);
 		expect(select).not.toHaveBeenCalled();
 	});
 

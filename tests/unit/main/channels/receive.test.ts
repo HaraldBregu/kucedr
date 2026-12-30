@@ -1,3 +1,4 @@
+import { answering } from '../../../../src/main/channels/answering';
 import { linkCode } from '../../../../src/main/channels/code';
 import { receive, type ChannelIo } from '../../../../src/main/channels/receive';
 import { channelRecord } from '../../../../src/main/channels/record';
@@ -107,6 +108,23 @@ describe('a message from a channel', () => {
 		await receive('chat-c', message('30', 'three'), channel, NOW);
 		expect(channel.runs.at(-1)![0]).not.toBe(first);
 		expect(channel.sent.at(-1)).toEqual(['30', 'Started a new chat in the Personal workspace.']);
+
+		channelRecord('chat-c', (record) => {
+			record.workspace = 'shop';
+			record.cases = { sealed: 'chat-in-the-case' };
+		});
+		await receive('chat-c', message('30', '/new'), channel, NOW);
+		expect(channelRecord('chat-c')).not.toHaveProperty('workspace');
+		expect(channelRecord('chat-c')).not.toHaveProperty('cases');
+	});
+
+	it('goes on with the chat an older version kept for the conversation', async () => {
+		const channel = await link('chat-z', '150');
+		channelRecord('chat-z', (record) => {
+			record.sessions = { '150': 'chat-of-before', toString: 'another' };
+		});
+		await receive('chat-z', message('150', 'hello'), channel, NOW);
+		expect(channel.runs).toEqual([['chat-of-before', 'hello']]);
 	});
 
 	it('tells a late message once, limits the rate, and reports a failed run', async () => {
@@ -127,6 +145,8 @@ describe('a message from a channel', () => {
 		expect(channel.sent).toEqual([['40', expect.stringContaining('Too many messages')]]);
 		await receive('chat-d', message('40', 'a minute later'), channel, NOW + 61_000);
 		expect(channel.run).toHaveBeenCalledTimes(1 + 17 + 1);
+		await receive('chat-d', message('40', 'late again', { at: NOW }), channel, NOW + 20 * 60_000);
+		expect(channel.sent.at(-1)).toEqual(['40', expect.stringContaining('was not running')]);
 	});
 
 	it('answers a linked sender in a group, sends later reports there, and ignores everyone else in it', async () => {
@@ -206,10 +226,12 @@ describe('a message from a channel', () => {
 		try {
 			const channel = await link('chat-j', '100');
 			const first = held(channel);
-			const one = receive('chat-j', message('100', 'one'), channel, NOW);
+			const asked = message('100', 'one');
+			const one = receive('chat-j', asked, channel, NOW);
 			const two = receive('chat-j', message('100', 'two'), channel, NOW);
 			await settled();
 			expect(channel.runs.map(([, text]) => text)).toEqual(['one']);
+			expect(answering.get('chat-j\n100')).toBe(asked.id);
 			expect(channel.typing).toHaveBeenCalledTimes(1);
 			jest.advanceTimersByTime(8000);
 			expect(channel.typing).toHaveBeenCalledTimes(3);
@@ -220,6 +242,7 @@ describe('a message from a channel', () => {
 			jest.advanceTimersByTime(60_000);
 			expect(channel.typing).toHaveBeenCalledTimes(shown);
 			expect(channel.sent).toEqual([]);
+			expect(answering.has('chat-j\n100')).toBe(false);
 		} finally {
 			jest.useRealTimers();
 		}

@@ -57,6 +57,7 @@ it.each([
 	['the workspace itself', () => ['.']],
 	['a folder outside', () => [folder]],
 	['a way out of it', () => ['docs/../../other']],
+	...(process.platform === 'win32' ? [] : [['a name the sandbox reads as a pattern', () => ['pri*']] as [string, () => string[]]]),
 	['more than a hundred', () => Array.from({ length: 101 }, (_, index) => `f${index}`)],
 ])('refuses %s and leaves the workspaces as they were', (_name, excluded) => {
 	expect(() => createWorkspace(shop, excluded())).toThrow();

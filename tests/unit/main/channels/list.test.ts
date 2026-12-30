@@ -66,6 +66,9 @@ it('lists the channel of a plugin and the ones added to it, each with settings o
 		[added]: { token: Buffer.from('second-token').toString('base64') },
 	});
 	expect(() => addChannel('nothing')).toThrow('Unknown channel.');
+	installChannel(data, 'broken');
+	refreshPlugins();
+	expect(ids().sort()).toEqual(['broken', 'phone', added]);
 });
 
 it('leaves out the channels of a plugin that is switched off and of one whose manifest cannot be read', () => {
@@ -80,6 +83,7 @@ it('leaves out the channels of a plugin that is switched off and of one whose ma
 it.each([
 	['an entry outside the channel folder', { entry: '../index.mjs' }, 'entry must be a relative path'],
 	['an absolute entry', { entry: '/index.mjs' }, 'entry must be a relative path'],
+	['an entry with backslashes', { entry: 'lib\\..\\..\\index.mjs' }, 'entry must be a relative path'],
 	['an entry that is not there', { entry: 'other.mjs' }, 'does not exist'],
 	['an entry that is a folder', { entry: 'lib' }, 'does not exist'],
 	['a help page that is not https', { setup: 'http://phone.example' }, 'channels/manifest.json'],
@@ -127,6 +131,10 @@ it('shows what is set and never the value, the last account while off, and a bot
 		record.account = '@second';
 		record.bot = 'ada';
 		record.links = { '1': { name: 'Owner', since: 'today', conversation: 'g1' } };
+		record.without = ['bash'];
+		record.skills = [];
+		record.mcp = [];
+		record.model = { providerId: 'openai', modelId: 'gpt' };
 	});
 	channelRecord('phone', (record) => {
 		record.bot = 'ada';
@@ -144,7 +152,11 @@ it('shows what is set and never the value, the last account while off, and a bot
 		bot: { id: 'ada', name: 'Ada' },
 		links: [{ sender: '1', name: 'Owner', since: 'today' }],
 		settings: [{ key: 'token', set: true }, { key: 'name', set: true }],
+		picks: { without: ['bash'], skills: [], mcp: [], model: { providerId: 'openai', modelId: 'gpt' } },
 	});
+	expect(first!.picks).toEqual({});
+	botStore().set('bots', [{ id: 'ada', name: 'Ada', description: '', createdAt: '', workspace: '11111111-1111-4111-8111-111111111111' } as never]);
+	expect(channelsState().bots).toEqual([]);
 	botStore().set('bots', []);
 	expect(channelsState().channels[1]).not.toHaveProperty('bot');
 });

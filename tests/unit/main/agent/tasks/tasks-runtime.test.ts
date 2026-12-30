@@ -1,3 +1,5 @@
+import type { TaskSchedule } from '../../../../../src/main/tasks/tasks_types';
+
 const profile = {
 	providerId: '',
 	modelId: '',
@@ -16,6 +18,7 @@ jest.mock('../../../../../src/main/agent/agent_profiles', () => ({
 }));
 
 import { getRuntime } from '../../../../../src/main/tasks/tasks_get_runtime';
+import { resolveRuntime } from '../../../../../src/main/tasks/tasks_resolve_runtime';
 import { setRuntime } from '../../../../../src/main/tasks/tasks_set_runtime';
 
 beforeEach(() => {
@@ -36,6 +39,13 @@ it('reads the runtime only from the tasks profile', () => {
 		modelId: 'gpt-5',
 		options: { temperature: 0.2 },
 	});
+});
+
+it('does not run a task whose own model is gone on another one', () => {
+	profile.providerId = 'openai';
+	profile.modelId = 'gpt-5';
+	expect(resolveRuntime({} as TaskSchedule)).toMatchObject({ modelId: 'gpt-5' });
+	expect(() => resolveRuntime({ model: { providerId: 'gone', modelId: 'old-model' } } as TaskSchedule)).toThrow('The model "old-model" of "gone" is no longer available.');
 });
 
 it('stores the runtime and its model options in the tasks profile', () => {

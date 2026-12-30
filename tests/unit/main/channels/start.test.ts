@@ -82,6 +82,12 @@ it('starts the script of a channel in its own folder with its settings and witho
 	expect(fork).toHaveBeenCalledTimes(1);
 });
 
+it('splits what it sends at the length the chat app accepts', () => {
+	installChannel(data, 'phone', { ...channelManifest, limits: { text: 1500 } });
+	syncChannels(agent);
+	expect(running.get('phone')!.limit).toBe(1500);
+});
+
 it('starts nothing while a needed setting is missing and says which', () => {
 	pluginsStore.set('secrets', {});
 	syncChannels(agent);
@@ -146,7 +152,11 @@ it('starts a script that exits again, later each time, and at once again after i
 
 it('keeps the reason the script gave when it exits', () => {
 	syncChannels(agent);
+	scripts[0]!.emit('message', { type: 'ready' });
+	scripts[0]!.emit('message', { type: 'status', state: 'starting' });
+	expect(running.get('phone')).toMatchObject({ state: 'starting', error: undefined });
 	scripts[0]!.emit('message', { type: 'status', state: 'error', error: 'The token was refused.' });
+	expect(running.get('phone')!.state).toBe('error');
 	scripts[0]!.emit('exit', 1);
 	expect(running.get('phone')!.error).toBe('The token was refused.');
 });

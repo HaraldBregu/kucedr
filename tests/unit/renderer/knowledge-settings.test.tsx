@@ -380,6 +380,29 @@ it('saves the remote selection atomically and shows its disclosure beside storag
 	expect(databaseApi.saveConfiguration).not.toHaveBeenCalled();
 });
 
+it('asks before it leaves a remote database, whose copies stay there, and keeps it when the user cancels', async () => {
+	configuration.databaseProviderId = 'pinecone';
+	configuration.databaseId = 'pinecone';
+	const user = userEvent.setup();
+	render(
+		<MemoryRouter>
+			<KnowledgePage />
+		</MemoryRouter>
+	);
+	await screen.findByRole('combobox', { name: 'Vector database' });
+	const leave = async (answer: RegExp): Promise<void> => {
+		await user.click(screen.getByRole('option', { name: 'Local SQLite' }));
+		await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: answer }));
+		await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+	};
+	await leave(/cancel/i);
+	expect(agentApi.ragSaveConfiguration).not.toHaveBeenCalled();
+	await leave(/leaveDatabaseConfirm/);
+	await waitFor(() =>
+		expect(agentApi.ragSaveConfiguration).toHaveBeenCalledWith(expect.objectContaining({ databaseProviderId: 'local', mirrorConsent: null }))
+	);
+});
+
 it('enables Knowledge and records consent for the selected embedding model', async () => {
 	const user = userEvent.setup();
 	render(

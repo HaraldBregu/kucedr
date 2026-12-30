@@ -86,7 +86,8 @@ it('limits a recovery session to recovery operations', async () => {
 
 it('notifies session listeners when a device account mismatch rejects a session', async () => {
 	const provider = accountProvider({ restore: jest.fn(async () => currentSession) });
-	const service = new AuthService(provider, { accept: () => false, clear: jest.fn() });
+	const binding = { accept: () => false, clear: jest.fn() };
+	const service = new AuthService(provider, binding);
 	const listener = jest.fn();
 	service.onSessionChanged(listener);
 
@@ -94,6 +95,7 @@ it('notifies session listeners when a device account mismatch rejects a session'
 
 	expect(listener).toHaveBeenCalledWith(null);
 	expect(service.getState()).toEqual({ status: 'signedOut', persistence: 'encrypted' });
+	expect(binding.clear).not.toHaveBeenCalled();
 });
 
 it('keeps provider tokens out of public auth state', async () => {

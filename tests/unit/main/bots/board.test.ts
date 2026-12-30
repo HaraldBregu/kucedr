@@ -1,11 +1,13 @@
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type { BoardNote } from '../../../../src/shared/board';
 import type { Bot } from '../../../../src/shared/bot';
 
 jest.mock('../../../../src/main/providers/restrict', () => ({ restrictProviderPermissions: jest.fn() }));
 
+import { clearNotes } from '../../../../src/main/bots/board/clear';
 import { boardFile } from '../../../../src/main/bots/board/file';
+import { forgetReports } from '../../../../src/main/bots/board/forget';
 import { loadNotes } from '../../../../src/main/bots/board/load';
 import { markRead } from '../../../../src/main/bots/board/mark';
 import { postNote } from '../../../../src/main/bots/board/post';
@@ -17,6 +19,7 @@ import { unpostNote } from '../../../../src/main/bots/board/unpost';
 import { botStore } from '../../../../src/main/bots/store';
 import { LlmModel } from '../../../../src/main/models/adapters/llm';
 import { setProvider } from '../../../../src/main/settings_store';
+import * as vault from '../../../../src/main/vault/seal';
 
 const bot = (id: string, name: string, more: Partial<Bot> = {}): Bot => ({ id, name, description: `${name} works.`, createdAt: '2026-01-01T00:00:00.000Z', ...more }) as Bot;
 const note = (id: string, more: Partial<BoardNote> = {}): BoardNote => ({ id, workspace: 'default', from: 'main', text: id, at: '2026-01-01T00:00:00.000Z', bots: ['one'], chain: [], reads: {}, ...more });
@@ -77,6 +80,24 @@ describe('a note', () => {
 });
 
 describe('the board', () => {
+	it('keeps a note but not what a bot said in a chat that is gone', () => {
+		saveNotes([
+			note('first', { reads: { one: { state: 'done', session: 's', report: 'Fixed.', at: '' }, two: { state: 'done', session: 'other', report: 'Seen.', at: '' } } }),
+			note('second', { reads: { one: { state: 'skipped', session: 's', why: 'Not mine.', at: '' } } }),
+		]);
+		forgetReports('s');
+		expect(loadNotes()).toEqual([
+			note('first', { reads: { one: { state: 'done', session: 's', at: '' }, two: { state: 'done', session: 'other', report: 'Seen.', at: '' } } }),
+			note('second', { reads: { one: { state: 'skipped', session: 's', at: '' } } }),
+		]);
+	});
+
+	it('loses the notes of a deleted workspace only', () => {
+		saveNotes([note('first'), note('theirs', { workspace: 'other' })]);
+		clearNotes('other');
+		expect(loadNotes()).toEqual([note('first')]);
+	});
+
 	it('keeps the newest 200 notes of each workspace', () => {
 		saveNotes([note('theirs', { workspace: 'other' }), ...Array.from({ length: 203 }, (_, index) => note(`n${index}`))]);
 		const kept = loadNotes();
@@ -85,11 +106,28 @@ describe('the board', () => {
 		expect([kept[1].id, kept.at(-1)!.id]).toEqual(['n3', 'n202']);
 	});
 
+	(process.platform === 'win32' ? it.skip : it)('is a file only its user reads', () => {
+		saveNotes([note('first')]);
+		expect(statSync(boardFile()).mode & 0o777).toBe(0o600);
+	});
+
+	it('is sealed as the chats are', () => {
+		const sealed = jest.spyOn(vault, 'seal').mockReturnValueOnce(Buffer.from('sealed'));
+		saveNotes([note('first')]);
+		expect(readFileSync(boardFile(), 'utf8')).toBe('sealed');
+		sealed.mockRestore();
+	});
+
 	it('that cannot be read is never written over', () => {
 		writeFileSync(boardFile(), 'half a boa');
 		expect(() => post(['Engel'])).toThrow();
 		expect(() => markRead('first', 'one', { state: 'read' })).toThrow();
 		expect(() => unpostNote('default', 'first')).toThrow();
+		const warned = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+		clearNotes('default');
+		forgetReports('s');
+		expect(warned).toHaveBeenCalledTimes(2);
+		warned.mockRestore();
 		expect(readFileSync(boardFile(), 'utf8')).toBe('half a boa');
 	});
 });

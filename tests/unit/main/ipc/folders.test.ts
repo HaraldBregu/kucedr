@@ -5,6 +5,7 @@ import path from 'node:path';
 import { BrowserWindow, dialog, ipcMain, shell } from 'electron';
 import { getPermissions, permissionsView, resetPermissions, setPermissions } from '../../../../src/main/agent/permissions';
 import { resolvePermission } from '../../../../src/main/agent/permissions/resolve_permission';
+import * as storing from '../../../../src/main/agent/permissions/store';
 import { AgentIpc } from '../../../../src/main/ipc/agent';
 import { WorkspacesIpc } from '../../../../src/main/ipc/workspaces';
 import { boundWorkspaces } from '../../../../src/main/workspaces/bound';
@@ -127,6 +128,17 @@ it('leaves a folder where it is when the new name could not be excluded or block
 	expect(excludedFolders(shop)).toEqual([at('shop', 'docs', 'private')]);
 	expect(reads('shop', 'drafts', 'secret', 'c.txt')).toBe('deny');
 	await expect(call(AgentChannels.renameWorkspaceEntry, 'plain', 'plain [old]')).resolves.toBe('plain [old]');
+});
+
+it('leaves an excluded folder excluded where it is when a place blocked beside it cannot be saved', async () => {
+	block('shop', 'docs', 'plan.md');
+	jest.spyOn(storing, 'storePermissions').mockImplementationOnce(() => {
+		throw new Error('The disk is full.');
+	});
+	await expect(call(AgentChannels.renameWorkspaceEntry, 'docs', 'papers')).rejects.toThrow('The disk is full.');
+	expect(fs.readdirSync(at('shop')).sort()).toEqual(['docs', 'drafts', 'plain']);
+	expect(excludedFolders(shop)).toEqual([at('shop', 'docs', 'private')]);
+	expect([reads('shop', 'docs', 'private', 'a.txt'), reads('shop', 'docs', 'plan.md')]).toEqual(['deny', 'deny']);
 });
 
 it('deletes no folder that holds an excluded one, and names it', async () => {

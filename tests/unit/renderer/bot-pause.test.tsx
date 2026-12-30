@@ -69,6 +69,11 @@ describe('the menu of a background task', () => {
 		expect(onRemove).not.toHaveBeenCalled();
 	});
 
+	it('does not offer to run a task again that runs', () => {
+		open({ canRun: false });
+		expect(showContextMenu.mock.calls[0][0]).toContainEqual({ id: 'run', label: 'Run now', enabled: false });
+	});
+
 	it('has no pause for a task that never starts by itself', () => {
 		open({ onPause: undefined });
 		expect(labels()).toEqual(['Open task', 'Run now', 'Remove task']);

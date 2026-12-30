@@ -4,6 +4,9 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { PageContainer, Split } from '../../../src/renderer/src/components/app/base/page';
 import { ChatSessionContext } from '../../../src/renderer/src/contexts/chat-session';
 import { HomeSidebar } from '../../../src/renderer/src/pages/home/Sidebar';
+import { readDraft } from '../../../src/renderer/src/pages/home/draft/read';
+import { saveDraft } from '../../../src/renderer/src/pages/home/draft/save';
+import { active } from '../../../src/renderer/src/spaces/active';
 import { SpacesContext } from '../../../src/renderer/src/spaces/context';
 import type { AuthState } from '../../../src/shared/auth_types';
 import { flush } from './flush';
@@ -558,7 +561,7 @@ describe('the chats of a workspace', () => {
 	const setSessionId = jest.fn();
 	const select = jest.fn();
 	const changed = new Set<() => void>();
-	const spaces = [{ id: 'default', name: '' }, { id: 'shop', name: 'Shop', folder: '/work/shop' }] as never;
+	const spaces: { id: string; name: string; folder?: string; missing?: boolean }[] = [{ id: 'default', name: '' }, { id: 'shop', name: 'Shop', folder: '/work/shop' }];
 	const chats = ['one', 'two', 'three'].map((id, at) => ({ id, title: `Chat ${id}`, createdAtMs: 9 - at }));
 	const work = { categories: [{ id: 'work', name: 'Work' }], assignments: { two: 'work' }, collapsed: [] };
 	let made = 0;
@@ -566,7 +569,7 @@ describe('the chats of a workspace', () => {
 	const show = async (sessionId = 'one') => {
 		const view = render(
 			<MemoryRouter>
-				<SpacesContext.Provider value={{ current: 'default', workspaces: spaces, select }}>
+				<SpacesContext.Provider value={{ current: 'default', workspaces: spaces as never, select }}>
 					<ChatSessionContext.Provider value={{ sessionId, setSessionId }}>
 						<PageContainer>
 							<HomeSidebar refreshKey="initial" openExtension={null} />
@@ -631,6 +634,40 @@ describe('the chats of a workspace', () => {
 		expect(deleteSession).toHaveBeenCalledTimes(1);
 	});
 
+	it('are deleted by the menu of one that was not picked without the picked ones', async () => {
+		await show();
+		fireEvent.click(chat('two'), { metaKey: true });
+		await choose(chat('three'), 'delete');
+		await gone('three');
+		expect(chat('one')).toBeInTheDocument();
+		fireEvent(window, new Event('beforeunload'));
+		expect(deleteSession.mock.calls).toEqual([['three']]);
+	});
+
+	it('leave no draft behind, also when the workspace or the window goes before they are deleted', async () => {
+		saveDraft('two', 'Not sent');
+		saveDraft('two', 'Of the other workspace', 'shop');
+		deleteSession.mockReturnValue(new Promise(() => undefined));
+		const { unmount } = await show();
+		await choose(chat('two'), 'delete');
+		await gone('two');
+		expect(readDraft('two')).toBe('Not sent');
+		active.id = 'shop';
+		try {
+			unmount();
+		} finally {
+			active.id = 'default';
+		}
+		expect(readDraft('two')).toBe('');
+		expect(readDraft('two', 'shop')).toBe('Of the other workspace');
+	});
+
+	it('are left out once archived, elsewhere too', async () => {
+		listSessions.mockResolvedValue([...chats, { id: 'past', title: 'Chat past', createdAtMs: 1, archived: true }]);
+		await show();
+		expect(screen.queryByRole('button', { name: 'Chat past' })).not.toBeInTheDocument();
+	});
+
 	it('come back with the reason when they could not be deleted', async () => {
 		deleteSession.mockRejectedValue(new Error('in use'));
 		await show();
@@ -669,14 +706,17 @@ describe('the chats of a workspace', () => {
 	});
 
 	it('move to another workspace only after a yes', async () => {
+		for (const id of ['one', 'two']) saveDraft(id, `For ${id}`);
 		await show();
 		confirmSwitch.mockResolvedValueOnce(false);
 		await choose(chat('one'), 'workspace:shop');
 		expect(calls.moveSession).not.toHaveBeenCalled();
+		expect(readDraft('one')).toBe('For one');
 		confirmSwitch.mockResolvedValueOnce(true);
 		await choose(chat('one'), 'workspace:shop');
 		await gone('one');
 		expect(calls.moveSession.mock.calls).toEqual([['one', 'shop']]);
+		expect([readDraft('one'), readDraft('one', 'shop'), readDraft('two')]).toEqual(['', 'For one', 'For two']);
 		expect(setSessionId).toHaveBeenCalledWith(expect.stringMatching(/^made-/));
 	});
 
@@ -718,6 +758,73 @@ describe('the chats of a workspace', () => {
 		expect(deleteSession).not.toHaveBeenCalled();
 	});
 
+	it('are no longer pinned once dropped into a category', async () => {
+		listSessions.mockResolvedValue(chats.map((item) => ({ ...item, pinned: item.id === 'one' })));
+		await show();
+		const drop = (id: string): boolean => fireEvent.drop(screen.getByText('Work'), { dataTransfer: { getData: () => id } });
+		drop('three');
+		await flush();
+		expect(calls.pinSession).not.toHaveBeenCalled();
+		drop('one');
+		await waitFor(() => expect(calls.pinSession.mock.calls).toEqual([['one', false]]));
+	});
+
+	it('are pinned all together while one of them is not', async () => {
+		listSessions.mockResolvedValue(chats.map((item) => ({ ...item, pinned: item.id === 'one' })));
+		await show();
+		fireEvent.click(chat('three'), { metaKey: true });
+		await choose(chat('three'), 'pin');
+		expect(calls.pinSession.mock.calls).toEqual([['one', true], ['three', true]]);
+	});
+
+	it('keep the category they were just put in when an older state is read late', async () => {
+		await show();
+		let answer: (value: typeof work) => void = () => undefined;
+		calls.getCategories.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+		await act(async () => changed.forEach((listener) => listener()));
+		await choose(chat('three'), 'move:work');
+		await act(async () => answer({ ...work, categories: [{ id: 'work', name: 'Before' }] }));
+		expect(saved().assignments).toEqual({ two: 'work', three: 'work' });
+		expect(screen.getByText('Work')).toBeInTheDocument();
+	});
+
+	it('can move only to a workspace whose folder is there', async () => {
+		await show();
+		const offered = async (): Promise<(string | undefined)[]> => (await choose(chat('one'))).map((item) => item.id).filter((id) => id?.startsWith('workspace:'));
+		expect(await offered()).toEqual(['workspace:shop']);
+		spaces[1].missing = true;
+		try {
+			await act(async () => changed.forEach((listener) => listener()));
+			await choose(chat('two'), 'pin');
+			expect(await offered()).toEqual([]);
+		} finally {
+			delete spaces[1].missing;
+		}
+	});
+
+	it('are told to read themselves again only when they were compacted', async () => {
+		const compacted = jest.fn();
+		window.addEventListener('kucedr:session-compacted', compacted);
+		compactSession.mockReset().mockResolvedValue({ status: 'not_needed', retainedMessages: 2, removedMessages: 0 });
+		await show();
+		await choose(chat('one'), 'compact');
+		fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'settings.chatHistory.compact' }));
+		await waitFor(() => expect(compactSession).toHaveBeenCalledWith('one'));
+		await flush();
+		window.removeEventListener('kucedr:session-compacted', compacted);
+		expect(compacted).not.toHaveBeenCalled();
+	});
+
+	it('keep the categories an older version kept in the window, moved once', async () => {
+		calls.getCategories.mockResolvedValue(null);
+		localStorage.setItem('chat-categories', JSON.stringify(work.categories));
+		localStorage.setItem('chat-category-assignments', JSON.stringify(work.assignments));
+		await show();
+		expect(await screen.findByText('Work')).toBeInTheDocument();
+		expect(calls.setCategories.mock.calls).toEqual([[work]]);
+		expect(localStorage.getItem('chat-categories')).toBeNull();
+	});
+
 	it('take over categories another window changed, without writing them back', async () => {
 		await show();
 		calls.setCategories.mockClear();
@@ -741,7 +848,8 @@ describe('the chats of a workspace', () => {
 		confirmSwitch.mockResolvedValueOnce(true);
 		fireEvent.click(far);
 		await waitFor(() => expect(select).toHaveBeenCalledWith('shop'));
-		expect(Object.values({ ...localStorage })).toContain('far');
+		expect(localStorage.getItem('chat-session-id@shop')).toBe('far');
+		expect(calls.categorizeSession.mock.calls.map(([id]) => id)).not.toContain('far');
 		expect(setSessionId).not.toHaveBeenCalled();
 	});
 

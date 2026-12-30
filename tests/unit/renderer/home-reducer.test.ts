@@ -114,14 +114,23 @@ describe('a reply as it comes in', () => {
 		expect(reply(failed)).toMatchObject({ state: 'error', errorText: 'No key', keyProvider: 'acme', completedAtMs: 5 });
 		expect(reply(play(failed, event({ type: 'run_state', state: 'thinking' }))).keyProvider).toBeUndefined();
 	});
+
+	it('shows what the run does by its state, not as an error', () => {
+		expect(reply(play(begun, event({ type: 'run_state', state: 'thinking', label: 'Thinking' })))).toMatchObject({ state: 'thinking', errorText: undefined });
+	});
+
+	it('marks the message up to which the chat was made shorter', () => {
+		const state = play(begun, event({ type: 'follow_up', id: 'f1', text: 'More' }), event({ type: 'history_compacted', userIndex: 1, summary: 'What was said' }));
+		expect(state.messages.filter((message) => message.role === 'user').map((message) => message.role === 'user' && message.compaction)).toEqual([undefined, { summary: 'What was said' }]);
+	});
 });
 
 describe('a tool that asks first', () => {
-	const asks = event({ type: 'tool_permission_request', approvalId: 'a1', toolCallId: 't1', toolName: 'bash', inputFingerprint: 'fp', input: { command: 'rm x' }, targets: ['x'], reason: 'Deletes', persistable: false, allowOnce: true });
+	const asks = event({ type: 'tool_permission_request', approvalId: 'a1', toolCallId: 't1', toolName: 'bash', inputFingerprint: 'fp', input: { command: 'rm x' }, targets: ['x'], reason: 'Deletes', persistable: false, allowOnce: true, timed: true });
 
 	it('shows exactly what was asked until that call is answered', () => {
 		const state = play(begun, asks);
-		expect(reply(state).pendingPermission).toMatchObject({ approvalId: 'a1', runId: 'r1', toolCallId: 't1', toolName: 'bash', inputFingerprint: 'fp', input: { command: 'rm x' }, targets: ['x'], persistable: false, allowOnce: true });
+		expect(reply(state).pendingPermission).toMatchObject({ approvalId: 'a1', runId: 'r1', toolCallId: 't1', toolName: 'bash', inputFingerprint: 'fp', input: { command: 'rm x' }, targets: ['x'], persistable: false, allowOnce: true, timed: true });
 		expect(reply(play(state, event({ type: 'tool_permission_result', toolCallId: 'other' }))).pendingPermission).toBeDefined();
 		expect(reply(play(state, event({ type: 'tool_permission_result', toolCallId: 't1' }))).pendingPermission).toBeUndefined();
 	});

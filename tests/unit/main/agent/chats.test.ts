@@ -12,10 +12,16 @@ import { Agent } from '../../../../src/main/agent/agent';
 import { getHarness, setDefaultModel, setHarness } from '../../../../src/main/agent/agent_store';
 import type { AgentSendOptions } from '../../../../src/main/agent/chats';
 import type { ExecSandbox } from '../../../../src/main/agent/sandbox';
+import { messagesFile } from '../../../../src/main/agent/session/session_messages_file';
 import { setAnonymous } from '../../../../src/main/agent/session/session_set_anonymous';
+import { registry } from '../../../../src/main/agent/tools/core/process';
 import type { RuntimeEvent, RunSignal } from '../../../../src/main/agent/types';
 import { channelRecord } from '../../../../src/main/channels/record';
 import { CodingSessions } from '../../../../src/main/coding/background';
+import { phrase } from '../../../../src/main/phrase';
+import { providersStorePath } from '../../../../src/main/providers/providers_store';
+import * as runs from '../../../../src/main/runs/forget';
+import { setProvider } from '../../../../src/main/settings_store';
 import { closeHooks } from '../../../../src/main/tasks/tasks_hook_close';
 import { resolveWorkspace } from '../../../../src/main/workspaces/resolve';
 import { withinWorkspace } from '../../../../src/main/workspaces/within';
@@ -108,6 +114,13 @@ describe('the list of chats', () => {
 		await withinWorkspace(PROJECT, () => send('There', { sessionId: there }));
 		expect(agent.listSessions().map(({ id }) => id)).toEqual([here]);
 		expect(withinWorkspace(PROJECT, () => agent.listSessions()).map(({ id }) => id)).toEqual([there]);
+
+		const held = hold();
+		const answer = withinWorkspace(PROJECT, () => send('At work there'));
+		await until(held.started);
+		expect(agent.listSessions().map(({ id }) => id)).toEqual([here]);
+		held.release();
+		await answer;
 	});
 
 	it('says what a chat waits on the user for, and counts it as waiting', async () => {
@@ -157,6 +170,26 @@ describe('a chat at work', () => {
 		held.release();
 		await answer;
 		expect(coder.turns.map((turn) => turn.request.input)).toEqual(['Mine', 'Also this']);
+	});
+
+	it('takes no message once it is stopped, nor one of a window into a run the chat app started', async () => {
+		const held = hold();
+		const stopped = send('Mine', { runId: 'stopped' });
+		await until(held.started);
+		agent.cancel('stopped');
+		expect(agent.followUp('stopped', { id: 'f1', text: 'Too late' })).toBe(false);
+		await stopped;
+
+		const channel = randomUUID();
+		channelRecord('telegram', (record) => Object.assign(record, { session: channel, chats: { [channel]: '42' }, links: { 42: { name: 'Ann', since: '' } }, harness: { id: 'claude' } }));
+		const other = hold();
+		const answer = send('From my phone', { sessionId: channel, runId: 'phone', writtenAt: 1 });
+		await until(other.started);
+		expect(agent.followUp('phone', { id: 'f2', text: 'From the desk' }, 1)).toBe(false);
+		expect(agent.followUp('phone', { id: 'f3', text: 'From the phone too' })).toBe(true);
+		other.release();
+		await answer;
+		channelRecord('telegram', (record) => Object.assign(record, { session: undefined, chats: {}, harness: undefined }));
 	});
 
 	it('is stopped with its window, and one no window sent goes on', async () => {
@@ -248,7 +281,9 @@ describe('deleting and clearing', () => {
 		const held = hold();
 		const answer = send('And more', { sessionId });
 		await until(held.started);
+		const [terminate, forget, detach] = [jest.spyOn(registry, 'terminate'), jest.spyOn(runs, 'forgetRuns'), jest.spyOn(coding, 'detachChat')];
 		const deleted = agent.deleteSession(sessionId);
+		for (const left of [terminate, forget, detach]) expect(left).toHaveBeenCalledWith(sessionId);
 		await Promise.all([answer, deleted]);
 
 		expect(fs.existsSync(path.join(sessions, sessionId))).toBe(false);
@@ -285,6 +320,13 @@ describe('deleting and clearing', () => {
 		await send('New talk', { sessionId });
 		expect(texts(sessionId)).toEqual(['New talk', 'Fresh.']);
 	});
+});
+
+it('compacts no chat of a background task', async () => {
+	const task = randomUUID();
+	fs.mkdirSync(path.join(sessions, task), { recursive: true });
+	fs.writeFileSync(path.join(sessions, task, 'info.json'), JSON.stringify({ type: 'task' }));
+	await expect((async () => agent.compactSession(task))()).rejects.toThrow(phrase('compactMainOnly'));
 });
 
 describe('changing what was written', () => {
@@ -343,6 +385,24 @@ describe('a chat and its workspace', () => {
 			expect(agent.listSessions()).toMatchObject([{ id: sessionId, title: 'Traveller' }]);
 			expect(texts(sessionId)).toEqual(['Take me along', 'Done.']);
 		});
+		expect(coding.activity().sessions.map(({ id, workspaceId }) => [id, workspaceId])).toEqual([[sessionId, PROJECT]]);
+	});
+
+	it('leaves a sealed case with nothing of it for the memory of the others', async () => {
+		const disregard = jest.fn(async (_chats: unknown) => undefined);
+		agent = make({ disregard, capture: jest.fn(async () => undefined), remove: jest.fn(async () => undefined) });
+		model(async function* () {
+			yield { type: 'model_call_delta', delta: 'Noted.' };
+		});
+		const sessionId = randomUUID();
+		await withinWorkspace(CASE, async () => {
+			await send('The client did it', { sessionId });
+			await agent.moveSession(sessionId, 'default');
+		});
+		expect(disregard).toHaveBeenCalledTimes(1);
+		expect(disregard.mock.calls[0][0]).toMatchObject([{ id: sessionId, messages: [{ content: 'The client did it' }] }]);
+		await agent.moveSession(sessionId, PROJECT);
+		expect(disregard).toHaveBeenCalledTimes(1);
 	});
 
 	it('is not moved from another workspace, nor to one that is gone', async () => {
@@ -388,6 +448,43 @@ describe('what answers in a chat', () => {
 		expect(await send('Again', { sessionId })).toBe('From a model');
 		expect(coder.turns).toEqual([]);
 		expect(agent.shownModel(sessionId).harness).toBeUndefined();
+	});
+
+	it('is the model that answered last, also once the chat is cleared, but not in a chat from a chat app', async () => {
+		setHarness();
+		const [chat, channel] = [randomUUID(), randomUUID()];
+		for (const sessionId of [chat, channel]) {
+			fs.mkdirSync(path.join(sessions, sessionId), { recursive: true });
+			fs.writeFileSync(path.join(sessions, sessionId, 'info.json'), JSON.stringify({ type: 'main' }));
+			fs.writeFileSync(path.join(sessions, sessionId, 'messages.json'), JSON.stringify([{ role: 'user', content: 'Hi' }, { role: 'assistant', content: 'Hello', usage: { context: { providerId: 'openai', modelId: 'older' } } }]));
+		}
+		channelRecord('telegram', (record) => Object.assign(record, { session: channel, chats: { [channel]: '42' }, links: { 42: { name: 'Ann', since: '' } } }));
+		expect([agent.shownModel(chat).modelId, agent.shownModel(channel).modelId]).toEqual(['older', 'gpt-5']);
+		await agent.clearMessages(chat);
+		expect(agent.shownModel(chat).modelId).toBe('older');
+
+		model(async function* () {
+			yield { type: 'model_call_delta', delta: 'From a model' };
+		});
+		await send('From the desk', { sessionId: channel, pickModel: true });
+		channelRecord('telegram', (record) => Object.assign(record, { model: { providerId: 'openai', modelId: 'of-the-channel' } }));
+		expect(agent.shownModel(channel).modelId).toBe('of-the-channel');
+		channelRecord('telegram', (record) => Object.assign(record, { session: undefined, chats: {}, model: undefined }));
+	});
+
+	it('has no time limit on a coding agent', async () => {
+		jest.useFakeTimers({ doNotFake: ['setImmediate', 'nextTick', 'queueMicrotask'] });
+		try {
+			const held = hold();
+			const answer = send('Build it all');
+			await until(held.started);
+			await jest.advanceTimersByTimeAsync(3 * 60 * 60_000);
+			expect(agent.listActivity()).toEqual({ default: { running: 1, waiting: 0 } });
+			held.release();
+			expect(await answer).toBe('Working. Late answer');
+		} finally {
+			jest.useRealTimers();
+		}
 	});
 
 	it('changes with a pick in the chat, and for new chats too', async () => {
@@ -474,7 +571,7 @@ describe('a run on a model', () => {
 	});
 
 	it('refuses a message from a window when its provider is not set up, and says which', async () => {
-		await expect(send('Hello', { windowId: 1, streamEvent: () => undefined })).rejects.toThrow();
+		await expect(send('Hello', { windowId: 1, streamEvent: () => undefined })).rejects.toThrow('openai');
 		expect(mockStream).not.toHaveBeenCalled();
 		expect(agent.listSessions()).toEqual([]);
 	});
@@ -493,6 +590,68 @@ describe('a run on a model', () => {
 		await send('With a picture', { streamEvent: (event) => events.push(event) });
 		await send('Plain', { streamEvent: (event) => events.push(event) });
 		expect(events.filter((event) => event.type === 'run_finished').map((event) => 'unsaved' in event && event.unsaved === true)).toEqual([true, false]);
+	});
+
+	it('is not kept when it failed before the model took the message, and is answered again without a second copy of it', async () => {
+		const sessionId = randomUUID();
+		model(async function* () {
+			yield* [];
+			throw new Error('The key was refused.');
+		});
+		await expect(send('With a picture', { sessionId, draft: true })).rejects.toThrow('The key was refused.');
+		expect(texts(sessionId)).toEqual([]);
+		model(async function* () {
+			yield { type: 'model_call_delta', delta: 'From a model' };
+		});
+		await send('With a picture', { sessionId, draft: true });
+		await send('With a picture', { sessionId, reuseLastUserMessage: true });
+		expect(texts(sessionId)).toEqual(['With a picture']);
+	});
+
+	it('ends when its chat is cleared from elsewhere', async () => {
+		const sessionId = randomUUID();
+		let signal: AbortSignal | undefined;
+		model(async function* (given) {
+			signal = given;
+			await new Promise<void>((resolve) => given.addEventListener('abort', () => resolve()));
+			yield* [];
+			throw given.reason;
+		});
+		const answer = send('Hello', { sessionId }).catch((error: Error) => error);
+		await until(() => signal);
+		agent.sessions.invalidate(messagesFile(sessions, sessionId));
+		expect(await answer).toBeInstanceOf(Error);
+		expect(signal?.aborted).toBe(true);
+	});
+
+	it('finds a place beside the background tasks that took all others', async () => {
+		const ends: (() => void)[] = [];
+		model(async function* () {
+			await new Promise<void>((resolve) => ends.push(resolve));
+			yield* [];
+		});
+		const all = ['One', 'Two', 'Three'].map((message) => agent.send(message, 'tasks', { type: 'background' }));
+		await until(() => ends.length === 3);
+		all.push(send('A chat'));
+		await until(() => ends.length === 4);
+		for (const end of ends) end();
+		await Promise.all(all);
+		expect(mockStream.mock.calls.at(-1)![2]).toMatchObject({ message: 'A chat' });
+	});
+
+	it('shows no window a key of the user, nor keeps it in the chat', async () => {
+		fs.mkdirSync(path.dirname(providersStorePath), { recursive: true });
+		fs.writeFileSync(providersStorePath, '{}');
+		setProvider({ id: 'custom', name: 'Example', apiKey: 'sk-live-0123456789', baseUrl: 'https://models.example' }, 'models');
+		const events: AgentResponseEvent[] = [];
+		model(async function* () {
+			yield { type: 'model_call_delta', delta: 'It is sk-live-0123456789.' };
+		});
+		const sessionId = randomUUID();
+		await send('Is sk-live-0123456789 my key?', { sessionId, streamEvent: (event) => events.push(event) });
+		expect(fs.readFileSync(messagesFile(sessions, sessionId), 'utf8')).toContain(`Is ${'*'.repeat(18)} my key?`);
+		expect(JSON.stringify(events)).toContain(`It is ${'*'.repeat(18)}.`);
+		expect(JSON.stringify(events)).not.toContain('sk-live');
 	});
 
 	it('is stopped with every other one when the app closes', async () => {
