@@ -50,7 +50,6 @@ export function updateSchedule(
 		}
 	}
 	if (typeof request.propose === 'boolean') patch.propose = request.propose;
-	if (typeof request.catchUp === 'boolean') patch.catchUp = request.catchUp;
 	if (request.fileTrigger !== undefined)
 		patch.fileTrigger =
 			request.fileTrigger === null
@@ -63,6 +62,7 @@ export function updateSchedule(
 	if ('model' in patch && !patch.model) patch.effort = undefined;
 	if (request.trigger !== undefined)
 		Object.assign(patch, starts(request.trigger, scheduleId, files, current));
+	if (typeof request.catchUp === 'boolean') patch.catchUp = request.catchUp;
 	unscheduleJob(scheduleId);
 	if (request.pending) stopRun(scheduleId);
 	return activate(update(scheduleId, patch));
