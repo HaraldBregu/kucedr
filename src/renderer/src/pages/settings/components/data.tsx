@@ -16,6 +16,7 @@ export type DataControlKind =
 
 interface DataControlsProps {
 	readonly kinds: readonly DataControlKind[];
+	readonly onPurged?: () => void;
 }
 
 const DATA_CONTROL_ITEMS = {
@@ -54,7 +55,7 @@ const DATA_CONTROL_ITEMS = {
 	{ readonly titleKey: string; readonly descriptionKey: string; readonly exportable: boolean }
 >;
 
-export function DataControls({ kinds }: DataControlsProps): React.JSX.Element {
+export function DataControls({ kinds, onPurged }: DataControlsProps): React.JSX.Element {
 	const { t } = useTranslation();
 	const [scopes, setScopes] = useState<DataScope[] | null>(null);
 	const [action, setAction] = useState<string | null>(null);
@@ -101,7 +102,10 @@ export function DataControls({ kinds }: DataControlsProps): React.JSX.Element {
 			else {
 				const preview = await window.dataControls.previewPurge(scope);
 				const purged = await window.dataControls.purge(scope, preview.confirmationId);
-				if (purged) setScopes(await window.dataControls.listScopes());
+				if (purged) {
+					onPurged?.();
+					setScopes(await window.dataControls.listScopes());
+				}
 			}
 		} catch (actionError) {
 			setError(firstErrorMessage(actionError, t('settings.dataControls.actionError')));
