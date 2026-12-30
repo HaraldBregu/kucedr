@@ -1,3 +1,4 @@
+import { utimes } from 'node:fs/promises';
 import path from 'node:path';
 import type { Bot, BotStatus } from '../../../shared/bot';
 import { botTools } from '../../../shared/bot_tools';
@@ -223,6 +224,8 @@ export class TerminalChats {
 		};
 		const since = adopted ? new Promise<number>((resolve) => (chat.hear = resolve)) : undefined;
 		this.open.set(sessionId, chat);
+		// A program that tells no turns, such as OpenCode 2, shows that its chat is used only by running.
+		void utimes(path.join(workspace.sessions, sessionId), new Date(), new Date()).catch(() => undefined);
 		const gone = (runs: (id: string) => boolean): void => {
 			try {
 				noteGone(notes, runs);
