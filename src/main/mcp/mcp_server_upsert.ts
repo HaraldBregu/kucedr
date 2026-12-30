@@ -12,5 +12,5 @@ export function upsertMcpServer(id: string, data: McpData): void {
 	setMcpServersState([...current.filter((server) => server.id !== id), next]);
 	mcpServerErrors.clear();
 	if (existing && mcpCatalogIdentity(existing) !== mcpCatalogIdentity(next))
-		clearMcpToolCatalog(id);
+		clearMcpToolCatalog(id, true);
 }
