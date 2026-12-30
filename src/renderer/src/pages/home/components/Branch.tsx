@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState, type ReactElement } from 'react';
-import { ArrowDown, ArrowLeft, ArrowUp, ChevronRight, FolderPlus, GitBranch, GitBranchPlus, GitPullRequest, Loader2 } from '@kucedr/icons';
+import { ArrowLeft, FolderPlus, GitBranch, GitBranchPlus, GitPullRequest, Loader2 } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import type { GitPullRequest as PullRequest, GitRepository } from '@shared/git';
 import { Button } from '@/components/ui/button';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Command, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { APP_EVENTS } from '@/lib/events';
 import { openExternalUrl } from '@/lib/external-links';
 import { ago } from '../bots/ago';
+import { Lines } from './Lines';
 
 const BRANCHES_MAX = 50;
 
@@ -77,7 +77,7 @@ export function Branch({
 	}, [sessionId, open]);
 
 	if (!repository) return null;
-	const { branch, commit, upstream, ahead, behind, changed, files, worktrees } = repository;
+	const { branch, commit, upstream, ahead, behind, unpushed, unpulled, changed, files, worktrees } = repository;
 	const label = branch ?? commit?.id ?? t('chat.git.detached');
 	const name = query.trim();
 	const matches = (value: string): boolean => value.toLowerCase().includes(name.toLowerCase());
@@ -161,7 +161,7 @@ export function Branch({
 					</span>
 				</TooltipContent>
 			</Tooltip>
-			<PopoverContent align="start" side="top" className="flex max-h-[min(32rem,var(--radix-popover-content-available-height))] w-80 flex-col p-0 text-xs">
+			<PopoverContent align="start" side="top" onOpenAutoFocus={(event) => { if (input.current) { event.preventDefault(); input.current.focus(); } }} className="flex max-h-[min(32rem,var(--radix-popover-content-available-height))] w-80 flex-col p-0 text-xs">
 				<div className="flex shrink-0 flex-col gap-1.5 p-3">
 					<div className="flex min-w-0 items-baseline gap-1.5">
 						<span className="max-w-[45%] shrink-0 truncate font-medium">{repository.name}</span>
@@ -176,12 +176,8 @@ export function Branch({
 							<span className="shrink-0">· {ago(commit.at, i18n.language)}</span>
 						</div>
 					)}
-					{(ahead > 0 || behind > 0) && (
-						<div className="flex flex-wrap gap-x-3 text-muted-foreground">
-							{ahead > 0 && <span className="flex items-center gap-1"><ArrowUp aria-hidden="true" className="size-3" />{t('chat.git.ahead', { count: ahead })}</span>}
-							{behind > 0 && <span className="flex items-center gap-1"><ArrowDown aria-hidden="true" className="size-3" />{t('chat.git.behind', { count: behind })}</span>}
-						</div>
-					)}
+					{ahead > 0 && <Lines label={t('chat.git.ahead', { count: ahead })} count={ahead} lines={unpushed} open />}
+					{behind > 0 && <Lines label={t('chat.git.behind', { count: behind })} count={behind} lines={unpulled} />}
 					{pull && (
 						<Button type="button" variant="ghost" size="xs" className="-ml-1.5 min-w-0 justify-start gap-1.5 px-1.5 font-normal" onClick={() => void openExternalUrl(pull.url)}>
 							<GitPullRequest aria-hidden="true" />
@@ -193,18 +189,7 @@ export function Branch({
 						</Button>
 					)}
 					{changed > 0 ? (
-						<Collapsible>
-							<CollapsibleTrigger render={<Button type="button" variant="ghost" size="xs" className="group -ml-1.5 gap-1 px-1.5 font-normal" />}>
-								<ChevronRight aria-hidden="true" className="transition-transform group-data-panel-open:rotate-90" />
-								{t('chat.git.changed', { count: changed })}
-							</CollapsibleTrigger>
-							<CollapsibleContent className="max-h-32 overflow-y-auto">
-								<ul className="text-muted-foreground">
-									{files.map((file) => <li key={file} className="truncate" title={file}>{file}</li>)}
-									{changed > files.length && <li>{t('chat.git.more', { count: changed - files.length })}</li>}
-								</ul>
-							</CollapsibleContent>
-						</Collapsible>
+						<Lines label={t('chat.git.changed', { count: changed })} count={changed} lines={files.map((file) => ({ id: file, title: file }))} />
 					) : (
 						<span className="text-muted-foreground">{t('chat.git.clean')}</span>
 					)}
