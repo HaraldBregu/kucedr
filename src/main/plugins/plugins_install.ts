@@ -83,11 +83,9 @@ export async function installPlugin(
 		const installed = listPlugins().find((plugin) => plugin.id === manifest.id);
 		if (!installed) throw new Error(phrase('pluginUnreadable'));
 		return installed;
-	} catch (error) {
-		// Starts the channels again that were stopped for it.
-		reloadPlugins();
-		throw error;
 	} finally {
+		// Starts the channels again that were stopped for it, also where the plugins folder cannot be watched.
+		reloadPlugins();
 		await rm(staging, { recursive: true, force: true });
 		if (backup) await rm(backup, { recursive: true, force: true });
 	}
