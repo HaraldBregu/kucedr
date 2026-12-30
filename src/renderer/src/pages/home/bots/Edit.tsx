@@ -68,12 +68,11 @@ const randomAvatar = (): BotAvatar => {
 
 const ENGINE: BotChange['fields'] = ['model', 'effort', 'voice'];
 
-// A change apart: the name, the folder and each task, which can be refused, and the rest.
+// A change apart, as each field and each task can be refused; the model goes with its effort and voice.
 const parts = ({ fields, tasks = [] }: BotChange): BotChange[] =>
 	[
-		{ fields: fields.filter((field) => field !== 'name' && field !== 'folder') },
-		{ fields: fields.filter((field) => field === 'name') },
-		{ fields: fields.filter((field) => field === 'folder') },
+		{ fields: fields.filter((field) => ENGINE.includes(field)) },
+		...fields.filter((field) => !ENGINE.includes(field)).map((field) => ({ fields: [field] })),
 		...tasks.map((id) => ({ fields: [], tasks: [id] })),
 	].filter((part) => part.fields.length > 0 || 'tasks' in part);
 
