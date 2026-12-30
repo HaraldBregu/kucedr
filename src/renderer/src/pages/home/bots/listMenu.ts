@@ -19,6 +19,8 @@ export function openBotListMenu({
 	readonly onArchive: (targets: AgentSessionSummary[]) => void;
 	readonly onDelete: (targets: AgentSessionSummary[]) => void;
 }): void {
+	// A chat from a chat app is listed while it waits for the user or is open, but is not one of the bot's own.
+	const own = chats.filter((chat) => !chat.channelId);
 	void window.win
 		.showContextMenu([
 			{ id: 'new', label: t('navigationBar.newChat', 'New chat') },
@@ -31,15 +33,15 @@ export function openBotListMenu({
 					]
 				: []),
 			{ type: 'separator' as const },
-			{ id: 'archive-all', label: t('bots.archiveAll', 'Archive all'), enabled: chats.length > 0 },
-			{ id: 'delete-all', label: t('settings.chatHistory.deleteAll', 'Delete all chats'), enabled: chats.length > 0 },
+			{ id: 'archive-all', label: t('bots.archiveAll', 'Archive all'), enabled: own.length > 0 },
+			{ id: 'delete-all', label: t('settings.chatHistory.deleteAll', 'Delete all chats'), enabled: own.length > 0 },
 		])
 		.then((action) => {
 			if (action === 'new') onNew();
 			if (action === 'select-all') onSelectAll();
 			if (action === 'archive') onArchive(picked);
 			if (action === 'delete') onDelete(picked);
-			if (action === 'archive-all') onArchive(chats);
-			if (action === 'delete-all') onDelete(chats);
+			if (action === 'archive-all') onArchive(own);
+			if (action === 'delete-all') onDelete(own);
 		});
 }
