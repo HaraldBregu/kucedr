@@ -43,7 +43,7 @@ tool call.
 // Writes the case's evidence bundle into a new folder inside `destination` and returns its path.
 export function exportBundle(workspace: Workspace, name: string, destination: string): string {
 	const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
-	const directory = path.join(destination, `${name.replace(/[/\\:]/g, '-')} evidence ${stamp}`);
+	const directory = path.join(destination, `${name.replace(/[<>:"/\\|?*]/g, '-')} evidence ${stamp}`);
 	if (existsSync(directory)) throw new Error(phrase('bundleExists'));
 	mkdirSync(path.join(directory, 'captures'), { recursive: true });
 	const captures = listCaptures(workspace);
