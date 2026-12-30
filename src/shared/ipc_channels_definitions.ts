@@ -111,6 +111,7 @@ export const CodingChannels = {
 	disconnect: 'coding:auth:disconnect',
 	listHarnesses: 'coding:harnesses:list',
 	authEvent: 'coding:auth:event',
+	accountChanged: 'coding:auth:changed',
 	activity: 'coding:activity:list',
 	activityChanged: 'coding:activity:changed',
 	activityRespond: 'coding:activity:respond',

@@ -128,6 +128,7 @@ export class CoderIpc implements IpcModule<CodingIpcDependencies> {
 			trusted.assert(event);
 			return sessions.log(String(sessionId));
 		});
+		coding.onAccount = (runtime) => eventBus.broadcastToWindows(CodingChannels.accountChanged, runtime);
 		sessions.onChange = () => eventBus.broadcastToWindows(CodingChannels.activityChanged, null);
 		sessions.onApproval = (approval) => {
 			// A bot chat on a coding agent lists what it waits for.

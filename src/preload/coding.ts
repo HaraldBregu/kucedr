@@ -21,6 +21,7 @@ export const coding: CodingApi = {
 	cancelLogin: () => typedInvokeUnwrap(CodingChannels.cancelLogin),
 	answerLogin: (answer, provider) => typedInvokeUnwrap(CodingChannels.answerLogin, answer, provider),
 	disconnect: (runtime, account) => typedInvokeUnwrap(CodingChannels.disconnect, runtime, account),
+	onAccountChanged: (listener) => typedOn(CodingChannels.accountChanged, listener),
 	activity: () => typedInvokeUnwrap(CodingChannels.activity),
 	onActivityChanged: (listener) => typedOn(CodingChannels.activityChanged, () => listener()),
 	respondActivity: (requestId, approved) =>

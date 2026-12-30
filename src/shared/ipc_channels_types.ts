@@ -119,6 +119,7 @@ export interface CodingInvokeChannelMap {
 
 export interface CodingEventChannelMap {
 	[CodingChannels.authEvent]: { data: import('./coding_types').CodingAuthEvent };
+	[CodingChannels.accountChanged]: { data: string };
 	[CodingChannels.activityChanged]: { data: null };
 }
 
