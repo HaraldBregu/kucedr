@@ -215,6 +215,7 @@ export function countLogins(): number {
 }
 
 export function clearLogins(): void {
+	deleted = undefined;
 	rmSync(file(), { force: true });
 	rmSync(`${file()}.bak`, { force: true });
 	cache.delete(file());

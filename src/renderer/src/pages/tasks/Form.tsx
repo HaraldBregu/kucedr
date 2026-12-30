@@ -24,6 +24,8 @@ import { TASK_TOOLS } from '@/pages/settings/pages/tasks/tools';
 import { taskSettings, type SavedTask } from './settings';
 import { taskTitle } from './title';
 
+const toolIds = (groups: readonly PickerGroup[]): string[] => groups.flatMap((group) => group.items.map((item) => item.id));
+
 // Every setting of a background task. A new one opens as a dialog with Save, as a new bot does; an existing one sits in its
 // page, each group folded until opened, and saves itself 400 ms after each change. Spent leads the ceilings on its page; latest is
 // the task as it is now, which another window or the assistant can change while its page is open;
@@ -136,7 +138,10 @@ export default function TaskForm({
 		};
 		try {
 			if (stored) {
-				const settings = { name: name.trim() || taskTitle(prompt), prompt, toolsAllow: tools, skills, mcp, folder: folder || null, propose, ceilings, model, effort, harness, trigger };
+				// A pick of tools counts for the MCP tools too, so an old task that has all of them names them from then on.
+				const every = !mcp && JSON.stringify(tools) !== JSON.stringify(kept.current.toolsAllow) ? toolIds(await mcpGroups()) : mcp;
+				if (every !== mcp) setMcp((current) => current ?? every);
+				const settings = { name: name.trim() || taskTitle(prompt), prompt, toolsAllow: tools, skills, mcp: every, folder: folder || null, propose, ceilings, model, effort, harness, trigger };
 				const keys = Object.keys(settings) as (keyof typeof settings)[];
 				const last = kept.current;
 				const changed = keys.filter((key) => JSON.stringify(settings[key]) !== JSON.stringify(last[key]));
@@ -223,7 +228,6 @@ export default function TaskForm({
 		};
 
 	const ready = !loading && (!id || stored);
-	const everyMcp = servers.flatMap(({ items }) => items.map((item) => item.id));
 	const group = (key: string, title: string, body: ReactNode, hideTitle = false): ReactElement =>
 		id ? (
 			<BotSection id={`task-${key}`} bare closed title={title}>
@@ -335,11 +339,8 @@ export default function TaskForm({
 							<Picker
 								label={t('settings.cron.form.mcp')}
 								groups={servers}
-								selected={mcp ?? everyMcp}
-								onToggle={(ids, on) => {
-									const current = mcp ?? everyMcp;
-									edit(setMcp)(on ? [...new Set([...current, ...ids])] : current.filter((tool) => !ids.includes(tool)));
-								}}
+								selected={mcp ?? toolIds(servers)}
+								onToggle={(ids, on) => edit(setMcp)(on ? [...new Set([...(mcp ?? toolIds(servers)), ...ids])] : (mcp ?? toolIds(servers)).filter((tool) => !ids.includes(tool)))}
 							/>
 						</BotRow>
 					)}

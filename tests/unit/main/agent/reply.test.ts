@@ -20,6 +20,7 @@ jest.mock('../../../../src/main/agent/skills', () =>
 jest.mock('../../../../src/main/agent/agent_store', () => ({
 	getProviderId: () => undefined,
 	getModelId: () => undefined,
+	getHarness: () => undefined,
 }));
 jest.mock('../../../../src/main/agent/runner/run_stream', () => ({
 	stream: (...args: unknown[]) => mockStream(...args),

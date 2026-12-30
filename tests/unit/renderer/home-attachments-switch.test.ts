@@ -224,3 +224,36 @@ it('does not send a later new chat the upload of one that got its id', async () 
 
 	expect(drafts()).toEqual({ home: [pasted] });
 });
+
+it('gives the files of a refused message back to its chat, on screen only while that chat is open', async () => {
+	const hook = open('first');
+	readPromptFile.mockResolvedValue(new Uint8Array([1]));
+	savePromptFile.mockResolvedValue('/attachments/pasted.png');
+	await paste(hook, 'first');
+	await waitFor(() => expect(drafts()).toEqual({ first: [pasted] }));
+	const refused = (shown: boolean) => jest.fn(async (_files: File[], onUnsent: (shown: boolean) => void) => {
+		onUnsent(shown);
+		return false;
+	});
+
+	await act(() => hook.result.current.send({ isLoading: false, input: 'hello', handleSubmit: refused(true) }));
+	expect(names(hook)).toEqual(['pasted.png']);
+	expect(drafts()).toEqual({ first: [pasted] });
+
+	const answer = deferred<void>();
+	const later = jest.fn(async (_files: File[], onUnsent: (shown: boolean) => void) => {
+		await answer.promise;
+		onUnsent(false);
+		return false;
+	});
+	let sending!: Promise<unknown>;
+	act(() => void (sending = hook.result.current.send({ isLoading: false, input: 'hello', handleSubmit: later })));
+	hook.rerender({ sessionId: 'second' });
+	await settle();
+	await act(async () => {
+		answer.resolve();
+		await sending;
+	});
+	expect(names(hook)).toEqual([]);
+	expect(drafts()).toEqual({ first: [pasted] });
+});

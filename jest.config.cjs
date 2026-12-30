@@ -95,6 +95,7 @@ module.exports = {
 					'<rootDir>/tests/transforms/vite-env-transform.cjs',
 				// @kucedr/icons is a workspace package that ships ESM only.
 				'[\\\\/]packages[\\\\/]icons[\\\\/]dist[\\\\/].+\\.js$': '<rootDir>/tests/transforms/esm-transform.cjs',
+				'[\\\\/]node_modules[\\\\/]use-stick-to-bottom[\\\\/].+\\.js$': '<rootDir>/tests/transforms/esm-transform.cjs',
 				// All other TypeScript files (tests, shared utilities) use vanilla ts-jest.
 				'^.+\\.tsx?$': [
 					'ts-jest',
@@ -104,6 +105,7 @@ module.exports = {
 					},
 				],
 			},
+			transformIgnorePatterns: ['[\\\\/]node_modules[\\\\/](?!use-stick-to-bottom[\\\\/])'],
 			moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx', 'json'],
 			moduleNameMapper: {
 				'^react$': '<rootDir>/node_modules/react',

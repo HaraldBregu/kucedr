@@ -201,3 +201,55 @@ it('limits process listing and input to the originating owner and session', asyn
 it('requires an owner for direct process access', async () => {
 	await expect(processTool.run({ action: 'list' })).rejects.toThrow('owning session');
 });
+
+const held = (id: string, more: Partial<ProcessSession> = {}): ProcessSession =>
+	registry.register({
+		id, scope, pid: 1, command: id, workdir: os.tmpdir(), roots: [], executionMode: 'sandbox', startedAt: 0, output: '',
+		received: 0, polled: 0, exitCode: undefined, exitSignal: undefined, exited: false, child: childProcess() as never, ...more,
+	});
+
+it('sends named keys and escapes to a terminal', async () => {
+	const { child } = held('tty', { pty: true });
+	const keys: [string, string][] = [['Enter', '\r'], ['Ctrl+C', '\x03'], ['Up', '\x1b[A'], ['\\x1b:q', '\x1b:q'], ['yes', 'yes']];
+	try {
+		for (const [bytes, sent] of keys) {
+			await ownedRun(processTool, { action: 'send-keys', sessionId: 'tty', bytes });
+			expect(child.stdin!.write).toHaveBeenLastCalledWith(sent);
+		}
+		await expect(ownedRun(processTool, { action: 'send-keys', sessionId: 'tty' })).rejects.toThrow('bytes or literal');
+	} finally { registry.remove('tty'); }
+});
+
+it('asks again for keys typed into a command outside the sandbox', () => {
+	held('host', { executionMode: 'host', pty: true });
+	held('boxed', { roots: ['/out'] });
+	try {
+		const access = (input: Record<string, unknown>) => executionScope.run(scope, () => processTool.access!(input));
+		expect(access({ action: 'send-keys', sessionId: 'host' })).toEqual({ read: [os.tmpdir()], folders: true, host: true });
+		expect(access({ action: 'poll', sessionId: 'host' })).toEqual({});
+		expect(access({ action: 'send-keys', sessionId: 'boxed' })).toEqual({ exec: [os.tmpdir(), '/out'], managed: true });
+	} finally { registry.remove('host'); registry.remove('boxed'); }
+});
+
+it('keeps the last 20 ended commands of a chat, and every one that runs', () => {
+	held('running');
+	for (let index = 0; index < 25; index += 1) held(`ended-${index}`, { exited: true });
+	held('last');
+	try {
+		const ids = executionScope.run(scope, () => registry.list().map((session) => session.id));
+		expect(ids).toEqual(['running', ...Array.from({ length: 20 }, (_, index) => `ended-${index + 5}`), 'last']);
+	} finally { for (const id of ['running', 'last', ...Array.from({ length: 25 }, (_, index) => `ended-${index}`)]) registry.remove(id); }
+});
+
+it('waits for new output, and says when more came than it shows', async () => {
+	const session = held('chatty', { output: 'old', received: 3, polled: 3 });
+	try {
+		const poll = ownedRun(processTool, { action: 'poll', sessionId: 'chatty', timeout: 5_000 });
+		registry.append(session, 'new');
+		await expect(poll).resolves.toMatchObject({ output: 'new', exited: false });
+		registry.append(session, Array.from({ length: 3_000 }, (_, index) => `${index}`).join('\n'));
+		const { output } = (await ownedRun(processTool, { action: 'poll', sessionId: 'chatty', timeout: 0 })) as { output: string };
+		expect(output.startsWith('1000\n')).toBe(true);
+		expect(output).toContain('[Showing the last 2000 lines of the new output. Use log for the rest.]');
+	} finally { registry.remove('chatty'); }
+});

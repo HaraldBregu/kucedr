@@ -56,7 +56,7 @@ beforeEach(() => {
 	mockOrder.length = 0;
 	mockPanes = undefined;
 	shown.clear();
-	pause.mockReset().mockImplementation(async (_bot: string, paused: boolean, id: string) => void mockOrder.push(`${paused ? 'pause' : 'resume'} ${id}`));
+	pause.mockReset().mockImplementation(async (_bot: string, paused: boolean, { session }: { session: string }) => void mockOrder.push(`${paused ? 'pause' : 'resume'} ${session}`));
 	sessions.mockReset().mockResolvedValue([]);
 	const slot = document.createElement('div');
 	slot.id = 'terminal-slot';
@@ -83,11 +83,11 @@ it('pauses the terminal from the header while it works, and lets it go on', asyn
 
 	await show(chat('one', { runStatus: 'running' }));
 	await userEvent.click(header().getByRole('button', { name: 'Pause' }));
-	expect(pause).toHaveBeenLastCalledWith('bot-1', true, 'one');
+	expect(pause).toHaveBeenLastCalledWith('bot-1', true, { session: 'one' });
 
 	await show(chat('one', { paused: true }));
 	await userEvent.click(header().getByRole('button', { name: 'Resume' }));
-	expect(pause).toHaveBeenLastCalledWith('bot-1', false, 'one');
+	expect(pause).toHaveBeenLastCalledWith('bot-1', false, { session: 'one' });
 
 	await show(chat('one'));
 	expect(header().queryByRole('button', { name: /Pause|Resume/ })).not.toBeInTheDocument();
@@ -122,5 +122,5 @@ it('marks only the pane whose terminal is paused', async () => {
 	await show(chat('one', { runStatus: 'running' }), chat('two', { paused: true }));
 	expect(pane('one').queryByText(/^Paused/)).not.toBeInTheDocument();
 	await userEvent.click(pane('two').getByRole('button', { name: 'Resume' }));
-	expect(pause).toHaveBeenLastCalledWith('bot-1', false, 'two');
+	expect(pause).toHaveBeenLastCalledWith('bot-1', false, { session: 'two' });
 });

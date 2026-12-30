@@ -11,7 +11,6 @@ import { getSchedule } from '../../../../../src/main/tasks/tasks_get_schedule';
 const scheduleFixture = {
 	id: 's1',
 	name: 'Nightly',
-	enabled: true,
 	prompt: 'x',
 	createdAt: 'now',
 	updatedAt: 'now',

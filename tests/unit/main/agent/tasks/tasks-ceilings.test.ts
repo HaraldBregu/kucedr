@@ -18,10 +18,8 @@ import { allowance } from '../../../../../src/main/tasks/tasks_allowance';
 import { charge } from '../../../../../src/main/tasks/tasks_charge';
 import { fire } from '../../../../../src/main/tasks/tasks_fire';
 import { held } from '../../../../../src/main/tasks/tasks_held';
-import { DISARM_AFTER_FAILURES } from '../../../../../src/main/tasks/tasks_limits';
 import { running, setTaskRunner } from '../../../../../src/main/tasks/tasks_module_state';
 import { normalizeCeilings } from '../../../../../src/main/tasks/tasks_normalize_ceilings';
-import { resumeSchedule } from '../../../../../src/main/tasks/tasks_resume_schedule';
 import { runScheduleNow } from '../../../../../src/main/tasks/tasks_run_schedule_now';
 import { spend } from '../../../../../src/main/tasks/tasks_spend';
 import { listStatus } from '../../../../../src/main/tasks/tasks_status';
@@ -35,7 +33,6 @@ function schedule(overrides: Partial<TaskSchedule> = {}): TaskSchedule {
 	return {
 		id: 's1',
 		name: 'Watcher',
-		enabled: true,
 		prompt: 'check',
 		sessionIds: [],
 		createdAt: '2026-12-01T00:00:00.000Z',
@@ -80,13 +77,14 @@ describe('spend', () => {
 
 describe('charge', () => {
 	it('adds a run to the month and drops the month before', () => {
-		const ledger = { month: '2026-12', tokens: 900, costMicros: 40, unknownCalls: 0 };
-		const usage = { tokens: 100, costMicros: 10, unknownCalls: 2 };
+		const ledger = { month: '2026-12', tokens: 900, costMicros: 40, unknownCalls: 0, credits: 7 };
+		const usage = { tokens: 100, costMicros: 10, unknownCalls: 2, credits: 5 };
 		expect(charge({ spend: ledger }, usage, december)).toEqual({
 			month: '2026-12',
 			tokens: 1000,
 			costMicros: 50,
 			unknownCalls: 2,
+			credits: 12,
 		});
 		expect(charge({ spend: ledger }, usage, january)).toEqual({ month: '2027-01', ...usage });
 	});
@@ -97,6 +95,7 @@ describe('charge', () => {
 			tokens: 0,
 			costMicros: 0,
 			unknownCalls: 1,
+			credits: 0,
 		});
 	});
 });
@@ -163,18 +162,14 @@ describe('normalizeCeilings', () => {
 });
 
 describe('fire', () => {
-	it('pauses the schedule after three failed runs in a row and keeps it paused', async () => {
-		for (let count = 1; count < DISARM_AFTER_FAILURES; count += 1) {
-			await run(new Error('no network'));
-			expect(state.schedules[0]).toMatchObject({ enabled: true, failures: count });
+	it('counts failed runs in a row and goes on starting the task', async () => {
+		for (let count = 1; count <= 5; count += 1) {
+			await run(count % 2 ? new Error('no network') : { error: 'no network', usage: free });
+			expect(state.schedules[0].failures).toBe(count);
+			expect(state.schedules[0].runs).toHaveLength(count);
 		}
-		await run({ error: 'no network', usage: free });
-		expect(state.schedules[0]).toMatchObject({ enabled: false, failures: DISARM_AFTER_FAILURES });
-		expect(listStatus()[0]).toMatchObject({ disarmed: true });
-
-		resumeSchedule('s1');
-		expect(state.schedules[0]).toMatchObject({ enabled: true, failures: 0 });
-		expect(listStatus()[0]).toMatchObject({ disarmed: false });
+		expect(state.schedules[0]).not.toHaveProperty('pending');
+		expect(listStatus()[0]).not.toHaveProperty('held');
 	});
 
 	it('starts the count again after a run that worked', async () => {
@@ -182,7 +177,7 @@ describe('fire', () => {
 		await run(new Error('no network'));
 		await run({ usage: free });
 		await run(new Error('no network'));
-		expect(state.schedules[0]).toMatchObject({ enabled: true, failures: 1 });
+		expect(state.schedules[0]).toMatchObject({ failures: 1 });
 	});
 
 	it('records what a run used, why it stopped and how it started, unread', async () => {

@@ -1,26 +1,6 @@
-jest.mock('../../../../../src/main/agent/agent_store', () => ({
-	getToolModel: jest.fn(() => ({ providerId: '', modelId: '', options: {} })),
-}));
-jest.mock('../../../../../src/main/models/transcribe', () => ({ transcribe: jest.fn() }));
-jest.mock('../../../../../src/main/models/voice', () => ({ synthesize: jest.fn() }));
-
-import { profileTool } from '../../../../../src/main/agent/tools/assistant/profile';
-import { editTool } from '../../../../../src/main/agent/tools/core/edit';
-import { mediaTool } from '../../../../../src/main/agent/tools/media/media';
-import { applicationTool } from '../../../../../src/main/agent/tools/application/application';
 import { taskTool } from '../../../../../src/main/agent/tools/tasks/task';
-import { useWebBrowserTool } from '../../../../../src/main/agent/tools/web/use_web_browser';
 
-it.each([
-	profileTool,
-	mediaTool(),
-	applicationTool(),
-	useWebBrowserTool,
-])('%s uses policy permission without forced approval', (tool) => {
-	expect(tool.alwaysAsk).toBeUndefined();
-});
-
-it('uses taskId and strips model-supplied permission overrides in task inputs', () => {
+it('uses taskId and strips what the model may not set in task inputs', () => {
 	expect(taskTool.id).toBe('task');
 	expect(taskTool.parseInput({ action: 'delete', taskId: 'task-1' })).toEqual({
 		action: 'delete',
@@ -29,21 +9,17 @@ it('uses taskId and strips model-supplied permission overrides in task inputs', 
 	expect(
 		taskTool.parseInput({
 			action: 'create',
-			request: { name: 'Nightly', prompt: 'do it', permissionMode: 'bypass', toolsAllow: ['exec'] },
+			request: { name: 'Nightly', prompt: 'do it', permissionMode: 'bypass', pending: false, workspaceId: 'other', toolsAllow: ['bash'] },
 		})
-	).toEqual({ action: 'create', request: { name: 'Nightly', prompt: 'do it' } });
+	).toEqual({ action: 'create', request: { name: 'Nightly', prompt: 'do it', toolsAllow: ['bash'] } });
 });
 
 it('explains task capabilities to the model', () => {
 	for (const text of [
-		'saved disabled and with no tools',
-		'pauses the task until the user enables it again',
+		"A task you create waits for the user's approval",
+		"changing its prompt, start, toolsAllow, skills, mcp, folder, model, ceilings or propose makes it wait for the user's approval again",
 		'explicit deletion request',
-		'disabled tasks cannot be run',
+		'a task waiting for approval cannot be run',
 	])
 		expect(taskTool.description).toContain(text);
-});
-
-it('uses ordinary policy approval for focused text edits', () => {
-	expect(editTool().id).toBe('edit');
 });

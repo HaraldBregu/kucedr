@@ -1,5 +1,6 @@
 import { _electron as electron } from '@playwright/test';
 import childProcess from 'node:child_process';
+import { lookup } from 'node:dns/promises';
 import { createServer } from 'node:http';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
@@ -156,10 +157,16 @@ try {
 	await rm(dataDir, { recursive: true, force: true });
 }
 
+// The app looks some names up itself and connects to the address it checked, such as for a plugin's icon.
+const names = new Map();
+for (const host of new Set(Object.values(ALLOWED).flat()))
+	for (const { address } of await lookup(host, { all: true }).catch(() => []))
+		if (!names.has(address)) names.set(address, host);
+
 const counts = new Map();
 for (const record of records) {
 	const phase = record.time < setupAt ? 'idle' : record.time < chatAt ? 'setup' : record.time < controlAt ? 'chat' : 'control';
-	const key = JSON.stringify([phase, record.source, record.host]);
+	const key = JSON.stringify([phase, record.source, names.get(record.host) ?? record.host]);
 	counts.set(key, (counts.get(key) ?? 0) + 1);
 }
 const connections = [...counts].map(([key, count]) => {
@@ -192,7 +199,7 @@ const report = {
 	date: new Date().toISOString(),
 	idleMinutes,
 	method:
-		"Hosts recorded inside the app: Chromium's net log (--log-net-log) for windows, sessions and Electron's net module, and NODE_DEBUG=net for the main process's Node sockets. An address is recorded only for a connection made to it directly; one reached through a name lookup counts as that name. Programs the app starts are not observed.",
+		"Hosts recorded inside the app: Chromium's net log (--log-net-log) for windows, sessions and Electron's net module, and NODE_DEBUG=net for the main process's Node sockets. An address is recorded only for a connection made to it directly; one reached through a name lookup counts as that name. The address of an allowed host counts as that host. Programs the app starts are not observed.",
 	flags: ['--user-data-dir', '--log-net-log', ...flags],
 	steps: [
 		`idle: first launch on a new data folder, then ${idleMinutes} minutes at the welcome screen with no input`,

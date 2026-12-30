@@ -194,8 +194,8 @@ const runCline: SdkAdapter = async (run, io) => {
 			for (const match of patch.matchAll(/^\*\*\* (?:Add File|Update File|Delete File|Move to): ([^\n]+)/gm)) found.push(match[1].trim());
 		return found.filter((item): item is string => typeof item === 'string').map((item) => path.resolve(cwd, item));
 	};
-	// In a worktree the excluded folders are at its own places too.
-	const inside = { ...run, cwd, excluded: run.excluded?.flatMap((folder) => [folder, path.resolve(cwd, path.relative(realPath(run.cwd), realPath(folder)))]) };
+	// In a worktree the excluded folders are at its own places too, and those of earlier turns are still there.
+	const inside = { ...run, cwd, excluded: run.excluded?.flatMap((folder) => [folder, cwd === run.cwd ? path.join(run.home, 'worktrees') : path.resolve(cwd, path.relative(realPath(run.cwd), realPath(folder)))]) };
 	const agent = new Agent({
 		providerId,
 		modelId,

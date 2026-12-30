@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
+import { APP_EVENTS } from '../../../src/renderer/src/lib/events';
 import WorkspacePage from '../../../src/renderer/src/pages/workspace/Page';
 import { WorkspaceViewer } from '../../../src/renderer/src/pages/workspace/Viewer';
 
@@ -42,8 +43,20 @@ jest.mock('../../../src/renderer/src/pages/workspace/Editor', () => ({
 	),
 }));
 
+jest.mock('../../../src/renderer/src/pages/home/browser/Pane', () => ({
+	BrowserPane: ({ tabs, onClose }: { tabs: { url: string }[]; onClose: () => void }) => (
+		<div role="region" aria-label="Browser">
+			{tabs.map(({ url }) => url).join(' ')}
+			<button type="button" onClick={onClose}>Hide browser</button>
+		</div>
+	),
+}));
+
+const browserCommand = jest.fn();
+let browserChanged: (state: object) => void;
 const readWorkspaceFile = jest.fn();
 const writeWorkspaceFile = jest.fn();
+const leaveWorkspaceFile = jest.fn();
 const listWorkspaceFiles = jest.fn();
 const renameWorkspaceEntry = jest.fn();
 const showContextMenu = jest.fn();
@@ -53,11 +66,25 @@ const notes = { type: 'file', name: 'notes.txt', path: 'notes.txt' } as const;
 beforeEach(() => {
 	jest.resetAllMocks();
 	localStorage.clear();
+	sessionStorage.clear();
+	browserCommand.mockResolvedValue(undefined);
+	Object.defineProperty(window, 'browserPane', {
+		configurable: true,
+		value: {
+			onChanged: (listener: typeof browserChanged) => {
+				browserChanged = listener;
+				return () => undefined;
+			},
+			state: async () => ({ tabs: [], acting: [], downloads: [], reopen: false }),
+			command: browserCommand,
+		},
+	});
 	Object.defineProperty(window, 'agent', {
 		configurable: true,
 		value: {
 			readWorkspaceFile,
 			writeWorkspaceFile,
+			leaveWorkspaceFile,
 			listWorkspaceFiles,
 			renameWorkspaceEntry,
 			onWorkspaceChanged: () => () => undefined,
@@ -76,6 +103,8 @@ beforeEach(() => {
 		value: { showContextMenu },
 	});
 	readWorkspaceFile.mockResolvedValue('before');
+	writeWorkspaceFile.mockResolvedValue(undefined);
+	leaveWorkspaceFile.mockReturnValue(true);
 });
 
 function renderViewer(): { current: (() => Promise<void>) | null } {
@@ -160,4 +189,128 @@ it('does not rename or switch away from a file whose save failed', async () => {
 	await user.click(screen.getByRole('button', { name: 'other.txt' }));
 	await waitFor(() => expect(readWorkspaceFile).toHaveBeenCalledWith('other.txt', 'default'));
 	expect(writeWorkspaceFile).toHaveBeenLastCalledWith('notes.txt', 'edited', 'default');
+});
+
+it('shows the version of another program instead of writing over it', async () => {
+	const flush = renderViewer();
+	const editor = await screen.findByRole('textbox', { name: 'Editor' });
+	readWorkspaceFile.mockResolvedValue('written by another program');
+	fireEvent.change(editor, { target: { value: 'edited' } });
+
+	await act(async () => {
+		await expect(flush.current?.()).rejects.toThrow('Another program changed this file while you were typing.');
+	});
+
+	expect(writeWorkspaceFile).not.toHaveBeenCalled();
+	expect(await screen.findByRole('textbox', { name: 'Editor' })).toHaveValue('written by another program');
+	expect(screen.getByRole('alert')).toHaveTextContent('your last edit was not saved');
+});
+
+it('keeps the Windows line ends of a file', async () => {
+	readWorkspaceFile.mockResolvedValue('one\r\ntwo');
+	const flush = renderViewer();
+	const editor = await screen.findByRole('textbox', { name: 'Editor' });
+	fireEvent.change(editor, { target: { value: 'one\ntwo\nthree' } });
+
+	await act(async () => {
+		await flush.current?.();
+	});
+
+	expect(writeWorkspaceFile).toHaveBeenCalledWith('notes.txt', 'one\r\ntwo\r\nthree', 'default');
+});
+
+it('saves the last edit when the file is left, and tells about it later when that failed', async () => {
+	const notify = jest.fn().mockResolvedValue(undefined);
+	Object.assign(window.app, { notify });
+	writeWorkspaceFile.mockRejectedValue(new Error('disk full'));
+	const view = <WorkspaceViewer file={notes} onFileSelect={jest.fn()} wide={false} onWideChange={jest.fn()} reader={reader} onReaderChange={jest.fn()} />;
+	const { unmount } = render(view);
+	fireEvent.change(await screen.findByRole('textbox', { name: 'Editor' }), { target: { value: 'edited' } });
+	unmount();
+
+	await waitFor(() => expect(notify).toHaveBeenCalledTimes(1));
+	expect(writeWorkspaceFile).toHaveBeenCalledWith('notes.txt', 'edited', 'default');
+	render(view);
+	expect(await screen.findByRole('alert')).toHaveTextContent('disk full');
+});
+
+it('saves what was typed last when the window reloads or closes, and says when that failed', async () => {
+	const notify = jest.fn().mockResolvedValue(undefined);
+	Object.assign(window.app, { notify });
+	readWorkspaceFile.mockResolvedValue('one\r\ntwo');
+	renderViewer();
+	fireEvent(window, new Event('beforeunload'));
+	expect(leaveWorkspaceFile).not.toHaveBeenCalled();
+	const editor = await screen.findByRole('textbox', { name: 'Editor' });
+	fireEvent.change(editor, { target: { value: 'one\ntwo\nthree' } });
+	fireEvent(window, new Event('beforeunload'));
+	expect(leaveWorkspaceFile).toHaveBeenCalledWith('notes.txt', 'one\r\ntwo\r\nthree', 'one\r\ntwo', 'default');
+	expect(notify).not.toHaveBeenCalled();
+
+	leaveWorkspaceFile.mockReturnValue(false);
+	readWorkspaceFile.mockResolvedValue('one\r\ntwo\r\nthree');
+	fireEvent.change(editor, { target: { value: 'four' } });
+	fireEvent(window, new Event('beforeunload'));
+	expect(notify).toHaveBeenCalledTimes(1);
+	fireEvent.click(screen.getByRole('button', { name: 'Save now' }));
+	await waitFor(() => expect(writeWorkspaceFile).toHaveBeenCalledWith('notes.txt', 'four', 'default'));
+});
+
+it('shows a document the Text view would damage for reading only, and edits it in Raw', async () => {
+	const user = userEvent.setup();
+	readWorkspaceFile.mockResolvedValue('---\ntitle: Note\n---\n\nText');
+	render(<WorkspaceViewer file={{ type: 'file', name: 'day.md', path: 'day.md' }} onFileSelect={jest.fn()} wide={false} onWideChange={jest.fn()} reader={reader} onReaderChange={jest.fn()} />);
+
+	expect(await screen.findByText(/Edit it in Raw\./)).toBeInTheDocument();
+	expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+	await user.click(screen.getByRole('button', { name: 'Raw' }));
+	expect(await screen.findByRole('textbox', { name: 'Editor' })).toHaveValue('---\ntitle: Note\n---\n\nText');
+	expect(screen.queryByText(/Edit it in Raw\./)).not.toBeInTheDocument();
+});
+
+it('says why a file cannot be opened', async () => {
+	readWorkspaceFile.mockRejectedValue(new Error('Files over 10 MB cannot be opened.'));
+	renderViewer();
+	expect(await screen.findByRole('alert')).toHaveTextContent('Files over 10 MB cannot be opened.');
+	expect(screen.queryByRole('textbox', { name: 'Editor' })).not.toBeInTheDocument();
+});
+
+it('shows what another program wrote to the open file, but never over an edit that is not saved yet', async () => {
+	let changed: (event: { type: string; path: string }) => void = () => undefined;
+	Object.assign(window.agent, { onWorkspaceChanged: (callback: typeof changed) => ((changed = callback), () => undefined) });
+	renderViewer();
+	const editor = await screen.findByRole('textbox', { name: 'Editor' });
+	readWorkspaceFile.mockResolvedValue('from an agent');
+	await act(async () => changed({ type: 'change', path: 'other.txt' }));
+	expect(editor).toHaveValue('before');
+	await act(async () => changed({ type: 'change', path: 'notes.txt' }));
+	expect(screen.getByRole('textbox', { name: 'Editor' })).toHaveValue('from an agent');
+
+	fireEvent.change(screen.getByRole('textbox', { name: 'Editor' }), { target: { value: 'typed' } });
+	readWorkspaceFile.mockResolvedValue('again from an agent');
+	await act(async () => changed({ type: 'change', path: 'notes.txt' }));
+	expect(screen.getByRole('textbox', { name: 'Editor' })).toHaveValue('typed');
+	fireEvent.click(screen.getByRole('button', { name: 'Save now' }));
+	expect(await screen.findByRole('alert')).toHaveTextContent('Another program changed this file');
+	expect(writeWorkspaceFile).not.toHaveBeenCalled();
+});
+
+it('opens a link of the file in a browser beside it, and keeps it out of the chat', async () => {
+	listWorkspaceFiles.mockResolvedValue([notes]);
+	Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1400 });
+	render(<MemoryRouter initialEntries={['/workspace?file=notes.txt']}><WorkspacePage /></MemoryRouter>);
+	await screen.findByRole('textbox', { name: 'Editor' });
+	expect(screen.queryByRole('region', { name: 'Browser' })).not.toBeInTheDocument();
+
+	const link = new CustomEvent(APP_EVENTS.showBrowser, { detail: 'https://a.example/', cancelable: true });
+	await act(async () => void window.dispatchEvent(link));
+	expect(link.defaultPrevented).toBe(true);
+	await waitFor(() => expect(browserCommand).toHaveBeenCalledWith(expect.objectContaining({ command: 'new', url: 'https://a.example/' })));
+	expect(sessionStorage.getItem('home-browser-hidden')).toBe('true');
+
+	act(() => browserChanged({ tabs: [{ url: 'https://a.example/' }], acting: [], downloads: [], reopen: false }));
+	expect(await screen.findByRole('region', { name: 'Browser' })).toHaveTextContent('https://a.example/');
+	expect(screen.getByRole('textbox', { name: 'Editor' })).toBeInTheDocument();
+	fireEvent.click(screen.getByRole('button', { name: 'Hide browser' }));
+	expect(screen.queryByRole('region', { name: 'Browser' })).not.toBeInTheDocument();
 });

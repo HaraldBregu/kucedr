@@ -49,6 +49,7 @@ export class ChannelsIpc implements IpcModule<Dependencies> {
 					type: 'background' as const,
 					sessionId,
 					writtenAt: at,
+					phone: true,
 					...(note ? { reuseLastUserMessage: true, internal: note } : {}),
 					streamEvent: announce(eventBus, sessionId, workspace),
 				};

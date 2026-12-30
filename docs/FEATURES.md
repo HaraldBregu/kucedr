@@ -99,10 +99,10 @@ agent answers, the menu lists that agent's commands and `/clear` in place of ski
 
 - Assistant output streams into the current response.
 - GitHub-flavored Markdown, headings, lists, tables, blockquotes, line breaks, inline code, and syntax-highlighted code blocks are rendered.
-- Web links open in the app's browser; other links, such as mail addresses, open outside the application.
+- Web links in chats, documents and Activity open in the app's browser, except in the bots window. Mail links and other addresses open outside the application.
 - Assistant messages can be copied, read aloud, replied to, regenerated, and rated, and show their timing, tokens, and cost. User messages can be copied and edited.
 - Tool calls are shown in a single activity section per response. While the response runs, its header shows the live status (Thinking…, Reading file…) and its steps; afterwards it is closed, and opening it shows each call's state, input, output, and duration.
-- The files, media, and links that a chat names are listed in a sidebar at its right, which the title bar shows and hides; in a chat with a bot they show when the pointer is at the right side. Link previews, and images from other sites, load only after a click.
+- The files, media, and links that a chat names are listed in a sidebar at its right, which the title bar shows and hides; in a chat with a bot they show when the pointer is at the right side. A workspace file opens from there in the document editor beside the chat. Link previews, and images from other sites, load only after a click.
 - Generated images, video, and audio appear inline. Local media can be played without leaving the conversation.
 - Image context menus can open the file, open its location, copy the image, copy its path, or save a copy. Video and audio menus can do the same except copy the content.
 - User messages include their submitted attachments, including after transcript restoration.
@@ -310,12 +310,12 @@ Current limits:
 - The permission of a single MCP tool, set in MCP Settings or in the tool settings of an agent, comes before its server's `require_approval`.
 - A run can load up to 64 MCP tools. Connecting and calling a tool each time out after 30 seconds, and a result is limited to 64 KB of text and three images.
 
-### Scheduled tasks
+### Background tasks
 
 Kucedr persists schedule records with:
 
 - A name, an optional description, and an agent prompt.
-- A start: a cron expression, a change in a workspace folder, the start of the app, a webhook on this computer, a change of a web page, the end of a bot's work, the start or end of another task, or the computer waking, being unlocked, coming online, or switching to battery. Without one, the task runs only by hand.
+- A start: a cron expression, a change in a workspace folder, the start of the app, a webhook on this computer, a change of a web page, feed or JSON address, the end of a bot's work, the start or end of another task, or the computer waking, being unlocked, coming online, or switching to battery. Without one, the task runs only by hand.
 - A provider and model, or a coding agent; and the folder, tools, skills, and MCP tools the task may use.
 - Limits: tokens per run and cost per month. The form for a new task starts with 200,000 tokens and $5; a task the agent creates has only the limits the agent gives it, and a task on a coding agent has none.
 - Whether it waits for the user's approval, created and updated timestamps, and its last 20 runs.
@@ -360,12 +360,9 @@ when asked to ("start adam on this task with Cline"), a background task can name
 model list of the chat. A plain message runs on the bot's model. The user chats with it from the Home sidebar, and the main agent and other bots can hand it
 work. By default it works in the workspace; it can be given another folder.
 
-In a terminal, a bot on Claude Code can run on any model that the user's own Claude Code offers. Its **Ultracode** switch lets it
-split big work over many agents of its own.
-
 A bot can have background tasks, each in a chat of its own. A task starts by hand, on a cron schedule, when a file in a
-workspace folder changes, when a web page changes, when the app starts, on a webhook, when another bot ends its work, when another background task
-of the same bot or of another bot starts or ends, or when the computer wakes, unlocks, comes online, or switches to battery. The last 20 runs of a bot are kept.
+workspace folder changes, when a web page, feed or JSON address changes, when the app starts, on a webhook, when another bot ends its work, when another background task
+of the same bot, of another bot or of the assistant starts or ends, or when the computer wakes, unlocks, comes online, or switches to battery. The last 20 runs of a bot are kept.
 
 A bot cannot be paused as a whole, but its **Enabled** switch turns it off: what it works on stops, none of its tasks start, and it
 takes no messages and no work until it is on again. A background task that starts by itself can be paused from its menu, and
@@ -383,7 +380,7 @@ whether to take it on. **Settings › Agent white board** lists the notes and de
 A channel plugin, such as Telegram, lets linked phones write to the assistant while Kucedr runs. The first channel of a chat app
 talks to the assistant; each one added to it talks to one bot. The user gets a six-digit
 code in **Settings › Channels** and sends `/link` with it within ten minutes. Only linked senders are
-answered, in direct messages and in groups. `/new` starts a new chat, the assistant's in the Personal workspace. See [Channels](CHANNELS.md).
+answered, in direct messages and in groups. `/new` starts a new chat, the assistant's in the Personal workspace, `/stop` ends the reply at work, and `/help` lists what can be written. See [Channels](CHANNELS.md).
 
 ## 3. Providers and model catalogs
 
@@ -507,7 +504,7 @@ window opens, and deletes it. The built-in Workspace is a main-window route, not
 - macOS uses vibrancy and native traffic-light controls; Windows and Linux use custom window controls.
 - Clicking the tray icon shows or hides the window. Its menu opens the bots window, selects the microphone, and quits.
 - Native menus include New Window, Lock Now, the workspaces, standard editing commands, reload and zoom, the browser pane's commands, and preferences such as theme, font, window size, and language. On Windows and Linux the Quit item uses Ctrl+Q.
-- Quitting while bots or the assistant work asks whether to keep them running, hidden until they are done, to stop them, or to cancel. For the assistant that covers its replies, its scheduled tasks and the coding sessions continued in Activity. What bots do on a coding agent or in a terminal also survives a crash of the app; see [Agents daemon](TERMINAL.md#agents-daemon).
+- Quitting while bots or the assistant work asks whether to keep them running, hidden until they are done, to stop them, or to cancel. For the assistant that covers its replies, its background tasks and the coding sessions continued in Activity. What bots do on a coding agent or in a terminal also survives a crash of the app; see [Agents daemon](TERMINAL.md#agents-daemon).
 - The app can open additional launcher windows.
 - Workspaces: the default workspace plus any folder the user picks, each with its own files, chats, browser data, tasks and file rules. They share the Library, memory and knowledge, except a sealed case, which has its own. Each window shows one workspace; the switcher in the Home sidebar creates, switches, edits and opens a workspace in a new window. See [Multiple workspaces](WORKSPACES.md).
 - The Workspace page edits Markdown, code and other text files. It shows images, audio, video, PDF, Word (`.docx`) and spreadsheet (`.xlsx`, `.xls`, `.csv`, `.tsv`) files without editing them.

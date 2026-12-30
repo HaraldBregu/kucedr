@@ -55,6 +55,38 @@ const routes = [
 	'/settings/agent',
 	'/settings/agent/chathistory',
 	'/settings/agent/permissions',
+	'/settings/account',
+	'/settings/coding',
+	'/settings/workspace',
+	'/settings/shortcuts',
+	'/settings/editor',
+	'/settings/privacy',
+	'/settings/usage',
+	'/settings/board',
+	'/settings/browser',
+	'/settings/browser/passwords',
+	'/settings/browser/addresses',
+	'/settings/browser/bookmarks',
+	'/settings/browser/history',
+	'/settings/cloud',
+	'/settings/models',
+	'/settings/knowledge',
+	'/settings/knowledge/skipped',
+	'/settings/providers',
+	'/settings/memory',
+	'/settings/voice',
+	'/settings/voice/history',
+	'/settings/messaging',
+	'/settings/channels',
+	'/settings/tasks/new',
+	'/settings/tasks/history',
+	'/settings/tasks/inbox',
+	'/settings/agent/tools',
+	'/settings/agent/mcp-tools',
+	'/settings/apps',
+	'/settings/agent/compaction',
+	'/tasks/missing',
+	'/channels/missing',
 ];
 
 for (const route of routes) {
@@ -147,9 +179,9 @@ test('the navbar opens Search and Workspace keeps its sidebar footer', async () 
 	const actions = sidebar.locator('header [data-sidebar="menu-button"]');
 	await expect(actions).toHaveCount(3);
 	await expect(actions.nth(0)).toHaveAccessibleName('Switch workspace');
-	await expect(actions.nth(1)).toContainText('New Chat');
-	await expect(actions.nth(1).locator('kbd')).toHaveCount(0);
-	await expect(actions.nth(2)).toContainText('Library');
+	await expect(actions.nth(1)).toContainText('Library');
+	await expect(actions.nth(2)).toContainText('New Chat');
+	await expect(actions.nth(2).locator('kbd')).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Open Coder' })).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Open Workspace' })).toHaveCount(0);
 	await expect(page.getByRole('group', { name: 'View' })).toHaveCount(0);
@@ -196,7 +228,7 @@ test('the navbar opens Search and Workspace keeps its sidebar footer', async () 
 	const settingsHoverColor = await footerSettingsButton.evaluate(
 		(element) => getComputedStyle(element).backgroundColor
 	);
-	expect(settingsHoverColor).not.toBe(itemHoverColor);
+	expect(settingsHoverColor).toBe(itemHoverColor);
 	await accountMenuButton.click();
 	await expect(page.getByRole('menu')).toBeVisible();
 	await page.keyboard.press('Escape');
@@ -505,6 +537,23 @@ test('clicking above workspace text keeps the cursor at the start', async () => 
 	await expect(content.locator('p').first()).toHaveText('Start Paragraph 0');
 });
 
+test('the last words typed in a workspace file are saved when the window reloads', async () => {
+	await page.evaluate(async () => {
+		await window.agent.createWorkspaceFile('', 'reload-test.md');
+		await window.agent.writeWorkspaceFile('reload-test.md', 'Before');
+		window.location.hash = '#/workspace';
+	});
+	await page.getByRole('navigation', { name: 'Workspace files' }).getByRole('button', { name: 'reload-test.md' }).click();
+	const editor = page.getByRole('textbox', { name: 'Markdown preview editor' });
+	await expect(editor).toHaveText('Before');
+	await editor.click();
+	await page.keyboard.press(process.platform === 'darwin' ? 'Meta+ArrowDown' : 'Control+End');
+	await page.keyboard.type(' and after');
+	await expect(editor).toHaveText('Before and after');
+	await page.reload();
+	expect((await page.evaluate(() => window.agent.readWorkspaceFile('reload-test.md')))?.trim()).toBe('Before and after');
+});
+
 test('Workspace editor options share the file container and control its styles', async () => {
 	await page.evaluate(async () => {
 		await window.agent.createWorkspaceFile('', 'details-test.md');
@@ -545,7 +594,9 @@ test('Workspace editor options share the file container and control its styles',
 	await expect(page.getByRole('button', { name: 'Search sidebar', exact: true })).toHaveCount(0);
 });
 
-async function startNewParagraph(editor: Locator): Promise<void> {
+async function startNewParagraph(editor: Locator, text: string): Promise<void> {
+	// The editor shows the file opened before until the new one is read.
+	await expect(editor).toHaveText(text);
 	const paragraph = editor.locator('p').first();
 	await expect(paragraph).not.toBeEmpty();
 	const { length } = (await paragraph.textContent())!;
@@ -579,7 +630,7 @@ test('Workspace slash AI opens a Home-style composer inline', async () => {
 	});
 	await page.getByRole('navigation', { name: 'Workspace files' }).getByRole('button', { name: 'inline-ai.md' }).click();
 	const editor = page.getByRole('textbox', { name: 'Markdown preview editor' });
-	await startNewParagraph(editor);
+	await startNewParagraph(editor, 'Original text');
 	await page.keyboard.type('/ai');
 	await page.getByRole('option', { name: 'Edit with AI', exact: true }).click();
 	const composer = editor.locator('[data-slot="inline-ai-composer"]');
@@ -645,7 +696,7 @@ test('Workspace AI captures text selected after opening the prompt', async () =>
 	});
 	await page.getByRole('navigation', { name: 'Workspace files' }).getByRole('button', { name: 'selection-after-prompt.md' }).click();
 	const editor = page.getByRole('textbox', { name: 'Markdown preview editor' });
-	await startNewParagraph(editor);
+	await startNewParagraph(editor, 'Hello world today');
 	await page.keyboard.type('/ai');
 	await page.getByRole('option', { name: 'Edit with AI', exact: true }).click();
 	const composer = editor.locator('[data-slot="inline-ai-composer"]');
@@ -689,7 +740,7 @@ test('Workspace AI generates and inserts an image using its image model', async 
 	});
 	await page.getByRole('navigation', { name: 'Workspace files' }).getByRole('button', { name: 'generated-image-test.md' }).click();
 	const editor = page.getByRole('textbox', { name: 'Markdown preview editor' });
-	await startNewParagraph(editor);
+	await startNewParagraph(editor, 'Notes');
 	await page.keyboard.type('/ai');
 	await page.getByRole('option', { name: 'Edit with AI', exact: true }).click();
 	const composer = editor.locator('[data-slot="inline-ai-composer"]');
@@ -740,7 +791,7 @@ test('Workspace shows a slash hint in the focused empty paragraph', async () => 
 	await page.getByRole('navigation', { name: 'Workspace files' }).getByRole('button', { name: 'paragraph-hint.md' }).click();
 	const editor = page.getByRole('textbox', { name: 'Markdown preview editor' });
 	await expect(editor.locator('p').first()).toHaveText('First paragraph');
-	await startNewParagraph(editor);
+	await startNewParagraph(editor, 'First paragraph');
 	const paragraph = editor.locator('p.is-empty');
 	await expect(paragraph).toHaveAttribute('data-placeholder', 'Type / for options…');
 	await expect.poll(() => paragraph.evaluate((element) => getComputedStyle(element, '::before').content)).toContain('Type / for options');
@@ -939,7 +990,7 @@ test('the empty home state and composer use the intended spacing', async () => {
 	await expect(attachmentButton.locator('svg')).toHaveCSS('width', '16px');
 	await expect(controls.getByText('Auto', { exact: true })).toHaveCount(0);
 	await expect(modelButton).toContainText('test-model');
-	await expect(modelButton.locator('svg')).toHaveCount(0);
+	await expect(modelButton.locator('.kucedr-icon-chevron-down')).toBeVisible();
 	await expect(modelButton).toHaveCSS('height', '28px');
 	await expect(modelButton).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
 	await expect(composer).toHaveAttribute('data-expanded', 'false');

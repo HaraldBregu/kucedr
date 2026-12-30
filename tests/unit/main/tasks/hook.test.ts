@@ -1,11 +1,11 @@
 import http from 'node:http';
 import { hookAccept } from '../../../../src/main/tasks/tasks_hook_accept';
 import { hookDigest } from '../../../../src/main/tasks/tasks_hook_digest';
-import { hookHandle } from '../../../../src/main/tasks/tasks_hook_handle';
 import { hookLimited } from '../../../../src/main/tasks/tasks_hook_limited';
 import { closeHooks } from '../../../../src/main/tasks/tasks_hook_close';
 import { serveHooks } from '../../../../src/main/tasks/tasks_hook_serve';
 import { hooks, listener } from '../../../../src/main/tasks/tasks_hook_state';
+import { unhook } from '../../../../src/main/tasks/tasks_unhook';
 import { withBody } from '../../../../src/main/tasks/tasks_with_body';
 import type { TaskSchedule } from '../../../../src/main/tasks/tasks_types';
 
@@ -121,7 +121,47 @@ describe('listener', () => {
 		expect(statuses.slice(0, 10).every((status) => status === 202)).toBe(true);
 		expect(statuses[10]).toBe(429);
 	});
-	it('exposes a handler factory', () => {
-		expect(typeof hookHandle(run)).toBe('function');
+	it('answers 500 when the run throws or rejects, without saying why', async () => {
+		const port = await serveHooks(run);
+		run.mockImplementationOnce(() => Promise.reject(new Error('secret path')) as never);
+		expect(await send(port, {})).toBe(500);
+		expect(await send(port, {})).toBe(202);
+	});
+	it('takes a free port when another program holds the wanted one', async () => {
+		const taken = http.createServer();
+		const wanted = await new Promise<number>((resolve) =>
+			taken.listen(0, '127.0.0.1', () => resolve((taken.address() as { port: number }).port))
+		);
+		try {
+			const port = await serveHooks(run, wanted);
+			expect(port).not.toBe(wanted);
+			expect(listener.port).toBe(port);
+			expect(await send(port, {})).toBe(202);
+		} finally {
+			taken.close();
+		}
+	});
+	it('gives the terminal of a bot larger bodies and no limit a minute, and refuses its stream', async () => {
+		hooks.set('terminal-1', hookDigest('secret'));
+		const port = await serveHooks(run);
+		const path = '/hook/terminal-1';
+		expect(await send(port, { path, method: 'GET' })).toBe(405);
+		for (let index = 0; index < 12; index++) expect(await send(port, { path, body: 'x'.repeat(70_000), type: 'text/plain' })).toBe(202);
+		expect(await send(port, { path, auth: 'Bearer nope' })).toBe(401);
+		expect(run).toHaveBeenCalledTimes(12);
+	});
+	it('counts no request with a wrong token towards the limit', async () => {
+		const port = await serveHooks(run);
+		for (let index = 0; index < 12; index++) expect(await send(port, { auth: 'Bearer nope' })).toBe(401);
+		expect(await send(port, {})).toBe(202);
+	});
+	it('stops listening when the last hook is gone', async () => {
+		hooks.set('t2', hookDigest('other'));
+		const port = await serveHooks(run);
+		unhook('t2');
+		expect(await send(port, {})).toBe(202);
+		unhook('t1');
+		await expect(send(port, {})).rejects.toThrow();
+		expect(listener.server).toBeUndefined();
 	});
 });

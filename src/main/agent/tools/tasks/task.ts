@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { MODEL_REASONING_EFFORTS } from '../../../../shared/agent_types';
 import { BOT_FOLDER_MAX } from '../../../../shared/bot';
-import { triggerSchema } from '../../../shared/trigger';
+import { triggerSchema } from '../../../tasks/tasks_trigger_schema';
 import { createTask, deleteTask, getTask, listTasks, runTaskNow, updateTask } from '../../../tasks';
 import { taskStorePath } from '../../../tasks/tasks_store';
 import { executionScope } from '../../execution/scope';

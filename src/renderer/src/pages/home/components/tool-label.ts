@@ -211,10 +211,11 @@ export function toolResult(
 	if (tool.state !== 'output-available') return undefined;
 	const type = tool.type.toLowerCase();
 	const input = isRecord(tool.input) ? tool.input : {};
-	const output = parsed(tool.output ?? tool.outputText);
+	const raw = tool.output ?? tool.outputText;
+	const output = parsed(raw);
 	if (type === 'search_web' && isRecord(output) && Array.isArray(output.results))
 		return { text: t('toolActivity.results', { count: output.results.length, defaultValue: '{{count}} results' }) };
-	if (type === 'read' && typeof output === 'string') return { text: t('toolActivity.lines', { count: lineCount(output), defaultValue: '{{count}} lines' }) };
+	if (type === 'read' && typeof raw === 'string') return { text: t('toolActivity.lines', { count: lineCount(raw), defaultValue: '{{count}} lines' }) };
 	if (type === 'edit') {
 		const edits = Array.isArray(input.edits) ? input.edits.filter(isRecord) : [input];
 		return {

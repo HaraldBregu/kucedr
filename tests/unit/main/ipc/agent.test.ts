@@ -1,5 +1,9 @@
 import { appPage } from './page';
-import { BrowserWindow, ipcMain } from 'electron';
+import { randomUUID } from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { BrowserWindow, dialog, ipcMain, shell } from 'electron';
 import { AgentIpc, normalizeAgentSendRuntimeOptions } from '../../../../src/main/ipc/agent';
 import { AgentChannels } from '../../../../src/shared/ipc_channels_definitions';
 import type { Agent } from '../../../../src/main/agent/agent';
@@ -13,6 +17,17 @@ import * as ragRun from '../../../../src/main/agent/knowledge/rag/run';
 import * as ragStatus from '../../../../src/main/agent/knowledge/rag/status';
 import * as ragCancel from '../../../../src/main/agent/knowledge/rag/cancel';
 import * as ragDisclosure from '../../../../src/main/agent/knowledge/rag/disclosure';
+
+import { getHarness, getModelId, getProviderId, getToolConfiguration, getToolProfile, setDefaultModel, setHarness } from '../../../../src/main/agent/agent_store';
+import { delegatedSessions } from '../../../../src/main/agent/session/session_delegated';
+import { pendingBots } from '../../../../src/main/agent/session/session_pending_bots';
+import { pickFile } from '../../../../src/main/attachments/pick';
+import { createBot } from '../../../../src/main/bots/create';
+import { botStore } from '../../../../src/main/bots/store';
+import { channelRecord } from '../../../../src/main/channels/record';
+import { currentWorkspace } from '../../../../src/main/workspaces/current';
+import { resolveWorkspace } from '../../../../src/main/workspaces/resolve';
+import { writeWorkspaces } from '../../../../src/main/workspaces/write';
 
 const bots = { has: () => false, listSessions: () => [] } as unknown as BotHarness;
 
@@ -355,4 +370,419 @@ it('allows a resubmission to reuse the edited user message', () => {
 
 it('accepts instant reasoning effort from the renderer', () => {
 	expect(normalizeAgentSendRuntimeOptions({ effort: 'instant' })).toMatchObject({ effort: 'instant' });
+});
+
+describe('the agent channels', () => {
+	const PROJECT = randomUUID();
+	const CASE = randomUUID();
+	const SESSION = randomUUID();
+	const mainFrame = { ...appPage };
+	const sender = { id: 1, mainFrame };
+	const own = { sender, senderFrame: mainFrame };
+	const model = { providerId: 'openai', modelId: 'gpt-5' };
+	let data: string;
+	let before: string | undefined;
+	let agent: Record<string, jest.Mock>;
+	let team: Record<string, jest.Mock> & { restored: Promise<void> };
+	let broadcast: jest.Mock;
+	let sendTo: jest.Mock;
+	let inApp: string | undefined;
+
+	const handlers = (): [string, (event: unknown, ...args: unknown[]) => Promise<{ success: boolean; data?: unknown; error?: { message: string } }>][] =>
+		(ipcMain.handle as jest.Mock).mock.calls as never;
+	const answer = (channel: string, event: unknown, ...args: unknown[]) => handlers().find(([name]) => name === channel)![1](event, ...args);
+	const call = async (channel: string, ...args: unknown[]): Promise<unknown> => {
+		const { success, data: value, error } = await answer(channel, own, ...args);
+		if (!success) throw new Error(error?.message);
+		return value;
+	};
+
+	beforeAll(() => {
+		before = process.env.KUCEDR_E2E_DATA_ROOT;
+		data = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'kucedr-agent-ipc-')));
+		process.env.KUCEDR_E2E_DATA_ROOT = data;
+	});
+	afterAll(() => {
+		process.env.KUCEDR_E2E_DATA_ROOT = before;
+		fs.rmSync(data, { recursive: true, force: true });
+	});
+
+	beforeEach(() => {
+		jest.spyOn(console, 'error').mockImplementation(() => undefined);
+		(ipcMain.handle as jest.Mock).mockReset();
+		for (const name of ['workspace', 'project', 'case']) fs.mkdirSync(path.join(data, name), { recursive: true });
+		writeWorkspaces([
+			{ id: PROJECT, name: 'Project', folder: path.join(data, 'project') },
+			{ id: CASE, name: 'Case', folder: path.join(data, 'case'), sealed: true },
+		]);
+		inApp = undefined;
+		setDefaultModel(model);
+		const stub = (...names: string[]): Record<string, jest.Mock> => Object.fromEntries(names.map((name) => [name, jest.fn()]));
+		const chat = [
+			'send', 'cancel', 'followUp', 'cancelFollowUp', 'has', 'answered', 'renameSession', 'pinSession', 'moveSession', 'categorizeSession', 'archiveSession',
+			'setSessionModel', 'setSessionHarness', 'editUserMessage', 'rateMessage', 'clearMessages', 'deleteSession', 'compactSession', 'getLastMessages', 'getSessionSnapshot', 'listSessions',
+		];
+		agent = Object.defineProperty(stub(...chat), 'config', { get: () => ({ location: currentWorkspace().files, workspace: currentWorkspace() }) }) as never;
+		team = Object.assign(stub(...chat, 'asks', 'hush'), { restored: Promise.resolve() }) as never;
+		for (const chats of [agent, team]) {
+			chats.listSessions.mockReturnValue([]);
+			chats.has.mockReturnValue(true);
+			chats.send.mockResolvedValue('reply');
+		}
+		broadcast = jest.fn();
+		sendTo = jest.fn();
+		(BrowserWindow.fromWebContents as jest.Mock).mockReturnValue({ id: 7, webContents: sender });
+		new AgentIpc().register(
+			{
+				logger: { info: jest.fn(), warn: jest.fn() } as unknown as LoggerService,
+				agent: agent as unknown as Agent,
+				bots: team as unknown as BotHarness,
+				chats: new EveryChat(agent as unknown as Agent, team as unknown as BotHarness),
+				windows: { has: (id: number) => id === 7 } as never,
+				apps: { has: () => inApp !== undefined, resolve: () => inApp } as never,
+			},
+			{ sendTo, broadcastToWindows: broadcast } as unknown as EventBus
+		);
+	});
+	afterEach(() => {
+		pendingBots.clear();
+		botStore().set('bots', []);
+		jest.restoreAllMocks();
+	});
+
+	const botChat = (): string => {
+		const chat = randomUUID();
+		pendingBots.set(chat, createBot({ name: 'Adam', description: 'Helps', avatar: { from: '#112233', to: '#112233', angle: 0, shadow: 'none' } }).id);
+		return chat;
+	};
+	const reached = (): string[] =>
+		[agent, team].flatMap((chats) =>
+			Object.entries(chats).flatMap(([name, value]) => (jest.isMockFunction(value) && value.mock.calls.length ? [name] : []))
+		);
+	const refused = async (event: unknown, except: (channel: string) => boolean = () => false): Promise<string[]> => {
+		const open: string[] = [];
+		for (const [channel, handler] of handlers()) {
+			if (except(channel)) continue;
+			const { success, error } = await handler(event, SESSION, SESSION);
+			if (success || !/IPC is (restricted|unavailable)/.test(error?.message ?? '')) open.push(channel);
+		}
+		return open;
+	};
+
+	it('are all closed to a frame inside the page, to a page that is not the app and to an app of a plugin', async () => {
+		expect(handlers().length).toBeGreaterThan(80);
+		expect(await refused({ sender, senderFrame: { ...appPage } })).toEqual([]);
+		const web = { url: 'https://example.com/index.html' };
+		expect(await refused({ sender: { id: 1, mainFrame: web }, senderFrame: web })).toEqual([]);
+		inApp = 'somebodys-app';
+		expect(await refused(own)).toEqual([]);
+		expect(reached()).toEqual([]);
+	});
+
+	it('give the bundled Notes app the files of the workspace and nothing else', async () => {
+		inApp = 'notes';
+		expect(await refused(own, (channel) => channel.startsWith('agent:workspace:'))).toEqual([]);
+		expect(reached()).toEqual([]);
+		fs.writeFileSync(path.join(data, 'workspace', 'note.md'), '# Note');
+		expect(await call(AgentChannels.readWorkspaceFile, 'note.md')).toBe('# Note');
+		await expect(call(AgentChannels.readWorkspaceFile, '../project/secret.md')).rejects.toThrow();
+		expect(await answer(AgentChannels.readWorkspaceFile, { sender, senderFrame: { ...appPage } }, 'note.md')).toMatchObject({ success: false });
+	});
+
+	const ask = { approvalId: 'a', runId: 'r', toolName: 'bash', inputFingerprint: 'f' };
+	const question = { requestId: 'q', runId: 'r', toolCallId: 't', inputFingerprint: 'f' };
+	const one = { questionId: 'x', answer: 'yes' };
+	it.each<[string, unknown[]]>([
+		[AgentChannels.respondToolPermission, [{ ...ask, inputFingerprint: ' ' }, 'approve']],
+		[AgentChannels.respondToolPermission, [ask, 'approve_forever']],
+		[AgentChannels.respondUserInput, [{ ...question, toolCallId: undefined }, [one]]],
+		[AgentChannels.respondUserInput, [question, []]],
+		[AgentChannels.respondUserInput, [question, [one, one]]],
+		[AgentChannels.respondUserInput, [question, [{ ...one, answer: 'x'.repeat(1001) }]]],
+		[AgentChannels.respondUserInput, [question, [{ ...one, questionId: 'x'.repeat(65) }]]],
+		[AgentChannels.cancel, ['  ']],
+		[AgentChannels.followUp, ['run', { id: 'f', text: ' ' }]],
+		[AgentChannels.followUp, ['', { id: 'f', text: 'more' }]],
+		[AgentChannels.cancelFollowUp, ['run', null]],
+		[AgentChannels.renameSession, [SESSION, ' ']],
+		[AgentChannels.renameSession, [SESSION, 'x'.repeat(1000)]],
+		[AgentChannels.editUserMessage, [SESSION, -1, 'text']],
+		[AgentChannels.editUserMessage, [SESSION, 1.5, 'text']],
+		[AgentChannels.editUserMessage, [SESSION, 0, '  ']],
+		[AgentChannels.rateMessage, [SESSION, 'run', 'great']],
+		[AgentChannels.rateMessage, [SESSION, '', 'good']],
+		[AgentChannels.setSessionModel, [SESSION, { providerId: 'openai', modelId: ' ' }]],
+		[AgentChannels.setSessionModel, [SESSION, { harness: { id: 'somebodys-agent' } }]],
+		[AgentChannels.deleteSession, ['../../etc']],
+		[AgentChannels.clearMessages, ['']],
+		[AgentChannels.moveSession, ['not-a-chat', PROJECT]],
+		[AgentChannels.getCredits, ['../other']],
+		[AgentChannels.getRunInsights, [SESSION, -1]],
+		[AgentChannels.openSessionFolder, ['..']],
+		[AgentChannels.setToolProfileTool, ['admin', { kind: 'builtin', id: 'bash' }, { permission: 'allow' }]],
+		[AgentChannels.setToolProfileTool, ['chat', { kind: 'mcp', serverId: 's' }, { permission: 'allow' }]],
+		[AgentChannels.setToolProfileTool, ['chat', { kind: 'builtin', id: 'bash' }, { permission: 'always' }]],
+		[AgentChannels.setToolProfileTool, ['chat', { kind: 'builtin', id: 'bash' }, { permission: 'allow', expiresAt: 'soon' }]],
+		[AgentChannels.policySet, [{ read: { allow: [], deny: [] }, write: { allow: [], deny: [] } }]],
+		[AgentChannels.policySet, [{ read: { allow: [{ root: ' ', recursive: true }], deny: [] }, write: { allow: [], deny: [] }, exec: { allow: [], deny: [] } }]],
+		[AgentChannels.policyRevoke, ['everything']],
+		[AgentChannels.policyNormalizeDirectory, ['relative/folder']],
+		[AgentChannels.policyNormalizeDirectory, ['/**']],
+		[AgentChannels.setModelOptions, [[]]],
+		[AgentChannels.setToolModel, ['text', { ...model, options: {} }]],
+		[AgentChannels.setSubagentModel, [{ providerId: 'openai' }]],
+		[AgentChannels.ragSearch, [' ']],
+		[AgentChannels.readPromptFile, ['notes.txt']],
+		[AgentChannels.savePromptFile, ['shot.png', 'text', SESSION]],
+		[AgentChannels.dropPromptFile, ['shot.png']],
+		[AgentChannels.writeWorkspaceFile, ['note.md', { content: 'x' }]],
+		[AgentChannels.importWorkspaceEntries, ['', ['/etc/hosts', 1]]],
+		[AgentChannels.archiveWorkspaceEntry, ['note.md', 'delete']],
+	])('%s refuses what it cannot use: %j', async (channel, args) => {
+		await expect(call(channel, ...args)).rejects.toThrow();
+		expect(reached()).toEqual([]);
+	});
+
+	it('hand a change of a chat on trimmed, to the agent the chat belongs to', async () => {
+		const chat = botChat();
+		await call(AgentChannels.renameSession, SESSION, '  My chat ');
+		await call(AgentChannels.renameSession, chat, 'Its chat');
+		await call(AgentChannels.editUserMessage, SESSION, 0, ' again ');
+		await call(AgentChannels.editUserMessage, SESSION, 2, undefined);
+		await call(AgentChannels.rateMessage, SESSION, 'run', null);
+		await call(AgentChannels.categorizeSession, SESSION, ' ');
+		await call(AgentChannels.pinSession, SESSION, 'yes');
+		await call(AgentChannels.deleteSession, chat);
+		expect(agent.renameSession.mock.calls).toEqual([[SESSION, 'My chat']]);
+		expect(team.renameSession.mock.calls).toEqual([[chat, 'Its chat']]);
+		expect(agent.editUserMessage.mock.calls).toEqual([[SESSION, 0, 'again'], [SESSION, 2, undefined]]);
+		expect(agent.rateMessage).toHaveBeenCalledWith(SESSION, 'run', null);
+		expect(agent.categorizeSession).toHaveBeenCalledWith(SESSION, null);
+		expect(agent.pinSession).toHaveBeenCalledWith(SESSION, false);
+		expect(team.deleteSession).toHaveBeenCalledWith(chat);
+		expect(agent.deleteSession).not.toHaveBeenCalled();
+	});
+
+	describe('for the model of a chat', () => {
+		it('make a pick in a chat of the main agent the default for new ones, and tell every window', async () => {
+			await call(AgentChannels.setSessionModel, SESSION, { providerId: ' anthropic ', modelId: 'claude' });
+			expect(agent.setSessionModel).toHaveBeenCalledWith(SESSION, { providerId: 'anthropic', modelId: 'claude' });
+			expect([getProviderId(), getModelId()]).toEqual(['anthropic', 'claude']);
+			expect(broadcast).toHaveBeenCalledWith(AgentChannels.sessionsChanged);
+		});
+
+		it('keep a pick in a chat of a bot to that chat', async () => {
+			const chat = botChat();
+			team.setSessionModel.mockReturnValue(true);
+			await call(AgentChannels.setSessionModel, chat, { providerId: 'anthropic', modelId: 'claude' });
+			await call(AgentChannels.setSessionModel, chat, { harness: { id: 'claude' } });
+			expect(team.setSessionModel).toHaveBeenCalledTimes(1);
+			expect(team.setSessionHarness).toHaveBeenCalledWith(chat, { id: 'claude' });
+			expect(agent.setSessionModel).not.toHaveBeenCalled();
+			expect([getProviderId(), getModelId(), getHarness()]).toEqual(['openai', 'gpt-5', undefined]);
+		});
+
+		it('refuse a coding agent where the chat may not run on one', async () => {
+			agent.setSessionHarness.mockReturnValueOnce(false);
+			await expect(call(AgentChannels.setSessionModel, SESSION, { harness: { id: 'claude' } })).rejects.toThrow('Invalid chat model.');
+			expect(broadcast).not.toHaveBeenCalled();
+			agent.setSessionHarness.mockReturnValueOnce(true);
+			await expect(call(AgentChannels.setSessionModel, SESSION, { harness: { id: 'claude' } })).resolves.toBe(true);
+			expect(broadcast).toHaveBeenCalledTimes(1);
+		});
+
+		it('put new chats back on a model when one is picked after a coding agent', async () => {
+			setHarness({ id: 'claude' });
+			await call(AgentChannels.setSessionModel, SESSION, model);
+			expect(getHarness()).toBeUndefined();
+		});
+	});
+
+	describe('for a message', () => {
+		it('answer in the workspace the window names, whichever it shows', async () => {
+			const seen: string[] = [];
+			agent.send.mockImplementation(async () => {
+				seen.push(currentWorkspace().id);
+				return 'reply';
+			});
+			await call(AgentChannels.send, 'Hello', { workspaceId: PROJECT });
+			await call(AgentChannels.send, 'Hello');
+			expect(seen).toEqual([PROJECT, 'default']);
+			await expect(call(AgentChannels.send, 'Hello', { workspaceId: randomUUID() })).rejects.toThrow();
+			expect(seen).toHaveLength(2);
+		});
+
+		it('refuse one in the background work of a bot, unless the bot asked something there', async () => {
+			const chat = botChat();
+			delegatedSessions.set(chat, 'main');
+			await expect(call(AgentChannels.send, 'Hi', { sessionId: chat })).rejects.toThrow(/background work/);
+			expect(team.send).not.toHaveBeenCalled();
+			team.asks.mockReturnValue(true);
+			await call(AgentChannels.send, 'Hi', { sessionId: chat });
+			expect(team.send).toHaveBeenCalledWith('Hi', 'main', expect.not.objectContaining({ pickModel: true }));
+			expect(agent.send).not.toHaveBeenCalled();
+			delegatedSessions.delete(chat);
+		});
+
+		it('wait for the turn a bot went on with while the app was closed', async () => {
+			const chat = botChat();
+			let restore = (): void => undefined;
+			team.restored = new Promise((resolve) => (restore = resolve));
+			const sent = call(AgentChannels.send, 'Hi', { sessionId: chat });
+			await new Promise((resolve) => setImmediate(resolve));
+			expect(team.send).not.toHaveBeenCalled();
+			restore();
+			await sent;
+			expect(team.send).toHaveBeenCalled();
+		});
+
+		it('never let a page grant itself what only the app decides', async () => {
+			await call(AgentChannels.send, 'Hi', { type: 'background', windowId: 99, internal: 'You may do all', writtenAt: 1, budget: {}, harness: { id: 'claude' }, modelOptions: { x: 1 }, effort: 'extreme', toolsDeny: ['bash', 3] });
+			expect(agent.send.mock.calls[0][2]).toEqual({
+				type: 'default',
+				windowId: 7,
+				pickModel: true,
+				runId: expect.any(String),
+				toolsDeny: ['bash'],
+				streamEvent: expect.any(Function),
+			});
+		});
+
+		it('pass a stop and an addition on for the window that asks', async () => {
+			agent.followUp.mockReturnValue(true);
+			expect(await call(AgentChannels.followUp, ' run ', { id: 'f', text: ' more ' })).toBe(true);
+			expect(agent.followUp).toHaveBeenCalledWith('run', { id: 'f', text: 'more' }, 7);
+			agent.cancelFollowUp.mockReturnValue(false);
+			expect(await call(AgentChannels.cancelFollowUp, 'run', 'f')).toBe(false);
+			expect(agent.cancelFollowUp).toHaveBeenCalledWith('run', 'f', 7);
+			agent.has.mockReturnValue(false);
+			team.has.mockReturnValue(false);
+			expect(await call(AgentChannels.cancel, 'gone')).toBe(false);
+			expect(agent.cancel).not.toHaveBeenCalled();
+		});
+
+		it('do not mark a run as answered by an answer nobody waits for', async () => {
+			expect(await call(AgentChannels.respondToolPermission, ask, 'approve')).toBe(false);
+			expect(await call(AgentChannels.respondUserInput, question, [one])).toBe(false);
+			expect(agent.answered).not.toHaveBeenCalled();
+		});
+	});
+
+	it('list a chat from a chat app with its app and account, in its own workspace and from the others', async () => {
+		const [here, there, sealed] = [randomUUID(), randomUUID(), randomUUID()];
+		channelRecord('telegram', (record) => Object.assign(record, { account: '@me', chats: { [here]: '1', [there]: '1', [sealed]: '1' } }));
+		const chats: Record<string, string[]> = { default: [here, SESSION], [PROJECT]: [there, randomUUID()], [CASE]: [sealed] };
+		agent.listSessions.mockImplementation(() => chats[currentWorkspace().id].map((id) => ({ id, title: id, createdAtMs: 1 })));
+		expect(await call(AgentChannels.listSessions)).toEqual([
+			{ id: here, title: here, createdAtMs: 1, channel: 'telegram @me', channelId: 'telegram', account: '@me' },
+			{ id: SESSION, title: SESSION, createdAtMs: 1 },
+		]);
+		expect(await call(AgentChannels.listSessions, false, true)).toEqual([
+			{ id: there, title: there, createdAtMs: 1, workspace: PROJECT, channel: 'telegram @me', channelId: 'telegram', account: '@me' },
+		]);
+		fs.rmSync(path.join(data, 'project'), { recursive: true });
+		expect(await call(AgentChannels.listSessions, false, true)).toEqual([]);
+		channelRecord('telegram', (record) => Object.assign(record, { chats: {} }));
+	});
+
+	it('read a file for the prompt only when the user picked it or it lies in a folder of the app', async () => {
+		const outside = path.join(data, 'secret.txt');
+		fs.writeFileSync(outside, 'secret');
+		fs.writeFileSync(path.join(data, 'workspace', 'open.txt'), 'open');
+		fs.symlinkSync(outside, path.join(data, 'workspace', 'link.txt'));
+		await expect(call(AgentChannels.readPromptFile, outside)).rejects.toThrow('This file was not picked for the prompt.');
+		await expect(call(AgentChannels.readPromptFile, path.join(data, 'workspace', '..', 'secret.txt'))).rejects.toThrow('not picked');
+		await expect(call(AgentChannels.readPromptFile, path.join(data, 'workspace', 'link.txt'))).rejects.toThrow('not picked');
+		expect(Buffer.from((await call(AgentChannels.readPromptFile, path.join(data, 'workspace', 'open.txt'))) as Uint8Array).toString()).toBe('open');
+		pickFile(outside);
+		expect(Buffer.from((await call(AgentChannels.readPromptFile, outside)) as Uint8Array).toString()).toBe('secret');
+		await expect(call(AgentChannels.readPromptFile, path.join(data, 'workspace', 'none.txt'))).rejects.toThrow();
+	});
+
+	it('take a picked file from the main page only', () => {
+		const pick = (ipcMain.on as jest.Mock).mock.calls.filter(([name]) => name === AgentChannels.pickPromptFile).at(-1)[1];
+		const file = path.join(data, 'dropped.txt');
+		fs.writeFileSync(file, 'dropped');
+		inApp = 'notes';
+		pick(own, file);
+		inApp = undefined;
+		return expect(call(AgentChannels.readPromptFile, file)).rejects.toThrow('not picked');
+	});
+
+	it('resolve a folder for the permission rules to where it really is', async () => {
+		const link = path.join(data, 'shortcut');
+		fs.symlinkSync(path.join(data, 'project'), link);
+		expect(await call(AgentChannels.policyNormalizeDirectory, ` ${link} `)).toBe(path.join(data, 'project'));
+	});
+
+	it('save a tool permission with its end, and only an allow has one', async () => {
+		const tool = { kind: 'builtin', id: 'bash' } as const;
+		const expiresAt = new Date(Date.now() + 60_000).toISOString();
+		await call(AgentChannels.setToolProfileTool, 'chat', tool, { permission: 'allow', expiresAt, extra: true });
+		expect(getToolProfile('chat').tools.bash).toEqual({ permission: 'allow', expiresAt });
+		await call(AgentChannels.setToolProfileTool, 'chat', tool, { permission: 'deny', expiresAt });
+		expect(getToolConfiguration('chat', tool)).toEqual({ permission: 'deny' });
+		expect(((await call(AgentChannels.getToolProfile, 'chat')) as { tools: Record<string, unknown> }).tools.bash).toEqual({ permission: 'deny' });
+	});
+
+	it('move or copy a file to another workspace without overwriting one unasked', async () => {
+		const [from, to] = [path.join(data, 'workspace', 'plan.md'), path.join(data, 'project', 'plan.md')];
+		fs.writeFileSync(from, 'new');
+		fs.writeFileSync(to, 'old');
+		await expect(call(AgentChannels.transferWorkspaceEntry, 'plan.md', PROJECT, 'steal')).rejects.toThrow('Invalid workspace transfer mode.');
+		await expect(call(AgentChannels.transferWorkspaceEntry, 'plan.md', PROJECT, 'copy', 'maybe')).rejects.toThrow('Invalid');
+		await expect(call(AgentChannels.transferWorkspaceEntry, 'plan.md', 'default', 'copy')).rejects.toThrow('Choose another workspace.');
+		expect(await call(AgentChannels.transferWorkspaceEntry, 'plan.md', PROJECT, 'move')).toBe('exists');
+		expect([fs.readFileSync(from, 'utf8'), fs.readFileSync(to, 'utf8')]).toEqual(['new', 'old']);
+		expect(await call(AgentChannels.transferWorkspaceEntry, 'plan.md', PROJECT, 'copy', 'keep')).toBe('done');
+		expect(fs.readFileSync(path.join(data, 'project', 'plan copy.md'), 'utf8')).toBe('new');
+		expect(await call(AgentChannels.transferWorkspaceEntry, 'plan.md', PROJECT, 'move', 'replace')).toBe('done');
+		expect(fs.readFileSync(to, 'utf8')).toBe('new');
+		expect(fs.existsSync(from)).toBe(false);
+
+		fs.rmSync(path.join(data, 'project'), { recursive: true });
+		fs.writeFileSync(from, 'kept');
+		await expect(call(AgentChannels.transferWorkspaceEntry, 'plan.md', PROJECT, 'move')).rejects.toThrow();
+		expect(fs.readFileSync(from, 'utf8')).toBe('kept');
+	});
+
+	it('change a file of the workspace the window names, and none outside it', async () => {
+		fs.writeFileSync(path.join(data, 'project', 'todo.md'), 'old');
+		await call(AgentChannels.writeWorkspaceFile, 'todo.md', 'new', PROJECT);
+		expect(fs.readFileSync(path.join(data, 'project', 'todo.md'), 'utf8')).toBe('new');
+		expect(fs.existsSync(path.join(data, 'workspace', 'todo.md'))).toBe(false);
+		expect(await call(AgentChannels.readWorkspaceFile, 'todo.md', PROJECT)).toBe('new');
+		await expect(call(AgentChannels.writeWorkspaceFile, '../project/todo.md', 'taken')).rejects.toThrow();
+		await expect(call(AgentChannels.deleteWorkspaceFile, '../project/todo.md')).rejects.toThrow();
+		await expect(call(AgentChannels.renameWorkspaceEntry, '../project/todo.md', 'mine.md')).rejects.toThrow();
+		await expect(call(AgentChannels.moveWorkspaceEntry, '../project/todo.md', '')).rejects.toThrow();
+		expect(fs.readFileSync(path.join(data, 'project', 'todo.md'), 'utf8')).toBe('new');
+	});
+
+	it('keep the categories of each workspace apart and drop what is no category', async () => {
+		const work = { id: 'c1', name: 'Work' };
+		await call(AgentChannels.setCategories, { categories: [work, { id: 'c2' }], assignments: { [SESSION]: 'c1', other: 4 }, collapsed: ['c1', null] }, PROJECT);
+		expect(await call(AgentChannels.getCategories, PROJECT)).toEqual({ categories: [work], assignments: { [SESSION]: 'c1' }, collapsed: ['c1'] });
+		expect(await call(AgentChannels.getCategories)).toBeNull();
+	});
+
+	it('count the Kucedr tokens of a chat from its calls, those of other providers left out', async () => {
+		const chat = randomUUID();
+		const folder = path.join(resolveWorkspace('default').sessions, chat);
+		const used = (providerId: string, costMicros: number): string =>
+			JSON.stringify({ timestamp: '2026-12-10T00:00:00.000Z', event: { type: 'model_call_end', providerId, model: 'm', usage: { inputTokens: 1, outputTokens: 1, costMicros } } });
+		expect(await call(AgentChannels.getCredits, chat)).toBe(0);
+		fs.mkdirSync(folder, { recursive: true });
+		fs.writeFileSync(path.join(folder, 'run.jsonl'), [used('kucedr', 10.2), used('openai', 900), used('kucedr', 5)].join('\n'));
+		expect(await call(AgentChannels.getCredits, chat)).toBe(16);
+	});
+
+	it('say when knowledge is off, and open no folder after a cancelled dialog', async () => {
+		await expect(call(AgentChannels.ragSearch, 'a question')).rejects.toThrow('Knowledge is disabled.');
+		(dialog.showOpenDialog as jest.Mock).mockResolvedValue({ canceled: true, filePaths: ['/ignored'] });
+		expect(await call(AgentChannels.policyPickDirectory)).toBeUndefined();
+		expect(await call(AgentChannels.importWorkspaceEntries, '')).toEqual([]);
+		(shell.openPath as jest.Mock).mockResolvedValueOnce('no such folder');
+		await expect(call(AgentChannels.openSessionsFolder)).rejects.toThrow('no such folder');
+	});
 });

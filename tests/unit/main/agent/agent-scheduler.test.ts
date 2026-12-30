@@ -165,57 +165,100 @@ it('releases the session key and global slot after failure', async () => {
 	expect(order).toEqual(['failed', 'next']);
 });
 
-it('keeps a held run in the queue until it is let go, without holding up its session', async () => {
+it('gives runs on a coding agent slots of their own', async () => {
 	const scheduler = new AgentRunScheduler(1);
-	const order: string[] = [];
-	let held = true;
-	const waiting = scheduler.run('session', async () => void order.push('held'), { held: () => held });
-	await scheduler.run('session', async () => void order.push('free'));
-	await scheduler.run('other', async () => void order.push('other'));
-	scheduler.pump();
-	await flush();
-	expect(order).toEqual(['free', 'other']);
+	const gates = [deferred(), deferred()];
+	const started: string[] = [];
+	const coding = scheduler.run('coding', async () => {
+		started.push('coding');
+		await gates[0].promise;
+	}, { coding: true });
+	const model = scheduler.run('model', async () => {
+		started.push('model');
+		await gates[1].promise;
+	});
+	const second = scheduler.run('coding-2', async () => void started.push('coding-2'), { coding: true });
 
-	held = false;
-	scheduler.pump();
-	await waiting;
-	expect(order).toEqual(['free', 'other', 'held']);
+	await flush();
+	expect(started).toEqual(['coding', 'model']);
+	gates[1].resolve();
+	await model;
+	await flush();
+	expect(started).toEqual(['coding', 'model']);
+	gates[0].resolve();
+	await Promise.all([coding, second]);
+	expect(started).toEqual(['coding', 'model', 'coding-2']);
 });
 
-it('starts held runs of a session one after the other once they are let go', async () => {
-	const scheduler = new AgentRunScheduler(3);
+it('lets a change to a chat through while every slot is taken, but not while that chat is at work', async () => {
+	const scheduler = new AgentRunScheduler(1);
 	const gate = deferred();
 	const order: string[] = [];
-	let held = true;
-	const first = scheduler.run(
-		'session',
-		async () => {
-			order.push('first');
-			await gate.promise;
-		},
-		{ held: () => held }
-	);
-	const second = scheduler.run('session', async () => void order.push('second'), { held: () => held });
+	const running = scheduler.run('busy', async () => {
+		await gate.promise;
+		order.push('busy');
+	});
+	await scheduler.run('other', async () => void order.push('rename other'), { free: true });
+	const same = scheduler.run('busy', async () => void order.push('rename busy'), { free: true });
 
-	held = false;
-	scheduler.pump();
-	scheduler.pump();
 	await flush();
-	expect(order).toEqual(['first']);
+	expect(order).toEqual(['rename other']);
 	gate.resolve();
-	await Promise.all([first, second]);
-	expect(order).toEqual(['first', 'second']);
+	await Promise.all([running, same]);
+	expect(order).toEqual(['rename other', 'busy', 'rename busy']);
 });
 
-it('removes a held run that is aborted', async () => {
+it('starts a message of the user beside a background run that holds the last slot, and no second one', async () => {
 	const scheduler = new AgentRunScheduler(1);
-	const controller = new AbortController();
-	const task = jest.fn(async () => undefined);
-	const waiting = scheduler.run('session', task, { held: () => true, signal: controller.signal });
+	const gate = deferred();
+	const started: string[] = [];
+	const hold = (name: string) => async () => {
+		started.push(name);
+		await gate.promise;
+	};
+	const runs = [
+		scheduler.run('task', hold('task'), { priority: 'low' }),
+		scheduler.run('task-2', hold('task-2'), { priority: 'low' }),
+		scheduler.run('chat', hold('chat'), { priority: 'high' }),
+		scheduler.run('chat-2', hold('chat-2'), { priority: 'high' }),
+	];
 
-	controller.abort(new Error('cancel held'));
-	await expect(waiting).rejects.toThrow('cancel held');
-	scheduler.pump();
 	await flush();
+	expect(started).toEqual(['task', 'chat']);
+	gate.resolve();
+	await Promise.all(runs);
+	expect(started).toHaveLength(4);
+});
+
+it('gives the slot of a run away until every answer it waits for is there', async () => {
+	const scheduler = new AgentRunScheduler(1);
+	const answers = [deferred(), deferred()];
+	const done = deferred();
+	const started: string[] = [];
+	const asking = scheduler.run('asking', async () => {
+		started.push('asking');
+		await Promise.all(answers.map((answer) => scheduler.waiting('asking', answer.promise)));
+		await done.promise;
+	});
+	const first = scheduler.run('first', async () => void started.push('first'));
+	await first;
+	answers[0].resolve();
+	await flush();
+	await scheduler.run('second', async () => void started.push('second'));
+
+	answers[1].resolve();
+	await flush();
+	const third = scheduler.run('third', async () => void started.push('third'));
+	await flush();
+	expect(started).toEqual(['asking', 'first', 'second']);
+	done.resolve();
+	await Promise.all([asking, third]);
+	expect(started).toEqual(['asking', 'first', 'second', 'third']);
+});
+
+it('starts nothing for a signal that is aborted already', async () => {
+	const scheduler = new AgentRunScheduler(1);
+	const task = jest.fn(async () => undefined);
+	await expect(scheduler.run('session', task, { signal: AbortSignal.abort(new Error('gone')) })).rejects.toThrow('gone');
 	expect(task).not.toHaveBeenCalled();
 });

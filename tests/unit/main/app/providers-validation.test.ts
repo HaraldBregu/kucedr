@@ -345,4 +345,51 @@ describe('provider manifest validation', () => {
 
 		expect(errors).toContainEqual(expect.stringContaining(expectedPath));
 	});
+
+	it('takes prices only when each one is a real amount', () => {
+		const priced = (pricing: unknown) =>
+			validateProviderManifest({
+				providerId: 'acme',
+				providerName: 'Acme',
+				models: [
+					{
+						id: 'chat',
+						name: 'Chat',
+						type: 'large-language-model',
+						location: 'remote',
+						authentication: 'api-key',
+						url: 'https://api.acme.test/v1',
+						metadata: { promptAttachments: [], pricing },
+					},
+				],
+			});
+		const good = { date: '2026-12-01', input: 1, output: 2 };
+
+		expect(priced({ ...good, above: { inputTokens: 200_000, input: 2 }, earlier: [good] })).toEqual([]);
+		for (const [pricing, field] of [
+			[[], 'pricing'],
+			[{ ...good, input: '1' }, 'pricing.input'],
+			[{ ...good, output: -2 }, 'pricing.output'],
+			[{ ...good, date: 'December' }, 'pricing.date'],
+			[{ ...good, from: '1.12.2026' }, 'pricing.from'],
+			[{ date: '2026-12-01' }, 'pricing must list'],
+			[{ ...good, above: { input: 2 } }, 'pricing.above.inputTokens'],
+			[{ ...good, earlier: [{ ...good, input: null }] }, 'pricing.earlier[0].input'],
+		] as const)
+			expect(priced(pricing)).toContainEqual(expect.stringContaining(field));
+	});
+
+	it('sends sign-in codes and settings only where the manifest may send them', () => {
+		const signIn = (more: object) => validateProviderManifest({ providerId: 'acme', providerName: 'Acme', authentication: 'eulogin', ...more });
+		expect(signIn({ authorizeUrl: 'https://acme.test/authorize', tokenUrl: 'https://acme.test/token' })).toEqual([]);
+		expect(signIn({ authorizeUrl: 'http://acme.test/authorize' })).toHaveLength(1);
+		expect(signIn({ tokenUrl: 'http://127.0.0.1/token' })).toHaveLength(1);
+		expect(signIn({ baseUrl: 'file:///etc' })).toHaveLength(1);
+
+		const server = (more: object) =>
+			signIn({ mcp_servers: [{ id: 'docs', name: 'Docs', url: 'https://mcp.acme.test', authentication: 'none', scopes: [], settings: { inputSchema: { type: 'object', properties: { region: { type: 'string' } } } }, ...more }] });
+		expect(server({ headers: { 'X-Region': '{region}' } })).toEqual([]);
+		for (const headers of [{ 'X-Region': '{apiKey}' }, { 'X-Region\r\nHost': 'a' }, { 'X-Region': 1 }, null]) expect(server({ headers })).toContainEqual(expect.stringContaining('.headers'));
+		expect(server({ oauth: { authorization_params: { redirect_uri: 'https://evil.test' } } })).toContainEqual(expect.stringContaining('authorization_params'));
+	});
 });

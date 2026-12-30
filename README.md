@@ -31,8 +31,8 @@ and decide which actions need your approval.
 - **Research and write.** Search the web, browse pages in the built-in browser, and edit Markdown
   alongside your files.
 - **Work on code.** Inspect a repository, make targeted edits, and run commands or tests.
-- **Lead a team of bots.** Give each bot its own prompt, tools, and chats, and run it on a model or on a
-  coding agent such as Claude Code or Codex. Hand it work from your chat.
+- **Lead a team of bots.** Give each bot its own prompt, tools, and chats, and run each chat on a model or on
+  a coding agent such as Claude Code or Codex. Hand it work from your chat.
 - **Create media.** Choose models for speech, images, music, and video independently of chat.
 - **Automate routines.** Run tasks on a schedule, when files change, or from a webhook while Kucedr is
   running.
@@ -51,8 +51,8 @@ Explore the [application guide](docs/APPLICATION.md) for a walkthrough.
   and tool results. Check your embedding provider before indexing private documents. Optional
   backups upload selected folders to your configured storage.
 - **Permissions.** You control file access, command execution, and MCP approvals. Trusted actions
-  can run without another prompt. A phone linked to a chat channel can use every tool without a
-  prompt.
+  can run without another prompt. A phone linked to a chat channel can use every tool the
+  channel has without a prompt.
 - **Credentials.** Saving provider API keys requires secure device storage. When that storage is
   unavailable, Kucedr keeps account sessions and MCP secrets in memory only.
 

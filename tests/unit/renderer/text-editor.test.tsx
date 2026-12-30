@@ -11,7 +11,8 @@ jest.mock('@tiptap/markdown', () => ({
 		instance = { use: () => undefined };
 	},
 }));
-jest.mock('@tiptap/starter-kit', () => ({ __esModule: true, default: {} }));
+jest.mock('@/lib/composer', () => ({ composerKit: {} }));
+jest.mock('@/lib/restore', () => ({ restoreText: (_editor: unknown, markdown: string) => markdown }));
 jest.mock('@tiptap/react', () => ({
 	EditorContent: () => null,
 	useEditor: jest.fn(),

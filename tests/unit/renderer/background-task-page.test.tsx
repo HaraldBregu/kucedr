@@ -1,0 +1,217 @@
+import { useState } from 'react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import i18n from 'i18next';
+import { initReactI18next } from 'react-i18next';
+import { MemoryRouter, useLocation } from 'react-router-dom';
+import en from '../../../resources/i18n/en/main.json';
+import { ResizablePanelGroup } from '../../../src/renderer/src/components/ui/resizable';
+import { TasksPanel } from '../../../src/renderer/src/pages/tasks/Panel';
+
+jest.mock('../../../src/renderer/src/pages/tasks/Form', () => ({
+	__esModule: true,
+	default: ({ spent, version, onShown }: { spent: React.ReactNode; version: string; onShown: (version: string) => void }) => (
+		<div>
+			{spent}
+			<button type="button" onClick={() => onShown(version)}>
+				Settings loaded
+			</button>
+		</div>
+	),
+}));
+jest.mock('../../../src/renderer/src/pages/home/Messages', () => ({
+	Messages: ({ messages, readOnly }: { messages: { id: string; content: string }[]; readOnly?: boolean }) => (
+		<ol aria-label={readOnly ? 'read only' : 'open'}>
+			{messages.map((message, index) => (
+				<li key={index}>{JSON.stringify(message)}</li>
+			))}
+		</ol>
+	),
+}));
+
+const task = {
+	id: 'task-1',
+	name: 'Morning mail',
+	prompt: 'Sort the mail.',
+	cronExpression: '0 9 * * *',
+	createdAt: '2026-12-01T08:00:00.000Z',
+	updatedAt: '2026-12-01T08:00:00.000Z',
+	spend: { month: '2026-12', tokens: 1200, costMicros: 34_000, unknownCalls: 0 },
+	running: false,
+	runs: [
+		{ at: '2026-12-29T09:00:00.000Z', sessionId: 'new' },
+		{ at: '2026-12-28T09:00:00.000Z', sessionId: 'old', error: 'No mail server.' },
+	],
+	lastRun: { at: '2026-12-29T09:00:00.000Z' },
+};
+const tasks = {
+	status: jest.fn(),
+	history: jest.fn(),
+	runNow: jest.fn(),
+	stop: jest.fn(),
+	approve: jest.fn(),
+	delete: jest.fn(),
+};
+const getLastMessages = jest.fn();
+
+function Page({ session }: { readonly session?: string }): React.JSX.Element {
+	const [list, setList] = useState<HTMLDivElement | null>(null);
+	const [title, setTitle] = useState<HTMLDivElement | null>(null);
+	const { pathname } = useLocation();
+	return (
+		<>
+			<p data-testid="place">{pathname}</p>
+			<div ref={setTitle} data-testid="title" />
+			<div ref={setList} />
+			<ResizablePanelGroup>
+				<TasksPanel list={list} title={title} picked="task-1" session={session} onLinks={jest.fn()} />
+			</ResizablePanelGroup>
+		</>
+	);
+}
+const open = (session?: string): void => {
+	render(
+		<MemoryRouter initialEntries={['/tasks/task-1']}>
+			<Page session={session} />
+		</MemoryRouter>
+	);
+};
+const place = (): string | null => screen.getByTestId('place').textContent;
+
+beforeAll(async () => {
+	Object.defineProperty(window, 'PointerEvent', { configurable: true, value: MouseEvent });
+	await i18n.use(initReactI18next).init({ lng: 'en', resources: { en: { translation: en } }, interpolation: { escapeValue: false } });
+});
+
+beforeEach(() => {
+	localStorage.clear();
+	for (const call of Object.values(tasks)) call.mockReset().mockResolvedValue(undefined);
+	tasks.status.mockResolvedValue([task]);
+	tasks.history.mockResolvedValue([
+		{ id: 'old', title: 'Old', createdAtMs: Date.parse('2026-12-28T09:00:00.000Z') },
+		{ id: 'new', title: 'New', createdAtMs: Date.parse('2026-12-29T09:00:00.000Z') },
+	]);
+	getLastMessages.mockReset().mockResolvedValue([{ role: 'assistant', content: 'Three letters sorted.' }]);
+	Object.assign(window, {
+		tasks,
+		bots: { list: jest.fn().mockResolvedValue([]) },
+		agent: { getLastMessages, getRepository: jest.fn().mockResolvedValue(undefined), getFolder: jest.fn().mockResolvedValue(undefined), onSessionsChanged: () => () => undefined, listWorkspaceFiles: jest.fn().mockResolvedValue([]) },
+		workspaces: { onChanged: () => () => undefined },
+	});
+});
+
+it('starts a task, stops it while it runs and says why a start was refused', async () => {
+	const user = userEvent.setup();
+	open();
+	tasks.runNow.mockRejectedValueOnce(new Error('No model is chosen for tasks.'));
+	await user.click(await screen.findByRole('button', { name: 'Run now' }));
+	expect(tasks.runNow).toHaveBeenCalledWith('task-1');
+	expect(await screen.findByRole('alert')).toHaveTextContent('No model is chosen for tasks.');
+
+	tasks.status.mockResolvedValue([{ ...task, running: true }]);
+	await user.click(screen.getByRole('button', { name: 'Run now' }));
+	await user.click(await screen.findByRole('button', { name: 'Stop' }));
+	expect(tasks.stop).toHaveBeenCalledWith('task-1');
+	expect(tasks.runNow).toHaveBeenCalledTimes(2);
+	expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+});
+
+it('says that a task of the assistant waits, and approves what its settings show only when asked', async () => {
+	const user = userEvent.setup();
+	tasks.status.mockResolvedValue([{ ...task, pending: true }]);
+	open();
+	expect(await screen.findByText('Needs your approval')).toBeInTheDocument();
+	expect(screen.getByText(/The assistant set or changed what this task does or may use/)).toBeInTheDocument();
+	const approve = screen.getByRole('button', { name: 'Approve' });
+	expect(approve).toBeDisabled();
+	expect(screen.getByRole('button', { name: 'Run now' })).toBeDisabled();
+	await user.click(screen.getByRole('button', { name: 'Settings loaded' }));
+	expect(tasks.approve).not.toHaveBeenCalled();
+	tasks.approve.mockRejectedValueOnce(new Error('This task changed after you opened it.'));
+	await user.click(approve);
+	expect(await screen.findByRole('alert')).toHaveTextContent('This task changed after you opened it.');
+	expect(approve).toBeInTheDocument();
+
+	tasks.status.mockResolvedValue([task]);
+	await user.click(approve);
+	expect(tasks.approve).toHaveBeenLastCalledWith('task-1', task.updatedAt);
+	await waitFor(() => expect(screen.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument());
+	expect(screen.getByText('Active')).toBeInTheDocument();
+});
+
+it('deletes a task only once its name is typed, and then leaves its page', async () => {
+	const user = userEvent.setup();
+	open();
+	await user.click(await screen.findByRole('button', { name: 'Delete' }));
+	const dialog = await screen.findByRole('dialog');
+	const confirm = within(dialog).getByRole('button', { name: 'Delete' });
+	expect(confirm).toBeDisabled();
+	await user.type(within(dialog).getByRole('textbox'), 'Morning{Enter}');
+	expect(confirm).toBeDisabled();
+	expect(tasks.delete).not.toHaveBeenCalled();
+	await user.type(within(dialog).getByRole('textbox'), ' mail');
+	tasks.status.mockResolvedValue([]);
+	await user.click(confirm);
+	expect(tasks.delete).toHaveBeenCalledWith('task-1');
+	await waitFor(() => expect(place()).toBe('/home'));
+});
+
+it('keeps the task when the question is left', async () => {
+	const user = userEvent.setup();
+	open();
+	await user.click(await screen.findByRole('button', { name: 'Delete' }));
+	await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cancel' }));
+	expect(tasks.delete).not.toHaveBeenCalled();
+	expect(place()).toBe('/tasks/task-1');
+});
+
+it('lists the runs newest first with how each ended, and opens one', async () => {
+	const user = userEvent.setup();
+	open();
+	const failed = await screen.findByText('Failed');
+	expect(failed).toHaveAttribute('title', 'No mail server.');
+	const rows = [...document.querySelectorAll('button[data-slot="bot-row"]')].map((row) => row.textContent);
+	expect(rows.slice(0, 2)).toEqual([
+		`${new Date('2026-12-29T09:00:00.000Z').toLocaleString()}Worked`,
+		`${new Date('2026-12-28T09:00:00.000Z').toLocaleString()}Failed`,
+	]);
+	await user.click(failed.closest('button')!);
+	expect(place()).toBe('/tasks/task-1/old');
+});
+
+it('shows a picked session read only and closes it', async () => {
+	const user = userEvent.setup();
+	open('new');
+	expect(await screen.findByRole('list', { name: 'read only' })).toHaveTextContent('Three letters sorted.');
+	expect(getLastMessages).toHaveBeenCalledWith('new');
+	await user.click(screen.getByRole('button', { name: 'Close' }));
+	expect(place()).toBe('/tasks/task-1');
+});
+
+it('says so when a session left nothing or cannot be read', async () => {
+	getLastMessages.mockRejectedValue(new Error('damaged'));
+	open('new');
+	expect(await screen.findByText('This run left no report.')).toBeInTheDocument();
+});
+
+it('leaves the page when the task is deleted elsewhere', async () => {
+	jest.useFakeTimers();
+	try {
+		open();
+		await act(async () => undefined);
+		expect(screen.getByRole('button', { name: 'Run now' })).toBeInTheDocument();
+		tasks.status.mockResolvedValue([]);
+		await act(async () => void jest.advanceTimersByTime(2000));
+		expect(place()).toBe('/home');
+	} finally {
+		jest.useRealTimers();
+	}
+});
+
+it('shows what the task used this month and that a ceiling holds it', async () => {
+	tasks.status.mockResolvedValue([{ ...task, held: 'month', nextRun: undefined }]);
+	open();
+	expect(await screen.findByText(/Ceiling reached/)).toBeInTheDocument();
+	expect(screen.getByText('$0.034 · 1,200 tokens')).toBeInTheDocument();
+	expect(screen.getByTestId('title')).toHaveTextContent('Morning mail');
+});

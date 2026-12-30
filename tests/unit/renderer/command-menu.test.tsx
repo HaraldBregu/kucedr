@@ -1,5 +1,6 @@
 import { act, render, screen } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { CommandMenu } from '../../../src/renderer/src/experience/CommandMenu';
 import en from '../../../resources/i18n/en/main.json';
 import italian from '../../../resources/i18n/it/main.json';
@@ -173,4 +174,59 @@ it('provides complete English and Italian command translations', () => {
 		});
 	}
 	expect(italian.command.routes.settings.title).toBe('Impostazioni');
+});
+
+describe('files in command search', () => {
+	const file = (path: string): object => ({ type: 'file', name: path.split('/').at(-1), path });
+	const Place = (): React.JSX.Element => {
+		const { pathname, search } = useLocation();
+		return <p data-testid="place">{`${pathname}${search}`}</p>;
+	};
+	const search = async (text: string): Promise<ReturnType<typeof userEvent.setup>> => {
+		jest.mocked(window.agent.listWorkspaceFiles).mockResolvedValue([
+			{ type: 'directory', name: 'invoices', path: 'invoices', children: [file('invoices/march & april.pdf'), { type: 'directory', name: '2026', path: 'invoices/2026', children: [file('invoices/2026/total.xlsx')] }] },
+			file('notes.md'),
+			file('my invoices.txt'),
+		] as never);
+		const user = userEvent.setup();
+		render(
+			<MemoryRouter initialEntries={['/home']}>
+				<CommandMenu open />
+				<Place />
+			</MemoryRouter>
+		);
+		await user.type(screen.getByPlaceholderText('Search routes and settings...'), text);
+		return user;
+	};
+	const shown = (): (string | undefined)[] =>
+		screen.getAllByRole('option').map((option) => option.textContent ?? undefined).filter((text) => /\.(pdf|xlsx|md|txt)/.test(text ?? ''));
+
+	it('are found by a folder of their path, after those with it in their name', async () => {
+		await search('invoices');
+		expect(await screen.findByText('total.xlsx')).toBeInTheDocument();
+		expect(shown()[0]).toBe('my invoices.txt');
+		expect(shown().sort()).toEqual(['march & april.pdfinvoices/', 'my invoices.txt', 'total.xlsxinvoices/2026/']);
+	});
+
+	it('show the best match also when more files match than are listed', async () => {
+		jest.mocked(window.agent.listWorkspaceFiles).mockResolvedValue([
+			{ type: 'directory', name: 'invoices', path: 'invoices', children: Array.from({ length: 80 }, (_, index) => file(`invoices/${index}.pdf`)) },
+			file('invoices.md'),
+		] as never);
+		render(
+			<MemoryRouter initialEntries={['/home']}>
+				<CommandMenu open />
+			</MemoryRouter>
+		);
+		await userEvent.setup().type(screen.getByPlaceholderText('Search routes and settings...'), 'invoices');
+		expect(await screen.findByText('invoices.md')).toBeInTheDocument();
+		expect(shown().length).toBeLessThan(81);
+	});
+
+	it('are found by a folder and a part of the name together, and open in the workspace', async () => {
+		const user = await search('invoices march');
+		expect(shown()).toEqual(['march & april.pdfinvoices/']);
+		await user.click(screen.getByText('march & april.pdf'));
+		expect(screen.getByTestId('place')).toHaveTextContent('/workspace?file=invoices%2Fmarch+%26+april.pdf');
+	});
 });

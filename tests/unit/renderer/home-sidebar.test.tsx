@@ -1,10 +1,12 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { PageContainer, Split } from '../../../src/renderer/src/components/app/base/page';
 import { ChatSessionContext } from '../../../src/renderer/src/contexts/chat-session';
 import { HomeSidebar } from '../../../src/renderer/src/pages/home/Sidebar';
+import { SpacesContext } from '../../../src/renderer/src/spaces/context';
 import type { AuthState } from '../../../src/shared/auth_types';
+import { flush } from './flush';
 
 const mockUseAuth = jest.fn();
 
@@ -16,13 +18,15 @@ jest.mock('../../../src/renderer/src/contexts/AuthContext', () => ({
 	useAuth: () => mockUseAuth(),
 }));
 
-jest.mock('react-i18next', () => ({
-	useTranslation: () => ({ t: (key: string): string => key }),
-}));
+const mockTranslation = { t: (key: string): string => key };
+jest.mock('react-i18next', () => ({ useTranslation: () => mockTranslation }));
 
 jest.mock('@/lib/html', () => ({ html: jest.fn() }));
 
+jest.mock('@/pages/channels/Modal', () => ({ ChannelsModal: () => null }));
+
 const listSessions = jest.fn();
+const listElsewhere = jest.fn();
 const renameSession = jest.fn();
 const deleteSession = jest.fn();
 const compactSession = jest.fn();
@@ -36,6 +40,7 @@ const openVoiceConversation = jest.fn();
 const getMicrophonePermission = jest.fn();
 
 beforeEach(() => {
+	listElsewhere.mockReset().mockResolvedValue([]);
 	signOut.mockReset();
 	signOut.mockResolvedValue(undefined);
 	confirmSignOut.mockReset();
@@ -80,7 +85,7 @@ beforeEach(() => {
 	Object.defineProperty(window, 'agent', {
 		configurable: true,
 		value: {
-			listSessions,
+			listSessions: jest.fn((_archived?: boolean, elsewhere?: boolean) => (elsewhere ? listElsewhere() : listSessions())),
 			onSessionsChanged: jest.fn(() => jest.fn()),
 			renameSession,
 			deleteSession,
@@ -239,7 +244,9 @@ it.each<[AuthState, string]>([
 	}
 	[
 		['settings.tabs.account', '/settings/account'],
+		['settings.usage.title', '/settings/usage'],
 		['settings.tabs.storage', '/settings/cloud'],
+		['settings.tabs.models', '/settings/models'],
 		['settings.tabs.apps', '/settings/apps'],
 		['settings.tabs.plugins', '/settings/plugins'],
 	].forEach(([name, href]) => {
@@ -437,6 +444,7 @@ it('starts a new chat from the sidebar', async () => {
 
 it('shows Settings as a sidebar footer button', async () => {
 	const user = userEvent.setup();
+	__APP_LINKS__.help = 'https://help.example';
 	listSessions.mockResolvedValue([]);
 
 	render(
@@ -470,9 +478,12 @@ it('shows Settings as a sidebar footer button', async () => {
 	expect(accountMenu.closest('[data-slot="sidebar-footer"]')).not.toBeNull();
 	await user.click(accountMenu);
 	expect(screen.queryByRole('menuitem', { name: 'navigationBar.search' })).not.toBeInTheDocument();
-	expect(screen.queryByRole('menuitem', { name: 'settings.sidebar.getHelp' })).not.toBeInTheDocument();
 	expect(screen.queryByRole('menuitem', { name: 'settings.tabs.general' })).not.toBeInTheDocument();
 	expect(screen.getByRole('menuitem', { name: 'settings.tabs.storage' }).querySelector('.kucedr-icon-hard-drive')).toBeInTheDocument();
+	expect(screen.getByRole('menuitem', { name: 'settings.shortcuts.title' })).toHaveAttribute('href', '/settings/shortcuts');
+	await user.click(screen.getByRole('menuitem', { name: 'settings.sidebar.getHelp' }));
+	expect(openExternalUrl).toHaveBeenCalledWith('https://help.example');
+	await user.click(accountMenu);
 	await user.keyboard('{Escape}');
 	await user.click(screen.getByRole('button', { name: 'settings.title', exact: true }));
 	expect(screen.getByText('Settings page')).toBeInTheDocument();
@@ -538,4 +549,211 @@ it('resizes the sidebar with keyboard and pointer input and persists the width',
 	expect(sidebar).not.toContainElement(collapsedToggle);
 	expect(collapsedToggle).toHaveAttribute('aria-expanded', 'false');
 	expect(sidebar).toHaveAttribute('data-state', 'collapsed');
+});
+
+describe('the chats of a workspace', () => {
+	const calls = { archiveSession: jest.fn(), pinSession: jest.fn(), moveSession: jest.fn(), getLastMessages: jest.fn(), getCategories: jest.fn(), setCategories: jest.fn(), categorizeSession: jest.fn() };
+	const confirmSwitch = jest.fn();
+	const exportDocument = jest.fn();
+	const setSessionId = jest.fn();
+	const select = jest.fn();
+	const changed = new Set<() => void>();
+	const spaces = [{ id: 'default', name: '' }, { id: 'shop', name: 'Shop', folder: '/work/shop' }] as never;
+	const chats = ['one', 'two', 'three'].map((id, at) => ({ id, title: `Chat ${id}`, createdAtMs: 9 - at }));
+	const work = { categories: [{ id: 'work', name: 'Work' }], assignments: { two: 'work' }, collapsed: [] };
+	let made = 0;
+
+	const show = async (sessionId = 'one') => {
+		const view = render(
+			<MemoryRouter>
+				<SpacesContext.Provider value={{ current: 'default', workspaces: spaces, select }}>
+					<ChatSessionContext.Provider value={{ sessionId, setSessionId }}>
+						<PageContainer>
+							<HomeSidebar refreshKey="initial" openExtension={null} />
+						</PageContainer>
+					</ChatSessionContext.Provider>
+				</SpacesContext.Provider>
+			</MemoryRouter>
+		);
+		await screen.findByRole('button', { name: 'Chat one' });
+		return view;
+	};
+	const chat = (id: string): HTMLElement => screen.getByRole('button', { name: `Chat ${id}` });
+	const gone = (id: string): Promise<void> => waitFor(() => expect(screen.queryByRole('button', { name: `Chat ${id}` })).not.toBeInTheDocument());
+	const choose = async (target: HTMLElement, action?: string): Promise<{ id?: string; label?: string; enabled?: boolean }[]> => {
+		showContextMenu.mockReset().mockResolvedValue(action);
+		fireEvent.contextMenu(target);
+		await flush();
+		return showContextMenu.mock.calls[0]?.[0];
+	};
+	const saved = (): typeof work => calls.setCategories.mock.lastCall?.[0];
+
+	beforeEach(() => {
+		for (const mock of [...Object.values(calls), confirmSwitch, exportDocument, setSessionId, select, deleteSession, listSessions]) mock.mockReset().mockResolvedValue(undefined);
+		calls.getCategories.mockResolvedValue(work);
+		calls.getLastMessages.mockResolvedValue([]);
+		listSessions.mockResolvedValue(chats);
+		changed.clear();
+		Object.defineProperty(globalThis.crypto, 'randomUUID', { configurable: true, value: () => `made-${(made += 1)}` });
+		Object.assign(window.agent, calls, { onSessionsChanged: (listener: () => void) => (changed.add(listener), () => changed.delete(listener)) });
+		Object.assign(window.win, { confirmSwitch });
+		Object.assign(window.app, { exportDocument });
+	});
+
+	it('are deleted together once picked together, after the time to undo', async () => {
+		jest.useFakeTimers({ doNotFake: ['queueMicrotask'], advanceTimers: true });
+		try {
+			await show();
+			fireEvent.click(chat('three'), { metaKey: true });
+			fireEvent.keyDown(chat('three'), { key: 'Delete' });
+			await gone('one');
+			await gone('three');
+			expect(chat('two')).toBeInTheDocument();
+			expect(setSessionId).toHaveBeenCalledWith(expect.stringMatching(/^made-/));
+			await act(async () => void jest.advanceTimersByTime(4000));
+			expect(deleteSession).not.toHaveBeenCalled();
+			await act(async () => void jest.advanceTimersByTime(2500));
+			expect(deleteSession.mock.calls.flat().sort()).toEqual(['one', 'three']);
+		} finally {
+			jest.useRealTimers();
+		}
+	});
+
+	it('are not lost to an undo of a later delete, nor kept by it', async () => {
+		await show();
+		await choose(chat('two'), 'delete');
+		await gone('two');
+		await choose(chat('three'), 'delete');
+		await gone('three');
+		expect(deleteSession.mock.calls).toEqual([['two']]);
+		fireEvent.click(screen.getByRole('button', { name: 'common.undo' }));
+		expect(await screen.findByRole('button', { name: 'Chat three' })).toBeInTheDocument();
+		expect(deleteSession).toHaveBeenCalledTimes(1);
+	});
+
+	it('come back with the reason when they could not be deleted', async () => {
+		deleteSession.mockRejectedValue(new Error('in use'));
+		await show();
+		await choose(chat('two'), 'delete');
+		await gone('two');
+		fireEvent(window, new Event('beforeunload'));
+		expect(await screen.findByText('settings.chatHistory.errors.delete')).toBeInTheDocument();
+		expect(chat('two')).toBeInTheDocument();
+	});
+
+	it('are all deleted only after a yes, and only those of the group', async () => {
+		await show();
+		const group = screen.getByText('Work');
+		await choose(group, 'delete-all');
+		fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'common.cancel' }));
+		await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+		expect(chat('two')).toBeInTheDocument();
+		await choose(group, 'delete-all');
+		fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'common.delete' }));
+		await gone('two');
+		expect(chat('one')).toBeInTheDocument();
+		fireEvent(window, new Event('beforeunload'));
+		expect(deleteSession.mock.calls).toEqual([['two']]);
+	});
+
+	it('are archived, and brought back by undo', async () => {
+		await show();
+		await choose(chat('one'), 'archive');
+		await gone('one');
+		expect(calls.archiveSession.mock.calls).toEqual([['one', true]]);
+		expect(setSessionId).toHaveBeenCalledWith(expect.stringMatching(/^made-/));
+		fireEvent.click(screen.getByRole('button', { name: 'common.undo' }));
+		expect(await screen.findByRole('button', { name: 'Chat one' })).toBeInTheDocument();
+		expect(calls.archiveSession).toHaveBeenLastCalledWith('one', false);
+		expect(deleteSession).not.toHaveBeenCalled();
+	});
+
+	it('move to another workspace only after a yes', async () => {
+		await show();
+		confirmSwitch.mockResolvedValueOnce(false);
+		await choose(chat('one'), 'workspace:shop');
+		expect(calls.moveSession).not.toHaveBeenCalled();
+		confirmSwitch.mockResolvedValueOnce(true);
+		await choose(chat('one'), 'workspace:shop');
+		await gone('one');
+		expect(calls.moveSession.mock.calls).toEqual([['one', 'shop']]);
+		expect(setSessionId).toHaveBeenCalledWith(expect.stringMatching(/^made-/));
+	});
+
+	it('stay with the reason when they could not be moved', async () => {
+		confirmSwitch.mockResolvedValue(true);
+		calls.moveSession.mockRejectedValue(new Error('busy'));
+		await show();
+		await choose(chat('one'), 'workspace:shop');
+		expect(await screen.findByText('spaces.errors.move')).toBeInTheDocument();
+		expect(chat('one')).toBeInTheDocument();
+		expect(setSessionId).not.toHaveBeenCalled();
+	});
+
+	it('move with their category, which joins those the other workspace has', async () => {
+		confirmSwitch.mockResolvedValue(true);
+		const there = { categories: [{ id: 'old', name: 'Old' }], assignments: { far: 'old' }, collapsed: ['old'] };
+		calls.getCategories.mockImplementation(async (workspace?: string) => (workspace === 'shop' ? there : work));
+		await show();
+		await choose(screen.getByText('Work'), 'workspace:shop');
+		await gone('two');
+		expect(calls.moveSession.mock.calls).toEqual([['two', 'shop']]);
+		expect(calls.setCategories).toHaveBeenCalledWith({ categories: [{ id: 'old', name: 'Old' }, { id: 'work', name: 'Work' }], assignments: { far: 'old', two: 'work' }, collapsed: ['old'] }, 'shop');
+		await waitFor(() => expect(saved()).toEqual({ categories: [], assignments: {}, collapsed: [] }));
+	});
+
+	it('are sorted into a category by a drop, and only the category goes when it is deleted', async () => {
+		await show();
+		const group = screen.getByText('Work');
+		const types = new Map<string, string>();
+		fireEvent.dragStart(chat('one'), { dataTransfer: { setData: (type: string, value: string) => types.set(type, value) } });
+		expect([...types.values()]).toEqual(['one']);
+		fireEvent.drop(group, { dataTransfer: { types: [...types.keys()], getData: (type: string) => types.get(type) ?? '' } });
+		await waitFor(() => expect(saved().assignments).toEqual({ one: 'work', two: 'work' }));
+		expect(calls.categorizeSession).toHaveBeenCalledWith('one', 'Work');
+		await choose(screen.getByText('Work'), 'delete');
+		await waitFor(() => expect(saved()).toEqual({ categories: [], assignments: {}, collapsed: [] }));
+		expect(chat('one')).toBeInTheDocument();
+		expect(chat('two')).toBeInTheDocument();
+		expect(deleteSession).not.toHaveBeenCalled();
+	});
+
+	it('take over categories another window changed, without writing them back', async () => {
+		await show();
+		calls.setCategories.mockClear();
+		calls.getCategories.mockResolvedValue({ ...work, categories: [{ id: 'work', name: 'Clients' }] });
+		await act(async () => changed.forEach((listener) => listener()));
+		expect(await screen.findByText('Clients')).toBeInTheDocument();
+		expect(calls.setCategories).not.toHaveBeenCalled();
+	});
+
+	it('of another workspace open there after a yes, and are not changed from here', async () => {
+		listElsewhere.mockResolvedValue([{ id: 'far', title: 'Chat far', createdAtMs: 1, workspace: 'shop' }]);
+		await show();
+		const far = await screen.findByRole('button', { name: 'Chat far' });
+		expect(await choose(far, 'delete')).toBeUndefined();
+		fireEvent.keyDown(far, { key: 'Delete' });
+		expect(far).toBeInTheDocument();
+		confirmSwitch.mockResolvedValueOnce(false);
+		fireEvent.click(far);
+		await flush();
+		expect(select).not.toHaveBeenCalled();
+		confirmSwitch.mockResolvedValueOnce(true);
+		fireEvent.click(far);
+		await waitFor(() => expect(select).toHaveBeenCalledWith('shop'));
+		expect(Object.values({ ...localStorage })).toContain('far');
+		expect(setSessionId).not.toHaveBeenCalled();
+	});
+
+	it('are written to a file under a name every system takes', async () => {
+		listSessions.mockResolvedValue([...chats, { id: 'odd', title: 'a/b: "c"?', createdAtMs: 1 }]);
+		calls.getLastMessages.mockResolvedValue([{ role: 'user', content: 'Hello' }, { role: 'assistant', content: 'Hi there' }]);
+		await show();
+		await choose(screen.getByRole('button', { name: 'a/b: "c"?' }), 'export:md');
+		await waitFor(() => expect(exportDocument).toHaveBeenCalledTimes(1));
+		const [name, format, text] = exportDocument.mock.calls[0];
+		expect(name).not.toMatch(/[\\/:*?"<>|]/);
+		expect(format).toBe('md');
+		expect(text).toMatch(/Hello[\s\S]*Hi there/);
+	});
 });

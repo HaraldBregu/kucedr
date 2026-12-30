@@ -32,6 +32,8 @@ const OUTBOUND = new RegExp(
 );
 const TRANSPORT = 'src/main/privacy/transport.ts';
 const INBOUND = 'src/main/tasks/tasks_hook_serve.ts';
+// Also listens, for the commands of the sandbox, and passes on what they ask of a site the user allowed.
+const PROXY = 'src/main/agent/sandbox/proxy.ts';
 // Its fetch serves only the app's own local-resource scheme to the PDF window.
 const LOCAL = 'src/main/export.ts';
 const LISTED: Record<string, string> = {
@@ -46,6 +48,7 @@ const LISTED: Record<string, string> = {
 	'src/main/ipc/provider.ts': 'modelLists',
 	'src/main/providers/login.ts': 'modelLists',
 	'src/main/agent/tools/model/': 'extensions',
+	[PROXY]: 'extensions',
 	'src/main/case/timestamp.ts': 'caseServices',
 	'src/main/agent/tools/web/browser/': 'browsing',
 	'src/main/agent/tools/web/use_web_browser.ts': 'browsing',
@@ -102,8 +105,8 @@ test('every mapped row is on the page and has its text in both languages', () =>
 	expect(missing).toEqual([]);
 });
 
-test('the only listener binds to the loopback address and never to every interface', () => {
-	const source = read(INBOUND);
+test.each([INBOUND, PROXY])('the listener of %s binds to the loopback address and never to every interface', (file) => {
+	const source = read(file);
 	expect(source).toContain("listen(0, '127.0.0.1'");
 	expect(source).not.toMatch(/0\.0\.0\.0|'::'/);
 });

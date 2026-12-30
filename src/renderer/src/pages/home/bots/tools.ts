@@ -1,5 +1,6 @@
 import { AppWindow, SquareTerminal } from '@kucedr/icons';
 import { BOT_SPLITS } from '@shared/bot_splits';
+import { BOT_TOOL_IDS } from '@shared/bot_tools';
 import { ORDERED_AGENT_TOOL_GROUPS } from '../../settings/pages/assistant/tools/groups';
 
 type Item = readonly [label: string, id: string, description: string];
@@ -20,7 +21,7 @@ export const BOT_TOOL_GROUPS = [
 		tools: [
 			...(group.titleKey === 'web' ? [['Search web', 'search_web', 'Searches the web for current information.'] as const] : []),
 			...group.tools.flatMap((item) => functions(item[1], item)),
-		],
+		].filter(([, id], index, all) => BOT_TOOL_IDS.includes(id) && all.findIndex((item) => item[1] === id) === index),
 	})),
 	{ titleKey: 'application', icon: AppWindow, tools: functions('application', ['Application', 'application', '']) },
 	{ titleKey: 'terminal', icon: SquareTerminal, tools: functions('terminal', ['Terminal', 'terminal', '']) },

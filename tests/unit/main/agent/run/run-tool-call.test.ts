@@ -63,7 +63,7 @@ describe('runToolCall', () => {
 			events.push(event);
 		}
 
-		expect(run).toHaveBeenCalledWith({ value: 'one' }, expect.any(AbortSignal));
+		expect(run).toHaveBeenCalledWith({ value: 'one' }, expect.any(AbortSignal), { id: 'tool-2' });
 		expect(events).not.toContainEqual(expect.objectContaining({ type: 'tool_permission_request' }));
 		expect(call.result).toMatchObject({ content: 'done', isError: undefined });
 	});

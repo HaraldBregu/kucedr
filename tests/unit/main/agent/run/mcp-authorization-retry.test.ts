@@ -6,6 +6,7 @@ jest.mock('../../../../../src/main/mcp', () => ({
 	getMcpServers: () => getMcpServers(),
 	getMcpOauth: (id: string) => getMcpOauth(id),
 }));
+jest.mock('../../../../../src/main/mcp/mcp_tool_permission', () => ({ getMcpToolPermission: () => 'allow' }));
 jest.mock('../../../../../src/main/mcp/manifest', () => ({ findMcpService: () => undefined }));
 jest.mock('../../../../../src/main/agent/session/session_session_dir', () => ({
 	sessionDir: () => '/nonexistent-session',
@@ -122,7 +123,6 @@ it('shows the failed MCP call, waits for authorization, then retries the same ar
 	if (!resumed.done) events.push(resumed.value);
 	for await (const event of iterator) events.push(event);
 	expect(runMcp).toHaveBeenCalledTimes(2);
-	expect(runMcp).toHaveBeenNthCalledWith(2, { query: 'subject' }, expect.any(AbortSignal));
 	expect(session.toolCalls.map((call) => call.name)).toEqual([mcp.id]);
 	expect(
 		session.messages
@@ -141,6 +141,8 @@ it('shows the failed MCP call, waits for authorization, then retries the same ar
 	});
 	const attempts = events.filter((event) => event.type === 'tool_call_end' && event.toolName === mcp.id);
 	expect(attempts).toHaveLength(2);
+	expect(runMcp).toHaveBeenNthCalledWith(1, { query: 'subject' }, expect.any(AbortSignal), { id: 'original' });
+	expect(runMcp).toHaveBeenNthCalledWith(2, { query: 'subject' }, expect.any(AbortSignal), { id: attempts[1].toolCallId });
 	expect(attempts[0]).toMatchObject({ isError: true, output: 'Authentication required for Gmail.' });
 	expect(attempts[1]).toMatchObject({ isError: undefined, output: 'message found' });
 	expect(events.at(-1)).toMatchObject({ type: 'run_finished', result: { text: 'Found it.' } });

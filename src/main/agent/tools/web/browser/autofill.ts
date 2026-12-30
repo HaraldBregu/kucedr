@@ -182,7 +182,7 @@ const SCRIPT = `((payloadJson) => {
 				(af.el?.closest(':modal, :popover-open') ?? document.documentElement).appendChild(host);
 				af.box.showPopover();
 				sight.observe(af.box);
-				size.observe(af.box);
+				size.observe(af.box, { box: 'device-pixel-content-box' });
 			}
 			af.open = true;
 			af.render();

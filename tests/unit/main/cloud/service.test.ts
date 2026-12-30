@@ -201,3 +201,68 @@ it('replaces a stale account binding when a Google callback signs in another acc
 	expect(binding.clear).toHaveBeenCalledTimes(1);
 	expect(provider.signOut).not.toHaveBeenCalled();
 });
+
+it.each([
+	['kucedr://auth/other?code=valid'],
+	['kucedr://plugins/callback?code=valid'],
+	['https://auth/callback?code=valid'],
+	['kucedr://auth/callback?error=access_denied&code=valid'],
+	['kucedr://auth/callback'],
+	[`kucedr://auth/callback?code=${'a'.repeat(2049)}`],
+	['not a link'],
+])('leaves the signed-in account alone for the link %s', async (link) => {
+	const provider = accountProvider({ restore: jest.fn(async () => staleSession) });
+	const service = new AuthService(provider, { accept: () => true, clear: jest.fn() });
+	await service.initialize();
+
+	await expect(service.handleDeepLink(link)).rejects.toThrow('Sign-in could not be completed');
+	expect(provider.exchangeCode).not.toHaveBeenCalled();
+	expect(service.getState()).toMatchObject({ status: 'signedIn', user: staleSession.user });
+	expect(service.getAccessToken()).toBe('stale-secret');
+});
+
+it('signs out on this device also when the server cannot be reached, and stays signed out', async () => {
+	let emit!: (event: AccountSessionEvent, session: AccountSession | null) => void;
+	const provider = accountProvider({
+		restore: jest.fn(async () => currentSession),
+		signOut: jest.fn(async () => {
+			throw new Error('offline');
+		}),
+		subscribe: jest.fn((listener) => {
+			emit = listener;
+			return jest.fn();
+		}),
+	});
+	const service = new AuthService(provider, { accept: () => true, clear: jest.fn() });
+	await service.initialize();
+
+	await expect(service.signOut()).resolves.toMatchObject({ status: 'signedOut' });
+	emit('session', currentSession);
+	expect(service.getState().status).toBe('signedOut');
+	expect(service.getAccessToken()).toBeNull();
+});
+
+it('waits for the confirmation of a new account and changes no password without a session', async () => {
+	const provider = accountProvider({ signUp: jest.fn(async () => null) });
+	const service = new AuthService(provider, { accept: () => true, clear: jest.fn() });
+	await service.initialize();
+
+	await expect(service.signUp({ email: 'new@example.test', password: 'password' })).resolves.toEqual({
+		status: 'confirmationRequired',
+		email: 'new@example.test',
+		persistence: 'encrypted',
+	});
+	expect(service.getSignedInUserId()).toBeUndefined();
+	await expect(service.updatePassword('another password')).rejects.toThrow();
+	expect(provider.updatePassword).not.toHaveBeenCalled();
+});
+
+it('signs in to nothing in a build without an account service', async () => {
+	const service = new AuthService(null);
+	await service.initialize();
+	await service.restored;
+
+	expect(service.getState()).toEqual({ status: 'unconfigured', persistence: 'memory' });
+	await expect(service.signIn({ email: 'a@example.test', password: 'password' })).rejects.toThrow();
+	await expect(service.signOut()).resolves.toMatchObject({ status: 'signedOut' });
+});

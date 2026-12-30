@@ -1,4 +1,6 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { act, render, screen, fireEvent } from '@testing-library/react';
+import i18next from 'i18next';
+import en from '../../../resources/i18n/en/main.json';
 import { Usage } from '../../../src/renderer/src/pages/home/Usage';
 import { contextTokens } from '../../../src/renderer/src/pages/home/tokens';
 import {
@@ -6,6 +8,7 @@ import {
 	historyToChatMessages,
 } from '../../../src/renderer/src/pages/home/context/reducer';
 import type { AgentMessage } from '../../../src/renderer/src/pages/home/context/state';
+import { flush } from './flush';
 
 const message: AgentMessage = {
 	id: 'a',
@@ -25,6 +28,13 @@ const message: AgentMessage = {
 		contextWindow: 1000,
 	},
 };
+
+const getCredits = jest.fn();
+
+beforeEach(() => {
+	getCredits.mockReset().mockResolvedValue(0);
+	Object.defineProperty(window, 'agent', { configurable: true, value: { getCredits } });
+});
 
 it('uses the last request instead of cumulative billing totals and updates for the draft', () => {
 	expect(contextTokens([message], 'openai', 'small', '')).toMatchObject({
@@ -89,9 +99,10 @@ it('stores estimated context even if provider output usage is unavailable', () =
 	expect(contextTokens(next.messages, 'openai', 'small', '').tokens).toBe(900);
 });
 
-it('summarizes chat activity, latest reply speed, token volume and weighted cache hits', () => {
+it('summarizes chat activity, latest reply speed, token volume and weighted cache hits', async () => {
 	render(
 		<Usage
+			sessionId="chat-1"
 			providerId="openai"
 			modelId="small"
 			messages={[
@@ -110,9 +121,10 @@ it('summarizes chat activity, latest reply speed, token volume and weighted cach
 	expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
 });
 
-it('shows accessible usage and gives the current limit priority over historical local settings', () => {
+it('shows accessible usage and gives the current limit priority over historical local settings', async () => {
 	const { rerender } = render(
 		<Usage
+			sessionId="chat-1"
 			providerId="openai"
 			modelId="small"
 			messages={[message]}
@@ -126,6 +138,7 @@ it('shows accessible usage and gives the current limit priority over historical 
 	expect(screen.getByRole('button')).toHaveAccessibleName('Context: 500 / 2,000 tokens (25% used)');
 	rerender(
 		<Usage
+			sessionId="chat-1"
 			providerId="openai"
 			modelId="other"
 			messages={[message]}
@@ -137,9 +150,10 @@ it('shows accessible usage and gives the current limit priority over historical 
 	expect(screen.getByRole('button')).toHaveAccessibleName('Context window unavailable');
 });
 
-it('caps the percentage at 100 percent while retaining the full token count', () => {
+it('caps the percentage at 100 percent while retaining the full token count', async () => {
 	render(
 		<Usage
+			sessionId="chat-1"
 			providerId="openai"
 			modelId="small"
 			messages={[message]}
@@ -163,4 +177,53 @@ it('preserves streamed output estimates when a legacy event has no context or pr
 		}
 	);
 	expect(contextTokens(next.messages, 'openai', 'small', '').tokens).toBe(530);
+});
+
+describe('Kucedr tokens a chat has used', () => {
+	const show = (sessionId: string, messages: AgentMessage[]) => (
+		<Usage sessionId={sessionId} providerId="openai" modelId="small" messages={messages} draft="" hasAttachments={false} />
+	);
+	const credits = (): string[] => screen.queryAllByText(/Kucedr tokens/).map((item) => item.textContent ?? '');
+
+	beforeEach(() => void i18next.addResourceBundle('en', 'translation', en, true, true));
+	afterEach(() => void i18next.removeResourceBundle('en', 'translation'));
+
+	it('are those of the open chat, read again after a reply and when another chat opens', async () => {
+		getCredits.mockResolvedValue(1200);
+		const { rerender } = render(show('chat-1', [message]));
+		await flush();
+		expect(getCredits.mock.calls).toEqual([['chat-1']]);
+		expect(credits()).toEqual(['1,200 Kucedr tokens']);
+
+		getCredits.mockResolvedValue(3400);
+		rerender(show('chat-1', [message, { ...message, id: 'b', inputTokens: 10, outputTokens: 5 }]));
+		await flush();
+		expect(credits()).toEqual(['3,400 Kucedr tokens']);
+
+		getCredits.mockResolvedValue(7);
+		rerender(show('chat-2', []));
+		await flush();
+		expect(getCredits).toHaveBeenLastCalledWith('chat-2');
+		expect(credits()).toEqual(['7 Kucedr tokens']);
+	});
+
+	it('are not shown as those of a chat that is no longer open', async () => {
+		let answer = (_value: number): void => undefined;
+		getCredits.mockImplementation((id: string) => (id === 'slow' ? new Promise<number>((resolve) => (answer = resolve)) : Promise.resolve(5)));
+		const { rerender } = render(show('slow', []));
+		rerender(show('quick', []));
+		await flush();
+		await act(async () => answer(900));
+		expect(credits()).toEqual(['5 Kucedr tokens']);
+	});
+
+	it.each([
+		['none were used', () => Promise.resolve(0)],
+		['they cannot be read', () => Promise.reject(new Error('no'))],
+	])('are left out when %s', async (_name, read) => {
+		getCredits.mockImplementation(read);
+		render(show('chat-1', [message]));
+		await flush();
+		expect(credits()).toEqual([]);
+	});
 });

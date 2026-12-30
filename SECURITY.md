@@ -111,7 +111,10 @@ encryption: whoever can read the files of your computer account is not stopped b
   whatever the bot's setting is; opened from a chat that only plans, it only reads. It runs with the desktop
   user's authority, its own sign-in and its own tools: what you turned off for the bot does not bind it, and
   it sends the bot's description, memory and notes to its own provider. The program keeps every bot terminal
-  chat among its own sessions too; deleting the chat in Kucedr does not delete that copy.
+  chat among its own sessions too; deleting the chat in Kucedr does not delete that copy. The first
+  message of every program, and with Codex and Cline also the bot's description, memory and notes, are part
+  of the command that starts it, so another user of the same computer who lists its running programs can
+  read them.
 
 The renderer sandbox does not isolate every agent tool, installed app API, or local connector from
 the rest of the machine. Install trusted extensions and review permissions before enabling automation.

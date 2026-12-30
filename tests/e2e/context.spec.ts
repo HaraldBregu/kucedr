@@ -78,7 +78,6 @@ test('context label keeps custom limits unavailable and resolves catalog limits'
 		await expect(usage).toHaveText('Context —');
 		await expect(usage).toHaveAttribute('aria-label', 'Context window unavailable');
 		await page.getByRole('button', { name: 'Change model' }).click();
-		await page.getByRole('button', { name: 'Context fixture' }).click();
 		await page.getByRole('menuitemradio', { name: 'Fixture' }).click();
 		await expect(usage).toHaveAttribute('aria-label', /400[,.]000 tokens/);
 		await expect(usage).toHaveAttribute('aria-label', /^Estimated context/);

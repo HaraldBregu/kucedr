@@ -1254,6 +1254,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 		);
 
 		// The page waits for the answer while it closes, as anything it sends without waiting can be cut off by a quit.
+		// A quit has dropped the window contexts by then, so this checks the sender without them.
 		ipcMain.on(
 			AgentChannels.leaveWorkspaceFile,
 			(event, filePath: unknown, content: unknown, expected: unknown, workspaceId: unknown) => {
