@@ -99,6 +99,10 @@ it.each([
 	{ mcp: ['mcp__mail__send'] },
 	{ folder: '/data' },
 	{ folder: null },
+	{ model: { providerId: 'openai', modelId: 'gpt' } },
+	{ model: null },
+	{ ceilings: {} },
+	{ propose: false },
 ])('makes a task wait for approval again when it changes %j', async (request) => {
 	await expect(changed(request)).resolves.toMatchObject({ pending: true });
 });

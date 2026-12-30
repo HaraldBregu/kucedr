@@ -25,6 +25,7 @@ jest.mock('react-i18next', () => {
 		'settings.cron.actions.remove': 'Delete',
 		'settings.cron.actions.removing': 'Deleting...',
 		'settings.cron.actions.approve': 'Approve',
+		'settings.cron.actions.review': 'Check settings',
 	};
 	return {
 		useTranslation: () => ({
@@ -69,9 +70,7 @@ beforeEach(() => {
 			createdAtMs: Date.parse('2026-09-10T09:00:00.000Z'),
 		},
 	]);
-	approve.mockReset().mockImplementation(async () => {
-		status.mockResolvedValue([task]);
-	});
+	approve.mockReset();
 	runNow.mockReset().mockResolvedValue(undefined);
 	remove.mockReset().mockResolvedValue(undefined);
 	openSessionFolder.mockReset().mockResolvedValue(undefined);
@@ -95,28 +94,29 @@ beforeEach(() => {
 	});
 });
 
-it('shows task history and starts a waiting task on approval only', async () => {
+it('shows task history and sends a waiting task to its page, where all that is approved is seen', async () => {
 	const user = userEvent.setup();
 	status.mockResolvedValue([{ ...task, pending: true }]);
 	render(
 		<MemoryRouter initialEntries={['/settings/tasks/task-1/detail']}>
 			<Routes>
 				<Route path="/settings/tasks/:taskId/detail" element={<TaskDetailsPage />} />
+				<Route path="/tasks/task-1" element={<p>Task page</p>} />
 			</Routes>
 		</MemoryRouter>
 	);
 
 	expect(await screen.findByText('Nightly summary run')).toBeInTheDocument();
+	expect(history).toHaveBeenCalledTimes(1);
 	expect(screen.queryByRole('switch')).not.toBeInTheDocument();
 	expect(screen.getByText('settings.cron.detail.pendingDescription')).toBeInTheDocument();
+	expect(screen.getByRole('button', { name: 'Run now' })).toBeDisabled();
+	expect(screen.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument();
+
+	await user.click(screen.getByRole('button', { name: 'Check settings' }));
+
+	expect(screen.getByText('Task page')).toBeInTheDocument();
 	expect(approve).not.toHaveBeenCalled();
-
-	await user.click(screen.getByRole('button', { name: 'Approve' }));
-
-	await waitFor(() => expect(approve).toHaveBeenCalledWith('task-1'));
-	expect(history).toHaveBeenCalledTimes(1);
-	await waitFor(() => expect(screen.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument());
-	expect(screen.queryByText('settings.cron.detail.pendingDescription')).not.toBeInTheDocument();
 });
 
 it('deletes a task only after the question is confirmed', async () => {

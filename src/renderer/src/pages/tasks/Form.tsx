@@ -168,6 +168,8 @@ export default function TaskForm({
 				// What was not sent and changed meanwhile is not on screen: the older version stays, so the task loads again.
 				const unseen =
 					(!skills && saved.skills) ||
+					(!('toolsAllow' in request) && saved.toolsAllow) ||
+					(!('mcp' in request) && saved.mcp) ||
 					(!('folder' in request) && saved.folder !== stored.folder) ||
 					(!('trigger' in request) && JSON.stringify(taskStart(saved)) !== JSON.stringify(taskStart(stored)));
 				const { spend, running, nextRun, held } = stored;

@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { getPermissions, setPermissions } from '../../../../src/main/agent/agent_store';
@@ -11,6 +11,7 @@ import { writeTool } from '../../../../src/main/agent/tools/core/write';
 import type { Tool } from '../../../../src/main/agent/types';
 import { checkFolder } from '../../../../src/main/bots/folder';
 import { readWorkspaceTree } from '../../../../src/main/ipc/tree';
+import { walk } from '../../../../src/main/tasks/tasks_walk';
 import { createWorkspace } from '../../../../src/main/workspaces/create';
 import { currentWorkspace } from '../../../../src/main/workspaces/current';
 import { excludeFolders } from '../../../../src/main/workspaces/exclude';
@@ -37,6 +38,7 @@ afterEach(() => {
 	rmSync(folder, { recursive: true, force: true });
 });
 
+const paths = (entries: Awaited<ReturnType<typeof readWorkspaceTree>>): string[] => entries.flatMap((entry) => [entry.path, ...paths(entry.children ?? [])]);
 const mode = (tool: Tool, input: Record<string, unknown>, interactive = true): string =>
 	resolvePermission({ access: tool.access!(input), permissions: getPermissions(), interactive }).mode;
 
@@ -74,8 +76,28 @@ it('takes a folder picked through a link to the workspace', () => {
 it('shows Files everything but the excluded folders', async () => {
 	const { id } = createWorkspace(shop, ['private', 'docs/old']);
 	const tree = await readWorkspaceTree(shop, excludedFolders(id));
-	const paths = (entries: typeof tree): string[] => entries.flatMap((entry) => [entry.path, ...paths(entry.children ?? [])]);
 	expect(paths(tree)).toEqual(['docs', path.join('docs', 'new'), path.join('docs', 'new', 'e.txt'), 'private-notes', path.join('private-notes', 'c.txt')]);
+});
+
+it('leaves out the folder an excluded link leads to, in Files and in the copy a task proposes changes in', async () => {
+	symlinkSync(at('private'), at('way'), 'junction');
+	symlinkSync(shop, path.join(folder, 'link'), 'junction');
+	const { id } = createWorkspace(shop, ['way']);
+	expect(excludedFolders(id)).toEqual([at('private')]);
+	expect(paths(await readWorkspaceTree(shop, excludedFolders(id)))).not.toContain('private');
+	for (const root of [shop, path.join(folder, 'link')]) {
+		const copied = [...(await walk(root, excludedFolders(id))).keys()];
+		expect(copied).toContain(path.join('private-notes', 'c.txt'));
+		expect(copied).not.toContain(path.join('private', 'a.txt'));
+	}
+});
+
+(existsSync(__filename.toUpperCase()) ? it : it.skip)('leaves an excluded folder out after its letter case changed on disk', async () => {
+	const { id } = createWorkspace(shop, ['private']);
+	renameSync(at('private'), at('Private'));
+	expect(excludedFolders(id)).toEqual([at('Private')]);
+	expect(paths(await readWorkspaceTree(shop, excludedFolders(id)))).not.toContain('Private');
+	expect([...(await walk(shop, excludedFolders(id))).keys()]).not.toContain(path.join('Private', 'a.txt'));
 });
 
 it('refuses the agent every way into an excluded folder and leaves the rest open', () => {
@@ -114,16 +136,18 @@ it('keeps an excluded folder closed when the permissions are saved or reset, and
 	withinWorkspace(id, () => expect(mode(readTool, { path: 'private/a.txt' })).toBe('allow'));
 });
 
-it('keeps a place the user blocked when a folder excluded over it is let in again', () => {
+it.each(['private', 'way'])('keeps a place the user blocked when %s, excluded over it, is let in again', (excluded) => {
+	symlinkSync(at('private'), at('way'), 'junction');
 	const { id } = createWorkspace(shop);
 	const blocked = { root: at('private'), recursive: true };
 	withinWorkspace(id, () => {
 		const { read, write, exec } = getPermissions();
 		setPermissions({ read: { ...read, deny: [blocked] }, write, exec });
 	});
-	excludeFolders(id, ['private']);
+	excludeFolders(id, [excluded]);
 	withinWorkspace(id, () => {
 		const { read, write, exec } = permissionsView(getPermissions());
+		expect(read.deny).toEqual([]);
 		setPermissions({ read, write, exec });
 	});
 	excludeFolders(id, []);

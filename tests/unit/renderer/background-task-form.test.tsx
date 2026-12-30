@@ -25,19 +25,26 @@ const stored = {
 const tasks = { status: jest.fn(), create: jest.fn(), update: jest.fn(), webhookRead: jest.fn() };
 const directory = jest.fn();
 const onClose = jest.fn();
+const onShown = jest.fn();
+const newer = '2026-12-02T08:00:00.000Z';
 
 const saved = (): Record<string, unknown> => tasks.update.mock.lastCall[1];
 const instructions = (): Promise<HTMLElement> => screen.findByRole('textbox', { name: 'What to do' });
 const later = (ms: number): void => act(() => void jest.advanceTimersByTime(ms));
 
-async function edit(task: Record<string, unknown> = stored): Promise<{ user: ReturnType<typeof userEvent.setup>; unmount: () => void }> {
+async function edit(task: Record<string, unknown> = stored) {
 	tasks.status.mockResolvedValue([task]);
-	const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
-	const { unmount } = render(<TaskForm id="task-1" />);
-	for (const title of ['Task', 'Skills and tools', 'Ceilings']) await user.click(await screen.findByRole('button', { name: title }));
+	const form = (version: string) => <TaskForm id="task-1" version={version} onShown={onShown} />;
+	const { unmount, rerender } = render(form(stored.updatedAt));
+	for (const title of ['Task', 'Skills and tools', 'Ceilings']) await userEvent.click(await screen.findByRole('button', { name: title }));
 	await instructions();
 	jest.useFakeTimers();
-	return { user, unmount };
+	const changed = async (change: Record<string, unknown>): Promise<void> => {
+		tasks.status.mockResolvedValue([{ ...task, ...change, updatedAt: newer }]);
+		rerender(form(newer));
+		await act(async () => undefined);
+	};
+	return { user: userEvent.setup({ advanceTimers: jest.advanceTimersByTime }), unmount, changed };
 }
 
 beforeAll(async () => {
@@ -53,6 +60,7 @@ beforeEach(async () => {
 	tasks.webhookRead.mockReset().mockResolvedValue(undefined);
 	directory.mockReset();
 	onClose.mockReset();
+	onShown.mockReset();
 	Object.assign(window, {
 		tasks,
 		bots: { list: jest.fn().mockResolvedValue([]), directory },
@@ -96,6 +104,7 @@ describe('a new task', () => {
 			toolsAllow: [],
 			skills: [],
 			mcp: [],
+			propose: false,
 			ceilings: { runTokens: 200000, monthMicros: 5000000 },
 			trigger: null,
 		});
@@ -146,6 +155,7 @@ describe('a saved task', () => {
 			toolsAllow: ['read'],
 			skills: ['writer'],
 			mcp: ['mcp__mail__list'],
+			propose: false,
 			ceilings: { runTokens: 1000, monthMicros: 2_500_000 },
 			model: null,
 			effort: null,
@@ -215,14 +225,30 @@ describe('a saved task', () => {
 		expect(saved()).toMatchObject({ harness: { id: 'codex', modelId: 'fast' }, model: null, effort: null });
 	});
 
-	it('tells when a change was refused and keeps what was typed', async () => {
-		await edit();
+	it('works on a copy or not as its switch says', async () => {
+		const { user } = await edit({ ...stored, propose: true });
+		const propose = screen.getByRole('switch', { name: 'Propose changes' });
+		expect(propose).toBeChecked();
+		fireEvent.change(await instructions(), { target: { value: 'Sort the letters.' } });
+		later(400);
+		expect(saved()).toHaveProperty('propose', true);
+		await user.click(propose);
+		later(400);
+		expect(saved()).toHaveProperty('propose', false);
+	});
+
+	it('tells when a change was refused, keeps what was typed and tries it once more when its page closes', async () => {
+		const { unmount } = await edit();
 		tasks.update.mockRejectedValue(new Error('The folder is excluded.'));
 		fireEvent.change(await instructions(), { target: { value: 'Sort the letters.' } });
 		later(400);
 		await act(async () => undefined);
 		expect(screen.getByRole('alert')).toHaveTextContent('The folder is excluded.');
 		expect(await instructions()).toHaveValue('Sort the letters.');
+		expect(onShown).toHaveBeenLastCalledWith('');
+		unmount();
+		expect(tasks.update).toHaveBeenCalledTimes(2);
+		expect(saved()).toMatchObject({ prompt: 'Sort the letters.' });
 	});
 
 	it('keeps every skill for a task saved before skills could be picked', async () => {
@@ -248,15 +274,75 @@ describe('a saved task', () => {
 		const { user } = await edit(old);
 		expect(screen.getByRole('button', { name: 'MCP tools' })).toHaveTextContent('2 of 2');
 		await user.click(screen.getByRole('button', { name: 'Allowed tools' }));
-		await user.click(screen.getAllByRole('menuitem')[0]);
+		await user.click(await screen.findByRole('menuitem', { name: 'Read file' }));
 		later(400);
-		await waitFor(() => expect(saved()).toMatchObject({ mcp: ['mcp__mail__list', 'mcp__mail__send'] }));
+		await waitFor(() => expect(saved()).toMatchObject({ toolsAllow: expect.not.arrayContaining(['read']), mcp: ['mcp__mail__list', 'mcp__mail__send'] }));
 		await user.keyboard('{Escape}');
 		await user.click(screen.getByRole('button', { name: 'MCP tools' }));
 		await user.click(await screen.findByRole('menuitem', { name: 'list' }));
 		await user.click(await screen.findByRole('menuitem', { name: 'send' }));
 		later(400);
 		await waitFor(() => expect(saved()).toMatchObject({ mcp: [] }));
+	});
+});
+
+describe('the version of a task its page shows', () => {
+	it.each([
+		['tools', { toolsAllow: ['read'], mcp: [] }, 'Allowed tools', '1 of 13'],
+		['MCP tools', { mcp: ['mcp__mail__list'] }, 'MCP tools', '1 of 2'],
+	])('stays the old one when a save brings back fewer %s for a task that had all of them', async (_what, change, name, count) => {
+		const { toolsAllow: _toolsAllow, mcp: _mcp, ...old } = stored;
+		const { changed } = await edit(old);
+		tasks.update.mockImplementation(async (id: string, request: object) => ({ ...old, ...change, ...request, id, updatedAt: newer }));
+		fireEvent.change(await instructions(), { target: { value: 'Sort the letters.' } });
+		later(400);
+		await act(async () => undefined);
+		expect(onShown).toHaveBeenLastCalledWith(stored.updatedAt);
+		await changed({ ...change, prompt: 'Sort the letters.' });
+		expect(screen.getByRole('button', { name })).toHaveTextContent(count);
+		expect(onShown).toHaveBeenLastCalledWith(newer);
+	});
+
+	it('is the new one after the assistant changed the task', async () => {
+		const { changed } = await edit();
+		expect(onShown).toHaveBeenLastCalledWith(stored.updatedAt);
+		await changed({ prompt: 'Send everything away.', propose: true });
+		expect(await instructions()).toHaveValue('Send everything away.');
+		expect(screen.getByRole('switch', { name: 'Propose changes' })).toBeChecked();
+		expect(onShown).toHaveBeenLastCalledWith(newer);
+	});
+
+	it('is none while the user has an edit that is not saved, which a change of the assistant leaves alone', async () => {
+		const { changed } = await edit();
+		fireEvent.change(await instructions(), { target: { value: 'Sort the letters.' } });
+		expect(onShown).toHaveBeenLastCalledWith('');
+		await changed({ prompt: 'Send everything away.' });
+		expect(await instructions()).toHaveValue('Sort the letters.');
+		expect(onShown).toHaveBeenLastCalledWith('');
+
+		const newest = '2026-12-03T08:00:00.000Z';
+		tasks.update.mockImplementation(async (id: string, change: object) => ({ ...stored, ...change, id, updatedAt: newest }));
+		later(400);
+		await act(async () => undefined);
+		expect(await instructions()).toHaveValue('Sort the letters.');
+		expect(onShown).toHaveBeenLastCalledWith(newest);
+	});
+
+	it.each([
+		['folder', { folder: '/data/letters' }, () => screen.getByRole('button', { name: 'letters' })],
+		['start', { cronExpression: undefined, webhook: { token: 'sealed' } }, () => screen.getByRole('button', { name: 'Web request', pressed: true })],
+	])('stays the old one when a save brings back another %s than the one on screen, until that one shows', async (_what, change, shown) => {
+		const { changed } = await edit();
+		tasks.update.mockImplementation(async (id: string, request: object) => ({ ...stored, ...change, ...request, id, updatedAt: newer }));
+		fireEvent.change(await instructions(), { target: { value: 'Sort the letters.' } });
+		later(400);
+		await act(async () => undefined);
+		expect(shown).toThrow();
+		expect(onShown).toHaveBeenLastCalledWith(stored.updatedAt);
+
+		await changed({ ...change, prompt: 'Sort the letters.' });
+		expect(shown()).toBeInTheDocument();
+		expect(onShown).toHaveBeenLastCalledWith(newer);
 	});
 });
 

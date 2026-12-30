@@ -10,12 +10,12 @@ it('writes the title as text, whatever it holds', () => {
 	expect(exported.querySelector('script')).toBeNull();
 });
 
-it('keeps the markup of a document of the user', () => {
+it('keeps the markup of a document of the user and lets no script in it run', () => {
 	const exported = page(html('Note', '**bold** <mark>x</mark> ![a](https://example.com/a.png)'));
 	expect(exported.querySelector('strong')?.textContent).toBe('bold');
 	expect(exported.querySelector('mark')?.textContent).toBe('x');
 	expect(exported.querySelector('img')?.getAttribute('src')).toBe('https://example.com/a.png');
-	expect(exported.querySelector('meta[http-equiv]')).toBeNull();
+	expect(exported.querySelector('meta[http-equiv="Content-Security-Policy"]')?.getAttribute('content')).toBe("script-src 'none'; object-src 'none'");
 });
 
 it('writes markup and pictures of a chat as text and lets the page load nothing', () => {

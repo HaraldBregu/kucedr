@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import PermissionsPage from '../../../src/renderer/src/pages/settings/pages/permissions/Page';
 
@@ -33,6 +33,7 @@ const appApi = {
 	getSandboxStatus: jest.fn(),
 	setupSandbox: jest.fn(),
 };
+const workspacesApi = { onChanged: jest.fn() };
 
 beforeAll(() => {
 	Object.defineProperty(window, 'PointerEvent', { configurable: true, value: MouseEvent });
@@ -42,6 +43,8 @@ beforeEach(() => {
 	jest.clearAllMocks();
 	Object.defineProperty(window, 'agent', { configurable: true, value: agentApi });
 	Object.defineProperty(window, 'app', { configurable: true, value: appApi });
+	Object.defineProperty(window, 'workspaces', { configurable: true, value: workspacesApi });
+	workspacesApi.onChanged.mockReturnValue(() => undefined);
 	agentApi.policyGet.mockResolvedValue(JSON.parse(JSON.stringify(view)));
 	agentApi.getWorkspaceLocation.mockResolvedValue('/workspace');
 	agentApi.policyPickDirectory.mockResolvedValue(undefined);
@@ -154,6 +157,29 @@ describe('Permissions settings', () => {
 		expect(await screen.findByText('The folder must be a full path.')).toBeInTheDocument();
 		await user.click(screen.getByRole('button', { name: 'save' }));
 		await waitFor(() => expect(agentApi.policySet).toHaveBeenCalledWith(permissions));
+	});
+
+	it('shows a block that moved with its folder, and keeps rows not saved yet while the saved rules are the same', async () => {
+		const user = userEvent.setup();
+		render(<PermissionsPage />);
+		await screen.findByText('/blocked');
+		await user.type(screen.getByRole('textbox', { name: 'pathLabel' }), '/new');
+		await user.click(screen.getByRole('button', { name: 'add' }));
+		const [changed] = workspacesApi.onChanged.mock.calls[0];
+		await act(async () => changed());
+		expect(agentApi.policyGet).toHaveBeenCalledTimes(2);
+		expect(screen.getByText('/new')).toBeInTheDocument();
+
+		agentApi.policyGet.mockResolvedValue({ ...view, protected: { ...view.protected, read: [...view.protected.read, '/chats/other'] } });
+		await act(async () => changed());
+		expect(await screen.findByText('/chats/other')).toBeInTheDocument();
+		expect(screen.getByText('/new')).toBeInTheDocument();
+
+		const moved = { ...permissions.read, deny: [rule('/moved')] };
+		agentApi.policyGet.mockResolvedValue({ ...view, read: moved, write: moved, exec: { ...permissions.exec, deny: moved.deny } });
+		await act(async () => changed());
+		expect(await screen.findByText('/moved')).toBeInTheDocument();
+		expect(screen.queryByText('/blocked')).not.toBeInTheDocument();
 	});
 
 	it('resets through the single policy API', async () => {

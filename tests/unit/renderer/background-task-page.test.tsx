@@ -8,7 +8,17 @@ import en from '../../../resources/i18n/en/main.json';
 import { ResizablePanelGroup } from '../../../src/renderer/src/components/ui/resizable';
 import { TasksPanel } from '../../../src/renderer/src/pages/tasks/Panel';
 
-jest.mock('../../../src/renderer/src/pages/tasks/Form', () => ({ __esModule: true, default: ({ spent }: { spent: React.ReactNode }) => <div>{spent}</div> }));
+jest.mock('../../../src/renderer/src/pages/tasks/Form', () => ({
+	__esModule: true,
+	default: ({ spent, version, onShown }: { spent: React.ReactNode; version: string; onShown: (version: string) => void }) => (
+		<div>
+			{spent}
+			<button type="button" onClick={() => onShown(version)}>
+				Settings loaded
+			</button>
+		</div>
+	),
+}));
 jest.mock('../../../src/renderer/src/pages/home/Messages', () => ({
 	Messages: ({ messages, readOnly }: { messages: { id: string; content: string }[]; readOnly?: boolean }) => (
 		<ol aria-label={readOnly ? 'read only' : 'open'}>
@@ -106,16 +116,25 @@ it('starts a task, stops it while it runs and says why a start was refused', asy
 	expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });
 
-it('says that a task of the assistant waits, and approves it only when asked', async () => {
+it('says that a task of the assistant waits, and approves what its settings show only when asked', async () => {
 	const user = userEvent.setup();
 	tasks.status.mockResolvedValue([{ ...task, pending: true }]);
 	open();
 	expect(await screen.findByText('Needs your approval')).toBeInTheDocument();
 	expect(screen.getByText(/The assistant set or changed what this task does or may use/)).toBeInTheDocument();
+	const approve = screen.getByRole('button', { name: 'Approve' });
+	expect(approve).toBeDisabled();
+	expect(screen.getByRole('button', { name: 'Run now' })).toBeDisabled();
+	await user.click(screen.getByRole('button', { name: 'Settings loaded' }));
 	expect(tasks.approve).not.toHaveBeenCalled();
+	tasks.approve.mockRejectedValueOnce(new Error('This task changed after you opened it.'));
+	await user.click(approve);
+	expect(await screen.findByRole('alert')).toHaveTextContent('This task changed after you opened it.');
+	expect(approve).toBeInTheDocument();
+
 	tasks.status.mockResolvedValue([task]);
-	await user.click(screen.getByRole('button', { name: 'Approve' }));
-	expect(tasks.approve).toHaveBeenCalledWith('task-1');
+	await user.click(approve);
+	expect(tasks.approve).toHaveBeenLastCalledWith('task-1', task.updatedAt);
 	await waitFor(() => expect(screen.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument());
 	expect(screen.getByText('Active')).toBeInTheDocument();
 });

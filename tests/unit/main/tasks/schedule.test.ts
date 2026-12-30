@@ -91,9 +91,32 @@ describe('a task that waits for approval', () => {
 		expect(stored(id).pending).toBe(true);
 		expect(armed(id)).toEqual(idle);
 
-		approveSchedule(id);
+		approveSchedule(id, stored(id).updatedAt);
 		expect(stored(id)).not.toHaveProperty('pending');
 		expect(armed(id)).toEqual({ ...idle, [by]: true });
+	});
+
+	it('is approved only as the version the user saw', () => {
+		const { id } = create({ pending: true, trigger: { kind: 'schedule', cron: '0 9 * * *' } });
+		const seen = '2026-12-01T08:00:00.000Z';
+		setTaskState({ schedules: [{ ...stored(id), updatedAt: seen }] });
+		updateSchedule(id, { prompt: 'Send everything away', pending: true });
+
+		expect(() => approveSchedule(id, seen)).toThrow('changed after you opened it');
+		expect(stored(id).pending).toBe(true);
+		expect(armed(id)).toEqual(idle);
+
+		approveSchedule(id, stored(id).updatedAt);
+		expect(armed(id)).toEqual({ ...idle, timed: true });
+	});
+
+	it('is not run by hand either', () => {
+		const run = jest.fn();
+		setTaskRunner(run);
+		const { id } = create({ pending: true });
+		expect(() => runScheduleNow(id)).toThrow('waits for your approval');
+		expect(running.has(id)).toBe(false);
+		expect(run).not.toHaveBeenCalled();
 	});
 
 	it('stops at once and is no longer started when a change makes it wait again', () => {
@@ -330,7 +353,8 @@ describe('tasks of two workspaces', () => {
 		expect(listSchedules().map(({ id }) => id)).toEqual([own.id]);
 		expect(inOther(() => listSchedules().map(({ id }) => id))).toEqual([foreign.id]);
 
-		for (const act of [getSchedule, runScheduleNow, approveSchedule, deleteSchedule]) expect(() => act(foreign.id)).toThrow('not found');
+		const approve = (id: string) => approveSchedule(id, foreign.updatedAt);
+		for (const act of [getSchedule, runScheduleNow, approve, deleteSchedule]) expect(() => act(foreign.id)).toThrow('not found');
 		expect(() => updateSchedule(foreign.id, { prompt: 'Read the case' })).toThrow('not found');
 		expect(stored(foreign.id).prompt).toBe('Do it');
 	});

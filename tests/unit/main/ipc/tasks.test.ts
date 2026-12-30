@@ -108,10 +108,14 @@ it('returns the agent sessions created by a task', () => {
 	expect(listSessions).toHaveBeenCalledWith('task');
 });
 
-it('approves a task that waits for the user', () => {
+it('approves a task that waits for the user, in the version that was on screen only', () => {
 	setTaskState({ schedules: [schedule({ pending: true })] });
 
-	expect(call(TaskChannels.approve, 'task-1')).not.toHaveProperty('pending');
+	expect(() => call(TaskChannels.approve, 'task-1')).toThrow('Invalid task');
+	expect(() => call(TaskChannels.approve, 'task-1', '2026-11-30T00:00:00.000Z')).toThrow('changed after you opened it');
+	expect(stored().pending).toBe(true);
+
+	expect(call(TaskChannels.approve, 'task-1', '2026-12-01T00:00:00.000Z')).not.toHaveProperty('pending');
 	expect(stored()).not.toHaveProperty('pending');
 });
 
@@ -247,7 +251,8 @@ it.each([
 	setTaskState({ schedules: [foreign] });
 	running.set('task-2', new AbortController());
 
-	expect(() => call(channel, 'task-2', ...(channel === TaskChannels.update ? [{ name: 'x', prompt: 'y' }] : []))).toThrow('not found');
+	const more = { [TaskChannels.update]: [{ name: 'x', prompt: 'y' }], [TaskChannels.approve]: [foreign.updatedAt] } as Record<string, unknown[]>;
+	expect(() => call(channel, 'task-2', ...(more[channel] ?? []))).toThrow('not found');
 	expect(getTaskState().schedules).toEqual([foreign]);
 	expect(running.get('task-2')!.signal.aborted).toBe(false);
 	expect(call(TaskChannels.list)).toEqual([]);

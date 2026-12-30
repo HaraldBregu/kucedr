@@ -22,6 +22,8 @@ import type { PermissionsSchema, ToolAccess } from '../../../../../src/main/agen
 import { resolvePermission } from '../../../../../src/main/agent/permissions/resolve_permission';
 import { readUses, usesFile } from '../../../../../src/main/agent/permissions/uses';
 import { skillSourcesStore } from '../../../../../src/main/agent/skills/skills_sources_store';
+import { resolveWorkspace } from '../../../../../src/main/workspaces/resolve';
+import { workspaceScope } from '../../../../../src/main/workspaces/scope';
 import { withinWorkspace } from '../../../../../src/main/workspaces/within';
 import { writeWorkspaces } from '../../../../../src/main/workspaces/write';
 import type { AgentToolUse } from '../../../../../src/shared/agent_tools';
@@ -78,6 +80,10 @@ it.each([
 	'data/rag/index.sqlite',
 	`data/sealed/${CASE}/memory/MEMORY.md`,
 	`data/sessions/${SHOP_CHAT}/messages.json`,
+	`data/attachments/${SHOP_CHAT}/scan.pdf`,
+	'data/coder/sessions/chat.json',
+	'data/coder/workspaces/shop.json',
+	'data/proposals/task/run/plan.md',
 	'shop/plan.md',
 	'case/plan.md',
 ])('keeps %s from an agent even where the user allowed the whole disk', (name) => {
@@ -87,7 +93,7 @@ it.each([
 });
 
 it('leaves the workspace, the library, the chats of the workspace and the servers of the app readable', () => {
-	for (const name of ['workspace/plan.md', 'library/a.png', `sessions/${OWN_CHAT}/messages.json`, 'mcp/servers/mine/index.js', 'coder/projects.json'])
+	for (const name of ['workspace/plan.md', 'library/a.png', `sessions/${OWN_CHAT}/messages.json`, `attachments/${OWN_CHAT}/scan.pdf`, 'mcp/servers/mine/index.js', 'coder/projects.json'])
 		expect([name, decide({ read: [write(path.join(data, name))] }).mode]).toEqual([name, 'allow']);
 	for (const name of ['workspace/plan.md', 'library/a.png'])
 		expect([name, decide({ write: [path.join(data, name)] }).mode]).toEqual([name, 'allow']);
@@ -123,6 +129,18 @@ it('gives an agent in a sealed case its own folders and none of the others', () 
 		expect(decide({ read: [write(path.join(data, 'workspace', 'plan.md'))] }).mode).toBe('deny');
 	});
 	withinWorkspace(SHOP, () => expect(decide({ read: [own] }).mode).toBe('deny'));
+});
+
+it('lets a task that proposes its changes work in its own copy, not in that of another task', () => {
+	const copy = path.join(data, 'proposals', 'own', 'run', 'files');
+	const own = write(path.join(copy, 'plan.md'));
+	const other = write(path.join(data, 'proposals', 'other', 'run', 'files', 'plan.md'));
+	workspaceScope.run({ ...resolveWorkspace(SHOP), files: copy }, () => {
+		expect(decide({ read: [own] }).mode).toBe('allow');
+		expect(decide({ write: [own] }).mode).toBe('allow');
+		expect(decide({ read: [other] }).mode).toBe('deny');
+		expect(decide({ write: [other] }).mode).toBe('deny');
+	});
 });
 
 it('opens a skill folder in another workspace to be read, not the rest of it', () => {

@@ -20,8 +20,11 @@ import { associateSession, createSchedule, deleteSchedule, runScheduleNow, setTa
 import { listeners, running } from '../../../../src/main/tasks/tasks_module_state';
 import { getTaskState, setTaskState } from '../../../../src/main/tasks/tasks_store';
 import type { TaskRun, TaskSchedule } from '../../../../src/main/tasks/tasks_types';
+import { withinWorkspace } from '../../../../src/main/workspaces/within';
+import { writeWorkspaces } from '../../../../src/main/workspaces/write';
 
 const MINUTE = 60_000;
+const caseId = '11111111-1111-4111-8111-111111111111';
 const previous = process.env.KUCEDR_E2E_DATA_ROOT;
 const runner = jest.fn();
 let base: string;
@@ -267,6 +270,22 @@ describe('a task that waits for another task', () => {
 	it('is told when the reply of that task was too long and cut', async () => {
 		const prompt = await replied('x'.repeat(6_000));
 		expect(prompt).toMatch(/\[cut: \d+ more characters are not shown\]/);
+	});
+
+	it.each([
+		['default', caseId],
+		[caseId, 'default'],
+	])('is not started by a task of another workspace, from %s to %s', async (from, to) => {
+		fs.mkdirSync(path.join(base, 'case'));
+		writeWorkspaces([{ id: caseId, name: 'Case', folder: path.join(base, 'case') }]);
+		const first = withinWorkspace(from, () => create({ kind: 'start' }));
+		const near = withinWorkspace(from, () => create({ kind: 'task', task: first.id, on: 'end' }));
+		const far = withinWorkspace(to, () => create({ kind: 'task', task: first.id, on: 'end' }));
+
+		withinWorkspace(from, () => runScheduleNow(first.id));
+		await settle();
+		expect(runs(near.id)).toMatchObject([{ trigger: 'task' }]);
+		expect(runs(far.id)).toEqual([]);
 	});
 
 	it('is not started by a task that was stopped', async () => {

@@ -223,6 +223,15 @@ describe('the copy a run works on', () => {
 		expect(await missing(dir)).toBe(true);
 	});
 
+	it('leaves out an excluded folder that is named through a link to the workspace', async () => {
+		await fs.mkdir(path.join(root, 'private'));
+		await fs.writeFile(path.join(root, 'private', 'diary.txt'), 'private');
+		const shortcut = path.join(base, 'shortcut');
+		await fs.symlink(root, shortcut, 'junction');
+		work = await prepare(root, dir, [path.join(shortcut, 'private')]);
+		expect(await fs.readdir(work)).toEqual(['a.txt']);
+	});
+
 	it('is not made of a folder that is too large, and leaves nothing of it behind', async () => {
 		await fs.writeFile(path.join(root, 'large.bin'), '');
 		await fs.truncate(path.join(root, 'large.bin'), 201 * 1024 * 1024);

@@ -19,7 +19,7 @@ Changes since 1.3.0 (2026-12-21). On Windows, the Update button of 1.3.0 cannot 
 - A bot can open a terminal by itself, where Claude Code, Codex, Pi, Cline or OpenCode does a task as that bot, with its description, memory and notes. The result, a failure or a question comes back in the chat that opened it, and the bot can go on there, answer or stop it. Such a terminal changes files and runs commands without asking you; opened from a chat that plans, it only reads. A bot reaches only the terminals it opened itself, four at work at most. New bots can do this at once; for the bots you already have, pick Open terminal in their tools. Set it to Ask first to be asked before each one. OpenCode 2 works only in terminals you open.
 - Every bot can have terminals beside its chats: Start terminal in its chat list opens one on a coding agent installed on your computer, or on your own shell. What a coding agent did there is in the bot's memory, so its chats know of it.
 - The assistant's background tasks are in the home sidebar, under Background tasks, and each has a page: what it does, what starts it, its runs with the chat of each beside them, and its settings, saved as you change them. The + adds one.
-- A background task of the assistant can have skills, MCP tools and a folder of its own, as it could a model and tools, and it can run on a coding agent, with its own effort and permissions. The assistant can set all of this too, except the coding agent; a task it adds, or changes in what it does, what starts it or what it may use, starts by itself only once you press Approve on the task's page.
+- A background task of the assistant can have skills, MCP tools and a folder of its own, as it could a model and tools, and it can run on a coding agent, with its own effort and permissions. The assistant can set all of this too, except the coding agent. A task it adds, or changes in what it does, what starts it, what it may use, its model, its limits or Propose changes, starts by itself only once you press Approve on the task's page, and Approve covers only the settings shown there. In a sealed case a task runs on a model only.
 - The assistant's background tasks start in every way a bot's can: by hand, at set times or when the app starts, when files change, by a web request, when a web page changes, when a bot ends its work, when another task starts or ends, and when the computer wakes, is unlocked, is back online or runs on battery.
 - A background task, of a bot or of the assistant, can start when a web page, a feed or a JSON address changes: choose Web page under Starts, and how often to look, from every 5 minutes to once a day. The task gets the lines that were added and removed. Kucedr looks only while it is open, and does not see pages behind a sign-in or pages a script builds.
 - A background task can start when another one starts or ends, one of the same bot, of another bot in the workspace or of the assistant: choose Another task under Starts. Tasks can follow each other in a row this way, and a task never starts from a run it led to itself.
@@ -81,6 +81,7 @@ Changes since 1.3.0 (2026-12-21). On Windows, the Update button of 1.3.0 cannot 
 
 ### Changed
 
+- Moving a bot out of a sealed case asks first, and says that its chats and what it remembers from the case go with it.
 - Bots no longer have a type. Each has a model, and a coding agent or a terminal is chosen for a chat, not for the bot. The bots you made as Harness or Terminal answer on their model from now on, in their old chats too, unless you pick the coding agent there again; the terminals they have stay terminals. Permissions, plan mode and the other settings of a coding agent are set in the chat as well.
 - Kucedr takes far less of your processor and memory. While it waits for a reply or a command runs it takes about a tenth of the processor time it did, while it writes a reply about a third, and a command left running in the background costs next to nothing. It needs about half the memory, and with many chats that no longer grows while it waits. For this a reply appears in 15 small steps a second and spinners move 8 times a second, and code gets its colours once the model pauses.
 - The assistant and bots on a model ask before they read a file or list a folder outside the workspace and the folders you trust. In 1.3.0 only files that may hold passwords or keys asked. A background task cannot ask and is refused there, so trust the folders it needs in Settings › Permissions. On macOS and Linux their commands no longer see the rest of your home folder and of connected drives, apart from the folders of programming tools.
@@ -165,6 +166,8 @@ Changes since 1.3.0 (2026-12-21). On Windows, the Update button of 1.3.0 cannot 
 
 ### Fixed
 
+- A place you blocked in Settings › Permissions stays blocked when you rename or move it, or a folder above it, in Files. The block stayed on the old path, and the assistant could read the folder at its new one.
+- A folder whose name begins or ends with a space can be trusted or blocked in Settings › Permissions. The rule was saved for the name without the space, so it did not hold.
 - The message field sends what you typed. File names such as readme.md and addresses are no longer turned into links, and names such as `__init__` and sums such as 2 * 3 * 4 keep their signs.
 - Text pasted into the message field keeps its lines, blank lines and indentation, and a pasted table its rows and columns.
 - A message with files that is too large for the model comes back to the message field with its files, also when you have opened another chat meanwhile. It was lost.
@@ -389,6 +392,10 @@ Changes since 1.3.0 (2026-12-21). On Windows, the Update button of 1.3.0 cannot 
 
 ### Security
 
+- The assistant and its commands can no longer read the attachments of chats in other workspaces, the copies in which background tasks propose their changes, or the saved sessions of coding agents.
+- On macOS, Open folder in Settings › Workspaces shows a folder that has been made into an app in Finder instead of starting it.
+- A document exported from Files as HTML runs no scripts, also when its text contains some.
+- Files that commands leave in their temporary folder are deleted when Kucedr starts again.
 - An MCP tool set to Deny or Ask stays so when its server rewords the tool or its connection is changed. When a server allowed all of its tools, such a tool ran without asking again.
 - After an MCP server's connection is changed during a chat, its tools ask before they run until the server has listed them again.
 - A saved sign-in the assistant wants to use names the site and the account on its approval card, and is filled only on that site and only in fields you can see.

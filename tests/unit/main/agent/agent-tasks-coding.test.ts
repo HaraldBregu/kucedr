@@ -15,13 +15,23 @@ jest.mock('../../../../src/main/tasks', () => ({
 }));
 
 import { Agent } from '../../../../src/main/agent/agent';
+import { setHarness } from '../../../../src/main/agent/agent_store';
 import type { ExecSandbox } from '../../../../src/main/agent/sandbox';
 import { CodingSessions } from '../../../../src/main/coding/background';
+import { updateProfile } from '../../../../src/main/profile';
 import type { TaskRunner, TaskSchedule } from '../../../../src/main/tasks';
 import { closeHooks } from '../../../../src/main/tasks/tasks_hook_close';
 import { resolveWorkspace } from '../../../../src/main/workspaces/resolve';
+import { withinWorkspace } from '../../../../src/main/workspaces/within';
+import { writeWorkspaces } from '../../../../src/main/workspaces/write';
+import type { MemoryService } from '../../../../src/shared/memory_types';
 import { FakeCoder, lastReport, say } from './coder';
 
+const memory = {
+	capture: async () => undefined,
+	read: async () => '# Memory\n\n## Preferences\n- Is allergic to nuts',
+	getConfig: () => ({ includeInPrompt: true, enabled: true }),
+} as unknown as MemoryService;
 let coder: FakeCoder;
 let coding: CodingSessions;
 let agent: Agent;
@@ -32,7 +42,7 @@ beforeEach(() => {
 	fs.mkdirSync(resolveWorkspace('default').files, { recursive: true });
 	coder = new FakeCoder();
 	coding = new CodingSessions(coder.coder, path.join(root, `${randomUUID()}.json`));
-	agent = new Agent({ reset: jest.fn() } as unknown as ExecSandbox, undefined, coding);
+	agent = new Agent({ reset: jest.fn() } as unknown as ExecSandbox, () => memory, coding);
 	agent.start({ info: jest.fn(), error: jest.fn() });
 });
 afterEach(() => {
@@ -60,6 +70,28 @@ it('works in the folder of the task, on the model picked for it, and keeps its c
 it('has none of the tools of the assistant, nobody being there to answer for them', async () => {
 	await start();
 	expect(coder.turns[0].tools?.list ?? []).toEqual([]);
+});
+
+it('is told nothing of the user, unlike a chat with them', async () => {
+	await updateProfile('USER.md' as never, 'Is called Greta.');
+	const sent = (): string => JSON.stringify(coder.turns.at(-1)!.request);
+	await start();
+	expect(sent()).toContain('Tidy up');
+	expect(sent()).not.toMatch(/Greta|allergic/);
+
+	setHarness({ id: 'claude' });
+	await agent.send('What can I eat?', 'main', { type: 'default', sessionId: randomUUID() } as Parameters<Agent['send']>[2]);
+	expect(sent()).toContain('Greta');
+	expect(sent()).toContain('allergic');
+});
+
+it('does not run in a sealed case, whose log could not name what the coding agent does', async () => {
+	const workspaceId = randomUUID();
+	fs.mkdirSync(path.join(root, 'case'));
+	writeWorkspaces([{ id: workspaceId, name: 'Case', folder: path.join(root, 'case'), sealed: true }]);
+	await expect(start({ workspaceId })).resolves.toMatchObject({ error: expect.stringContaining('Remove the harness from this task') });
+	expect(coder.turns).toEqual([]);
+	expect(withinWorkspace(workspaceId, () => agent.listSessions('task'))).toEqual([]);
 });
 
 it('fails with the reason when the coding agent is signed out or breaks off', async () => {

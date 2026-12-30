@@ -131,6 +131,28 @@ it('tells nothing of a folder the workspace leaves out', async () => {
 	expect(prompts()[0]).not.toContain('diary');
 });
 
+it('tells nothing of such a folder when the workspace is reached through a link', async () => {
+	fs.symlinkSync(path.join(base, 'case'), path.join(base, 'shortcut'), 'junction');
+	fs.writeFileSync(
+		workspacesFile(),
+		JSON.stringify({ workspaces: [{ id: caseId, name: 'Case', folder: path.join(base, 'shortcut'), excluded: ['private'] }] })
+	);
+	const { change } = watch({ folder: '', quietSeconds: 5 }, { workspaceId: caseId, folder: path.join(base, 'case') });
+	change(path.join('private', 'diary.txt'));
+	await pass(60_000);
+	expect(runner).not.toHaveBeenCalled();
+	change('open.txt');
+	await pass(5_000);
+	expect(prompts()).toHaveLength(1);
+});
+
+(fs.existsSync(__filename.toUpperCase()) ? it : it.skip)('leaves it out for a task whose folder is spelled in another letter case too', async () => {
+	const { change } = watch({ folder: '', quietSeconds: 5 }, { workspaceId: caseId, folder: path.join(base, 'CASE') });
+	change(path.join('private', 'diary.txt'));
+	await pass(60_000);
+	expect(runner).not.toHaveBeenCalled();
+});
+
 it('watches the folder the task works in', () => {
 	const own = path.join(base, 'own');
 	fs.mkdirSync(own);

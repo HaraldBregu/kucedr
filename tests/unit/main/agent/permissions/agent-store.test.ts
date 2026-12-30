@@ -99,12 +99,13 @@ describe('agent store permissions', () => {
 
 	it('normalizes rules and keeps the default workspace grant', () => {
 		const saved = setPermissions({
-			read: { allow: [rule(' /repo '), rule('/repo')], deny: [] },
-			write: { allow: [], deny: [rule('/blocked')] },
+			read: { allow: [rule('/repo/'), rule('/repo')], deny: [] },
+			write: { allow: [], deny: [rule('/blocked ')] },
 			exec: { allow: [], deny: [] },
 		});
 		expect(saved.read.allow).toEqual([workspaceRule, stored('/repo')]);
 		expect(saved.write.allow).toEqual([workspaceRule]);
+		expect(saved.write.deny).toEqual([stored('/blocked ')]);
 		expect(saved.exec.allow).toEqual([workspaceRule]);
 	});
 

@@ -42,6 +42,7 @@ type PermissionRule = Permissions[PermissionKind][PermissionBucket][number];
 
 const KINDS: PermissionKind[] = ['read', 'write', 'exec'];
 const ruleKey = (rule: PermissionRule): string => `${rule.recursive}:${rule.root}`;
+const savedRules = ({ read, write, exec }: Permissions): string => JSON.stringify([read, write, exec]);
 
 const PermissionsPage: React.FC = () => {
 	const { t } = useTranslation();
@@ -56,7 +57,7 @@ const PermissionsPage: React.FC = () => {
 	const loaded = useRef('');
 
 	const show = (rules: Permissions): void => {
-		loaded.current = JSON.stringify(rules);
+		loaded.current = savedRules(rules);
 		setPermissions(rules);
 	};
 
@@ -80,8 +81,9 @@ const PermissionsPage: React.FC = () => {
 		const load = (): void =>
 			void Promise.all([window.agent.policyGet(), window.agent.getWorkspaceLocation()])
 				.then(([rules, location]) => {
-					// The event comes with every chat too: rows that are not saved yet stay while the saved rules are the same.
-					if (JSON.stringify(rules) !== loaded.current) show(rules);
+					// The event comes with every chat too, and each adds a protected place: rows that are not saved yet stay while the saved rules are the same.
+					if (savedRules(rules) !== loaded.current) show(rules);
+					else setPermissions((current) => current && { ...current, protected: rules.protected });
 					setWorkspace(location);
 				})
 				.catch((cause: unknown) => {
