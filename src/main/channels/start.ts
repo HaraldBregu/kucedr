@@ -3,6 +3,7 @@ import { utilityProcess } from 'electron';
 import type { ChannelEvent } from '../../shared/channel';
 import { commandEnvironment } from '../agent/execution/environment';
 import { pluginSettings } from '../plugins/plugins_settings';
+import { pluginWorkers } from '../plugins/plugins_workers';
 import { requireUnrestrictedNetwork } from '../privacy/state';
 import { channelsChanged } from './changed';
 import { deliver } from './deliver';
@@ -33,6 +34,9 @@ export function startChannel(id: string, agent: Omit<ChannelIo, 'send' | 'typing
 			serviceName: `${channel.title} channel`,
 			env: commandEnvironment(),
 		});
+		const worker = { folder: channel.directory, stop: () => void child.kill() };
+		pluginWorkers.add(worker);
+		child.once('exit', () => pluginWorkers.delete(worker));
 		entry.post = (command) => child.postMessage(command);
 		entry.kill = () => child.kill();
 		child.on('message', (event: ChannelEvent) => {

@@ -16,8 +16,10 @@ import { listPlugins } from './plugins_list';
 import { readPlugin } from './plugins_read';
 import { pluginsRoot } from './plugins_root';
 import { refreshPlugins } from './plugins_scan';
+import { stopPlugin } from './plugins_stop';
 import { pluginsStore } from './plugins_store';
 import { validatePluginContents } from './plugins_validate_contents';
+import { reloadPlugins } from './plugins_watch';
 import { phrase } from '../phrase';
 
 /** What a catalogue entry says the archive holds. */
@@ -57,6 +59,7 @@ export async function installPlugin(
 		const addresses = pluginMcpAddresses(destination);
 		if (existsSync(destination)) {
 			approvedCapabilities(manifest.id);
+			await stopPlugin(manifest.id, destination);
 			backup = path.join(root, `.backup-${manifest.id}.${randomUUID()}`);
 			await rename(destination, backup);
 		} else {
@@ -78,6 +81,10 @@ export async function installPlugin(
 		const installed = listPlugins().find((plugin) => plugin.id === manifest.id);
 		if (!installed) throw new Error(phrase('pluginUnreadable'));
 		return installed;
+	} catch (error) {
+		// Starts the channels again that were stopped for it.
+		reloadPlugins();
+		throw error;
 	} finally {
 		await rm(staging, { recursive: true, force: true });
 		if (backup) await rm(backup, { recursive: true, force: true });

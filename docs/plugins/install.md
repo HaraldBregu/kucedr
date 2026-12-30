@@ -75,7 +75,7 @@ The description, tags, `contains` and checksum come from the entry. For each ent
    - `themes/<id>`: `readTheme()` passes
    - `skills/<id>`: `validateSkill()` passes
 4. App ids must be valid and not provided by another plugin.
-5. If `~/.kucedr/plugins/<id>` exists, renames it to `.backup-<id>.<uuid>`. Otherwise the plugin is new: it is switched on and its `capabilities` are approved (see [mcp.md](mcp.md)).
+5. If `~/.kucedr/plugins/<id>` exists, ends the channels and local MCP servers that run in it (`plugins_stop.ts`) and renames it to `.backup-<id>.<uuid>`. Otherwise the plugin is new: it is switched on and its `capabilities` are approved (see [mcp.md](mcp.md)).
 6. Renames staging to `<id>`. If that fails, the backup is restored.
 7. A new plugin starts enabled; an update keeps its on or off state.
 7. Clears the scan cache and saves the plugin's MCP servers (see [mcp.md](mcp.md)), then returns the new `PluginInfo`. A saved remote server that still has the address of the replaced version moves to the new one; its sign-in goes along only when the host stays the same.
@@ -85,7 +85,7 @@ Installing the same id again is an in-place upgrade or downgrade. It keeps the o
 
 ## Remove
 
-`removePlugin(id)` (`plugins_remove.ts`) deletes the plugin folder and clears the cache. Bundled plugins can't be removed (`Built-in plugins can be disabled but not removed.`). It also drops the plugin's on or off state, its settings and secrets, the settings of its scripts, and the MCP servers saved from it, unless another plugin provides them too. `uninstallPlugin(id)` (`uninstall.ts`), which Settings and the agent call, does this, then removes the plugin's provider key and sign-in and closes its app windows.
+`removePlugin(id)` (`plugins_remove.ts`) switches the plugin off, ends the channels and local MCP servers that run in its folder, deletes the folder and clears the cache. Bundled plugins can't be removed (`Built-in plugins can be disabled but not removed.`). It also drops the plugin's on or off state, its settings and secrets, the settings of its scripts, and the MCP servers saved from it, unless another plugin provides them too. `uninstallPlugin(id)` (`uninstall.ts`), which Settings and the agent call, does this, then removes the plugin's provider key and sign-in and closes its app windows.
 
 ## Safety summary
 
