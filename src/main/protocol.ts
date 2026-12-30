@@ -378,7 +378,7 @@ export function isTrustedAppRendererUrl(url?: string): boolean {
 	const devOrigin = rendererDevOrigin();
 	try {
 		const parsed = new URL(url);
-		if (devOrigin && parsed.origin === devOrigin) return true;
+		if (devOrigin && parsed.origin === devOrigin) return ['/', '/index.html'].includes(parsed.pathname);
 		if (parsed.protocol !== 'file:') return false;
 		return (
 			path.resolve(fileURLToPath(parsed)) ===
