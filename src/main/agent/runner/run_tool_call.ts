@@ -270,7 +270,11 @@ export async function* runToolCall(
 		output = budgetError;
 		isError = true;
 	} else if (toolCall.name === 'ask' || screenSelection) {
-		if (!answerable) {
+		if (screenSelection && security.toolProfile === 'voice') {
+			output =
+				'Error: nothing can be picked on screen in a voice conversation. Ask the user aloud which of these sources to record, then call record_start with its id as sourceId.';
+			isError = true;
+		} else if (!answerable) {
 			output = screenSelection
 				? 'Error: screen source selection is only available in an interactive chat run.'
 				: 'Error: structured user input is only available in an interactive run.';
