@@ -177,6 +177,21 @@ async function ensureStarted(signal?: AbortSignal): Promise<BrowserContext> {
 							: route.continue()
 				).catch(() => undefined);
 			});
+			// Playwright does not see the first load of some tabs, such as one opened by a middle click, nor stops a redirect: Chrome
+			// itself holds every page load until its address is checked.
+			const loads = await launched.browser()!.newBrowserCDPSession();
+			loads.on('Fetch.requestPaused', ({ requestId, request }) => {
+				const uploadData = request.postDataEntries?.map(({ bytes }) => ({ bytes: Buffer.from(bytes ?? '', 'base64') }));
+				void shielded({ url: request.url, method: request.method, resourceType: 'mainFrame', uploadData }, undefined)
+					.catch(() => false)
+					.then((allowed) =>
+						allowed
+							? loads.send('Fetch.continueRequest', { requestId })
+							: loads.send('Fetch.failRequest', { requestId, errorReason: 'BlockedByClient' })
+					)
+					.catch(() => undefined);
+			});
+			await loads.send('Fetch.enable', { patterns: [{ urlPattern: '*', resourceType: 'Document' }] });
 			await launched.routeWebSocket(/.*/, async (socket) => {
 				const allowed = await shielded(
 					{ url: socket.url(), method: 'GET', resourceType: 'webSocket' },
