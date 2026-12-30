@@ -3,6 +3,7 @@ import { resolveContextWindow } from '../../models/context';
 import { getResolvedProvider } from '../../settings_store';
 import { getCompactModel, getModelId, getModelOptions, getProviderId } from '../agent_store';
 import { chatRoute } from '../chat_route';
+import { DEFAULT_MODEL_OUTPUT_TOKENS } from '../runner/run_model_output_limit';
 import { runModelTurn } from '../runner/run_model_turn';
 import type { Message, RuntimeEvent, RuntimeInput } from '../types';
 import type { KeyedLimiter } from '../limiter';
@@ -10,8 +11,6 @@ import { transcriptLine } from './transcript';
 import { splitChunks } from './chunks';
 import { textContent } from './text';
 import { phrase } from '../../phrase';
-
-const MAX_SUMMARY_TOKENS = 2_000;
 
 export async function summarize(
 	messages: Message[],
@@ -32,6 +31,14 @@ export async function summarize(
 	const provider = getResolvedProvider(profile.providerId);
 	if (!provider || !profile.modelId) throw new Error(phrase('compactNeedsModel'));
 	const contextWindow = await resolveContextWindow(provider, profile.modelId);
+	const quarter = contextWindow && Math.floor(contextWindow / 4);
+	const options = {
+		...profile.options,
+		max_output_tokens: undefined,
+		max_completion_tokens: undefined,
+		maxTokens: undefined,
+		max_tokens: quarter && quarter < DEFAULT_MODEL_OUTPUT_TOKENS ? quarter : undefined,
+	};
 	const chunks = splitChunks(
 		(seeded ? messages.slice(1) : messages).map(transcriptLine).filter(Boolean).join('\n\n'),
 		contextWindow
@@ -62,7 +69,7 @@ export async function summarize(
 			],
 			[],
 			deadline,
-			{ ...profile.options, max_output_tokens: MAX_SUMMARY_TOKENS },
+			options,
 			undefined,
 			'',
 			[],
@@ -77,7 +84,7 @@ export async function summarize(
 		}
 		deadline.throwIfAborted();
 		summary = result.value.content.trim();
-		if (!summary || result.value.toolCalls.length > 0)
+		if (!summary || result.value.toolCalls.length > 0 || result.value.stopReason === 'max_tokens')
 			throw new Error(phrase('compactUnusable'));
 	}
 	return summary;
