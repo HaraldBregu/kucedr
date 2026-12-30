@@ -1,6 +1,16 @@
 import { Marked } from 'marked';
 
-const parser = new Marked({ gfm: true });
+const parser = new Marked({
+	gfm: true,
+	walkTokens(token) {
+		if (token.type !== 'table') return;
+		// The parser drops the cells a row has beyond its header, so their text is put back here.
+		token.raw.split('\n').slice(2).forEach((line: string, index: number) => {
+			const cells = line.replace(/\\./g, 'x').trim().replace(/^\|/, '').split('|').slice(token.header.length);
+			for (const text of cells) if (text.trim()) token.rows[index].push({ text, tokens: [{ type: 'text', raw: text, text }], header: false, align: null });
+		});
+	},
+});
 const MARKS = new Set(['A', 'CODE', 'DEL', 'EM', 'STRONG']);
 
 export function markdownShape(markdown: string): string {
