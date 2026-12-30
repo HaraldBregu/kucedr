@@ -20,6 +20,7 @@ import { options as requestOptions } from './options';
 import { price } from './price';
 import { rates } from './rates';
 import { tokens } from './tokens';
+import { torn } from './torn';
 import { url } from './url';
 import type OpenAI from 'openai';
 import type {
@@ -42,6 +43,7 @@ import type {
 } from './llm_types';
 import { LlmContextOverflowError, LlmProviderAuthError } from './llm_types';
 import { chat as completeChat } from './chat';
+import { cut } from './cut';
 import { dsml } from './dsml';
 import { ended } from './ended';
 import { first } from './first';
@@ -907,6 +909,7 @@ export class LlmModel implements LlmAdapter {
 	}
 
 	private throwProviderError(err: unknown, model: string): never {
+		if (torn(err)) throw cut();
 		const status = (err as { status?: number }).status ?? 0;
 		const msg = (err as Error).message ?? String(err);
 		if (status === 401 || status === 403) throw new LlmProviderAuthError(msg, this.provider?.id);
