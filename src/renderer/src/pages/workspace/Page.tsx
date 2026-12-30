@@ -5,11 +5,15 @@ import type { WorkspaceTreeEntry } from '@shared/agent_types';
 import type { WorkspaceReader } from '@shared/app_types';
 import { PageContainer, Split } from '@/components/app/base/page';
 import { scoped } from '@/spaces/scoped';
+import { useSpaces } from '@/spaces/context';
 import { WorkspaceSidebar } from './Sidebar';
 import { WorkspaceViewer } from './Viewer';
 import { WorkspaceBreadcrumb } from './Breadcrumb';
 
 const SELECTED_FILE_KEY = 'workspace-selected-file';
+
+// The workspace of the file each entry of the window's history names. It outlives the page, which a workspace switch mounts again.
+const shown = new Map<string, string>();
 
 export default function WorkspacePage(): React.JSX.Element {
 	const { t } = useTranslation();
@@ -21,7 +25,9 @@ export default function WorkspacePage(): React.JSX.Element {
 	const [reader, setReader] = useState<WorkspaceReader>({ theme: 'system', font: 'system', headingFont: 'body', size: 13 });
 	const flushRef = useRef<() => Promise<void>>(null);
 	const initialized = useRef(false);
-	const path = new URLSearchParams(location.search).get('file');
+	const { current } = useSpaces();
+	const foreign = (shown.get(location.key) ?? current) !== current;
+	const path = foreign ? null : new URLSearchParams(location.search).get('file');
 	const pending = [...files];
 	let selectedFile: WorkspaceTreeEntry | null = path ? { type: 'file', path, name: path.split(/[\\/]/).pop() ?? path } : null;
 	while (pending.length > 0 && path) {
@@ -38,11 +44,15 @@ export default function WorkspacePage(): React.JSX.Element {
 		void (flushRef.current?.() ?? Promise.resolve()).then(() => selectFile(file), () => undefined);
 	}, [selectFile]);
 	useEffect(() => {
-		if (initialized.current) return;
+		if (!foreign) shown.set(location.key, current);
+	}, [foreign, location.key, current]);
+	useEffect(() => {
+		if (initialized.current && !foreign) return;
 		initialized.current = true;
 		const saved = localStorage.getItem(scoped(SELECTED_FILE_KEY));
-		if (!path && saved && (navigationType !== 'POP' || location.key === 'default')) selectFile({ type: 'file', path: saved, name: saved.split(/[\\/]/).pop() ?? saved }, true);
-	}, [location.key, navigationType, path, selectFile]);
+		if (!path && saved && (foreign || navigationType !== 'POP' || location.key === 'default')) selectFile({ type: 'file', path: saved, name: saved.split(/[\\/]/).pop() ?? saved }, true);
+		else if (foreign) navigate('/workspace', { replace: true });
+	}, [foreign, location.key, navigate, navigationType, path, selectFile]);
 	useEffect(() => {
 		void window.app.getWorkspaceWideContent().then(setWide);
 	}, []);
