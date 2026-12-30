@@ -31,7 +31,7 @@ import { createSkillRegistrySnapshot } from '../../agent/skills';
 import type { BotJobs } from './delegate';
 import { mainOnly } from './main';
 import { mcpIds } from './mcp';
-import { triggerSchema } from './trigger';
+import { triggerSchema } from '../../tasks/tasks_trigger_schema';
 import { OWN_SKILL_HARNESS } from '../../../shared/skills_types';
 
 // One background task of a bot.

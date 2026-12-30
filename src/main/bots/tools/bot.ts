@@ -9,7 +9,7 @@ import { botNeeds } from '../needs';
 import { delegate, type BotJobs } from './delegate';
 import { checkEngines } from './engines';
 import { manage, botProperties, botUpdate, taskProperties } from './manage';
-import { triggerSchema } from './trigger';
+import { triggerSchema } from '../../tasks/tasks_trigger_schema';
 
 // What a call needs before it runs. What a terminal waits for is the user's to answer, so they are asked before anything goes there.
 const needed = (input: Record<string, unknown>): ToolCapability | undefined => {

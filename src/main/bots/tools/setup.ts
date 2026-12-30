@@ -5,7 +5,7 @@ import { tool } from '../../agent/tools/tool';
 import type { Tool } from '../../agent/types';
 import { retask } from './retask';
 import { shownTasks } from './shown';
-import { triggerSchema } from './trigger';
+import { triggerSchema } from '../../tasks/tasks_trigger_schema';
 
 const inputSchema = z.strictObject({
 	action: z.enum(['show', 'add', 'change', 'remove']),

@@ -1,7 +1,7 @@
 import { z } from 'zod';
-import { BOT_COMMAND_MAX, BOT_FOLDER_MAX, BOT_URL_MAX } from '../../../shared/bot';
+import { BOT_COMMAND_MAX, BOT_FOLDER_MAX, BOT_URL_MAX } from '../../shared/bot';
 
-// What starts a bot's background task, as the bot tools take it.
+// What starts a background task, as the bot tools and the task tool take it.
 export const triggerSchema = z.discriminatedUnion('kind', [
 	z.strictObject({ kind: z.literal('schedule'), cron: z.string().describe('Five-field cron, such as 0 9 * * 1-5 for weekdays at 09:00; at most once every 5 minutes.') }),
 	z.strictObject({ kind: z.literal('files'), folder: z.string().max(BOT_FOLDER_MAX).describe('A folder in the one the bot works in (its own folder, else the workspace files), relative to it, empty for all of it; the task starts when a file in it changes.') }),

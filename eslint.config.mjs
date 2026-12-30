@@ -50,6 +50,10 @@ export default tseslint.config(
 		},
 	},
 	{
+		files: ['packages/icons/**/*.js'],
+		rules: { '@typescript-eslint/explicit-function-return-type': 'off' },
+	},
+	{
 		files: ['src/main/agent/**'],
 		rules: {
 			'no-restricted-imports': [
