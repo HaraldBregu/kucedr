@@ -16,6 +16,7 @@ import { channelWatchers } from '../channels/changed';
 import { linkCode } from '../channels/code';
 import { listChannels } from '../channels/list';
 import { channelMenu } from '../channels/menu';
+import { channelReader } from '../channels/reader';
 import type { ChannelIo } from '../channels/receive';
 import { channelRecord } from '../channels/record';
 import { removeChannel } from '../channels/remove';
@@ -92,7 +93,10 @@ export class ChannelsIpc implements IpcModule<Dependencies> {
 			const who = z.string().parse(sender);
 			const { links } = channelRecord(channel);
 			const conversation = Object.hasOwn(links, who) ? (links[who]!.conversation ?? who) : undefined;
-			for (const chat of unlinkSender(channel, who)) cancel(chat);
+			for (const chat of unlinkSender(channel, who)) {
+				cancel(chat);
+				if (!channelReader(chat)) bots.hush(chat);
+			}
 			if (conversation) channelMenu(channel, conversation, false);
 			return channelsState();
 		});
@@ -101,7 +105,10 @@ export class ChannelsIpc implements IpcModule<Dependencies> {
 			return channelsState();
 		});
 		trusted.command(AppChannels.channelsRemove, (id) => {
-			for (const chat of removeChannel(known(id))) cancel(chat);
+			for (const chat of removeChannel(known(id))) {
+				cancel(chat);
+				bots.hush(chat);
+			}
 			return channelsState();
 		});
 		// The bot a channel added to a chat app talks to, one channel of a chat app for each bot; a new pick starts a new chat.
