@@ -179,6 +179,13 @@ const isRemote = (callers?: readonly string[]): boolean => callers?.some((caller
 // Whether a job is the work of a terminal the bot opened by itself, not a task handed to it.
 const selfOpened = (job: JobRecord): boolean => job.callers.at(-1) === job.bot;
 
+// Why a bot named on a note of the board starts nothing on it.
+const notStarted = (bot: Bot | undefined, note: BoardNote): string | undefined => {
+	if (!bot) return 'The bot was deleted.';
+	if ((bot.workspace ?? DEFAULT_WORKSPACE) !== note.workspace) return 'The bot was moved to another workspace.';
+	return bot.disabled ? 'The bot was switched off.' : undefined;
+};
+
 // The harness of the bots, apart from the main agent's: their runs, with a queue of their own, their chats, memory and skills, the
 // tools and MCP tools picked for each, the work handed to them and between them, their own tasks and what starts those, and the
 // three ways a chat of a bot runs: through the bot's model (engines/model), on a coding agent picked for the chat
@@ -1560,24 +1567,27 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 				if (note.reads[id]) continue;
 				const bot = listBots().find((item) => item.id === id);
 				if (bot?.disabled) continue;
-				if (!bot || (bot.workspace ?? DEFAULT_WORKSPACE) !== note.workspace) {
-					this.boardMark(note.id, id, { state: 'skipped', why: bot ? 'The bot was moved to another workspace.' : 'The bot was deleted.' });
+				const why = notStarted(bot, note);
+				if (!bot || why) {
+					this.boardMark(note.id, id, { state: 'skipped', why });
 					continue;
 				}
 				whenOnline(bot, undefined, `board:${note.id}:${id}`, () => {
-					this.takeNote(bot, note.id);
+					this.takeNote(id, note.id);
 					return true;
 				});
 			}
 	}
 
-	// A bot reads a note named it on and decides with its model whether it is work for it; it starts on it only if so.
-	private takeNote(bot: Bot, noteId: string): void {
+	// A bot reads a note named it on and decides with its model whether it is work for it; it starts on it only if so. One switched off
+	// while the note waited for the network leaves it for the next pick up.
+	private takeNote(botId: string, noteId: string): void {
 		if (this.leaving || isVaultLocked()) return;
+		const bot = listBots().find((item) => item.id === botId);
 		let note: BoardNote | undefined;
 		try {
 			note = loadNotes().find((item) => item.id === noteId);
-			if (!note || note.reads[bot.id]) return;
+			if (!note || note.reads[botId] || !bot || notStarted(bot, note)) return;
 			markRead(note.id, bot.id, { state: 'read' });
 		} catch (error) {
 			console.warn('[Bot]', 'The board could not be read.', error);
@@ -1598,6 +1608,9 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 	// that comes up.
 	private runBoard(bot: Bot, note: BoardNote, from: string, why: string): void {
 		if (this.leaving) return;
+		// It may have been switched off while it was deciding.
+		const off = notStarted(listBots().find((item) => item.id === bot.id), note);
+		if (off) return this.boardMark(note.id, bot.id, { state: 'skipped', why: off });
 		const { workspace: workspaceId, chain } = note;
 		const sessionId = randomUUID();
 		const startedAt = Date.now();
