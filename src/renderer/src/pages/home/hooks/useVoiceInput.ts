@@ -36,7 +36,7 @@ export function useVoiceInput({
 			if (activeDictationMode === 'dictate') updateMode('chat');
 		},
 	});
-	const recorder = useAudioRecorder();
+	const recorder = useAudioRecorder({ onEnded: () => void confirmDictation() });
 	const voiceButtonMode = useVoiceButtonMode(model);
 	const [transcriptionErrorMessage, setTranscriptionErrorMessage] = useState<string | null>(null);
 	const [transcribingRecording, setTranscribingRecording] = useState(false);

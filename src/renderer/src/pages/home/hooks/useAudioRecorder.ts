@@ -103,7 +103,7 @@ function objectUrlForBlob(blob: Blob): string | undefined {
 	return URL.createObjectURL(blob);
 }
 
-export function useAudioRecorder() {
+export function useAudioRecorder({ onEnded }: { readonly onEnded: () => void }) {
 	const [status, setStatus] = useState<AudioRecorderStatus>('idle');
 	const [permissionState, setPermissionState] =
 		useState<AudioRecorderPermissionState>('unknown');
@@ -120,6 +120,13 @@ export function useAudioRecorder() {
 	const clockRef = useRef<number | null>(null);
 	const discardOnStopRef = useRef(false);
 	const stopResolverRef = useRef<((recording: AudioRecording | null) => void) | null>(null);
+	// The recording of a microphone that went away, until stop takes it.
+	const endedRef = useRef<AudioRecording | null>(null);
+	const onEndedRef = useRef(onEnded);
+
+	useEffect(() => {
+		onEndedRef.current = onEnded;
+	}, [onEnded]);
 
 	const stopClock = useCallback((): void => {
 		if (clockRef.current === null) return;
@@ -197,6 +204,7 @@ export function useAudioRecorder() {
 			recorderRef.current = recorder;
 			setStream(stream);
 			chunksRef.current = [];
+			endedRef.current = null;
 			startedAtMsRef.current = Date.now();
 
 			recorder.ondataavailable = (event): void => {
@@ -209,9 +217,15 @@ export function useAudioRecorder() {
 			};
 
 			recorder.onstop = (): void => {
+				if (recorderRef.current !== recorder) return;
 				const chunks = chunksRef.current;
 				const shouldDiscard = discardOnStopRef.current;
-				const resolveStop = stopResolverRef.current;
+				const resolveStop =
+					stopResolverRef.current ??
+					((recording: AudioRecording | null): void => {
+						endedRef.current = recording;
+						onEndedRef.current();
+					});
 				const durationMs = Math.max(0, Date.now() - startedAtMsRef.current);
 				const recorderMimeType = recorder.mimeType || mimeType || 'audio/webm';
 
@@ -219,13 +233,13 @@ export function useAudioRecorder() {
 				setStatus('idle');
 
 				if (shouldDiscard || chunks.length === 0) {
-					resolveStop?.(null);
+					resolveStop(null);
 					return;
 				}
 
 				const blob = new Blob(chunks, { type: recorderMimeType });
 				if (blob.size === 0) {
-					resolveStop?.(null);
+					resolveStop(null);
 					return;
 				}
 
@@ -234,7 +248,7 @@ export function useAudioRecorder() {
 					lastModified: Date.now(),
 				});
 
-				resolveStop?.({
+				resolveStop({
 					id: createRecordingId(),
 					file,
 					url: objectUrlForBlob(blob),
@@ -260,7 +274,9 @@ export function useAudioRecorder() {
 
 	const stop = useCallback(async (): Promise<AudioRecording | null> => {
 		const recorder = recorderRef.current;
-		if (!recorder || recorder.state === 'inactive') return null;
+		const ended = endedRef.current;
+		endedRef.current = null;
+		if (!recorder || recorder.state === 'inactive') return ended;
 
 		setStatus('stopping');
 		stopClock();
