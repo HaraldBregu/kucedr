@@ -29,7 +29,7 @@ export function Folder({ sessionId }: { readonly sessionId: string }): ReactElem
 
 	if (!folder) return null;
 	return (
-		<div className="-mb-2 mr-auto mt-1 flex min-w-6 shrink-[999] items-center gap-2">
+		<div className="-mb-2 mt-1 flex min-w-6 shrink-[999] items-center gap-2">
 			<Tooltip>
 				<TooltipTrigger
 					render={

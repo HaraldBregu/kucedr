@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ChatContainerContent, ChatContainerRoot, ChatContainerScrollAnchor } from '@/components/ui/chat-container';
 import { ScrollButton } from '@/components/ui/scroll-button';
 import { chatLinks, type ChatLink, type WorkspaceIndex } from '@/pages/home/components/links';
+import { Branch } from '@/pages/home/components/Branch';
 import { Folder } from '@/pages/home/components/Folder';
 import { workspaceIndex } from '@/pages/home/components/workspace';
 import { historyToChatMessages, type HomeChatMessage } from '@/pages/home/context';
@@ -67,8 +68,9 @@ export function TaskSession({
 					<ScrollButton type="button" aria-label={t('chat.scrollToLatest', 'Scroll to latest')} className="pointer-events-auto dark:bg-muted dark:hover:bg-accent" />
 				</div>
 			</ChatContainerRoot>
-			<div className="mx-auto flex w-full max-w-4xl shrink-0 px-4">
+			<div className="mx-auto flex w-full max-w-4xl shrink-0 items-start gap-1 px-4">
 				<Folder sessionId={sessionId} />
+				<Branch sessionId={sessionId} />
 			</div>
 		</>
 	);

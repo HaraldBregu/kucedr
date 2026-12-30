@@ -23,6 +23,7 @@ import { currentWorkspace } from '../workspaces/current';
 import { sandboxSystemReads } from './sandbox/reads';
 import { privateKeys } from './sandbox/keys';
 import { configWrites } from './sandbox/configs';
+import { sharedGitWrites } from './sandbox/shared_git';
 import { CONFIG_NAMES } from './permissions/config_target';
 import { sandboxCredentials } from './sandbox/credentials';
 import { refused } from './sandbox/sites';
@@ -365,7 +366,8 @@ export class ExecSandbox {
 		const permissions = getPermissions();
 		const roots = (rules: PermissionRule[]): string[] => rules.map((rule) => rule.root);
 		const intact = (rule: PermissionRule): boolean => !isRedirected(rule.root, roots(permissions.exec.allow));
-		const execAllow = permissions.exec.allow.filter(intact);
+		const { git } = currentWorkspace();
+		const execAllow: PermissionRule[] = [...permissions.exec.allow.filter(intact), ...(git ? [{ root: git, recursive: true }] : [])];
 		const approvedRoots = approved.filter((grant) => grant.kind === 'exec').map((grant) => grant.root);
 		const explicitReadDenies = roots([...permissions.exec.deny, ...permissions.read.deny]);
 		const explicitWriteDenies = roots([...permissions.exec.deny, ...permissions.write.deny]);
@@ -382,7 +384,7 @@ export class ExecSandbox {
 		const plain = (root: string): string => (process.platform === 'darwin' ? root.replace(/[*?[\]]/g, '?') : root);
 		const temporary = path.join(realPath(path.dirname(this.temporaryDirectory)), path.basename(this.temporaryDirectory));
 		const servers = realPath(mcpLocalRoot());
-		const configs = configWrites([...roots(execAllow), ...approvedRoots]);
+		const configs = [...configWrites([...roots(execAllow), ...approvedRoots]), ...(git ? sharedGitWrites(git) : [])];
 		const denyWrite = [
 			...explicitWriteDenies,
 			...getDefaultWritePaths().filter((value) =>

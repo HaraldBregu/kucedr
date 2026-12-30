@@ -19,6 +19,7 @@ import { Model } from '@/pages/home/Model';
 import { Usage } from '@/pages/home/Usage';
 import { AttachmentButton } from '@/pages/home/attachments/Button';
 import { AttachmentTray } from '@/pages/home/attachments/Tray';
+import { Branch } from '@/pages/home/components/Branch';
 import { Folder } from '@/pages/home/components/Folder';
 import { FollowUps } from '@/pages/home/components/FollowUps';
 import { LibraryPicker } from '@/pages/home/components/LibraryPicker';
@@ -42,7 +43,7 @@ export function Chat({ bot }: { readonly bot: Bot }): ReactElement {
 	const navigate = useNavigate();
 	const { chatFullWidth } = useApp();
 	const chatWidth = !chatFullWidth && 'max-w-3xl';
-	const { sessionId } = useChatSession();
+	const { sessionId, setSessionId } = useChatSession();
 	const voice = useVoiceMode();
 	const agent = useHomeAgent({ setMode: voice.updateMode });
 	const scroll = useRef<StickToBottomContext>(null);
@@ -170,7 +171,10 @@ export function Chat({ bot }: { readonly bot: Bot }): ReactElement {
 						}
 					/>
 					<div className="flex items-start justify-end gap-2">
-						<Folder sessionId={sessionId} />
+						<div className="mr-auto flex min-w-0 shrink-[999] items-start gap-1">
+							<Folder sessionId={sessionId} />
+							<Branch sessionId={sessionId} busy={agent.isLoading} onStart={setSessionId} />
+						</div>
 						{model?.modelId && !agent.harness ? (
 							<Usage
 								sessionId={sessionId}

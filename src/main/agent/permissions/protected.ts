@@ -86,7 +86,7 @@ export function protectedRoots(): { read: string[]; write: string[]; writable: s
 	return {
 		read: [...new Set(read)],
 		write: [...new Set(write.map(realPath))],
-		writable: [workspace.files, workspace.library, skillsRoot].filter((folder) => !isRedirected(folder, [data])).map(realPath),
+		writable: [workspace.files, workspace.library, skillsRoot, ...(workspace.git ? [workspace.git] : [])].filter((folder) => !isRedirected(folder, [data])).map(realPath),
 		foreign: foreign.filter((root) => !closed.includes(root)),
 		open,
 	};
