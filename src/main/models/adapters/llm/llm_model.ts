@@ -892,9 +892,10 @@ export class LlmModel implements LlmAdapter {
 		const msg = (err as Error).message ?? String(err);
 		if (status === 401 || status === 403) throw new LlmProviderAuthError(msg, this.provider?.id);
 		if (
+			status !== 402 &&
 			status !== 429 &&
 			status < 500 &&
-			!/rate.?limit/i.test(msg) &&
+			!/rate.?limit|image[^.]*exceed/i.test(msg) &&
 			/context|too long|max.*tokens|exceed/i.test(msg)
 		) {
 			throw new LlmContextOverflowError(msg);
