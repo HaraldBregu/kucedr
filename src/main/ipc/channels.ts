@@ -100,7 +100,8 @@ export class ChannelsIpc implements IpcModule<Dependencies> {
 				cancel(chat);
 				if (!channelReader(chat)) bots.hush(chat);
 			}
-			if (conversation) channelMenu(channel, conversation, false);
+			const left = Object.entries(channelRecord(channel).links).map(([other, link]) => link.conversation ?? other);
+			if (conversation && !left.includes(conversation)) channelMenu(channel, conversation, false);
 			channelsChanged();
 			return channelsState();
 		});

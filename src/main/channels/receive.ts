@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { answering } from './answering';
+import { askers } from './askers';
 import { channelsChanged } from './changed';
 import { linkCodes } from './code';
 import { channelCommands } from './commands';
@@ -141,7 +142,11 @@ export async function receive(channelId: string, raw: unknown, io: ChannelIo, no
 		answering.set(place, messageId);
 		io.typing(conversation.id);
 		typing = setInterval(() => io.typing(conversation.id), TYPING_MS);
-		const run: ChannelIo['run'] = (chat, words, turn) => (stopped.has(channelId) ? Promise.resolve('') : io.run(chat, words, turn));
+		const run: ChannelIo['run'] = (chat, words, turn) => {
+			if (stopped.has(channelId)) return Promise.resolve('');
+			askers.set(chat, sender.id);
+			return io.run(chat, words, turn).finally(() => askers.delete(chat));
+		};
 		const reply = await converse(channelId, { sender: sender.id, conversation: conversation.id }, text, now - lag + usual, run);
 		if (reply === '' && !stopped.has(channelId)) io.send(conversation.id, phrase('channelNoAnswer'), messageId);
 	} catch (error) {
