@@ -56,6 +56,7 @@ import { sessionBot } from '../bots/session';
 import { sessionFolder } from '../folder';
 import { relist } from '../relist';
 import { pullRequest } from '../git/pull';
+import { restoreTrees } from '../git/restore';
 import { startTree } from '../git/start';
 import { gitState } from '../git/state';
 import { switchBranch } from '../git/switch';
@@ -442,6 +443,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 	readonly name = 'agent';
 
 	register({ logger, agent, bots, chats, windows, apps, showRoute }: AgentIpcDeps, eventBus: EventBus): void {
+		restoreTrees();
 		const renderer = new AgentRenderer(windows, apps);
 		const mainAccess = renderer.assert.bind(renderer);
 		const workspaceAccess = renderer.assertWorkspace.bind(renderer);
