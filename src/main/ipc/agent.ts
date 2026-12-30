@@ -518,7 +518,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 				const watcher = watch(root, { recursive: true }, (type, file) => {
 					if (!file || file.split(path.sep).some((part) => part === '.git' || part === 'node_modules')) return;
 					if (excluded.some((folder) => isPathWithin(folder, path.join(root, file)))) return;
-					const event: WorkspaceChangeEvent = { type, path: file };
+					const event: WorkspaceChangeEvent = { type, path: file.split(path.sep).join('/') };
 					for (const contents of workspaceContents(id))
 						if (renderer.seesWorkspace(contents)) contents.send(AgentChannels.workspaceChanged, event);
 				}).on('error', () => {
