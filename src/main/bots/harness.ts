@@ -1549,13 +1549,15 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 	}
 
 	// The board when the app starts: a bot that was deciding on a note never decided, and one whose chat on a note does not go on
-	// never ends it. One that goes on is marked when that ends.
+	// never ends it. One that goes on, or that what it handed on wakes again, is marked when that ends.
 	private boardCut(): void {
 		if (isVaultLocked()) return;
+		const goesOn = (session: string): boolean =>
+			this.left.has(session) || this.handing(session) || [...this.jobs.values()].some((job) => job.callerSession === session && !job.silent && job.report !== undefined);
 		try {
 			for (const note of loadNotes())
 				for (const [bot, read] of Object.entries(note.reads))
-					if (read.state === 'read' || (read.state === 'working' && (!read.session || !this.left.has(read.session))))
+					if (read.state === 'read' || (read.state === 'working' && (!read.session || !goesOn(read.session))))
 						markRead(note.id, bot, { ...read, state: 'failed', why: 'The app closed before it ended.' });
 		} catch (error) {
 			console.warn('[Bot]', 'The board could not be read.', error);
