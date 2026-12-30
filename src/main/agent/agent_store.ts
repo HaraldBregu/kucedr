@@ -268,15 +268,22 @@ export function getPermissions(): PermissionsSchema {
 		excludedFolders(workspace.id)
 	);
 }
-export function setPermissions(permissions: PermissionsSchema): PermissionsSchema {
+export function setPermissions(permissions: PermissionsSchema, reset = false): PermissionsSchema {
 	const workspace = currentWorkspace();
 	const own: PermissionRule = { root: path.resolve(workspace.files), recursive: true };
 	const given = normalizePermissionsSchema(permissions).permissions;
 	const before = normalizePermissionsSchema(storedPermissions(workspace)).permissions;
 	const stored = withoutDefaultPermissions(given, own);
-	for (const kind of ['read', 'write', 'exec'] as const)
+	const hidden = reset ? [] : excludedFolders(workspace.id);
+	for (const kind of ['read', 'write', 'exec'] as const) {
 		if ([given, before].every((rules) => rules[kind].allow.some((rule) => rule.root === own.root && rule.recursive)))
 			stored[kind].allow.push(own);
+		// permissionsView leaves these rules out, so that they are missing in what the page sends back does not remove them.
+		const { deny } = stored[kind];
+		for (const rule of before[kind].deny)
+			if (rule.recursive && hidden.includes(rule.root) && !deny.some((entry) => entry.recursive && entry.root === rule.root))
+				deny.push(rule);
+	}
 	if (workspace.id === DEFAULT_WORKSPACE) {
 		const { droppedRules: _droppedRules, ...document } = getAgentProfileDocument('chat');
 		setAgentProfileDocument('chat', { ...document, permissions: stored });
@@ -302,5 +309,5 @@ export function addPermissionRule(
 	});
 }
 export function resetPermissions(): PermissionsSchema {
-	return setPermissions(EMPTY_PERMISSIONS);
+	return setPermissions(EMPTY_PERMISSIONS, true);
 }
