@@ -10,6 +10,8 @@ export type ChatLink =
 	| { kind: 'file' | 'folder'; key: string; path: string; name: string; parent: string }
 	| { kind: 'asset'; key: string; path: string; name: string; parent: string };
 
+export type WebLink = Extract<ChatLink, { kind: 'web' }>;
+
 // folder: the one the chat works in, when a bot or a task has one of its own; its relative paths start there.
 export type WorkspaceIndex = { root: string; folder?: string; kinds: ReadonlyMap<string, 'file' | 'directory'> };
 
@@ -33,7 +35,7 @@ function plain(text: string): string {
 		.trim();
 }
 
-function same(url: string): string {
+export function same(url: string): string {
 	try {
 		const parsed = new URL(url);
 		const params = [...parsed.searchParams].filter(([name]) => !name.startsWith('utm_'));
@@ -49,7 +51,7 @@ function named(value: unknown): Route | undefined {
 	return value === 'private' || value === 'tor' || value === 'proxy' || value === 'vpn' ? value : undefined;
 }
 
-function web(match: RegExpMatchArray, description: string, tool = false, route?: Route): ChatLink {
+function web(match: RegExpMatchArray, description: string, tool = false, route?: Route): WebLink {
 	const url = (match[2] ?? match[0]).replace(/(?<![.,;:!?*_])[.,;:!?*_]+$/, '');
 	const address = url.replace(/^https?:\/\//, '');
 	const host = address.split(/[/?#]/)[0];
@@ -92,6 +94,18 @@ function add(links: Map<string, ChatLink>, link: ChatLink | undefined): void {
 	if (!known) links.set(link.key, link);
 	else if (known.kind === 'web' && link.kind === 'web' && link.route && known.route !== 'tor' && known.route !== 'proxy' && known.route !== 'vpn')
 		links.set(link.key, { ...known, route: link.route });
+}
+
+// The websites a reply's text links to, each once; code, pictures and addresses on this machine or network are left out.
+export function webLinks(content: string): WebLink[] {
+	const links = new Map<string, WebLink>();
+	for (const line of content.replace(/```[\s\S]*?(?:```|$)|`[^`\n]*`|!\[[^\]]*\]\([^)]*\)/g, '').split('\n'))
+		for (const match of line.matchAll(LINK)) {
+			const link = web(match, plain(line));
+			const host = URL.canParse(link.url) ? new URL(link.url).hostname : '';
+			if (/\.(?:[a-z]{2,}|xn--[a-z\d-]+)$/.test(host) && !/\.(?:local|internal|localhost|lan)$/.test(host) && !links.has(link.key)) links.set(link.key, link);
+		}
+	return [...links.values()];
 }
 
 export function chatLinks(messages: readonly HomeChatMessage[], workspace?: WorkspaceIndex): ChatLink[] {

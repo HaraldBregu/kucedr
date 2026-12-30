@@ -32,6 +32,7 @@ import { Hidden } from './Hidden';
 import { Granted } from './Granted';
 import { Sent } from './Sent';
 import { ImageGallery } from './ImageGallery';
+import { Sites } from './Sites';
 import { BotCards } from '../bots/Cards';
 import { cardedBots } from '../bots/carded';
 import { generatedMedia } from './media';
@@ -171,6 +172,7 @@ export const AssistantMessage = memo(function AssistantMessage({
 	onRegenerate,
 	canAct = false,
 	onContinue,
+	searched = '',
 }: {
 	readonly sessionId?: string;
 	readonly message: AgentMessage;
@@ -183,6 +185,8 @@ export const AssistantMessage = memo(function AssistantMessage({
 	readonly onRegenerate?: (messageId: string) => void;
 	readonly canAct?: boolean;
 	readonly onContinue?: (prompt: string) => void;
+	// The addresses the chat's web searches found, one per line.
+	readonly searched?: string;
 }): ReactElement {
 	const { t } = useTranslation();
 	const { speak, isSpeaking, errorMessage: speakErrorMessage, clearError } = useReadMessageAloud();
@@ -456,6 +460,7 @@ export const AssistantMessage = memo(function AssistantMessage({
 						) : null}
 						{!isStreaming && markdownContent ? <Claims content={markdownContent} /> : null}
 					</div>
+					{!bot && !isStreaming && <Sites content={markdownContent} searched={searched} />}
 					<MessageActions className="mt-1 gap-1">
 						<Button
 							type="button"
