@@ -314,7 +314,7 @@ async function runExec(
 				...shown(output),
 				durationMs: Date.now() - startedAt,
 			});
-		}, yieldMs);
+		}, Math.min(yieldMs, MAX_WAIT_MS - (Date.now() - startedAt)));
 		const abort = (): void => {
 			aborted = true;
 			terminateProcessTree(child);

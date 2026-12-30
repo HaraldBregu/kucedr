@@ -4,6 +4,7 @@ import { existsSync, lstatSync, statSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 import {
 	SandboxManager,
 	VENDORED_SRT_WIN_EXE,
@@ -59,6 +60,8 @@ const CLOSED_BELOW_CWD =
 const GIT_SETTINGS =
 	/(?:^|[\s/\\'"`:])\.git(?:[/\\]+(?:hooks|config|config\.worktree|commondir)(?![\w.-])|[/\\]*(?![\w./\\-]))/i;
 
+const HELD_MS = 60_000;
+
 export interface SandboxedCommand {
 	command: string;
 	args: string[];
@@ -70,7 +73,8 @@ export class ExecSandbox {
 	private fingerprint: string | undefined;
 	private proxy: Awaited<ReturnType<typeof openProxy>> | undefined;
 	private transition: Promise<void> = Promise.resolve();
-	private readonly children = new Set<ChildProcess>();
+	private readonly children = new Map<ChildProcess, string>();
+	private readonly starting = new Map<string, string>();
 	readonly temporaryDirectory = path.join(userDataLocation(), 'sandbox');
 	private readonly readOnlyDirectory = path.join(userDataLocation(), 'readonly');
 	private readonly readOnlyFolders = new Map<string, string>();
@@ -92,7 +96,22 @@ export class ExecSandbox {
 		readOnly = false
 	): Promise<SandboxedCommand> {
 		if (readOnly) return this.wrapReadOnly(command, commandId);
-		await this.ensureReady();
+		try {
+			await this.ensureReady(commandId, signal);
+			return await this.wrapReady(command, cwd, commandId, signal, approved);
+		} finally {
+			// Held until track() knows the process: the caller starts it before this runs.
+			setImmediate(() => this.starting.delete(commandId));
+		}
+	}
+
+	private async wrapReady(
+		command: string,
+		cwd: string,
+		commandId: string,
+		signal: AbortSignal | undefined,
+		approved: readonly PermissionGrant[]
+	): Promise<SandboxedCommand> {
 		if (!lstatSync(this.temporaryDirectory, { throwIfNoEntry: false })?.isDirectory()) {
 			await fs.rm(this.temporaryDirectory, { force: true });
 			await fs.mkdir(this.temporaryDirectory, { recursive: true });
@@ -137,10 +156,10 @@ export class ExecSandbox {
 	}
 
 	track(child: ChildProcess): void {
-		for (const previous of this.children) {
+		for (const previous of this.children.keys()) {
 			if (!processTreeAlive(previous)) this.children.delete(previous);
 		}
-		this.children.add(child);
+		this.children.set(child, this.place());
 		child.once('close', () => {
 			if (!processTreeAlive(child)) this.children.delete(child);
 		});
@@ -327,16 +346,32 @@ export class ExecSandbox {
 		this.proxy = undefined;
 	}
 
-	private async ensureReady(): Promise<void> {
+	private async ensureReady(commandId: string, signal?: AbortSignal): Promise<void> {
+		const place = this.place();
+		const until = Date.now() + HELD_MS;
+		while (!(await this.enter(commandId, place))) {
+			do {
+				if (Date.now() > until) throw new Error(phrase('sandboxHeld'));
+				await delay(250, undefined, { signal });
+			} while (this.held(place));
+		}
+	}
+
+	private async enter(commandId: string, place: string): Promise<boolean> {
 		const { config, apart, fingerprint } = await this.configuration();
-		const ready = (): boolean => this.fingerprint === fingerprint && SandboxManager.isSandboxingEnabled();
-		if (ready()) return;
+		const ready = (): boolean => {
+			if (this.fingerprint !== fingerprint || !SandboxManager.isSandboxingEnabled()) return false;
+			this.starting.set(commandId, place);
+			return true;
+		};
+		if (ready()) return true;
 		await this.turn(async () => {
 			if (ready()) return;
 			if (!SandboxManager.isSupportedPlatform()) {
 				throw new Error(phrase('sandboxUnavailable', { platform: process.platform }));
 			}
 			await fs.mkdir(this.temporaryDirectory, { recursive: true });
+			if (this.held(place)) return;
 			if (SandboxManager.isSandboxingEnabled()) await this.reset();
 			try {
 				if (process.platform === 'win32') await shareHelper(resolveSrtWin({ path: this.vendoredWindowsPath() }));
@@ -354,7 +389,23 @@ export class ExecSandbox {
 				throw new Error(phrase('sandboxFailed', { guidance, detail }), { cause });
 			}
 			this.fingerprint = fingerprint;
+			this.starting.set(commandId, place);
 		});
+		return this.starting.has(commandId);
+	}
+
+	private place(): string {
+		const { id, files, git } = currentWorkspace();
+		return JSON.stringify([id, files, git]);
+	}
+
+	// On Windows the opened folders belong to the whole sandbox, so opening others ends every running command.
+	private held(place: string): boolean {
+		return (
+			process.platform === 'win32' &&
+			([...this.starting.values()].some((other) => other !== place) ||
+				[...this.children].some(([child, other]) => other !== place && processTreeAlive(child)))
+		);
 	}
 
 	private async turn(work: () => Promise<void>): Promise<void> {
@@ -579,7 +630,7 @@ export class ExecSandbox {
 	}
 
 	private async stopChildren(): Promise<void> {
-		const children = [...this.children];
+		const children = [...this.children.keys()];
 		await Promise.all(
 			children.map(
 				(child) =>

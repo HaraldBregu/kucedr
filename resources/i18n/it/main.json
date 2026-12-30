@@ -5357,6 +5357,7 @@
 		"sandboxCancelled": "La configurazione della sandbox di Windows è stata annullata.",
 		"sandboxUnavailable": "La sandbox dei comandi non è disponibile su {{platform}}.",
 		"sandboxFailed": "La sandbox dei comandi non è disponibile. {{guidance}}\n{{detail}}",
+		"sandboxHeld": "È ancora in esecuzione un comando di un'altra chat o cartella, e su Windows i comandi di cartelle diverse non possono essere eseguiti insieme: riprova quando è finito, oppure l'utente può fermarlo in quella chat o in Attività.",
 		"siteName": "Inserisci il nome di un sito, come example.com, non \"{{bad}}\".",
 		"skillLinkTitle": "Scegli una cartella di skill da collegare",
 		"skillOwnFolder": "Kucedr legge già la propria cartella delle skill.",

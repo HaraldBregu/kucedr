@@ -5357,6 +5357,7 @@
 		"sandboxCancelled": "Windows sandbox setup was cancelled.",
 		"sandboxUnavailable": "Command sandboxing is unavailable on {{platform}}.",
 		"sandboxFailed": "Command sandbox is unavailable. {{guidance}}\n{{detail}}",
+		"sandboxHeld": "A command of another chat or folder is still running, and on Windows commands of different folders cannot run at the same time: try again when it has ended, or the user can stop it in that chat or under Activity.",
 		"siteName": "Enter a site name like example.com, not \"{{bad}}\".",
 		"skillLinkTitle": "Choose a folder of skills to link",
 		"skillOwnFolder": "Kucedr already reads its own skills folder.",
