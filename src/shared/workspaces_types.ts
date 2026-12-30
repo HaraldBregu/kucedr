@@ -41,6 +41,7 @@ export interface WorkspaceInfo {
 export interface WorkspaceContents {
 	chats: { id: string; title: string; archived: boolean }[];
 	tasks: string[];
+	bots: string[];
 	browser: boolean;
 	case: boolean;
 }

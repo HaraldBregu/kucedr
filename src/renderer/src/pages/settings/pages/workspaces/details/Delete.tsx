@@ -28,7 +28,7 @@ export function Delete({ name, contents, sealed, onExport, onClose, onConfirm }:
 	const [typed, setTyped] = useState('');
 	const [deleteChats, setDeleteChats] = useState(false);
 	const matches = typed.trim() === name;
-	const { chats, tasks, browser } = contents;
+	const { chats, tasks, bots, browser } = contents;
 	return (
 		<Dialog
 			open
@@ -78,6 +78,8 @@ export function Delete({ name, contents, sealed, onExport, onClose, onConfirm }:
 							{tasks.length > 0 && (
 								<li>{t('settings.workspaces.deleteTasks', { count: tasks.length, names: tasks.join(', ') })}</li>
 							)}
+							{bots.length > 0 && <li>{t('settings.workspaces.deleteBots', { count: bots.length, names: bots.join(', ') })}</li>}
+							<li>{t('settings.workspaces.deleteTerminals')}</li>
 							{browser && <li>{t('settings.workspaces.deleteBrowser')}</li>}
 							<li>{t('settings.workspaces.deleteSettings')}</li>
 							{sealed && <li>{t('settings.workspaces.deleteCase')}</li>}

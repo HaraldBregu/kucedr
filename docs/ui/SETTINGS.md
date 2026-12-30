@@ -186,7 +186,7 @@ Workspaces lists the workspaces and creates new ones. Each has a page with:
 - the number of chats, and how many are running or waiting;
 - buttons that switch this window to the workspace or open it in its own window;
 - **Delete workspace**, confirmed by typing its name. Its chats move to Personal unless you choose to
-  delete them, and its folder is kept.
+  delete them, its bots are deleted with their tasks and memory, and its folder is kept.
 
 Personal cannot be renamed, sealed, or deleted. See [Workspaces](../WORKSPACES.md).
 

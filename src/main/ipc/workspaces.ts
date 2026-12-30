@@ -185,6 +185,7 @@ export class WorkspacesIpc implements IpcModule<WorkspacesIpcDeps> {
 						archived: summaries.get(sessionId)?.archived === true,
 					})),
 					tasks: listSchedules().map((schedule) => schedule.name),
+					bots: workspaceBots(workspaceId).map((bot) => bot.name),
 					browser: existsSync(workspace.browser),
 					case: existsSync(sealedWorkspace(workspaceId).case ?? ''),
 				};
