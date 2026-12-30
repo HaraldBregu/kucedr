@@ -511,7 +511,8 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 			clearTimeout(timeoutTimer);
 			const stopReason = controller.signal.aborted ? 'cancelled' : result && normalizeStopReason(result.stopReason);
 			record.ended?.(response, stopReason, failed);
-			if (session.id && request.category === 'main' && !isAnonymous(session.sessionsPath, session.id))
+			const refused = failed !== undefined && session.pendingMessages !== undefined;
+			if (session.id && request.category === 'main' && !refused && !isAnonymous(session.sessionsPath, session.id))
 				await plan?.keep?.(session, response).catch(() => undefined);
 			try {
 				if (session.pendingMessages && failed === undefined) persist(session);
