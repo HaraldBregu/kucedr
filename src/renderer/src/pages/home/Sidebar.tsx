@@ -90,7 +90,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 	const [categories, setCategories] = useState<ChatCategory[]>([]);
 	const [assignments, setAssignments] = useState<Record<string, string>>({});
 	const [collapsed, setCollapsed] = useState<string[]>([]);
-	const tasks = useTasks(!collapsed.includes('tasks'));
+	const tasks = useTasks(rail || !collapsed.includes('tasks'));
 	const [newTask, setNewTask] = useState(false);
 	const [categoriesLoaded, setCategoriesLoaded] = useState(false);
 	const savedCategories = useRef<string>(undefined);
@@ -861,16 +861,22 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 			}}
 			onContextMenu={(event) => {
 				event.preventDefault();
-				const running = tasks.filter((task) => task.running);
-				void choose([
-					{ label: t('settings.cron.form.newTitle'), run: () => setNewTask(true) },
-					'separator',
-					{
-						label: t('settings.cron.stopAll', 'Stop all running tasks'),
-						enabled: running.length > 0,
-						run: () => void Promise.all(running.map((task) => window.tasks.stop(task.id))).catch(() => undefined),
-					},
-				]).catch(() => undefined);
+				void window.tasks
+					.status()
+					.catch(() => tasks)
+					.then((current) => {
+						const running = current.filter((task) => task.running);
+						return choose([
+							{ label: t('settings.cron.form.newTitle'), run: () => setNewTask(true) },
+							'separator',
+							{
+								label: t('settings.cron.stopAll', 'Stop all running tasks'),
+								enabled: running.length > 0,
+								run: () => void Promise.all(running.map((task) => window.tasks.stop(task.id))).catch(() => undefined),
+							},
+						]);
+					})
+					.catch(() => undefined);
 			}}
 		>
 			<Avatar className="size-5.5 shrink-0 rounded-full">
