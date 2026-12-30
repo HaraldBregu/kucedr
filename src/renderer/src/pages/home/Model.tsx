@@ -73,7 +73,9 @@ export function Model({
 						([provider, modelId, saved]) => {
 							// A model picked here for a chat that has not started yet; whether a coding agent can be picked stays the chat's.
 							const pick = sessionId ? readPick(sessionId) : undefined;
-							return pick ? { ...pick, agents: saved?.agents } : (saved ?? { providerId: provider?.id ?? '', modelId: modelId ?? '' });
+							return pick
+								? { ...pick, agents: saved?.agents, ...(saved?.modelId === pick.modelId ? { effort: saved.effort } : {}) }
+								: (saved ?? { providerId: provider?.id ?? '', modelId: modelId ?? '' });
 						}
 					));
 			if (!active) return;
@@ -139,8 +141,7 @@ export function Model({
 			else if (sessionId) {
 				const pick = { providerId: nextProviderId, modelId: nextModelId };
 				const saved = await window.agent.setSessionModel(sessionId, pick);
-				savePick(sessionId, saved ? undefined : pick);
-				keepUnsent(sessionId, { harness: undefined });
+				savePick(sessionId, keepUnsent(sessionId, { harness: undefined }) || !saved ? pick : undefined);
 				if (saved) own = (await window.agent.getSessionModel(sessionId))?.effort;
 			}
 			else {
