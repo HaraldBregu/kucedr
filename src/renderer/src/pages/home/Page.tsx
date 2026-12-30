@@ -352,7 +352,10 @@ function PageContent(): ReactElement {
 	);
 	// The terminal fills the page where the chat would show, and the navigation bar names it and holds its actions.
 	const shellPage = shellShown && !pageOpen && !openExtension;
-	const voiceCall = (location.state as { voice?: string } | null)?.voice === chatSessionId;
+	// The call in the chat, which ends when the page goes anywhere else. The history keeps nothing of it, so only Voice starts one.
+	const [call, setCall] = useState<{ readonly chat: string; readonly place: string }>();
+	const voiceCall = call?.chat === chatSessionId && call.place === location.key;
+	if (call && !voiceCall) setCall(undefined);
 	useEffect(() => {
 		const requested = (location.state as { openExtension?: OpenExtension } | null)?.openExtension;
 		if (!requested) return;
@@ -616,7 +619,7 @@ function PageContent(): ReactElement {
 						className="w-full"
 						trailingAction={
 							<PromptInputActions className="justify-end gap-1.5">
-								<Talk disabled={voiceBusy} />
+								<Talk disabled={voiceBusy} onStart={() => setCall({ chat: chatSessionId, place: location.key })} />
 								{voiceButton}
 								{agent.isLoading ? <PromptSubmit isLoading onAction={agent.stopResponse} /> : null}
 								{!agent.isLoading || agent.input.trim() ? (
@@ -880,7 +883,7 @@ function PageContent(): ReactElement {
 						<div ref={composerRef} className="absolute inset-x-0 bottom-0 z-20">
 							<VoicePanel
 								chatSessionId={chatSessionId}
-								onClosed={() => navigate(location.pathname, { replace: true, state: null })}
+								onClosed={() => setCall(undefined)}
 							/>
 						</div>
 					) : (
