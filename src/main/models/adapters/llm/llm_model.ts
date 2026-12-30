@@ -884,6 +884,10 @@ export class LlmModel implements LlmAdapter {
 
 	private throwProviderError(err: unknown, model: string): never {
 		if (torn(err)) throw cut();
+		const { status: sent, code } = err as { status?: number; code?: unknown };
+		// A gateway that answered 200 already puts the provider's status in the error of the body.
+		if (sent === undefined && typeof code === 'number' && code >= 400 && code < 600)
+			Object.assign(err as Error, { status: code });
 		const status = (err as { status?: number }).status ?? 0;
 		const msg = (err as Error).message ?? String(err);
 		if (status === 401 || status === 403) throw new LlmProviderAuthError(msg, this.provider?.id);
