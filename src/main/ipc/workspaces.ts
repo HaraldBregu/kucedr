@@ -156,6 +156,7 @@ export class WorkspacesIpc implements IpcModule<WorkspacesIpcDeps> {
 			withinWorkspace(workspaceId, () => listSchedules().forEach(activate));
 			listenBots();
 			changed();
+			trusted.broadcast(AgentChannels.workspaceChanged, { type: 'rename', path: '' });
 			return true;
 		});
 		registerCommandWithEvent(WorkspacesChannels.openWindow, (event, id) => {
