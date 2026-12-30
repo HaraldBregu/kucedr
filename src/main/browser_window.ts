@@ -1,4 +1,4 @@
-import type { Rectangle } from 'electron';
+import { screen, type Rectangle } from 'electron';
 import type { AppState } from './app_state';
 import type { WindowFactory } from './window_factory';
 import type { WindowContextManager } from './window_context';
@@ -23,6 +23,19 @@ export class DetachedBrowser {
 		private readonly windowContextManager: WindowContextManager
 	) {}
 
+	private bounds(place?: Rectangle) {
+		if (!place) return { width: 1100, height: 800, center: true };
+		const width = Math.max(place.width, MINIMUM_WIDTH);
+		const height = Math.max(place.height, MINIMUM_HEIGHT);
+		const { workArea } = screen.getDisplayMatching(place);
+		return {
+			width,
+			height,
+			x: Math.max(workArea.x, Math.min(place.x, workArea.x + workArea.width - width)),
+			y: Math.max(workArea.y, Math.min(place.y, workArea.y + workArea.height - height)),
+		};
+	}
+
 	open(workspaceId: string, place?: Rectangle): void {
 		const existing = paneWindows.get(workspaceId);
 		if (existing && !existing.isDestroyed()) {
@@ -34,9 +47,7 @@ export class DetachedBrowser {
 		const isMac = process.platform === 'darwin';
 		const win = this.windowFactory.create(
 			{
-				...(place
-					? { ...place, width: Math.max(place.width, MINIMUM_WIDTH), height: Math.max(place.height, MINIMUM_HEIGHT) }
-					: { width: 1100, height: 800, center: true }),
+				...this.bounds(place),
 				minWidth: MINIMUM_WIDTH,
 				minHeight: MINIMUM_HEIGHT,
 				frame: false,
