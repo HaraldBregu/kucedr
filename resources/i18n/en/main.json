@@ -5695,6 +5695,7 @@
 		"codingSessionMissing": "Coding session '{{id}}' not found.",
 		"codingStopFirst": "Stop the session first, then delete it.",
 		"codingStillWorks": "This session still works on what it had before the app closed. Try again in a moment.",
+		"codingNotTaken": "This session cannot take a message now. Write in the chat it belongs to.",
 		"codingSessionFailed": "Coding session failed.",
 		"codingReviewLimit": "Stopped at the {{MAX_REVIEW_MINUTES}}-minute limit of a read-only session.",
 		"codingFolder": "Choose a project folder, not your home folder or the disk root.",

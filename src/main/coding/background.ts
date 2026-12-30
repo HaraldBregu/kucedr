@@ -421,7 +421,7 @@ export class CodingSessions {
 		if (!entry) return false;
 		this.checkHeld(entry);
 		if (!entry.bot) await this.send(entry.chatId, entry.workspaceId, id, text);
-		else if (!this.active(entry) || !(await this.steer(entry, text))) throw new Error('This turn is over. Write in the chat it belongs to.');
+		else if (!this.active(entry) || !(await this.steer(entry, text))) throw new Error(phrase('codingNotTaken'));
 		return true;
 	}
 

@@ -5695,6 +5695,7 @@
 		"codingSessionMissing": "Sessione di coding '{{id}}' non trovata.",
 		"codingStopFirst": "Ferma prima la sessione, poi eliminala.",
 		"codingStillWorks": "Questa sessione sta ancora lavorando a ciò che aveva prima della chiusura dell'app. Riprova tra un momento.",
+		"codingNotTaken": "Questa sessione non può ricevere messaggi in questo momento. Scrivi nella chat a cui appartiene.",
 		"codingSessionFailed": "La sessione di coding non è riuscita.",
 		"codingReviewLimit": "Interrotta al limite di {{MAX_REVIEW_MINUTES}} minuti di una sessione in sola lettura.",
 		"codingFolder": "Scegli una cartella di progetto, non la tua cartella home o la radice del disco.",
