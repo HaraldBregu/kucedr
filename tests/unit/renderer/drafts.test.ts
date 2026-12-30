@@ -1,0 +1,155 @@
+import { appendDraftAttachments } from '../../../src/renderer/src/pages/home/attachments/append';
+import { draftMoves, moveDraftAttachments } from '../../../src/renderer/src/pages/home/attachments/move';
+import { movedDraft } from '../../../src/renderer/src/pages/home/attachments/moved';
+import { DRAFT_STORAGE_KEY, readDraftAttachments } from '../../../src/renderer/src/pages/home/attachments/read';
+import { saveDraftAttachments } from '../../../src/renderer/src/pages/home/attachments/save';
+import { DRAFTS_STORAGE_KEY } from '../../../src/renderer/src/pages/home/draft/all';
+import { anonymousDrafts } from '../../../src/renderer/src/pages/home/draft/anonymous';
+import { forgetDraft } from '../../../src/renderer/src/pages/home/draft/forget';
+import { markAnonymous } from '../../../src/renderer/src/pages/home/draft/mark';
+import { moveDraft } from '../../../src/renderer/src/pages/home/draft/move';
+import { readDraft } from '../../../src/renderer/src/pages/home/draft/read';
+import { saveDraft } from '../../../src/renderer/src/pages/home/draft/save';
+import { active } from '../../../src/renderer/src/spaces/active';
+
+const DAY = 24 * 60 * 60 * 1000;
+const holdPromptFiles = jest.fn();
+const file = (name: string) => ({ path: `/files/${name}`, file: { name, type: 'text/plain' } });
+const names = (id: string): string[] => readDraftAttachments(id).map(({ name }) => name);
+const onDisk = (): string => JSON.stringify({ ...localStorage });
+
+beforeEach(() => {
+	localStorage.clear();
+	anonymousDrafts.clear();
+	active.id = 'default';
+	holdPromptFiles.mockReset();
+	Object.defineProperty(window, 'agent', { configurable: true, value: { holdPromptFiles } });
+});
+
+afterEach(() => {
+	active.id = 'default';
+	jest.useRealTimers();
+});
+
+it('keeps the text of each chat apart, also between workspaces', () => {
+	saveDraft('a', 'For A');
+	saveDraft('b', 'For B');
+	active.id = 'work';
+	expect(readDraft('a')).toBe('');
+	saveDraft('a', 'At work');
+	expect(readDraft('a')).toBe('At work');
+	expect(readDraft('a', 'default')).toBe('For A');
+	saveDraft('a', '  ');
+	expect(readDraft('a')).toBe('');
+	expect(readDraft('a', 'default')).toBe('For A');
+	expect(readDraft('b', 'default')).toBe('For B');
+});
+
+it('keeps the twenty chats last written in, for a month', () => {
+	jest.useFakeTimers({ now: 100 * DAY });
+	saveDraft('old', 'Forgotten');
+	jest.setSystemTime(129 * DAY);
+	saveDraft('recent', 'Still here');
+	expect(readDraft('old')).toBe('Forgotten');
+	jest.setSystemTime(131 * DAY);
+	for (let index = 0; index < 19; index += 1) saveDraft(`chat-${index}`, `Text ${index}`);
+	expect(readDraft('old')).toBe('');
+	expect(readDraft('recent')).toBe('Still here');
+	jest.setSystemTime(131 * DAY + 1);
+	saveDraft('one-more', 'New');
+	expect(readDraft('recent')).toBe('');
+	expect(readDraft('chat-0')).toBe('Text 0');
+	expect(readDraft('one-more')).toBe('New');
+});
+
+it.each(['{broken', 'null', '[]', '{"a":null}', '{"a":{"text":7,"at":1}}'])('reads a damaged store as empty and writes to it again: %s', (value) => {
+	localStorage.setItem(DRAFTS_STORAGE_KEY, value);
+	localStorage.setItem(DRAFT_STORAGE_KEY, value);
+	expect(readDraft('a')).toBe('');
+	expect(names('a')).toEqual([]);
+	saveDraft('a', 'New');
+	expect(readDraft('a')).toBe('New');
+});
+
+it('moves the text and the files of a new chat to its id', () => {
+	const since = draftMoves.length;
+	saveDraft('new', 'Hello');
+	saveDraftAttachments('new', [file('one.txt')]);
+	moveDraft('new', 'real');
+	moveDraftAttachments('new', 'real');
+	expect([readDraft('new'), names('new')]).toEqual(['', []]);
+	expect([readDraft('real'), names('real')]).toEqual(['Hello', ['one.txt']]);
+	expect(movedDraft('new', since)).toBe('real');
+	expect(movedDraft('new', draftMoves.length)).toBe('new');
+	expect(movedDraft('other', since)).toBe('other');
+});
+
+it('does not empty the chat it moves to when there is nothing to move', () => {
+	saveDraft('real', 'Hello');
+	saveDraftAttachments('real', [file('one.txt')]);
+	moveDraft('new', 'real');
+	moveDraftAttachments('new', 'real');
+	expect([readDraft('real'), names('real')]).toEqual(['Hello', ['one.txt']]);
+});
+
+it('adds files to the ones a chat has already', () => {
+	saveDraftAttachments('a', [file('one.txt')]);
+	appendDraftAttachments('a', [{ id: 'x', kind: 'file', file: new File([], 'two.txt', { type: 'text/plain' }), path: '/files/two.txt' }]);
+	expect(readDraftAttachments('a')).toEqual([
+		{ path: '/files/one.txt', name: 'one.txt', mimeType: 'text/plain' },
+		{ path: '/files/two.txt', name: 'two.txt', mimeType: 'text/plain' },
+	]);
+});
+
+it('tells the app which files drafts still need, those of every workspace', () => {
+	saveDraftAttachments('a', [file('one.txt')]);
+	active.id = 'work';
+	saveDraftAttachments('b', [file('two.txt')]);
+	expect(holdPromptFiles).toHaveBeenLastCalledWith({ a: ['/files/one.txt'], b: ['/files/two.txt'] }, {});
+	saveDraftAttachments('b', []);
+	expect(holdPromptFiles).toHaveBeenLastCalledWith({ a: ['/files/one.txt'] }, {});
+	forgetDraft('a', 'default');
+	expect(holdPromptFiles).toHaveBeenLastCalledWith({}, {});
+});
+
+it('forgets only the chat that is deleted', () => {
+	for (const id of ['a', 'b']) {
+		saveDraft(id, `For ${id}`);
+		saveDraftAttachments(id, [file(`${id}.txt`)]);
+	}
+	forgetDraft('a');
+	expect([readDraft('a'), names('a')]).toEqual(['', []]);
+	expect([readDraft('b'), names('b')]).toEqual(['For b', ['b.txt']]);
+});
+
+describe('an anonymous chat', () => {
+	it('leaves nothing of what is written or added on disk', () => {
+		markAnonymous('secret', true);
+		saveDraft('secret', 'My illness');
+		saveDraftAttachments('secret', [file('blood-test.txt')]);
+		expect([readDraft('secret'), names('secret')]).toEqual(['My illness', ['blood-test.txt']]);
+		expect(onDisk()).not.toMatch(/illness|blood-test|secret/);
+		expect(holdPromptFiles).toHaveBeenLastCalledWith({}, { secret: ['/files/blood-test.txt'] });
+	});
+
+	it('takes what was written before off the disk, and puts it back when it is no longer anonymous', () => {
+		saveDraft('secret', 'My illness');
+		saveDraftAttachments('secret', [file('blood-test.txt')]);
+		markAnonymous('secret', true);
+		expect(onDisk()).not.toMatch(/illness|blood-test/);
+		expect([readDraft('secret'), names('secret')]).toEqual(['My illness', ['blood-test.txt']]);
+		markAnonymous('secret', true);
+		expect(readDraft('secret')).toBe('My illness');
+		markAnonymous('secret', false);
+		expect(onDisk()).toMatch(/illness/);
+		expect([readDraft('secret'), names('secret')]).toEqual(['My illness', ['blood-test.txt']]);
+	});
+
+	it('is gone once it is deleted', () => {
+		markAnonymous('secret', true);
+		saveDraft('secret', 'My illness');
+		forgetDraft('secret');
+		expect(readDraft('secret')).toBe('');
+		expect(anonymousDrafts.size).toBe(0);
+	});
+});

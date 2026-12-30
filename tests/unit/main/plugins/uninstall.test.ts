@@ -1,0 +1,170 @@
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+
+jest.mock('electron-store', () => jest.requireActual('../shared/conf'));
+jest.mock('../../../../src/main/mcp/mcp_server_test', () => ({ testMcpServer: jest.fn(async () => undefined) }));
+
+const previous = process.env.KUCEDR_E2E_DATA_ROOT;
+let root: string;
+let data: string;
+
+const modules = () => ({
+	...(jest.requireActual<typeof import('../../../../src/main/settings_store')>('../../../../src/main/settings_store')),
+	...(jest.requireActual<typeof import('../../../../src/main/plugins')>('../../../../src/main/plugins')),
+	...(jest.requireActual<typeof import('../../../../src/main/plugins/uninstall')>('../../../../src/main/plugins/uninstall')),
+	...(jest.requireActual<typeof import('../../../../src/main/mcp/mcp_store_state')>('../../../../src/main/mcp/mcp_store_state')),
+	...(jest.requireActual<typeof import('../../../../src/main/mcp/mcp_local_list')>('../../../../src/main/mcp/mcp_local_list')),
+	...(jest.requireActual<typeof import('../../../../src/main/mcp/mcp_server_upsert')>('../../../../src/main/mcp/mcp_server_upsert')),
+	...(jest.requireActual<typeof import('../../../../src/main/models')>('../../../../src/main/models')),
+});
+let app: ReturnType<typeof modules>;
+
+const write = (file: string, value: unknown): void => {
+	mkdirSync(path.dirname(file), { recursive: true });
+	writeFileSync(file, typeof value === 'string' ? value : JSON.stringify(value));
+};
+const plugin = (id: string, version = '1.0.0', command = 'server'): string => {
+	const folder = path.join(root, 'sources', `${id}-${version}`);
+	write(path.join(folder, 'manifest.json'), {
+		schemaVersion: 5,
+		id,
+		title: id,
+		version,
+		description: 'A plugin.',
+		author: 'Someone',
+		authentication: 'api-key',
+		baseUrl: 'https://api.example.com/v1',
+		settings: {
+			inputSchema: { type: 'object', properties: { apiKey: { type: 'string', title: 'API key', format: 'password' } } },
+		},
+	});
+	write(path.join(folder, 'models', 'chatty', 'manifest.json'), {
+		id: 'chatty',
+		name: 'Chatty',
+		type: 'large-language-model',
+		authentication: 'api-key',
+		url: 'https://api.example.com/v1',
+		location: 'remote',
+		metadata: { promptAttachments: [], inputs: {}, documentationUrl: 'https://example.com' },
+	});
+	write(path.join(folder, 'mcp', `${id}-remote`, 'manifest.json'), {
+		id: `${id}-remote`,
+		name: 'Remote',
+		description: 'A remote server.',
+		authentication: 'none',
+		scopes: [],
+		url: 'https://mcp.example.com/mcp',
+	});
+	write(path.join(folder, 'mcp', `${id}-local`, 'mcp.json'), { name: 'Local', command, args: ['run'] });
+	return folder;
+};
+const servers = (): { remote: string[]; local: string[] } => ({
+	remote: app.getMcpServersState().map((server) => server.id),
+	local: app.listLocalMcpServers(path.join(data, 'mcp', 'servers')).servers.map((server) => server.id),
+});
+const settings = (): Record<string, Record<string, unknown>> =>
+	JSON.parse(readFileSync(path.join(data, 'plugins', 'settings.json'), 'utf8'));
+
+beforeEach(() => {
+	root = mkdtempSync(path.join(tmpdir(), 'kucedr-uninstall-'));
+	data = path.join(root, 'data');
+	process.env.KUCEDR_E2E_DATA_ROOT = data;
+	jest.isolateModules(() => {
+		app = modules();
+	});
+});
+afterEach(() => {
+	if (previous === undefined) delete process.env.KUCEDR_E2E_DATA_ROOT;
+	else process.env.KUCEDR_E2E_DATA_ROOT = previous;
+	rmSync(root, { recursive: true, force: true });
+});
+
+it('turns a new plugin and its servers on, and every call of the local one asks', async () => {
+	const installed = await app.installPlugin(plugin('acme'));
+
+	expect(installed).toEqual(expect.objectContaining({ id: 'acme', enabled: true }));
+	expect(app.loadModels().map((model) => model.id)).toContain('chatty');
+	expect(servers()).toEqual({ remote: ['acme-remote'], local: ['acme-local'] });
+	const [local] = app.listLocalMcpServers(path.join(data, 'mcp', 'servers')).servers;
+	expect(local.data).toEqual(
+		expect.objectContaining({ enabled: true, require_approval: 'always', cwd: path.join(data, 'plugins', 'acme', 'mcp', 'acme-local') })
+	);
+});
+
+it('takes the provider key, the settings and the servers of an uninstalled plugin with it', async () => {
+	await app.installPlugin(plugin('acme'));
+	await app.installPlugin(plugin('other'));
+	app.savePluginSettings('acme', { apiKey: 'acme-key' });
+	app.savePluginSettings('other', { apiKey: 'other-key' });
+	app.setProvider({ id: 'acme', name: 'acme', apiKey: 'typed-key', baseUrl: 'https://api.example.com/v1' });
+	app.setProvider({ id: 'acme', name: 'acme', apiKey: 'database-key', baseUrl: 'https://api.example.com/v1' }, 'databases');
+	expect(app.getProvider('acme')?.apiKey).toBe('acme-key');
+
+	await app.uninstallPlugin('acme');
+	app.refreshProviderCatalog();
+
+	expect(existsSync(path.join(data, 'plugins', 'acme'))).toBe(false);
+	expect(app.getProvider('acme')).toBeUndefined();
+	expect(app.getProvider('acme', 'databases')).toBeUndefined();
+	expect(readFileSync(path.join(data, 'providers', 'settings.json'), 'utf8')).not.toContain('acme');
+	expect(servers()).toEqual({ remote: ['other-remote'], local: ['other-local'] });
+	expect(Object.keys(settings().secrets)).toEqual(['other']);
+	expect(settings().enabled).toEqual(['other']);
+	expect(app.getProvider('other')?.apiKey).toBe('other-key');
+});
+
+it('forgets a plugin that was off, so installing it again starts it without a key', async () => {
+	const source = plugin('acme');
+	await app.installPlugin(source);
+	app.savePluginSettings('acme', { apiKey: 'acme-key' });
+	app.setPluginEnabled('acme', false);
+	await app.uninstallPlugin('acme');
+
+	expect(await app.installPlugin(source)).toEqual(expect.objectContaining({ enabled: true }));
+	expect(app.pluginSettings('acme')).toEqual({});
+});
+
+it('keeps a server of the same name that the user pointed elsewhere', async () => {
+	await app.installPlugin(plugin('acme'));
+	app.upsertMcpServer('acme-remote', { type: 'http', url: 'https://mine.example.com/mcp', enabled: true });
+
+	await app.uninstallPlugin('acme');
+
+	expect(servers()).toEqual({ remote: ['acme-remote'], local: [] });
+});
+
+it('refuses to uninstall what is not installed or comes with the app', async () => {
+	await expect(app.uninstallPlugin('acme')).rejects.toThrow('acme');
+	await expect(app.uninstallPlugin('kucedr')).rejects.toThrow();
+	expect(app.listPlugins().some((entry) => entry.id === 'kucedr' && entry.enabled)).toBe(true);
+});
+
+it('keeps the settings and what is off when a plugin updates, and starts its server in the new version', async () => {
+	await app.installPlugin(plugin('acme'));
+	app.savePluginSettings('acme', { apiKey: 'acme-key' });
+	app.setPluginEnabled('acme', false);
+
+	const updated = await app.installPlugin(plugin('acme', '2.0.0', 'new-server'), { id: 'acme', version: '2.0.0' });
+
+	expect(updated).toEqual(expect.objectContaining({ version: '2.0.0', enabled: false }));
+	expect(app.pluginSettings('acme')).toEqual({ apiKey: 'acme-key' });
+	const [local] = app.listLocalMcpServers(path.join(data, 'mcp', 'servers')).servers;
+	expect(local.data).toEqual(expect.objectContaining({ command: 'new-server', enabled: true }));
+});
+
+it('keeps the installed version when the update is not the one the catalogue named', async () => {
+	await app.installPlugin(plugin('acme'));
+
+	await expect(app.installPlugin(plugin('acme', '9.0.0'), { id: 'acme', version: '2.0.0' })).rejects.toThrow('9.0.0');
+	await expect(app.installPlugin(plugin('other', '2.0.0'), { id: 'acme', version: '2.0.0' })).rejects.toThrow('other');
+
+	expect(app.listPlugins().find((entry) => entry.id === 'acme')?.version).toBe('1.0.0');
+	expect(app.listPlugins().some((entry) => entry.id === 'other')).toBe(false);
+});
+
+it('refuses a plugin that takes the name of one that comes with the app', async () => {
+	await expect(app.installPlugin(plugin('kucedr', '9.0.0'))).rejects.toThrow('reserved');
+	await expect(app.installPlugin(plugin('bootstrap', '9.0.0'))).rejects.toThrow('reserved');
+	expect(existsSync(path.join(data, 'plugins', 'kucedr'))).toBe(false);
+});

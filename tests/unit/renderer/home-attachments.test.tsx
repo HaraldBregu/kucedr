@@ -1,6 +1,9 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter, useLocation } from 'react-router-dom';
+import { Provider } from '../../../src/renderer/src/components/app/base/page/Provider';
 import Page from '../../../src/renderer/src/pages/home/Page';
+import { SpacesContext } from '../../../src/renderer/src/spaces/context';
+import { flush } from './flush';
 
 const handleSubmit = jest.fn();
 const setInput = jest.fn();
@@ -14,7 +17,8 @@ jest.mock('../../../src/renderer/src/pages/home/Details', () => ({ ChatDetails: 
 jest.mock('../../../src/renderer/src/pages/home/Model', () => ({ Model: () => null }));
 jest.mock('../../../src/renderer/src/pages/home/Voice', () => ({ VoicePanel: () => null }));
 jest.mock('../../../src/renderer/src/pages/home/bots/Panel', () => ({ BotPanel: () => null }));
-jest.mock('../../../src/renderer/src/pages/home/terminal/Fold', () => ({ Fold: () => null }));
+jest.mock('../../../src/renderer/src/pages/home/Sidebar', () => ({ HomeSidebar: () => null }));
+jest.mock('../../../src/renderer/src/pages/home/terminal/Terminal', () => ({ Terminal: () => null }));
 let replyTo: { id: string; content: string } | null = null;
 let input = '';
 let messages: { id: string; role: string; content: string; tools?: [] }[] = [
@@ -82,6 +86,7 @@ jest.mock('@/components/audio-player', () => ({
 	AudioPlayer: () => <div />,
 }));
 
+jest.mock('react-markdown', () => ({ defaultUrlTransform: (url: string) => url }));
 jest.mock('@/components/prompt-kit/markdown', () => ({
 	Markdown: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
 }));
@@ -186,7 +191,9 @@ jest.mock('@/components/prompt-editor', () => ({
 function renderPage(): void {
 	render(
 		<MemoryRouter>
-			<Page />
+			<Provider>
+				<Page />
+			</Provider>
 		</MemoryRouter>
 	);
 }
@@ -235,6 +242,8 @@ describe('Home prompt attachments', () => {
 				getWorkspaceLocation: jest.fn(async () => '/tmp/workspace'),
 				listWorkspaceFiles: jest.fn(async () => []),
 				onWorkspaceChanged: jest.fn(() => () => undefined),
+				onSessionsChanged: jest.fn(() => () => undefined),
+				getFolder: jest.fn(async () => '/tmp/workspace'),
 				listSessions: jest.fn(async () => [
 					{
 						id: 'session-1',
@@ -288,6 +297,33 @@ describe('Home prompt attachments', () => {
 		replyTo = null;
 		input = '';
 		messages = [{ id: 'agent-welcome', role: 'agent', content: '', tools: [] }];
+	});
+
+	it.each([
+		['/work/site/docs/plan.md', '/workspace?file=docs%2Fplan.md'],
+		['/work/site-old/plan.md', '/'],
+		['/work/other.md', '/'],
+		['/work/site/tool.exe', '/'],
+	])('opens %s in the viewer only when it is a file of the workspace that can be shown', async (path, shown) => {
+		const Place = (): React.JSX.Element => {
+			const { pathname, search } = useLocation();
+			return <output>{pathname + search}</output>;
+		};
+		render(
+			<MemoryRouter>
+				<SpacesContext.Provider value={{ current: 'site', workspaces: [{ id: 'site', name: 'Site', folder: '/work/site' }] as never, select: jest.fn() }}>
+					<Provider>
+						<Page />
+						<Place />
+					</Provider>
+				</SpacesContext.Provider>
+			</MemoryRouter>
+		);
+		await flush();
+		const event = new CustomEvent('kucedr:open-file', { detail: path, cancelable: true });
+		act(() => void window.dispatchEvent(event));
+		expect(screen.getByText(shown, { selector: 'output' })).toBeInTheDocument();
+		expect(event.defaultPrevented).toBe(shown !== '/');
 	});
 
 	it('shows the discovery rows only for an empty chat', () => {

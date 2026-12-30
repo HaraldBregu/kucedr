@@ -244,3 +244,56 @@ it('rejects malformed navigationbar options and unknown button ids', () => {
 	clickButton({ sender: shellContents }, 'unknown');
 	expect(appSend).not.toHaveBeenCalled();
 });
+
+describe('what a page may ask of a window', () => {
+	const main = { openMain: jest.fn(), showRoute: jest.fn(), openStart: jest.fn(), openBots: jest.fn() };
+	const heard = (mock: unknown, channel: string) => (mock as jest.Mock).mock.calls.find(([name]) => name === channel)?.[1];
+	const mainFrame = {};
+	const page = { sender: { mainFrame }, senderFrame: mainFrame };
+	const frame = { sender: { mainFrame }, senderFrame: {} };
+
+	beforeEach(() => {
+		jest.spyOn(console, 'error').mockImplementation(() => undefined);
+		Object.assign(BrowserWindow, { fromWebContents: jest.fn(() => ({})) });
+		new WindowIpc().register({ logger: { info: jest.fn() } as unknown as LoggerService, appRegistry, ...main } as never, {} as EventBus);
+	});
+
+	it('opens only pages of the app, and only for the app itself', () => {
+		const show = heard(ipcMain.on, WindowChannels.showRoute);
+		for (const route of ['../../etc', 'https://evil.test', 'bots?x=1', '', 'a'.repeat(201), { route: 'bots' }]) show(page, route);
+		show(frame, 'bots/one');
+		(appRegistry.has as jest.Mock).mockReturnValueOnce(true);
+		show(page, 'bots/one');
+		expect(main.showRoute).not.toHaveBeenCalled();
+
+		show(page, 'bots/one');
+		expect(main.showRoute).toHaveBeenCalledWith('bots/one');
+		for (const channel of [WindowChannels.openMain, WindowChannels.openStart, WindowChannels.openBots]) heard(ipcMain.on, channel)(frame);
+		expect([main.openMain, main.openStart, main.openBots].some((open) => open.mock.calls.length)).toBe(false);
+	});
+
+	it('takes only the second button of a deletion for a yes, and asks nothing for a frame', async () => {
+		const confirm = heard(ipcMain.handle, WindowChannels.confirmDelete);
+		const ask = jest.mocked(dialog.showMessageBox);
+		ask.mockResolvedValueOnce({ response: 0 } as never).mockResolvedValueOnce({ response: 1 } as never);
+
+		await expect(confirm(page, 'Delete?', 'For good')).resolves.toEqual({ success: true, data: false });
+		await expect(confirm(page, 'Delete?', 'For good')).resolves.toEqual({ success: true, data: true });
+		expect(ask.mock.calls[0].at(-1)).toMatchObject({ defaultId: 0, cancelId: 0 });
+		await expect(confirm(frame, 'Delete?', '')).resolves.toMatchObject({ success: false });
+		expect(ask).toHaveBeenCalledTimes(2);
+	});
+
+	it.each([
+		[[]],
+		[[{ id: 'a' }]],
+		[[{ type: 'role', role: 'toggleDevTools' }]],
+		[[{ type: 'submenu', label: 'More', items: [] }]],
+		[[{ type: 'submenu', label: 'More', items: Array.from({ length: 1000 }, (_, index) => ({ id: `${index}`, label: 'a' })) }]],
+		[[{ id: 'a', label: 'A', enabled: 'yes' }]],
+		[[{ id: 'a', label: 'A', accelerator: '' }]],
+	])('shows no menu it does not know: %#', async (items) => {
+		await expect(heard(ipcMain.handle, WindowChannels.showContextMenu)(page, items)).resolves.toMatchObject({ success: false });
+		expect(Menu.buildFromTemplate).not.toHaveBeenCalled();
+	});
+});

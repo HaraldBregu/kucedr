@@ -262,6 +262,7 @@ Changes since 1.3.0 (2026-12-21). On Windows, the Update button of 1.3.0 cannot 
 - The chat app is told when an answer was cut short, or when a message got none.
 - A long message to a chat app is no longer cut in the middle of an emoji.
 - The chat of a coding agent opens again when Kucedr stopped in the middle of saving it.
+- A picture that a provider refuses for its content ends at once, no longer after about four minutes with a message about a timeout.
 - A browser tab keeps its site's icon when you follow a link within the site.
 - Copy buttons on web pages work after a click; the browser pane refused them.
 - A form sent to a new browser tab arrives with what was typed in it.

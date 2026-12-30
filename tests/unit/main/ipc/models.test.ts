@@ -9,6 +9,9 @@ const setOptions = jest.fn();
 const setProviderId = jest.fn();
 const getRealtimeVoiceSetup = jest.fn();
 const setRealtimeVoiceSetup = jest.fn();
+const cancelRealtime = jest.fn(async () => undefined);
+const startRealtime = jest.fn();
+const streamText = jest.fn();
 
 jest.mock('../../../../src/main/ipc/core/gateway', () => ({
 	registerCommandWithEvent,
@@ -32,22 +35,23 @@ jest.mock('../../../../src/main/models/selection', () => ({
 }));
 jest.mock('../../../../src/main/models/adapters/stt', () => ({
 	appendRealtimeAudio: jest.fn(),
-	cancelRealtime: jest.fn(),
+	cancelRealtime,
 	finishRealtime: jest.fn(),
 	getSelection: jest.fn(),
 	listModels: jest.fn(),
 	listProviders: jest.fn(),
 	saveSelection: jest.fn(),
-	startRealtime: jest.fn(),
+	startRealtime,
 	transcribe: jest.fn(),
 }));
+jest.mock('../../../../src/main/models/text/stream', () => ({ streamText }));
 jest.mock('../../../../src/main/models/realtime', () => ({
 	getRealtimeVoiceSetup,
 	setRealtimeVoiceSetup,
 }));
 
 import { ModelsIpc } from '../../../../src/main/ipc/models';
-import { RealtimeVoiceChannels } from '../../../../src/shared/ipc_channels_definitions';
+import { RealtimeVoiceChannels, SttChannels, TextChannels } from '../../../../src/shared/ipc_channels_definitions';
 import { BrowserWindow } from 'electron';
 
 let event: Record<string, unknown>;
@@ -131,4 +135,78 @@ it('rejects model operations from unregistered renderers', () => {
 	expect(() => query(RealtimeVoiceChannels.getSetup)()).toThrow(
 		'Privileged IPC is unavailable to this renderer.'
 	);
+});
+
+function caller(id: number) {
+	const mainFrame = { ...appPage };
+	const listeners = new Map<string, () => void>();
+	jest.mocked(BrowserWindow.fromWebContents).mockImplementation((webContents) => ({ id, webContents }) as never);
+	const sender = {
+		id,
+		mainFrame,
+		send: jest.fn(),
+		isDestroyed: jest.fn(() => false),
+		once: jest.fn((name: string, listener: () => void) => listeners.set(name, listener)),
+		off: jest.fn((name: string) => listeners.delete(name)),
+	};
+	return { sender, senderFrame: mainFrame, close: () => listeners.get('destroyed')?.() };
+}
+
+it('lets a window stop only the text it asked for itself', async () => {
+	const runs: { signal: AbortSignal; say: (text: string) => void; end: () => void }[] = [];
+	streamText.mockImplementation((_request, signal, say) => new Promise<void>((end) => runs.push({ signal, say, end })));
+	const [one, two] = [caller(1), caller(2)];
+	const start = (from: unknown): unknown => {
+		event = from as typeof event;
+		return command(TextChannels.streamText)('same', { prompt: 'Hello' });
+	};
+	const first = start(one);
+	const second = start(two);
+	await expect(start(one)).rejects.toThrow('already exists');
+
+	runs[0].say('Hi');
+	expect(one.sender.send).toHaveBeenCalledWith(TextChannels.delta, { id: 'same', delta: 'Hi' });
+	expect(two.sender.send).not.toHaveBeenCalled();
+
+	event = two as never;
+	command(TextChannels.cancelStream)('same');
+	expect(runs.map(({ signal }) => signal.aborted)).toEqual([false, true]);
+	runs[1].say('too late');
+	expect(two.sender.send).not.toHaveBeenCalled();
+
+	runs.forEach(({ end }) => end());
+	await Promise.all([first, second]);
+	void start(one);
+	expect(runs).toHaveLength(3);
+	runs[2].end();
+});
+
+it('ends a dictation with the window that started it, and only while it runs', async () => {
+	let tell: (event: { type: string }) => void = () => undefined;
+	startRealtime.mockImplementation(async (_request, listener) => {
+		tell = listener;
+		return { id: 'dictation' };
+	});
+	const window = caller(1);
+	event = window as never;
+	await command(SttChannels.startRealtime)({});
+	window.close();
+	expect(cancelRealtime).toHaveBeenCalledWith('dictation');
+
+	cancelRealtime.mockClear();
+	await command(SttChannels.startRealtime)({});
+	tell({ type: 'closed' });
+	window.close();
+	expect(cancelRealtime).not.toHaveBeenCalled();
+	expect(window.sender.send).toHaveBeenCalledWith(SttChannels.realtimeEvent, { type: 'closed' });
+});
+
+it('ends a dictation whose window closed while it was starting', async () => {
+	startRealtime.mockResolvedValue({ id: 'dictation' });
+	const window = caller(1);
+	window.sender.isDestroyed.mockReturnValue(true);
+	event = window as never;
+
+	await command(SttChannels.startRealtime)({});
+	expect(cancelRealtime).toHaveBeenCalledWith('dictation');
 });
