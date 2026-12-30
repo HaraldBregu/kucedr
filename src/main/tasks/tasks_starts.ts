@@ -18,7 +18,7 @@ export function starts(
 	if (trigger.kind === 'schedule') {
 		const cronExpression = typeof trigger.cron === 'string' ? normalizeCron(trigger.cron) : '';
 		if (!cronExpression) throw new Error(phrase('taskCron'));
-		return { ...none, cronExpression, catchUp: true };
+		return { ...none, cronExpression, catchUp: !current?.cronExpression || current.catchUp === true };
 	}
 	if (trigger.kind === 'files')
 		return {
