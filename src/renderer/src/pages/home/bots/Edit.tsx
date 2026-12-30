@@ -161,6 +161,8 @@ export function BotEdit({
 	const pending = useRef({ fields: new Set<BotChange['fields'][number]>(), tasks: new Set<string>() });
 	const flush = useRef<() => void>(undefined);
 	const closed = useRef(false);
+	// Goes up each time the dialog opens or closes, so a picture for a form no longer shown is dropped.
+	const opening = useRef(0);
 	const touch = (fields: BotChange['fields'], ids: readonly (string | undefined)[] = []): void => {
 		if (!live) return;
 		for (const field of fields) pending.current.fields.add(field);
@@ -232,7 +234,11 @@ export function BotEdit({
 				.catch(() => undefined);
 		return window.agent.onSessionsChanged(check);
 	}, [run, bot]);
-	useEffect(() => setAsked(0), [open]);
+	useEffect(() => {
+		opening.current += 1;
+		setAsked(0);
+		setDrawing(false);
+	}, [open]);
 
 	const picture = (file: string): void => {
 		const next = { ...(avatar ?? randomAvatar()), file };
@@ -240,14 +246,15 @@ export function BotEdit({
 		else pick(next);
 	};
 	const upload = (): void => {
+		const started = opening.current;
 		setError('');
 		void window.library
 			.select()
 			.then((files) => {
 				const file = files?.find((entry) => BOT_PICTURE.test(entry.name))?.path;
-				if (file) picture(file);
+				if (file && opening.current === started) picture(file);
 			})
-			.catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)));
+			.catch((reason: unknown) => opening.current === started && setError(reason instanceof Error ? reason.message : String(reason)));
 	};
 	// The coding agents a task can run on: signed in, or the one it runs on already.
 	const offered = (used?: string) => agents.filter((group) => group.models.length > 0 || group.id === used);
@@ -260,6 +267,7 @@ export function BotEdit({
 		setTools((current) => (enabled ? [...new Set([...current, ...withNeeds(ids)])] : current.filter((id) => !ids.includes(id))));
 	// Uses the image model picked in the editor; without one the app's default image model draws it.
 	const draw = (): void => {
+		const started = opening.current;
 		setDrawing(true);
 		setError('');
 		void window.app
@@ -272,10 +280,10 @@ export function BotEdit({
 			)
 			.then((result) => {
 				if (!result.path) throw new Error(t('bots.imageNotSaved', 'Unable to save the generated image.'));
-				picture(result.path);
+				if (opening.current === started) picture(result.path);
 			})
-			.catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)))
-			.finally(() => setDrawing(false));
+			.catch((reason: unknown) => opening.current === started && setError(reason instanceof Error ? reason.message : String(reason)))
+			.finally(() => opening.current === started && setDrawing(false));
 	};
 	const save = (): void => {
 		const named = name.trim();
