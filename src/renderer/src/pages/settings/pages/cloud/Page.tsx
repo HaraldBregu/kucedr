@@ -115,6 +115,16 @@ const CloudPage: React.FC = () => {
 		};
 	}, [applyOperationStatus, loadVersion, t]);
 
+	// A scheduled backup that has no folder to save, or is skipped, sends no status.
+	useEffect(() => {
+		if (!nextRun) return;
+		const timer = window.setInterval(() => {
+			if (Date.now() < new Date(nextRun).getTime() + 1000) return;
+			void window.storage.getNextRun().then(setNextRun, () => undefined);
+		}, 5000);
+		return () => window.clearInterval(timer);
+	}, [nextRun]);
+
 	const storage = draft ?? settings;
 	const workspaceFolders = workspaces.filter((workspace) => workspace.id !== DEFAULT_WORKSPACE);
 	const hasFolders =
