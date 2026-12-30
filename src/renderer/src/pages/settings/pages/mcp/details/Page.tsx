@@ -86,6 +86,16 @@ const McpDetailsPage: React.FC = () => {
 		}
 	};
 
+	const signedIn = async (): Promise<void> => {
+		try {
+			const [registry, catalog] = await Promise.all([window.mcp.registry(), window.mcp.catalog(id)]);
+			setServer((current) => registry.servers.find((entry) => entry.id === id) ?? current);
+			setTools(catalog?.toolDetails ?? []);
+		} catch (caught) {
+			setError(caught instanceof Error ? caught.message : String(caught));
+		}
+	};
+
 	const test = async (): Promise<void> => {
 		if (!server) return;
 		setTesting(true);
@@ -223,7 +233,7 @@ const McpDetailsPage: React.FC = () => {
 				}
 			>
 				<SettingsPanel>
-					<McpServerForm initial={{ id: server.id, entry: server.data }} onSubmit={save} />
+					<McpServerForm initial={{ id: server.id, entry: server.data }} onSubmit={save} onSignedIn={() => void signedIn()} />
 				</SettingsPanel>
 				<div className="flex flex-wrap items-center gap-2 px-0.5 py-1">
 					<Button
