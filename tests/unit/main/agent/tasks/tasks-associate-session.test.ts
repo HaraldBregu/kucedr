@@ -24,6 +24,13 @@ it('appends a new execution session to the task', () => {
 	});
 });
 
+it('keeps the newest 50 sessions', () => {
+	const sessionIds = Array.from({ length: 50 }, (_, index) => `session-${index}`);
+	requireSchedule.mockReturnValue({ id: 'task-1', sessionIds });
+	associateSession('task-1', 'newest');
+	expect(update).toHaveBeenCalledWith('task-1', { sessionIds: [...sessionIds.slice(1), 'newest'] });
+});
+
 it('supports legacy tasks and does not add duplicate sessions', () => {
 	const legacy = { id: 'task-1' };
 	requireSchedule.mockReturnValueOnce(legacy);

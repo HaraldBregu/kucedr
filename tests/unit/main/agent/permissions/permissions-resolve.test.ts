@@ -10,6 +10,7 @@ import type {
 } from '../../../../../src/main/agent/permissions/permissions_types';
 import { resolveWorkspace } from '../../../../../src/main/workspaces/resolve';
 import { realPath } from '../../../../../src/main/shared/real_path';
+import { settingsLocation } from '../../../../../src/main/shared/settings_location';
 import { builtinCapability } from '../../../../../src/main/agent/execution/capability';
 
 const rule = (root: string, recursive = true) => ({ root, recursive });
@@ -75,6 +76,7 @@ describe('resolvePermission', () => {
 		);
 		expect(resolve({ read: ['/appdata/agent'], exec: ['/elsewhere'] }, permissions)).toBe('ask');
 		expect(resolve({ exec: ['/appdata/agent'], host: true }, permissions)).toBe('ask');
+		expect(resolve({ read: ['/appdata/agent/private'], host: true }, permissions)).toBe('deny');
 	});
 
 	it('keeps an explicit deny rule for managed targets', () => {
@@ -84,6 +86,9 @@ describe('resolvePermission', () => {
 		expect(resolve({ write: ['/appdata/tasks.json'], managed: true }, defaults, { interactive: false })).toBe(
 			'allow'
 		);
+		expect(resolve({ write: [settingsLocation()], managed: true })).toBe('allow');
+		expect(resolve({ write: [settingsLocation()] })).toBe('deny');
+		expect(resolve({ read: ['/untrusted/a.txt'], managed: true })).toBe('ask');
 	});
 
 	it('allows media output in the library and asks for an untrusted directory', () => {

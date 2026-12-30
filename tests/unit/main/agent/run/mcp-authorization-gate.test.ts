@@ -6,6 +6,7 @@ jest.mock('../../../../../src/main/mcp', () => ({
 }));
 jest.mock('../../../../../src/main/mcp/manifest', () => ({ findMcpService: () => undefined }));
 
+import { runToolCall } from '../../../../../src/main/agent/runner/run_tool_call';
 import { runToolCalls } from '../../../../../src/main/agent/runner/run_tool_calls';
 import { jsonTool } from '../../../../../src/main/agent/tools/tool';
 import { respondUserInput } from '../../../../../src/main/agent/user_input/user_input_pending';
@@ -24,6 +25,17 @@ beforeEach(() => {
 	getMcpOauth.mockReset();
 	getMcpOauth.mockReturnValue({});
 	nextRun.mockClear();
+});
+
+it.each([
+	['nobody is at a window', { runId: 'run' }],
+	['a voice session or a task runs it', { runId: 'run', windowId: 7, toolProfile: 'voice' as const }],
+])('signs in to no server when %s', async (_name, security) => {
+	const call: ToolCall = { id: 'authorization', name: 'request_mcp_authorization', args: { serverId: 'gmail' } };
+	const types = [];
+	for await (const event of runToolCall(undefined, call, new AbortController().signal, undefined, security)) types.push(event.type);
+	expect(types).toEqual(['tool_call_start', 'tool_call_end']);
+	expect(call.result).toMatchObject({ isError: true, content: expect.stringContaining('only available in an interactive chat run') });
 });
 
 it.each([

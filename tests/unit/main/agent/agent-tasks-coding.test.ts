@@ -96,7 +96,7 @@ it('does not run in a sealed case, whose log could not name what the coding agen
 
 it('fails with the reason when the coding agent is signed out or breaks off', async () => {
 	coder.signedIn = [];
-	await expect(start()).resolves.toMatchObject({ error: expect.stringMatching(/./) });
+	await expect(start()).resolves.toMatchObject({ error: expect.stringContaining('not signed in') });
 	expect(coder.turns).toEqual([]);
 	coder.signedIn = [{ id: 'claude', type: 'claude', name: 'Claude' }];
 	coder.script = (_request, emit) => emit({ type: 'error', message: 'The limit of your plan is reached.' });

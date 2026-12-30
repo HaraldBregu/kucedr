@@ -1,6 +1,7 @@
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { safeStorage } from 'electron';
 import type { Bot, BotInput, BotTask, BotTaskInput } from '../../../../src/shared/bot';
 import { checkBot } from '../../../../src/main/bots/check';
 import { botStore } from '../../../../src/main/bots/store';
@@ -44,6 +45,7 @@ describe('a bot', () => {
 		['a long description', { description: 'x'.repeat(20_001) }, 'What the bot does must be at most 20,000 characters.'],
 		['an avatar that is no colour', { avatar: { ...AVATAR, from: 'red;background:url(x)' } }, 'Invalid bot avatar.'],
 		['an avatar image that is a path', { avatar: { ...AVATAR, image: '../secret' } }, 'Invalid bot avatar.'],
+		['a voice model that is no text', { voice: { providerId: 1, modelId: 'realtime' } as never }, 'Invalid bot voice model.'],
 		['tools that are no list', { tools: 'read' as never }, 'Invalid bot tools.'],
 		['MCP tools that are no list', { mcp: [1] as never }, 'Invalid bot MCP tools.'],
 		['a folder that is not there', { folder: '/nowhere/at/all' }, "A bot's folder must be the absolute path of an existing folder."],
@@ -57,8 +59,10 @@ describe('a bot', () => {
 	it('may not work in the home folder, in the data of the app or in another workspace', () => {
 		const other = path.join(folder, 'other');
 		mkdirSync(path.join(other, 'deep'), { recursive: true });
+		mkdirSync(path.join(folder, 'shops', 'shop'), { recursive: true });
 		createWorkspace(other);
-		for (const forbidden of [os.homedir(), path.dirname(os.homedir()), other, path.join(other, 'deep'), folder]) expect(() => checkBot(input({ folder: forbidden }))).toThrow(`A bot cannot work in ${realpathSync(forbidden)}`);
+		createWorkspace(path.join(folder, 'shops', 'shop'));
+		for (const forbidden of [os.homedir(), path.dirname(os.homedir()), other, path.join(other, 'deep'), folder, path.join(folder, 'shops')]) expect(() => checkBot(input({ folder: forbidden }))).toThrow(`A bot cannot work in ${realpathSync(forbidden)}`);
 		expect(checkBot(input({ folder: path.join(folder, 'work') })).folder).toBe(path.join(folder, 'work'));
 	});
 
@@ -84,6 +88,8 @@ describe('a background task', () => {
 		['a time every minute', { text: 'x', trigger: { kind: 'schedule', cron: '* * * * *' } }, 'A task can run at most once every 5 minutes.'],
 		['a page that is a file', { text: 'x', trigger: { kind: 'page', url: 'file:///etc/passwd', minutes: 5 } }, 'A web page task needs an address that starts with http:// or https://'],
 		['a page read every minute', { text: 'x', trigger: { kind: 'page', url: 'https://example.com', minutes: 1 } }, 'A web page task needs an address that starts with http:// or https://'],
+		['a page read less than once a day', { text: 'x', trigger: { kind: 'page', url: 'https://example.com', minutes: 1441 } }, 'A web page task needs an address that starts with http:// or https://'],
+		['a command to wait for without the end of a command', { text: 'x', trigger: { kind: 'event', outcome: 'done', command: 'npm test' } }, 'Invalid background task trigger.'],
 		['a bot that is not there to wait for', { text: 'x', trigger: { kind: 'event', bot: 'Ghost' } }, 'The bot to wait for was not found in this workspace.'],
 		['a task that is not there to wait for', { text: 'x', trigger: { kind: 'task', task: 'ghost', on: 'end' } }, 'The background task to wait for was not found in this workspace.'],
 		['itself to wait for', { id: 'a', text: 'x', trigger: { kind: 'task', task: 'a', on: 'end' } }, 'A background task cannot wait for itself.'],
@@ -107,6 +113,10 @@ describe('a background task', () => {
 		botStore().set('bots', [bot('one', { tasks: [made] })]);
 		expect(checked({ id: 'hook', text: 'Deploy', trigger: { kind: 'webhook' }, hook: mine }).hook).toBe(made.hook);
 		expect(checked({ id: 'hook', text: 'Deploy', trigger: { kind: 'start' } })).not.toHaveProperty('hook');
+		jest.mocked(safeStorage.decryptString).mockImplementationOnce(() => {
+			throw new Error('sealed by another user of the computer');
+		});
+		expect(checked({ id: 'hook', text: 'Deploy', trigger: { kind: 'webhook' } }).hook).not.toBe(made.hook);
 	});
 
 	it('is not paused by what is sent, only by the user', () => {
@@ -130,6 +140,13 @@ describe('a background task', () => {
 	it('watches a folder relative to the one the bot works in', () => {
 		expect(checked({ text: 'x', trigger: { kind: 'files', folder: 'inbox' } }).trigger).toEqual({ kind: 'files', folder: 'inbox' });
 		expect(checked({ text: 'x', trigger: { kind: 'files', folder: path.join(folder, 'work', 'inbox') } }, { folder: path.join(folder, 'work') }).trigger).toEqual({ kind: 'files', folder: 'inbox' });
+	});
+
+	it('watches a folder that the new folder of its bot holds too', () => {
+		mkdirSync(path.join(folder, 'empty'));
+		const watch = checked({ id: 'watch', text: 'x', trigger: { kind: 'files', folder: 'inbox' } });
+		botStore().set('bots', [bot('one', { tasks: [watch] })]);
+		expect(() => checked(watch, { folder: path.join(folder, 'empty') })).toThrow('The trigger folder was not found in');
 	});
 
 	it('runs with only the settings its coding agent or model takes', () => {

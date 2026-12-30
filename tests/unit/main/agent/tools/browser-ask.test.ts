@@ -165,7 +165,7 @@ it.each(['geolocation', 'notifications', 'midi', 'hid', 'usb', 'serial', 'clipbo
 	}
 );
 
-it('lets a page hold the pointer or copy only after a click', () => {
+it('lets a page hold the pointer or copy only after a click, and never in a Tor tab', () => {
 	const tab = open();
 	for (const permission of ['pointerLock', 'clipboard-sanitized-write']) {
 		tab.touched = undefined;
@@ -175,6 +175,9 @@ it('lets a page hold the pointer or copy only after a click', () => {
 		jest.advanceTimersByTime(5_001);
 		expect(ask(tab, permission)).toHaveBeenCalledWith(false);
 	}
+	const hidden = open('tor');
+	hidden.touched = Date.now();
+	for (const permission of ['fullscreen', 'pointerLock', 'clipboard-sanitized-write']) expect(ask(hidden, permission)).toHaveBeenCalledWith(false);
 	const check = sessions.get(tab.partition)!.handlers.check as unknown as () => boolean;
 	expect(check()).toBe(false);
 });

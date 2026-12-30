@@ -65,6 +65,10 @@ it('sends ten tasks a minute at most, and answers without a limit', async () => 
 	await send(h, { kind: 'ack', body: '' });
 	h.state.now += 60_000;
 	await expect(send(h)).resolves.toEqual(expect.any(String));
+	for (let count = 0; count < 20; count += 1) {
+		h.state.now += 7_000;
+		await expect(send(h)).resolves.toEqual(expect.any(String));
+	}
 });
 
 it.each([
@@ -102,7 +106,7 @@ it('takes twenty tasks a minute from one sender and sixty from all of them', () 
 	expect(h.dispatch.mock.calls.filter(([message]) => message.kind === 'task')).toHaveLength(56);
 });
 
-it('listens on the address of the account signed in, and on none once it signs out', () => {
+it('listens on the address of the account signed in, and on none once it signs out or messaging is off', () => {
 	const h = setup();
 	expect(h.relay.subscribe.mock.calls.map(([address]) => address)).toEqual([ME]);
 	h.messaging.sync();
@@ -115,6 +119,11 @@ it('listens on the address of the account signed in, and on none once it signs o
 	h.messaging.sync();
 	expect(h.stop).toHaveBeenCalledTimes(2);
 	expect(h.messaging.status()).toEqual({ enabled: true, available: false, address: null });
+	h.state.address = ME;
+	h.messaging.sync();
+	h.state.enabled = false;
+	h.messaging.sync();
+	expect(h.stop).toHaveBeenCalledTimes(3);
 });
 
 it('goes over a private channel of the other account, with personal details hidden always, and leaves it after each message', async () => {

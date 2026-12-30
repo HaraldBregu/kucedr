@@ -89,6 +89,8 @@ it('counts what a run cost that the app was closed in the middle of', async () =
 	const { months } = summary(await readUsageEvents(root, [session.id]), new Map());
 	expect(months[0].total.costMicros).toBe(4_000_000);
 	expect((await readSpendReport(root, [session])).totalCostUsd).toBe(4);
+	const last = chat('Cut off at the end', [start(at(3)), used(at(3), { costMicros: 5_000_000 })]);
+	expect(await readSpendReport(root, [last])).toMatchObject({ totalCostUsd: 5, bySession: [{ costUsd: 5, runCount: 1 }] });
 });
 
 it('counts Kucedr tokens for calls through the Kucedr account alone, each rounded up', async () => {

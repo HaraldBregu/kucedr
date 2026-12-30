@@ -2,6 +2,7 @@ import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import cron from 'node-cron';
 import type { Bot, BotTask, BotTrigger } from '../../../../src/shared/bot';
 
 const mockPower = new EventEmitter();
@@ -90,6 +91,13 @@ describe('what starts by itself', () => {
 		);
 		await pass(24 * 60);
 		expect(run.mock.calls.map(([id, item, kind]) => [id, item, kind])).toEqual([['one', 'watch', 'schedule']]);
+	});
+
+	it('runs a time that came due while the computer slept', async () => {
+		const schedule = jest.spyOn(cron, 'schedule');
+		listen(bot([DAILY]));
+		(schedule.mock.results[0].value as unknown as EventEmitter).emit('execution:missed');
+		expect(run.mock.calls).toEqual([['one', 'watch', 'schedule', undefined, undefined]]);
 	});
 
 	it('stops as soon as the task is paused, changed or gone', async () => {
@@ -261,6 +269,12 @@ describe('files', () => {
 		watched[1].change('a.txt');
 		await pass(1);
 		expect(run).toHaveBeenCalledTimes(1);
+	});
+
+	it('are looked for in the workspace when the folder of the bot does not hold them', () => {
+		fs.mkdirSync(path.join(folder, 'work'));
+		files('inbox', { folder: path.join(folder, 'work') });
+		expect(watched[0].folder).toBe(path.join(folder, 'data', 'workspace', 'inbox'));
 	});
 
 	it('outside the folder of the bot are never watched', () => {

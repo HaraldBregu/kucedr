@@ -148,6 +148,11 @@ describe('what a command asks for', () => {
 		});
 	});
 
+	it('is each file with sign-ins that it names', () => {
+		fs.writeFileSync(path.join(workspace, '.env'), 'KEY=1');
+		expect(access({ command: 'cat .env "missing.pem" notes.txt' })).toEqual({ read: [workspace, path.join(workspace, '.env')], exec: [], folders: true });
+	});
+
 	it('is the host when elevated, with no sites or read folders to grant', () => {
 		expect(access({ elevated: true, workdir: '..', additionalRoots: ['out'] })).toEqual({
 			read: [data],
@@ -219,11 +224,18 @@ describe('a command left running', () => {
 		const kept = await start({ ...scope, sessionId: 'chat-2' });
 		const mine = await start();
 		const { child } = registry.get(mine)!;
+		const kill = jest.spyOn(process, 'kill');
 		registry.terminate('chat-1');
+		expect(new Set(kill.mock.calls.map(([pid]) => pid))).toEqual(new Set([-child.pid!]));
+		kill.mockRestore();
 		expect(registry.get(mine)).toBeUndefined();
 		if (child.signalCode === null) await new Promise((resolve) => child.once('exit', resolve));
 		expect(child.signalCode).toBe('SIGTERM');
 		expect(registry.get(kept)?.exited).toBe(false);
+		registry.hush('chat-1');
+		expect(registry.running('chat-2')).toBe(true);
+		registry.hush('chat-2');
+		expect(registry.running('chat-2')).toBe(false);
 	});
 
 	it('takes no keys without a terminal but Ctrl+C', async () => {

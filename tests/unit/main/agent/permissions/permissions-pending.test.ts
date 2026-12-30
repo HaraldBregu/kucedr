@@ -56,8 +56,21 @@ describe('tool permission pending registry', () => {
 
 		expect(respondToolPermission(scope, 'approve', 42)).toBe(false);
 		expect(respondToolPermission({ ...scope, runId: 'other-run' }, 'approve', 41)).toBe(false);
+		expect(respondToolPermission({ ...scope, toolName: 'bash' }, 'approve', 41)).toBe(false);
+		expect(respondToolPermission({ ...scope, inputFingerprint: 'other' }, 'approve', 41)).toBe(false);
+		expect(respondToolPermission(request.approvalId, 'approve', 41)).toBe(false);
 		expect(respondToolPermission(scope, 'approve', 41)).toBe(true);
 		await expect(promise).resolves.toBe('approve');
+	});
+
+	it('takes no answer once the time for it is over', async () => {
+		const request = approval('late');
+		const promise = waitForToolPermission(request);
+		const now = jest.spyOn(Date, 'now').mockReturnValue(request.expiresAtMs);
+		expect(respondToolPermission('late', 'approve')).toBe(false);
+		now.mockRestore();
+		rejectPendingToolPermissions();
+		await expect(promise).resolves.toBe('reject');
 	});
 
 	it('removes only the waiter whose run signal is aborted', async () => {

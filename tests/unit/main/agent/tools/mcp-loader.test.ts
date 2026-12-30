@@ -222,6 +222,13 @@ describe('loadMcpTools from persisted catalog', () => {
 		expect(callToolMock).not.toHaveBeenCalled();
 	});
 
+	it('opens no connection for a call that comes after the run ended', async () => {
+		const result = await loadMcpTools();
+		await result.close();
+		await expect(result.tools[0].run({})).rejects.toThrow('MCP run has ended');
+		expect(connectMock).not.toHaveBeenCalled();
+	});
+
 	it('respects an already aborted run without reading catalogs', async () => {
 		const controller = new AbortController();
 		controller.abort(new Error('cancel'));

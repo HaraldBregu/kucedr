@@ -76,6 +76,11 @@ it('cancels a request it could not check', async () => {
 	});
 	await expect(ask('request', { url: 'https://site.example/' })).resolves.toEqual({ cancel: true });
 	expect(tab.blocked[0].reason).toBe('route');
+	const gone = shield();
+	gone.resolveHost.mockImplementationOnce(() => {
+		throw new Error('The session is gone.');
+	});
+	await expect(gone.ask('request', { url: 'https://site.example/' })).resolves.toEqual({ cancel: true });
 });
 
 it('looks up a name on this computer only outside Tor, proxy and VPN tabs', async () => {
@@ -88,6 +93,15 @@ it('looks up a name on this computer only outside Tor, proxy and VPN tabs', asyn
 		direct.ask('request', { url: 'https://inside.example/api', resourceType: 'xhr', initiatorOrigin: 'https://site.example' })
 	).resolves.toEqual({ cancel: true });
 	expect(tab.blocked).toEqual([{ url: 'https://inside.example/api', reason: 'local' }]);
+});
+
+it('keeps a public name that turned private closed to a public page, however often it tries', async () => {
+	const { ask } = shield();
+	const page = { url: 'https://rebind.example/', initiatorOrigin: 'https://site.example' };
+	await expect(ask('request', page)).resolves.toEqual({ cancel: false });
+	addresses = ['192.168.1.1'];
+	await expect(ask('request', page)).resolves.toEqual({ cancel: true });
+	await expect(ask('request', page)).resolves.toEqual({ cancel: true });
 });
 
 it('counts every tracker and names each site once, without the address it was called with', async () => {

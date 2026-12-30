@@ -14,6 +14,7 @@ import { createSessionState, init, loadMessages } from '../../../../src/main/age
 import { jsonTool } from '../../../../src/main/agent/tools/tool';
 import type { RuntimeEvent, RuntimeInput } from '../../../../src/main/agent/types';
 import { CodingSessions } from '../../../../src/main/coding/background';
+import { phrase } from '../../../../src/main/phrase';
 import { closeHooks } from '../../../../src/main/tasks/tasks_hook_close';
 import { writeWorkspaces } from '../../../../src/main/workspaces/write';
 import { resolveWorkspace } from '../../../../src/main/workspaces/resolve';
@@ -231,7 +232,7 @@ it('ends a chat whose agent is signed out with the reason', async () => {
 		(async () => {
 			for await (const event of codedRun(session, input, new AbortController().signal, { harness: { id: 'claude' }, tools: [], coding, resources: new KeyedMutex() })) events.push(event);
 		})()
-	).rejects.toThrow();
+	).rejects.toThrow(phrase('chatHarnessSignedOut', { id: 'claude' }));
 	expect(events.map((event) => event.type)).toEqual(['run_error', 'run_finished']);
 	expect(events[1]).toMatchObject({ result: { stopReason: 'error' } });
 });

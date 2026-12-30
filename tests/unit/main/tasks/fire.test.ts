@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -134,6 +135,31 @@ describe('a run', () => {
 			{ type: 'task.finished' },
 		]);
 		expect(ended[2]!.payload).not.toHaveProperty('report');
+	});
+
+	it('is told of in the workspace of its task', async () => {
+		setTaskState({ schedules: [schedule('a', { originChatId: 'chat-1', workspaceId: 'case' })] });
+		fire('a');
+		await finish();
+		const told = events.filter(({ type }) => type.startsWith('task.'));
+		expect(told.map(({ type, payload }) => [type, 'workspaceId' in payload && payload.workspaceId])).toEqual([
+			['task.started', 'case'],
+			['task.finished', 'case'],
+		]);
+	});
+
+	it('of a task that proposes keeps its changes for the review', async () => {
+		fs.mkdirSync(path.join(base, 'workspace'));
+		const id = randomUUID();
+		setTaskState({ schedules: [schedule(id, { propose: true })] });
+		runner.mockImplementation(async (_task, _signal, options) => {
+			fs.writeFileSync(path.join(options.files, 'new.txt'), 'by the task');
+			return {};
+		});
+		fire(id);
+		for (const end = Date.now() + 3_000; running.has(id) && Date.now() < end; ) await settle();
+		expect(stored(id).runs![0]!.proposal).toMatchObject({ state: 'pending', files: [{ path: 'new.txt', status: 'added' }] });
+		expect(fs.existsSync(path.join(base, 'workspace', 'new.txt'))).toBe(false);
 	});
 
 	it('is remembered with its own chat, 20 of them at most, the newest first', async () => {

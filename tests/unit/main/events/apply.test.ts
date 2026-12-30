@@ -54,6 +54,16 @@ it('lists every bot outcome with one plain line of what it said', () => {
 	]);
 });
 
+it('shows a script that ended in an error, or without a code, as failed', () => {
+	const board = new Map<string, BoardEntry>();
+	const script = (type: WorkEvent['type'], source: string, payload: object = {}): void => applyEvent(board, { ...event(type), source, payload: { sessionId: 'chat', workspaceId: 'default', ...payload } } as unknown as WorkEvent);
+	for (const [source, exit] of [['ok', { exitCode: 0 }], ['error', { exitCode: 1 }], ['killed', { signal: 'SIGKILL' }]] as const) {
+		script('script.started', source);
+		script('script.exited', source, exit);
+	}
+	expect([...board].map(([source, { state }]) => [source, state])).toEqual([['ok', 'done'], ['error', 'failed'], ['killed', 'failed']]);
+});
+
 it('keeps the newest hundred bot outcomes and two hundred entries, but every one still running', () => {
 	const board = new Map<string, BoardEntry>();
 	const start = (id: number): void => applyEvent(board, { ...event('task.started'), source: `task/${id}` } as WorkEvent);

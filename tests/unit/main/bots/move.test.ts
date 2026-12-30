@@ -7,6 +7,7 @@ import { botMemory } from '../../../../src/main/bots/memory';
 import { moveBot } from '../../../../src/main/bots/move';
 import { removeBot } from '../../../../src/main/bots/remove';
 import { botStore } from '../../../../src/main/bots/store';
+import { memories } from '../../../../src/main/memory/all';
 import { createWorkspace } from '../../../../src/main/workspaces/create';
 import { readWorkspaces } from '../../../../src/main/workspaces/read';
 import { resolveWorkspace } from '../../../../src/main/workspaces/resolve';
@@ -45,7 +46,11 @@ describe('a move', () => {
 		botStore().set('bots', [bot('one')]);
 		remember('default', 'one', 'Mine');
 		remember(shop, 'one', 'Older');
+		const stop = jest.fn(async () => undefined);
+		memories.set(memory('default', 'one'), { stop } as never);
 		await moveBot('one', shop);
+		expect(stop).toHaveBeenCalledTimes(1);
+		expect(memories.size).toBe(0);
 		expect(stored('one').workspace).toBe(shop);
 		expect(existsSync(memory('default', 'one'))).toBe(false);
 		expect(readFileSync(path.join(memory(shop, 'one'), 'fact.md'), 'utf8')).toBe('Mine');
@@ -91,6 +96,7 @@ describe('a copy', () => {
 		const original = bot('one', {
 			tasks: [waits({ id: 'hook', trigger: { kind: 'webhook' }, hook }), waits({ id: 'next', trigger: { kind: 'task', task: 'hook', on: 'end' } })],
 			runs: [{ at: '', session: 's', trigger: 'manual', durationMs: 1 }],
+			status: { session: 's', kind: 'chat', task: 'x', since: '' },
 			description: 'Researches markets.',
 		});
 		botStore().set('bots', [original]);
@@ -98,6 +104,7 @@ describe('a copy', () => {
 		const copy = copyBot('one', 'default');
 		expect(copy).toMatchObject({ name: 'one 2', description: 'Researches markets.' });
 		expect(copy).not.toHaveProperty('runs');
+		expect(copy).not.toHaveProperty('status');
 		const [first, second] = copy.tasks!;
 		expect([first.id, second.id]).not.toEqual(['hook', 'next']);
 		expect(first.hook).toEqual(expect.any(String));
@@ -134,4 +141,15 @@ it('removes a bot with its memory, and nobody waits for it any more', async () =
 	expect(botStore().get('bots')).toEqual([bot('two', { tasks: [waits({ id: 'a' }), waits({ id: 'b' })] })]);
 	expect(existsSync(memory('default', 'one'))).toBe(false);
 	expect(existsSync(memory('default', 'two'))).toBe(true);
+});
+
+it('removes what a bot kept in its workspace while that was sealed', async () => {
+	const seal = (sealed: boolean): void => writeWorkspaces(readWorkspaces().map((record) => ({ ...record, sealed })));
+	botStore().set('bots', [bot('one', { workspace: shop })]);
+	seal(true);
+	remember(shop, 'one', 'Mine');
+	const kept = memory(shop, 'one');
+	seal(false);
+	await removeBot('one');
+	expect(existsSync(kept)).toBe(false);
 });

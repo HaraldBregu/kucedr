@@ -3,6 +3,7 @@ import { conflictingMemories } from '../../../../../src/main/memory/conflicts';
 import { expiredMemories } from '../../../../../src/main/memory/expire';
 import { parseMemories } from '../../../../../src/main/memory/parse';
 import { promptMemory } from '../../../../../src/main/memory/prompt';
+import { retireMemories } from '../../../../../src/main/memory/retire';
 
 const id = (fact: string): string => parseMemories(`- ${fact}`)[0].id;
 
@@ -20,6 +21,12 @@ it('retires a replaced record and deletes and suppresses a removed one', () => {
 	const removed = applyChanges(store, { add: [], remove: [id('Has a cat.')] }, []);
 	expect(removed.markdown).not.toContain('cat');
 	expect(removed.suppressed).toEqual([id('Has a cat.')]);
+});
+
+it('leaves a retired record as it is, with the day it was retired', () => {
+	const retired = retireMemories('- Lives in Rome.', new Map([[id('Lives in Rome.'), 'expired']]), new Date('2026-01-01'));
+	expect(retired).toContain('kucedr:retired:2026-01-01');
+	expect(retireMemories(retired, new Map([[parseMemories(retired)[0].id, 'superseded']]), new Date('2026-12-01'))).toBe(retired);
 });
 
 it('expires dated plans and old awaiting items only', () => {

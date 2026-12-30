@@ -12,7 +12,10 @@ import {
 	RealtimeVoiceManager,
 	type ResolvedRealtimeVoiceConfiguration,
 } from '../../../../src/main/agent/realtime_voice/manager';
+import * as recordings from '../../../../src/main/agent/recordings/end';
 import { buildWorkspace } from '../../../../src/main/workspaces/build';
+import { currentWorkspace } from '../../../../src/main/workspaces/current';
+import { workspaceScope } from '../../../../src/main/workspaces/scope';
 
 class FakeConnection implements RealtimeVoiceConnection {
 	readonly audio: string[] = [];
@@ -208,6 +211,52 @@ describe('RealtimeVoiceManager', () => {
 			itemId: 'user-1',
 			transcript: 'Show the message I sent.',
 		});
+	});
+
+	it('answers its own window alone, in the workspace it was started in, and nobody once it ended', async () => {
+		const connection = new FakeConnection();
+		let emit: RealtimeVoiceAdapterEventHandler = () => undefined;
+		const heard: string[] = [];
+		const events: string[] = [];
+		const ended = jest.spyOn(recordings, 'endRecordings');
+		const manager = new RealtimeVoiceManager({
+			createAdapter: () => ({
+				connect: async (_request, handler) => {
+					emit = handler;
+					return connection;
+				},
+			}),
+			resolveConfiguration: async () => configuration,
+			createConversation: () => ({
+				history: [],
+				beginUserTurn: () => undefined,
+				finalizeUserTurn: (_itemId, transcript) => void heard.push(`${transcript} ${currentWorkspace().id}`),
+				addAssistantTranscript: () => undefined,
+				addToolCall: () => undefined,
+				addToolResult: () => undefined,
+				addUsage: () => undefined,
+			}),
+			resources: new KeyedMutex(),
+			emit: (_windowId, event) => events.push(event.type),
+		});
+		const session = await workspaceScope.run(buildWorkspace('project', os.tmpdir(), os.tmpdir()), () => manager.start(1, { chatSessionId: 'chat' }));
+		emit({ type: 'user_transcript_final', itemId: 'user-1', transcript: 'Hello' });
+		expect(heard).toEqual(['Hello project']);
+
+		await manager.appendAudio(2, session.id, 'AAAA');
+		await manager.interrupt(2, session.id);
+		await manager.stop(2, session.id);
+		expect([connection.audio, connection.interrupts, connection.stops]).toEqual([[], 0, 0]);
+		expect(() => manager.appendAudio(1, session.id, 'not base64!')).toThrow('Invalid realtime voice audio chunk.');
+		await manager.appendAudio(1, session.id, 'AAAA');
+		expect(connection.audio).toEqual(['AAAA']);
+
+		expect(ended).not.toHaveBeenCalled();
+		await manager.stop(1, session.id);
+		expect(ended).toHaveBeenCalledWith(session.id);
+		emit({ type: 'user_transcript_final', itemId: 'user-2', transcript: 'Too late' });
+		expect(heard).toEqual(['Hello project']);
+		expect(events.at(-1)).toBe('closed');
 	});
 
 	it('bounds queued input while an adapter send is pending', async () => {

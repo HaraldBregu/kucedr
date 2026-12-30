@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type { BoardNote } from '../../../../src/shared/board';
 import type { Bot } from '../../../../src/shared/bot';
@@ -19,6 +19,7 @@ import { unpostNote } from '../../../../src/main/bots/board/unpost';
 import { botStore } from '../../../../src/main/bots/store';
 import { LlmModel } from '../../../../src/main/models/adapters/llm';
 import { setProvider } from '../../../../src/main/settings_store';
+import * as vault from '../../../../src/main/vault/seal';
 
 const bot = (id: string, name: string, more: Partial<Bot> = {}): Bot => ({ id, name, description: `${name} works.`, createdAt: '2026-01-01T00:00:00.000Z', ...more }) as Bot;
 const note = (id: string, more: Partial<BoardNote> = {}): BoardNote => ({ id, workspace: 'default', from: 'main', text: id, at: '2026-01-01T00:00:00.000Z', bots: ['one'], chain: [], reads: {}, ...more });
@@ -103,6 +104,18 @@ describe('the board', () => {
 		expect(kept).toHaveLength(201);
 		expect(kept[0].id).toBe('theirs');
 		expect([kept[1].id, kept.at(-1)!.id]).toEqual(['n3', 'n202']);
+	});
+
+	(process.platform === 'win32' ? it.skip : it)('is a file only its user reads', () => {
+		saveNotes([note('first')]);
+		expect(statSync(boardFile()).mode & 0o777).toBe(0o600);
+	});
+
+	it('is sealed as the chats are', () => {
+		const sealed = jest.spyOn(vault, 'seal').mockReturnValueOnce(Buffer.from('sealed'));
+		saveNotes([note('first')]);
+		expect(readFileSync(boardFile(), 'utf8')).toBe('sealed');
+		sealed.mockRestore();
 	});
 
 	it('that cannot be read is never written over', () => {
