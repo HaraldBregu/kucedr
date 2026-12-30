@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState, type ReactElement, type ReactNode } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import i18next from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { X } from '@kucedr/icons';
@@ -8,7 +8,6 @@ import { CUSTOM_PROVIDER_ID } from '@shared/providers/custom';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import type { Task } from '@/hooks/tasks';
 import { loadable } from '@/lib/loadable';
 import { providerIdsFor, providerModels } from '@/lib/providers';
 import { Picker, type PickerGroup } from '@/pages/home/bots/Picker';
@@ -21,12 +20,23 @@ import { modelGroups, type ModelGroup } from '@/pages/home/groups';
 import { SettingsSection } from '@/pages/settings/components';
 import { DEFAULT_MONTH_COST, DEFAULT_RUN_TOKENS } from '@/pages/settings/pages/tasks/defaults';
 import { TASK_TOOLS } from '@/pages/settings/pages/tasks/tools';
-import { taskStart } from './start';
+import { taskSettings, type SavedTask } from './settings';
 import { taskTitle } from './title';
 
 // Every setting of a background task. A new one opens as a dialog with Save, as a new bot does; an existing one sits in its
-// page, each group folded until opened, and saves itself 400 ms after each change. Spent leads the ceilings on its page.
-export default function TaskForm({ id, spent, onClose }: { readonly id?: string; readonly spent?: ReactNode; readonly onClose?: (id?: string) => void }): ReactElement {
+// page, each group folded until opened, and saves itself 400 ms after each change. Spent leads the ceilings on its page; latest is
+// the task as it is now, which another window or the assistant can change while its page is open.
+export default function TaskForm({
+	id,
+	latest,
+	spent,
+	onClose,
+}: {
+	readonly id?: string;
+	readonly latest?: SavedTask;
+	readonly spent?: ReactNode;
+	readonly onClose?: (id?: string) => void;
+}): ReactElement {
 	const { t } = useTranslation();
 	const [name, setName] = useState('');
 	const [task, setTask] = useState<BotTaskInput>({ text: '' });
@@ -40,7 +50,9 @@ export default function TaskForm({ id, spent, onClose }: { readonly id?: string;
 	const [servers, setServers] = useState<PickerGroup[]>([]);
 	const [runTokens, setRunTokens] = useState(id ? '' : DEFAULT_RUN_TOKENS);
 	const [monthCost, setMonthCost] = useState(id ? '' : DEFAULT_MONTH_COST);
-	const [stored, setStored] = useState<Task>();
+	const [stored, setStored] = useState<SavedTask>();
+	// The settings as they were loaded or last saved: only one that differs from them is the user's, and only that is saved.
+	const kept = useRef<Partial<ReturnType<typeof taskSettings>>>({});
 	const [others, setOthers] = useState<BotTaskInput[]>([]);
 	const [bots, setBots] = useState<Bot[]>([]);
 	const [groups, setGroups] = useState<ModelGroup[]>([]);
@@ -52,6 +64,26 @@ export default function TaskForm({ id, spent, onClose }: { readonly id?: string;
 	const [asked, setAsked] = useState(0);
 	const { agents, loading: listing } = useAgents(true, asked ? undefined : '', asked);
 	const ask = (): void => setAsked((count) => (count && listing ? count : count + 1));
+	const show = useCallback((found: SavedTask): void => {
+		const settings = taskSettings(found);
+		const { ceilings, model, effort, harness, trigger } = settings;
+		kept.current = settings;
+		setStored(found);
+		setName(settings.name);
+		setTools(settings.toolsAllow);
+		setSkills(settings.skills);
+		setMcp(settings.mcp);
+		setFolder(settings.folder ?? '');
+		setRunTokens(ceilings.runTokens?.toString() ?? '');
+		setMonthCost(ceilings.monthMicros === undefined ? '' : String(ceilings.monthMicros / 1_000_000));
+		setTask({
+			id: found.id,
+			text: settings.prompt,
+			...(trigger ? { trigger } : {}),
+			...(harness ? { harness } : model ? { model, ...(effort ? { effort } : {}) } : {}),
+			...(found.webhook ? { hook: found.webhook.token } : {}),
+		});
+	}, []);
 
 	useEffect(() => {
 		void window.bots
@@ -76,26 +108,11 @@ export default function TaskForm({ id, spent, onClose }: { readonly id?: string;
 				if (!id) return;
 				const found = tasks.find((item) => item.id === id);
 				if (!found) throw new Error(i18next.t('settings.cron.notFoundDescription'));
-				const trigger = taskStart(found);
-				setStored(found);
-				setName(found.name);
-				setTools(found.toolsAllow ?? TASK_TOOLS.map((tool) => tool.id));
-				setSkills(found.skills ?? (found.toolsAllow && !found.toolsAllow.includes('skill') ? [] : undefined));
-				setMcp(found.mcp ?? []);
-				setFolder(found.folder ?? '');
-				setRunTokens(found.ceilings?.runTokens?.toString() ?? '');
-				setMonthCost(found.ceilings?.monthMicros === undefined ? '' : String(found.ceilings.monthMicros / 1_000_000));
-				setTask({
-					id,
-					text: found.prompt,
-					...(trigger ? { trigger } : {}),
-					...(found.harness ? { harness: found.harness } : found.model ? { model: found.model, ...(found.effort ? { effort: found.effort } : {}) } : {}),
-					...(found.webhook ? { hook: found.webhook.token } : {}),
-				});
+				show(found);
 			})
 			.catch((caught: unknown) => setError(caught instanceof Error ? caught.message : String(caught)))
 			.finally(() => setLoading(false));
-	}, [id]);
+	}, [id, show]);
 
 	const save = async (): Promise<void> => {
 		pending.current = false;
@@ -113,21 +130,23 @@ export default function TaskForm({ id, spent, onClose }: { readonly id?: string;
 		};
 		try {
 			if (stored) {
-				const saved = await window.tasks.update(stored.id, {
-					name: name.trim() || taskTitle(prompt),
-					prompt,
-					toolsAllow: tools,
-					...(skills ? { skills } : {}),
-					mcp,
-					...(folder === (stored.folder ?? '') ? {} : { folder: folder || null }),
-					ceilings,
-					model,
-					effort,
-					harness,
-					...(JSON.stringify(trigger) === JSON.stringify(taskStart(stored) ?? null) ? {} : { trigger }),
+				const settings = { name: name.trim() || taskTitle(prompt), prompt, toolsAllow: tools, skills, mcp, folder: folder || null, ceilings, model, effort, harness, trigger };
+				const keys = Object.keys(settings) as (keyof typeof settings)[];
+				const last = kept.current;
+				const changed = keys.filter((key) => JSON.stringify(settings[key]) !== JSON.stringify(last[key]));
+				if (!changed.length) return;
+				const own = Object.fromEntries(changed.map((key) => [key, settings[key]]));
+				kept.current = { ...last, ...own };
+				const saved = await window.tasks.update(stored.id, own).catch((reason: unknown) => {
+					kept.current = { ...kept.current, ...Object.fromEntries(changed.map((key) => [key, last[key]])) };
+					throw reason;
 				});
-				const { spend, running, nextRun, held } = stored;
-				setStored({ ...saved, spend, running, ...(nextRun ? { nextRun } : {}), ...(held ? { held } : {}) });
+				const before = taskSettings(stored);
+				const after = taskSettings(saved);
+				// A setting not sent from here that is another one now was changed elsewhere meanwhile.
+				const elsewhere = keys.some((key) => !changed.includes(key) && JSON.stringify(before[key]) !== JSON.stringify(after[key]));
+				if (!elsewhere) setStored(saved);
+				else if (!pending.current) show(saved);
 				return;
 			}
 			const made = await window.tasks.create({
@@ -163,6 +182,12 @@ export default function TaskForm({ id, spent, onClose }: { readonly id?: string;
 		},
 		[]
 	);
+	const refresh = useEffectEvent((next: SavedTask): void => {
+		if (stored && !saving && !pending.current && next.updatedAt > stored.updatedAt) show(next);
+	});
+	useEffect(() => {
+		if (latest) refresh(latest);
+	}, [latest]);
 	const edit =
 		<T,>(set: (value: T) => void) =>
 		(value: T): void => {

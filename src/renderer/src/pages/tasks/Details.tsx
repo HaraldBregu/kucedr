@@ -75,7 +75,7 @@ export function TaskDetails({
 				</BotRow>
 			</div>
 			{sessions}
-			<TaskForm key={task.id} id={task.id} spent={<BotRow title={t('settings.cron.ceilings.spent')} hint={describeSpend(task.spend, t, i18n.language)} />} />
+			<TaskForm key={task.id} id={task.id} latest={task} spent={<BotRow title={t('settings.cron.ceilings.spent')} hint={describeSpend(task.spend, t, i18n.language)} />} />
 			<BotRow title={<span className="text-destructive">{t('settings.cron.actions.remove')}</span>} onClick={onRemove}>
 				<Trash2 className="size-4 shrink-0 text-destructive" aria-hidden="true" />
 			</BotRow>

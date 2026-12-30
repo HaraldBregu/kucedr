@@ -31,6 +31,7 @@ const TaskEditPage: React.FC = () => {
 	const navigate = useNavigate();
 	const { taskId } = useParams<{ taskId: string }>();
 	const id = taskId ? decodeURIComponent(taskId) : undefined;
+	const [loaded, setLoaded] = useState<Record<string, unknown>>({});
 	const [name, setName] = useState('');
 	const [prompt, setPrompt] = useState('');
 	const [cronExpression, setCronExpression] = useState('');
@@ -66,6 +67,17 @@ const TaskEditPage: React.FC = () => {
 			.then((tasks) => {
 				const task = tasks.find((item) => item.id === id);
 				if (!task) throw new Error(i18next.t('settings.cron.notFoundDescription'));
+				setLoaded({
+					name: task.name,
+					prompt: task.prompt,
+					cronExpression: task.cronExpression ?? '',
+					toolsAllow: task.toolsAllow,
+					catchUp: task.catchUp === true,
+					propose: task.propose === true,
+					ceilings: task.ceilings ?? {},
+					model: task.model ?? null,
+					fileTrigger: task.fileTrigger ?? null,
+				});
 				setName(task.name);
 				setPrompt(task.prompt);
 				setCronExpression(task.cronExpression ?? '');
@@ -131,8 +143,14 @@ const TaskEditPage: React.FC = () => {
 					}
 				: undefined;
 			const request = { name, prompt, cronExpression, toolsAllow, catchUp, propose, ceilings, model, fileTrigger };
+			// Only what was changed here: a setting changed elsewhere while the form was open stays.
+			const changed = Object.fromEntries(
+				Object.entries({ ...request, model: model ?? null, fileTrigger: fileTrigger ?? null }).filter(
+					([key, value]) => JSON.stringify(value) !== JSON.stringify(loaded[key])
+				)
+			);
 			const task = id
-				? await window.tasks.update(id, { ...request, model: model ?? null, queue, fileTrigger: fileTrigger ?? null })
+				? await window.tasks.update(id, { ...changed, queue })
 				: await window.tasks.create({ ...request, queue: queue ?? undefined });
 			navigate(`/settings/tasks/${encodeURIComponent(task.id)}/detail`);
 		} catch (caught) {
