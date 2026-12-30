@@ -202,6 +202,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 	private readonly left = new Map<string, OpenWork>();
 	// The same as saved, when this start could not read it: it is saved again as it is.
 	private unread: OpenWork[] = [];
+	private boardChecked = false;
 	private readonly tries = new Map<string, NonNullable<OpenWork['tries']>>();
 	// The app is quitting: what ends now goes on at the next start, so it is not kept as ended.
 	private leaving = false;
@@ -1552,9 +1553,20 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 	// The board when the app starts: a bot that was deciding on a note never decided, and one whose chat on a note does not go on
 	// never ends it. One that goes on, or that what it handed on wakes again, is marked when that ends.
 	private boardCut(): void {
-		if (isVaultLocked()) return;
+		if (this.boardChecked || isVaultLocked()) return;
+		this.boardChecked = true;
+		// What a start without the vault key could not read goes on at the next one.
+		const later = new Set(
+			this.unread.flatMap((item) => {
+				try {
+					return item.job ? [item.session, (JSON.parse(unsealLine(item.job)) as JobRecord).callerSession] : [item.session];
+				} catch {
+					return [item.session];
+				}
+			})
+		);
 		const goesOn = (session: string): boolean =>
-			this.left.has(session) || this.handing(session) || [...this.jobs.values()].some((job) => job.callerSession === session && !job.silent && job.report !== undefined);
+			later.has(session) || this.left.has(session) || this.handing(session) || [...this.jobs.values()].some((job) => job.callerSession === session && !job.silent && job.report !== undefined);
 		try {
 			for (const note of loadNotes())
 				for (const [bot, read] of Object.entries(note.reads))
@@ -1589,6 +1601,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 	// those that came while a bot was switched off, the network down or the vault locked.
 	private pickUp(notes?: readonly BoardNote[]): void {
 		if (this.leaving || isVaultLocked()) return;
+		this.boardCut();
 		let all: readonly BoardNote[];
 		try {
 			all = notes ?? loadNotes();
