@@ -200,7 +200,8 @@ export function useVoiceInput({
 	// Only Cancel throws away what was said: a reply, a shortcut or another chat ends the dictation as Confirm does.
 	useEffect(() => {
 		if (mode !== 'chat') return;
-		if (dictationStatus === 'recording' || recorderStatus === 'recording') void confirmDictation();
+		// The service can report an error and listen on, so the open microphone counts, not the status.
+		if (dictation.stream || recorderStatus === 'recording') void confirmDictation();
 		else if (dictationStatus === 'checking-permission' || dictationStatus === 'connecting') void dictation.cancel();
 		else if (recorderStatus === 'checking-permission') void recorder.cancel();
 	});
