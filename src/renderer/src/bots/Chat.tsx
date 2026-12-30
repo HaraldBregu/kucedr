@@ -45,7 +45,7 @@ export function Chat({ bot }: { readonly bot: Bot }): ReactElement {
 	const chatWidth = !chatFullWidth && 'max-w-3xl';
 	const { sessionId, setSessionId } = useChatSession();
 	const voice = useVoiceMode();
-	const agent = useHomeAgent({ setMode: voice.updateMode });
+	const agent = useHomeAgent({ setMode: voice.updateMode, bot: bot.id });
 	const scroll = useRef<StickToBottomContext>(null);
 	useLatest(scroll, sessionId, agent.historyLoading);
 	const [editor, setEditor] = useState<Editor | null>(null);

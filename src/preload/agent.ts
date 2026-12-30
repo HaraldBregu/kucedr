@@ -46,6 +46,7 @@ function normalizeAgentSendRuntimeOptions(options?: AgentRunOptions): AgentRunOp
 		...(optionalTrimmedString(options.workspaceId)
 			? { workspaceId: optionalTrimmedString(options.workspaceId) }
 			: {}),
+		...(optionalTrimmedString(options.bot) ? { bot: optionalTrimmedString(options.bot) } : {}),
 		...(options.reuseLastUserMessage === true ? { reuseLastUserMessage: true } : {}),
 		...(options.draft === true ? { draft: true } : {}),
 		...(optionalTrimmedString(options.replyTo)

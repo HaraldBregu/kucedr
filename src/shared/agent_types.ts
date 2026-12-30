@@ -130,6 +130,8 @@ export interface AgentRunOptions {
 	runId?: string;
 	sessionId?: string;
 	workspaceId?: string;
+	// The bot the message was written to; it goes to no one else when the chat is no longer that bot's.
+	bot?: string;
 	reuseLastUserMessage?: boolean;
 	draft?: boolean;
 	replyTo?: string;

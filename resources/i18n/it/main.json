@@ -5452,6 +5452,7 @@
 		"botTaskLimit": "Un bot può avere al massimo 20 attività in background.",
 		"botNotFound": "Bot non trovato.",
 		"botDisabled": "Questo bot è disattivato. Prima attivalo nelle sue impostazioni.",
+		"botChatGone": "Questa chat o il suo bot è stato eliminato.",
 		"botNameTaken": "In questo spazio di lavoro esiste già un bot di nome \"{{name}}\".",
 		"botHarnessSignedOut": "Questo bot usa l'agente di coding \"{{id}}\", a cui non è stato fatto l'accesso. Accedi in Impostazioni > Coding.",
 		"chatHarnessUnusable": "Questa chat usa l'agente di coding \"{{id}}\", che non può essere usato: {{failure}}",

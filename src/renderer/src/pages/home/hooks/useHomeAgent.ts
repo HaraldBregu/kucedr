@@ -1,5 +1,6 @@
 import i18next from 'i18next';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
+import { openChat } from '@/chat/open';
 import type { ChatMode } from '@/contexts/chat-mode';
 import {
 	DEFAULT_CHAT_SESSION_ID,
@@ -18,6 +19,7 @@ import { filesToAgentInput } from './files';
 import { moveDraftAttachments } from '../attachments/move';
 import { attachmentPath } from '../attachments/path';
 import { keepUnsent } from '../bots/keep';
+import { newChat as newBotChat } from '../bots/start';
 import { DEFAULT_EFFORT } from '../effort/default';
 import { readEffort } from '../effort/read';
 import { readPick } from '../pick/read';
@@ -68,9 +70,20 @@ function messageId(prefix: string): string {
 	return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
-export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) => void }) {
+// bot: the one the chat was opened for, when the page knows it; leave: opens another chat in place of a bot's that was deleted.
+export function useHomeAgent({
+	setMode,
+	bot: openedFor,
+	leave,
+}: {
+	readonly setMode: (mode: ChatMode) => void;
+	readonly bot?: string;
+	readonly leave?: (next?: { readonly bot: string; readonly session: string }) => void;
+}) {
 	const { chatState, dispatchChat } = useHomeAgentContext();
 	const { sessionId, setSessionId } = useChatSession();
+	const [started, setStarted] = useState<{ sessionId: string; by?: string; channel?: boolean; harness?: AgentSessionSnapshot['harness']; bot?: AgentSessionSnapshot['bot'] }>();
+	const botId = openedFor ?? (started?.sessionId === sessionId ? started.bot?.id : undefined);
 	const adoptedSessionIdRef = useRef<string | undefined>(undefined);
 	const [input, setInput] = useState(() => openDraft(sessionId));
 	const draftRef = useRef({ sessionId, text: input, dirty: false });
@@ -347,6 +360,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 					runId,
 					sessionId,
 					workspaceId,
+					...(botId ? { bot: botId } : {}),
 					...(pick ? { providerId: pick.providerId, model: pick.modelId } : {}),
 					...(sendOptions.replyTo ? { replyTo: sendOptions.replyTo.content } : {}),
 					...(sendOptions.replaceMessageId && !sendOptions.resend
@@ -473,7 +487,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 				}
 			}
 		},
-		[dispatchChat, flushDraft, giveBack, restoreFollowUps, retryHistory, sendFollowUps, sessionId, setSessionId, updateFollowUps]
+		[botId, dispatchChat, flushDraft, giveBack, restoreFollowUps, retryHistory, sendFollowUps, sessionId, setSessionId, updateFollowUps]
 	);
 	useEffect(() => {
 		sendPromptRef.current = sendPrompt;
@@ -612,7 +626,6 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 		[input, isLoading, replyTo, sendPrompt, stopResponse, updateFollowUps]
 	);
 
-	const [started, setStarted] = useState<{ sessionId: string; by?: string; channel?: boolean; harness?: AgentSessionSnapshot['harness']; bot?: AgentSessionSnapshot['bot'] }>();
 	const readOnly = started?.sessionId === sessionId && Boolean(started.by || started.channel);
 	// The chat whose snapshot has been read; until then it is not known whether it shows a chat or a terminal.
 	const [opened, setOpened] = useState<string>();
@@ -627,6 +640,31 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 		setIsLoading(false);
 		dispatchChat({ type: 'reset' });
 	}, [dispatchChat]);
+
+	const leftRef = useRef<string>(undefined);
+	// A bot's chat that is no more was deleted in another window or as an old one: a new chat with the bot takes its place, with what
+	// waits in the prompt. Without the bot, which was deleted too, a new chat with the assistant does, without it.
+	const leaveGone = useEffectEvent((snapshot: AgentSessionSnapshot): boolean => {
+		if (!botId || snapshot.bot || snapshot.messages.length > 0) return false;
+		if (leftRef.current === sessionId || openChat.id !== sessionId) return true;
+		leftRef.current = sessionId;
+		void newBotChat({ id: botId }).then(
+			(session) => {
+				if (openChat.id !== sessionId) return;
+				// The window that deleted the chat has taken its saved draft away.
+				draftRef.current.dirty ||= Boolean(draftRef.current.text);
+				flushDraft();
+				moveDraft(sessionId, session);
+				moveDraftAttachments(sessionId, session);
+				if (leave) leave({ bot: botId, session });
+				else setSessionId(session);
+			},
+			() => {
+				if (openChat.id === sessionId) leave?.();
+			}
+		);
+		return true;
+	});
 
 	useEffect(() => {
 		let cancelled = false;
@@ -654,7 +692,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 			: agent.getSessionSnapshot(sessionId)
 		)
 			.then((snapshot) => {
-				if (!snapshot || cancelled || localInteractionRef.current) return;
+				if (!snapshot || cancelled || leaveGone(snapshot) || localInteractionRef.current) return;
 				unreadRunRef.current = false;
 				setStarted({ sessionId, by: snapshot.asking ? undefined : snapshot.delegatedBy, channel: snapshot.channel, harness: snapshot.harness, bot: snapshot.bot });
 				const users = snapshot.messages.flatMap((message, index) =>
@@ -747,7 +785,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 		[retryHistory, sessionId]
 	);
 
-	const botChat = started?.sessionId === sessionId && Boolean(started.bot);
+	const botChat = botId !== undefined;
 	useEffect(
 		() =>
 			getAgentApi()?.onSessionsChanged(() => {
@@ -755,8 +793,9 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 				if (!botChat && (!followed || sentRunIdsRef.current.has(followed))) return;
 				void getAgentApi()
 					?.getSessionSnapshot(sessionId)
-					.then(({ harness, bot, activeRun }) => {
-						if (currentSessionIdRef.current !== sessionId) return;
+					.then((snapshot) => {
+						if (currentSessionIdRef.current !== sessionId || leaveGone(snapshot)) return;
+						const { harness, bot, activeRun } = snapshot;
 						setStarted((current) => {
 							if (current?.sessionId !== sessionId) return current;
 							const next = { ...current, harness, bot };

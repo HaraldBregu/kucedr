@@ -28,5 +28,5 @@ export function useStartedBot(sessionId: string): Bot | undefined {
 		};
 	}, [started, sessionId]);
 
-	return bot;
+	return started?.sessionId === sessionId ? bot : undefined;
 }

@@ -118,6 +118,7 @@ import { useAttachments } from './hooks/useAttachments';
 import { useVoiceInput } from './hooks/useVoiceInput';
 import { useLatest } from './hooks/useLatest';
 import { useVoiceMode } from './hooks/useVoiceMode';
+import { useFreshChat } from '@/chat/fresh';
 import { botPath, botPathSession, isChatPath } from '@/chat/path';
 import { placeOf } from '@/chat/place';
 import { APP_EVENTS } from '@/lib/events';
@@ -220,7 +221,7 @@ function PageContent(): ReactElement {
 	const workspaceRef = useRef<HTMLDivElement>(null);
 	const composerRef = useRef<HTMLDivElement>(null);
 	const chatScrollRef = useRef<StickToBottomContext>(null);
-	const agent = useHomeAgent({ setMode: updateMode });
+	const agent = useHomeAgent({ setMode: updateMode, bot: startedBot?.id, leave: useFreshChat() });
 	useLatest(chatScrollRef, chatSessionId, agent.historyLoading);
 	const [focusRequest, setFocusRequest] = useState(0);
 	useEffect(() => {

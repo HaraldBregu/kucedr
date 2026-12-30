@@ -573,12 +573,14 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 					const workspaceId = isRecord(options)
 						? optionalTrimmedString(options.workspaceId)
 						: undefined;
+					const bot = isRecord(options) ? optionalTrimmedString(options.bot) : undefined;
 					let finished: AgentSendResult['finished'];
 					const send = async (): Promise<string> => {
 						const { sessionId } = runtimeOptions;
 						const target = sessionId ? chats.of(sessionId) : agent;
 						// A bot's chat may first have to follow the turn its coding agent went on with while the app was closed.
 						if (target === bots) await bots.restored;
+						if (bot && sessionId && sessionBot(currentWorkspace().sessions, sessionId)?.id !== bot) throw new Error(phrase('botChatGone'));
 						if (sessionId && sessionStarter(currentWorkspace().sessions, sessionId) && !bots.asks(sessionId))
 							throw new Error(phrase('botWorkReadOnly'));
 						return target.send(message, 'main', {
