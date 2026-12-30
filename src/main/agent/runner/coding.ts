@@ -14,6 +14,7 @@ import type { ChatHarness, CoderInteraction, CoderInteractionResponse } from '..
 import type { MemoryService } from '../../../shared/memory_types';
 import { currentWorkspace } from '../../workspaces/current';
 import { interaction } from './interaction';
+import { movedWorkspace } from './moved';
 import { phrase } from '../../phrase';
 
 // What the app's tools do while a coding agent answers, put into the chat by the turn in progress: show ends once the chat has
@@ -84,8 +85,11 @@ export async function* codingRun(
 	const windowId = input.approvalWindowId;
 	// In a chat with the user that no window sent from, such as one that goes on after a restart, approvals wait in Activity.
 	const shown = (request: CoderInteraction): boolean => windowId !== undefined || (input.type === 'default' && request.kind === 'input');
-	// What the app itself says in the chat, such as that it closed in the middle of a turn, comes as a message of its own.
-	let task = input.message || (input.messages ?? []).map((message) => toTextContent(message.content)).join('\n');
+	// What the app itself says in the chat, such as that it closed in the middle of a turn, comes as a message of its own, or ahead
+	// of the user's.
+	const internal = (input.messages ?? []).map((message) => toTextContent(message.content)).join('\n');
+	let task = input.message || internal;
+	let told = input.message ? internal : '';
 	if (input.explicitSkill) task = `Use the "${input.explicitSkill}" skill.\n\n${task}`;
 	// The attachments go with the first message: text files as part of it, images and PDFs as they are.
 	const asked = attach ? undefined : session.messages.at(-1);
@@ -107,7 +111,9 @@ export async function* codingRun(
 		const calls: ToolCall[] = [];
 		let turn!: ReturnType<CodingSessions['turn']>;
 		const ended = new AbortController();
-		const live = AbortSignal.any([signal, ended.signal]);
+		// A chat that moved to another workspace goes on there in a run of its own, so the turn here ends with the move.
+		const moved = new AbortController();
+		const live = AbortSignal.any([signal, ended.signal, moved.signal]);
 		const items = new ReadableStream<string | Asked | Shown>({
 			start(controller) {
 				if (port) port.show = (call, events) => new Promise((done) => controller.enqueue({ call, events, done }));
@@ -120,7 +126,7 @@ export async function* codingRun(
 						files,
 						system: system + debugNote(),
 						instructions,
-						note: note?.(),
+						note: [told, note?.()].filter(Boolean).join('\n\n') || undefined,
 						model: modelId,
 						effort,
 						toolMode,
@@ -133,7 +139,7 @@ export async function* codingRun(
 						text: (delta) => controller.enqueue(delta),
 						ask: (request) => (shown(request) ? new Promise((answer) => controller.enqueue({ request, answer })) : permit?.(request)),
 					},
-					signal
+					AbortSignal.any([signal, moved.signal])
 				);
 				void turn.catch(() => undefined).then(() => {
 					if (port) port.show = undefined;
@@ -152,6 +158,7 @@ export async function* codingRun(
 					// A call the turn no longer waits for is not made after it.
 					if (!live.aborted) yield* item.events(live);
 					if (item.call.result) calls.push(item.call);
+					if (movedWorkspace(item.call)) moved.abort();
 				} catch {
 					// A call that was cut off has no result, and says so to the agent.
 				} finally {
@@ -160,6 +167,7 @@ export async function* codingRun(
 		}
 		const { status, error, changedFiles, task: worked } = await turn;
 		attach = false;
+		told = '';
 		texts = [];
 		files = [];
 		recordTurn(session, { content: text, model, toolCalls: [] });
@@ -170,6 +178,10 @@ export async function* codingRun(
 			addAssistantMessage(session, text, [], [], undefined, input.runId);
 			// The agent keeps nothing between chats, so each one leaves a line in the memory for the next.
 			if (log && kept?.getConfig().enabled) await log(kept, session.id, task || worked, text, changedFiles).catch(() => undefined);
+		}
+		if (moved.signal.aborted) {
+			session.stopReason = 'moved';
+			break;
 		}
 		if (status === 'failed') throw new Error(error ?? phrase('botEngineFailed', { title }));
 		if (status !== 'idle') {
