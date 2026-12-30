@@ -138,6 +138,8 @@ export class CodingSessions {
 	private refreshed = 0;
 	onChange?: () => void;
 	onApproval?: (approval: CodingActivityApproval) => void;
+	// Told when a session begins to wait for an approval in Activity, so that what is queued behind its chat starts.
+	readonly waits = new Set<() => void>();
 	onSettled?: (chatId: string, workspaceId: string, report: string) => void;
 
 	constructor(
@@ -699,6 +701,7 @@ export class CodingSessions {
 			this.approvals.set(event.requestId, approval);
 			entry.status = 'waiting';
 			this.onApproval?.(approval);
+			for (const told of this.waits) told();
 		} else if (event.type === 'interaction-resolved') {
 			const approval = this.approvals.get(event.requestId);
 			this.approvals.delete(event.requestId);

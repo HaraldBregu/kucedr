@@ -184,6 +184,7 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 		this.scheduler.rests = (session) =>
 			[...this.runs.values()].some((run) => run.waiting !== undefined && run.request.sessionId === session) ||
 			coding?.activity().approvals.some((approval) => approval.session === session) === true;
+		coding?.waits.add(() => this.scheduler.pump());
 	}
 
 	get config(): Config {
@@ -556,6 +557,7 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 			record.waitingCall = event.toolCallId;
 		if (waiting !== record.waiting) {
 			record.waiting = waiting;
+			this.scheduler.pump();
 			this.onActivity?.();
 			sendToWorkspace(record.request.workspaceId, AgentChannels.sessionsChanged);
 		}

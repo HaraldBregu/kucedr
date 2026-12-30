@@ -280,7 +280,6 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		// What the bots wait on comes and goes without a mark.
 		setInterval(() => {
 			this.keepAwake();
-			this.scheduler.pump();
 			listenBots();
 			this.pickUp();
 		}, 60_000).unref();
