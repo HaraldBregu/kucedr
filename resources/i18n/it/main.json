@@ -3438,21 +3438,21 @@
 			"ahead_other": "{{count}} commit da inviare",
 			"behind_one": "{{count}} commit da scaricare",
 			"behind_other": "{{count}} commit da scaricare",
-			"find": "Cerca o scrivi il nome di un ramo",
-			"worktrees": "Worktree",
-			"branches": "Rami",
-			"current": "Questa chat",
+			"find": "Cerca un ramo",
+			"worktrees": "Apri un worktree in una nuova chat",
+			"branches": "Passa a un ramo",
 			"create": {
-				"switch": "Crea \"{{branch}}\" e passa al ramo",
-				"chat": "Nuovo ramo \"{{branch}}\" in una nuova chat"
+				"branch": "Crea il ramo \"{{branch}}\" e passa al ramo",
+				"worktree": "Crea il worktree \"{{branch}}\" in una nuova chat"
 			},
 			"hint": {
-				"switch": "Cambia ramo in questa cartella per ogni chat che ci lavora. Le modifiche senza commit restano nella cartella.",
-				"chat": "Apre una nuova chat nel worktree del ramo. Le modifiche senza commit restano qui."
+				"switch": "Il cambio vale per ogni chat che lavora in questa cartella. Le modifiche senza commit restano nella cartella.",
+				"branch": "Parte dal commit attuale e passa questa cartella al nuovo ramo. Le modifiche senza commit restano nella cartella.",
+				"worktree": "Apre una nuova chat in una cartella propria del ramo. Le modifiche senza commit restano qui."
 			},
 			"starting": {
-				"switch": "Cambio del ramo…",
-				"chat": "Preparazione del worktree…"
+				"branch": "Cambio del ramo…",
+				"worktree": "Preparazione del worktree…"
 			},
 			"failed": "Non ha funzionato. Riprova.",
 			"pull": {
@@ -3466,11 +3466,17 @@
 				"failed": "controlli falliti",
 				"pending": "controlli in corso"
 			},
-			"mode": {
-				"switch": "Passa qui",
-				"chat": "Nuova chat"
+			"existing": "Oppure usa un ramo esistente",
+			"back": "Indietro",
+			"exists": "Esiste già un ramo con questo nome.",
+			"new": {
+				"branch": "Nuovo ramo…",
+				"worktree": "Nuovo worktree in una nuova chat…"
 			},
-			"elsewhere": "aperto in un worktree"
+			"name": {
+				"branch": "Nome del nuovo ramo",
+				"worktree": "Nome di un nuovo ramo o scegline uno"
+			}
 		},
 		"claims": {
 			"summary_one": "{{count}} affermazione, non verificate: {{unverified}}",
