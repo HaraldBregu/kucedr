@@ -53,6 +53,8 @@ export default function WorkspacePage(): React.JSX.Element {
 	}, [browserAlive, setBrowserHidden, setChatBrowserHidden]);
 	useEffect(() => {
 		const show = (event: Event): void => {
+			// Asked for on the way to the chat, from Settings open over this page.
+			if (!window.location.hash.startsWith('#/workspace')) return;
 			event.preventDefault();
 			setBrowserHidden(false);
 			if (!browserAlive) setChatBrowserHidden(true);
