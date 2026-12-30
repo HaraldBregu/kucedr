@@ -9,6 +9,7 @@ import { PromptEditor } from '@/components/prompt-editor';
 import { PromptSubmit } from '@/components/prompt-submit';
 import { PromptInputActions } from '@/components/ui/prompt-input';
 import { Model } from '../home/Model';
+import { linkAddresses } from './Addresses';
 import { modelChoice } from './Choice';
 import { AI_DRAFT } from './Draft';
 import { MediaModel } from './MediaModel';
@@ -335,7 +336,7 @@ export function WorkspaceToolbar({ toolbarTarget, editor, linkOpen, onLinkOpenCh
 		const selected = $from.parent.isTextblock && !$from.parent.type.spec.code && $from.sameParent($to)
 			? doc.copy(Fragment.from(editor.schema.nodes.paragraph.create(null, doc.slice(from, to).content)))
 			: doc.cut(from, to);
-		const source = from < to ? editor.markdown?.serialize(selected.toJSON()) ?? value.text : '';
+		const source = from < to ? editor.markdown?.serialize(linkAddresses(selected.toJSON())) ?? value.text : '';
 		if (source) onSave();
 		const prompt = `Return only the resulting text in the original language, preserving relevant Markdown formatting. ${source ? `Edit the following text: ${instruction}\n\nText:\n${source}` : `Complete the document at the cursor following this instruction: ${instruction}\n\nReturn only the new text to insert, without repeating the existing text.\n\nBefore the cursor:\n${doc.textBetween(Math.max(0, value.from - PROMPT_CONTEXT), value.from, '\n')}\n\nAfter the cursor:\n${doc.textBetween(value.to, Math.min(doc.content.size, value.to + PROMPT_CONTEXT), '\n')}`}`;
 		const stream = crypto.randomUUID();
