@@ -5463,6 +5463,7 @@
 		"botOfChatDeleted": "The bot of this chat was deleted.",
 		"botChatTerminal": "This chat is a terminal: its coding agent answers there.",
 		"botDeleted": "The bot was deleted.",
+		"botSwitchedOff": "The bot was switched off.",
 		"botTerminalClosed": "Its terminal closed while the app was closed.",
 		"botAppClosed": "The app closed again and again while the bot worked on this.",
 		"botWorkEnded": "The work could not go on.",

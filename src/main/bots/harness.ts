@@ -184,7 +184,7 @@ const selfOpened = (job: JobRecord): boolean => job.callers.at(-1) === job.bot;
 const notStarted = (bot: Bot | undefined, note: BoardNote): string | undefined => {
 	if (!bot) return 'The bot was deleted.';
 	if ((bot.workspace ?? DEFAULT_WORKSPACE) !== note.workspace) return 'The bot was moved to another workspace.';
-	return bot.disabled ? 'The bot was switched off.' : undefined;
+	return bot.disabled ? phrase('botSwitchedOff') : undefined;
 };
 
 // The harness of the bots, apart from the main agent's: their runs, with a queue of their own, their chats, memory and skills, the
