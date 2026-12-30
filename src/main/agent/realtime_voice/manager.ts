@@ -57,6 +57,7 @@ interface ActiveRealtimeVoiceSession {
 	pendingInputCharacters: number;
 	finalUserTranscripts: Map<string, string>;
 	finalTranscripts: Set<string>;
+	openUserTurns: Map<string, string>;
 	openReplies: Map<string, { responseId: string; text: string }>;
 	state: RealtimeVoiceState;
 	closed: boolean;
@@ -112,6 +113,7 @@ export class RealtimeVoiceManager {
 			pendingInputCharacters: 0,
 			finalUserTranscripts: new Map(),
 			finalTranscripts: new Set(),
+			openUserTurns: new Map(),
 			openReplies: new Map(),
 			state: 'connecting',
 			closed: false,
@@ -324,6 +326,7 @@ export class RealtimeVoiceManager {
 		}
 		if (event.type === 'user_transcript_final') {
 			const transcript = event.transcript.trim();
+			active.openUserTurns.delete(event.itemId);
 			if (!transcript || active.finalUserTranscripts.get(event.itemId) === transcript) return;
 			active.finalUserTranscripts.set(event.itemId, transcript);
 			active.conversation.finalizeUserTurn(event.itemId, transcript);
@@ -338,6 +341,7 @@ export class RealtimeVoiceManager {
 		if (event.type === 'user_transcript_update') {
 			const transcript = event.transcript.trim();
 			if (transcript) {
+				active.openUserTurns.set(event.itemId, transcript);
 				active.conversation.beginUserTurn(event.itemId);
 				this.emit(active, {
 					type: 'user_turn',
@@ -422,6 +426,13 @@ export class RealtimeVoiceManager {
 		endRecordings(active.info.id);
 		if (active.onInvalidated)
 			active.conversation.signal?.removeEventListener('abort', active.onInvalidated);
+		try {
+			for (const [itemId, transcript] of active.openUserTurns)
+				active.conversation.finalizeUserTurn(itemId, transcript);
+			for (const [itemId, reply] of active.openReplies) this.saveReply(active, itemId, reply.text);
+		} catch (error) {
+			this.emit(active, { type: 'error', sessionId: active.info.id, message: errorMessage(error) });
+		}
 		active.conversation.dispose?.();
 		this.byId.delete(active.info.id);
 		if (this.byWindow.get(active.windowId) === active) this.byWindow.delete(active.windowId);
