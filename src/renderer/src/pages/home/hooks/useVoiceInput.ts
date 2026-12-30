@@ -120,6 +120,7 @@ export function useVoiceInput({
 			voiceButtonMode === 'disabled'
 				? await readVoiceButtonMode(model).catch(() => voiceButtonMode)
 				: voiceButtonMode;
+		if (leftRef.current) return;
 		if (buttonMode === 'disabled') {
 			setTranscriptionErrorMessage(t('composer.dictation.choose', 'Choose a speech-to-text provider and model in Settings.'));
 			return;
