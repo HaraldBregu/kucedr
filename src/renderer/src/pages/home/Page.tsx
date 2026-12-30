@@ -361,6 +361,10 @@ function PageContent(): ReactElement {
 	const historySide = Boolean(channelRoute ?? taskRoute?.sessionId);
 	// The terminal fills the page where the chat would show, and the navigation bar names it and holds its actions.
 	const shellPage = shellShown && !pageOpen && !openExtension;
+	useEffect(() => {
+		// With its prompt out of sight a dictation ends as Confirm does, and the microphone goes off.
+		if (pageOpen || openExtension || shellShown) updateMode('chat');
+	}, [pageOpen, openExtension, shellShown, updateMode]);
 	// The call in the chat, which ends when the page goes anywhere else. The history keeps nothing of it, so only Voice starts one.
 	const [call, setCall] = useState<{ readonly chat: string; readonly place: string }>();
 	const place = placeOf(location);
