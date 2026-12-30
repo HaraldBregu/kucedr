@@ -247,7 +247,8 @@ describe('what the chat of the assistant may use', () => {
 	it('answers on a coding agent in place of the model, with the same picks', async () => {
 		show({ ...master, picks: { model: { providerId: 'openai', modelId: 'gpt' }, without: ['bash'] } });
 		const user = await open();
-		await user.click(await screen.findByRole('button', { name: 'Harness' }));
+		await waitFor(() => expect(screen.getByRole('button', { name: 'Harness' })).toBeEnabled());
+		await user.click(screen.getByRole('button', { name: 'Harness' }));
 		await user.click(await screen.findByRole('menuitemradio', { name: /Fast/ }));
 		expect(app.channelsPicks).toHaveBeenLastCalledWith('telegram', { without: ['bash'], harness: { id: 'codex', modelId: 'fast' } });
 	});

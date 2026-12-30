@@ -35,6 +35,9 @@ const says = (id: string, ...files: string[]): void => {
 	);
 };
 const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 20));
+const gone = async (file: string): Promise<void> => {
+	for (let tries = 0; existsSync(file) && tries < 200; tries += 1) await settle();
+};
 
 beforeEach(() => {
 	for (const entry of ['sessions', 'attachments', 'settings', 'mine']) rmSync(path.join(root, entry), { recursive: true, force: true });
@@ -101,7 +104,7 @@ it('forgets the files of a deleted chat but not the ones another chat or a draft
 	app.holdFiles({ [other]: [drafted] });
 
 	app.releaseAttachments(chat, sessions);
-	await settle();
+	await gone(copy);
 
 	expect([alone, shared, drafted].map((file) => app.readable(file, []))).toEqual([false, true, true]);
 	expect(existsSync(copy)).toBe(false);
@@ -109,14 +112,14 @@ it('forgets the files of a deleted chat but not the ones another chat or a draft
 });
 
 it('waits with forgetting until the window said what is in its drafts', () => {
-	const [kept, gone] = ['kept.txt', 'gone.txt'].map(own);
-	for (const file of [kept, gone]) app.pickFile(file);
-	says(chat, kept, gone);
+	const [kept, lost] = ['kept.txt', 'lost.txt'].map(own);
+	for (const file of [kept, lost]) app.pickFile(file);
+	says(chat, kept, lost);
 
 	app.releaseAttachments(chat, sessions);
-	expect([kept, gone].map((file) => app.readable(file, []))).toEqual([true, true]);
+	expect([kept, lost].map((file) => app.readable(file, []))).toEqual([true, true]);
 	app.holdFiles({ [other]: [kept] });
-	expect([kept, gone].map((file) => app.readable(file, []))).toEqual([true, false]);
+	expect([kept, lost].map((file) => app.readable(file, []))).toEqual([true, false]);
 });
 
 it('clears the copies of an emptied chat but for its draft', async () => {
@@ -128,6 +131,6 @@ it('clears the copies of an emptied chat but for its draft', async () => {
 
 	app.holdFiles({ [chat]: [draft] });
 	app.clearAttachments(chat);
-	await settle();
+	await gone(sent);
 	expect([existsSync(sent), existsSync(draft)]).toEqual([false, true]);
 });
