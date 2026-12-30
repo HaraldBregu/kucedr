@@ -1,4 +1,4 @@
-import { WebContentsView, type WebContents } from 'electron';
+import { webContents, WebContentsView, type WebContents } from 'electron';
 import type { BrowserRoute } from '../../../../../shared/browser';
 import { BrowserChannels } from '../../../../../shared/ipc_channels_definitions';
 import { visit } from '../../../../browser/visit';
@@ -16,7 +16,7 @@ import { driven } from './driven';
 import { favicon } from './favicon';
 import { fillWindow } from './fill';
 import { answerPermission } from './answer';
-import { acting, pane, paneDownloads, paneEvents, paneShown, paneTabs, type BrowserTab } from './pane';
+import { pane, paneDownloads, paneEvents, paneShown, paneTabs, type BrowserTab } from './pane';
 import { vpnChanged } from '../../../../vpn/state';
 import { prepare, vpnBroken } from './prepare';
 import { answerDownload } from './release';
@@ -32,6 +32,7 @@ import { workspaceTabs } from './local';
 import { answerLogin } from './login';
 import { openMail } from './mail';
 import { opens } from './opens';
+import { tabFor } from './owner';
 import { popup } from './popup';
 import { raise } from './raise';
 import { top } from './top';
@@ -169,9 +170,19 @@ export function createTab(
 		tab.logs.push(`[${event.level}] ${event.message}`);
 		if (tab.logs.length > CONSOLE_BUFFER_MAX) tab.logs.shift();
 	});
+	// Whether the user, and not the assistant, went to the page: decided when its load starts, as the page can take longer than the
+	// assistant's click. A load no page asked for comes from the toolbar or the menu, except the first one of a tab a page opened.
+	// What a page does by itself belongs to who opened it.
+	let own = owner === undefined;
+	let first = true;
+	const byUser = (from: BrowserTab): boolean => gesture(from) || (own && free(from));
 	contents.on('did-start-navigation', (event) => {
 		if (event.isMainFrame && event.initiator) raise(tab, event.initiator);
 		if (!event.isMainFrame || event.isSameDocument || !PAGE.test(event.url)) return;
+		own = event.initiator
+			? byUser(tabFor(webContents.fromFrame(event.initiator)) ?? tab)
+			: !driven(tab) && !(first && tab.source !== undefined && owner !== undefined);
+		first = false;
 		tab.blocked.length = 0;
 		tab.trackers = 0;
 		tab.danger = undefined;
@@ -237,8 +248,8 @@ export function createTab(
 	] as const)
 		contents.on(name as 'did-stop-loading', changed);
 	// History keeps the user's own browsing in direct tabs only.
-	const user = (): boolean => route === 'direct' && !(tab.chat && (acting.has(tab.chat) || isAnonymous(workspace.sessions, tab.chat)));
 	const record = (url: string, title?: string): void => {
+		if (route !== 'direct' || (tab.chat && isAnonymous(workspace.sessions, tab.chat))) return;
 		try {
 			workspaceScope.run(workspace, () => visit(url, title));
 		} catch (error) {
@@ -258,13 +269,15 @@ export function createTab(
 		tab.scripted = false;
 		if (!kin(tab).length) tab.family = undefined;
 		answerPermission(tab, 'dismiss');
-		if (user()) record(url);
+		if (own) record(url);
 	});
 	contents.on('did-navigate-in-page', (_event, url, isMainFrame) => {
-		if (isMainFrame && user()) record(url);
+		if (!isMainFrame) return;
+		own = byUser(tab);
+		if (own) record(url);
 	});
 	contents.on('page-title-updated', (_event, title) => {
-		if (user()) record(contents.getURL(), title);
+		if (!driven(tab)) record(contents.getURL(), title);
 	});
 	watchMouseButtons(contents);
 	watchKeys(tab);
