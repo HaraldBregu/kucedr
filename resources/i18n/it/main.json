@@ -139,7 +139,7 @@
 		"cron": "Espressione cron",
 		"cronHint": "Un'espressione cron: minuto, ora, giorno del mese, mese, giorno della settimana.",
 		"triggerFolder": "Cartella",
-		"triggerFilesHint": "Una cartella tra i file dello spazio di lavoro; lascia vuoto per includerli tutti. L'attività si avvia quando nella cartella non cambia nulla da 30 secondi, al massimo ogni 5 minuti.",
+		"triggerFilesHint": "Una cartella dentro quella in cui lavora l'attività; lascia vuoto per includerla tutta. L'attività si avvia quando nella cartella non cambia nulla da 30 secondi, al massimo ogni 5 minuti.",
 		"page": {"address": "Indirizzo", "every": "Controlla ogni", "minutes_one": "{{count}} minuto", "minutes_other": "{{count}} minuti", "hours_one": "{{count}} ora", "hours_other": "{{count}} ore"},
 		"triggerPageHint": "Una pagina, un feed o un indirizzo JSON che chiunque può leggere. Il primo controllo conserva solo una copia; poi l'attività si avvia quando il testo è cambiato e riceve le righe aggiunte e rimosse. Il controllo avviene solo mentre l'app è aperta. Le pagine costruite con JavaScript o dietro un accesso non vengono viste.",
 		"event": {"bot": "Bot", "anyBot": "Qualsiasi bot", "outcome": "Quando", "any": "Finisce o non riesce", "done": "Finisce", "failed": "Non riesce", "command": "Termina un comando", "filter": "Solo comandi con", "filterHint": "Lascia vuoto per tutti i comandi; un agente di coding ne esegue molti."},
