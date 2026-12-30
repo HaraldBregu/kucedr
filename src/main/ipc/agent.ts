@@ -48,6 +48,7 @@ import { createNotifier } from '../notifications/notifier';
 import { eventListeners } from '../events';
 import { sessionBot } from '../bots/session';
 import { sessionFolder } from '../folder';
+import { relist } from '../relist';
 import type { RunSignal } from '../agent/types';
 import { isLocked } from '../lock/state';
 import { listSchedules } from '../tasks';
@@ -936,7 +937,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			wrapAgentHandler(
 				mainAccess,
 				(sessionId: unknown, archived: unknown): Promise<void> =>
-					chat(sessionId).archiveSession(requireUuidSessionId(sessionId), archived === true),
+					chat(sessionId).archiveSession(requireUuidSessionId(sessionId), archived === true).then(relist),
 				AgentChannels.archiveSession
 			)
 		);
