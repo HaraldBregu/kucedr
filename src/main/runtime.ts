@@ -67,7 +67,7 @@ import { pluginLinkId, pluginLinks } from './plugins/plugins_link';
 import { loadLocalEnvironment } from './cloud/environment';
 import { BotsWindow } from './bots_window';
 import { findBrowserProfiles } from './agent/permissions/browsers';
-import { paneEvents, paneTabs } from './agent/tools/web/browser/pane';
+import { paneEvents, paneTabs, paneWindows } from './agent/tools/web/browser/pane';
 import { history } from './browser/history';
 import { configurePrivacy } from './privacy/configure';
 import { privacyChanged } from './privacy/state';
@@ -238,6 +238,8 @@ const menuManager = new Menu({
 		menuManager.create();
 	},
 	onBrowse: (id) => {
+		const browser = [...paneWindows.values()].find((win) => win.isFocused());
+		if (browser) return browser.webContents.send(AppChannels.shortcut, id);
 		if (!mainWindow.getFocusedAppWindow()) mainWindow.showOrCreate();
 		mainWindow.getFocusedAppWindow()?.webContents.send(AppChannels.shortcut, id);
 	},
