@@ -3,7 +3,7 @@ import { executionScope } from '../../execution/scope';
 import { commandEnvironment } from '../../execution/environment';
 import { QUIET } from '../../execution/quiet';
 import { terminateProcessTree } from '../../execution/terminate';
-import { spawn } from 'node:child_process';
+import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { createWriteStream, mkdirSync, statSync, type WriteStream } from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -181,12 +181,20 @@ async function runExec(
 		sandbox.cleanup(commandId);
 	};
 
-	const child = spawn(spawnCommand, spawnArgs, {
-		cwd,
-		env,
-		shell,
-		detached: process.platform !== 'win32',
-	});
+	const start = (): ChildProcessWithoutNullStreams => {
+		try {
+			return spawn(spawnCommand, spawnArgs, {
+				cwd,
+				env,
+				shell,
+				detached: process.platform !== 'win32',
+			});
+		} catch (error) {
+			cleanupSandbox();
+			throw error;
+		}
+	};
+	const child = start();
 
 	superviseProcess(child, abortSignal);
 	if (executionMode === 'sandbox') sandbox.track(child);
