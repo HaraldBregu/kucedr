@@ -139,7 +139,7 @@ export default function TaskForm({
 		try {
 			if (stored) {
 				// A pick of tools counts for the MCP tools too, so an old task that has all of them names them from then on.
-				const every = !mcp && JSON.stringify(tools) !== JSON.stringify(kept.current.toolsAllow) ? toolIds(await mcpGroups()) : mcp;
+				const every = !mcp && JSON.stringify(tools) !== JSON.stringify(kept.current.toolsAllow) ? toolIds(servers.length > 0 ? servers : await mcpGroups()) : mcp;
 				if (every !== mcp) setMcp((current) => current ?? every);
 				const settings = { name: name.trim() || taskTitle(prompt), prompt, toolsAllow: tools, skills, mcp: every, folder: folder || null, propose, ceilings, model, effort, harness, trigger };
 				const keys = Object.keys(settings) as (keyof typeof settings)[];
