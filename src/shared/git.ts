@@ -4,6 +4,11 @@ export interface GitBranchInfo {
 	readonly remote?: string;
 }
 
+export interface GitCommit {
+	readonly id: string;
+	readonly title: string;
+}
+
 export interface GitWorktree {
 	readonly folder: string;
 	readonly branch?: string;
@@ -19,6 +24,9 @@ export interface GitRepository {
 	readonly upstream?: string;
 	readonly ahead: number;
 	readonly behind: number;
+	// The newest of the commits to push and to pull.
+	readonly unpushed: readonly GitCommit[];
+	readonly unpulled: readonly GitCommit[];
 	// How many files are changed, and the first of them.
 	readonly changed: number;
 	readonly files: readonly string[];

@@ -99,7 +99,38 @@ describe('what a folder in a repository shows', () => {
 		git('reset', '-q', '--hard', 'HEAD~1');
 		write('page.txt', 'mine');
 		commit('Mine');
-		await expect(gitState(site)).resolves.toMatchObject({ upstream: 'origin/main', ahead: 1, behind: 1, changed: 0, branches: [{ name: 'main' }, { name: 'theirs', remote: 'origin' }] });
+		await expect(gitState(site)).resolves.toMatchObject({
+			upstream: 'origin/main',
+			ahead: 1,
+			behind: 1,
+			unpushed: [{ id: git('rev-parse', '--short', 'HEAD'), title: 'Mine' }],
+			unpulled: [{ id: git('rev-parse', '--short', '@{upstream}'), title: 'Pushed' }],
+			changed: 0,
+			branches: [{ name: 'main' }, { name: 'theirs', remote: 'origin' }],
+		});
+	});
+
+	it('counts on a branch that was never pushed the commits no remote has, the newest first', async () => {
+		git('switch', '-qc', 'idea');
+		write('page.txt', 'two\n');
+		commit('Second page');
+		await expect(gitState(site)).resolves.toMatchObject({ ahead: 0, behind: 0, unpushed: [], unpulled: [] });
+
+		const origin = path.join(folder, 'origin.git');
+		git('clone', '-q', '--bare', site, origin);
+		git('remote', 'add', 'origin', origin);
+		git('fetch', '-q', 'origin');
+		write('page.txt', 'three\n');
+		commit('Third page');
+		write('page.txt', 'four\n');
+		commit('Fourth page');
+		const state = await gitState(site);
+		expect(state).toMatchObject({ branch: 'idea', ahead: 2, behind: 0, unpulled: [] });
+		expect(state?.upstream).toBeUndefined();
+		expect(state?.unpushed.map((item) => item.title)).toEqual(['Fourth page', 'Third page']);
+
+		git('checkout', '-q', '--detach');
+		await expect(gitState(site)).resolves.toMatchObject({ ahead: 0, unpushed: [] });
 	});
 
 	it('has no branch on a bare commit, and no commit in a new repository', async () => {

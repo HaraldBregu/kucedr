@@ -22,8 +22,7 @@ browser, files, plugins, models, voice and settings. The review of a week before
    readers. Three readers followed whole features, timing and stored data across the areas.
 2. Every report was first tried to be disproved, then fixed at its cause. Reports about the same fault
    were fixed once.
-3. Fresh reviewers, nine for the main rounds and two for the last round and the merge with `dev`, checked
-   the fixes. They found 17 faults in the fixes, listed at the end,
+3. Fresh reviewers, fourteen in three rounds, checked the fixes and the merges with `dev`. They found 26 faults in the fixes, listed at the end,
    and corrected them.
 4. The result was built and run on macOS in a hidden window with a separate data folder and a scripted
    model.
@@ -398,9 +397,18 @@ Most of these faults came in with the fixes above. All were corrected before the
 | Medium | When a message with a file fails before it was saved, and the user had opened the Files page and come back meanwhile, the text returns to the prompt but the file does not, so sending again goes without the file. | `9fdf5b9777` |
 | Medium | The page of an old background task showed no MCP tools picked, while the task may use every one of them, so the user approved powers that were not on screen. | `761fd1e125` |
 | Medium | After you start a chat with a bot, write in it and then delete that bot, every new message in the open chat is refused with "This chat or its bot was deleted" until you leave the chat and open it again. | `abc46142b2` |
+| Medium | When a tasks, channel, library or app page, or the terminal, covers the chat, a running dictation goes on listening with nothing on screen to show it. | `0f4400822b` |
+| Medium | After the speech service reports an error without ending the session, Reply or opening another chat hides the dictation panel but leaves the microphone on, and what is said in the next chat is written into the first one. | `bb04bedf56` |
 | Low | A background task runs twice for one start when it is moved to a coding agent while a run of it still waits for a free place, and is then started before that waiting run. | `5e0baceecb` |
 | Low | "Archive all" and "Delete all chats" on a bot's chat list still archive or delete the bot's chat from a phone when that chat waits for the user or is the open one. | `8de15a4ad3` |
 | Low | On the white board page in Settings, an Italian user reads the English sentence "The bot was switched off." under a note the bot skipped for that reason. | `45fac31446` |
 | Low | A chat app such as Telegram stayed disconnected until the app was restarted after the assistant updated its plugin, on a computer where the plugins folder can no longer be watched. | `e507fba37c` |
 | Low | Browser menu > New Tab, used from Settings over the Files page, opens the chat with the new tab out of sight. | `baf6ca3a84` |
 | Low | The spaces before the first line of a list or a heading are lost when the unsent text is read back from its draft. | `98802c59fe` |
+| Low | A message already sent shows again in the prompt, together with the dictated words, and would be sent twice with the next Enter. | `dea10112b0` |
+| Low | Sites approved for one single command stayed open for all later commands until the app was restarted, when that command could not start because the computer had no file handles left. | `e57fb8c8cb` |
+| Low | The folder and branch name of a chat's git worktree stayed readable in ~/.kucedr/settings/worktrees.json after the chat was sent, and also after it was deleted. | `a330b89009` |
+| Low | 'Export everything' carried the worktree folders of chats in sealed cases, although a sealed case is left out of that export. | `7f8a428ccc` |
+| Low | On the page of an old background task that still has every MCP tool, a change of its built-in tools made in the last 400 ms before the window closed or the app quit was lost. | `00ea988c9e` |
+| Low | Two links in the guides to the limits of background tasks led nowhere. | `a3277be6b4` |
+| Low | The feature list no longer said that a bot can send you a notification, which release-1.4.0 had added. | `9eb80f9450` |

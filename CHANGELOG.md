@@ -4,27 +4,6 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
-A second review of the whole application found and fixed more than 240 faults. These are the ones you may notice; [the full list](docs/AUDIT_FIXES_DEC30.md) has all of them, also those that 1.4.0 has already.
-
-### Changed
-
-- Background tasks on a coding agent have three places of their own, and a run that waits for your approval or answer takes none, so it no longer holds up the others.
-- On Windows a command from a chat with another folder waits for the running commands of other chats, for up to a minute, instead of ending them.
-- When the microphone you chose is unplugged, dictation and calls use the system's microphone.
-- A plugin's channels and local MCP servers stop while the plugin is updated or removed. When an update moves its MCP server to another host, you sign in there again.
-- Pages the assistant opens in the browser are no longer in your browsing history.
-
-### Fixed
-
-- A background task's page saves only the setting you changed, and a run that waits for a free place is no longer lost when its task is edited.
-- Reply, a shortcut or another chat ends a dictation and keeps what was said. Words that arrive after you left go to the chat they were spoken in.
-- Messages queued during a reply come back into the prompt when they are refused.
-- A message written in a bot's chat that was deleted in another window no longer goes to the assistant.
-- A chat on a coding agent goes on in a new session when the saved record of its session is damaged or lost, instead of failing on every message.
-- A plugin whose update fails keeps its old version.
-- Deleting a workspace ends its terminals and closes its browser window.
-- Paint keeps the last stroke when you go home or close the window right after it.
-
 ## [1.4.0] - 2026-12-30
 
 Changes since 1.3.0 (2026-12-21). On Windows, the Update button of 1.3.0 cannot install this version: download the installer from the [release page](https://github.com/HaraldBregu/kucedr/releases) and run it.
@@ -107,7 +86,7 @@ Changes since 1.3.0 (2026-12-21). On Windows, the Update button of 1.3.0 cannot 
 - The assistant and bots on a model ask before they read a file or list a folder outside the workspace and the folders you trust. In 1.3.0 only files that may hold passwords or keys asked. A background task cannot ask and is refused there, so trust the folders it needs in Settings › Permissions. On macOS and Linux their commands no longer see the rest of your home folder and of connected drives, apart from the folders of programming tools.
 - Settings › Tasks is called Background tasks. A task has no on/off switch any more: one you had switched off waits until you approve it on its page, and a task goes on starting after three failed runs in a row, where it was paused. Deleting one on its page asks for its name.
 - Your terminals are in the home sidebar, under Terminal sessions, and the one you pick takes the place of the chat. A right-click on that title starts one on another shell or closes them all. The Terminal button in the sidebar footer and the panel under the chat are gone; Ctrl+` still shows and hides the terminal.
-- A chat whose folder is in a git repository shows its branch under the prompt, with the number of changed files and of commits to push and to pull. Click it for the last commit, the changed files, the pull request (with GitHub's `gh` command signed in), and the repository's worktrees and branches. Pick a branch to switch the folder to it, or New branch to create one; that is refused while a chat works in the folder, and never overwrites changes you have not committed. New worktree opens a chat with the same bot or the assistant in the branch's own folder instead, so chats can work on several branches at once.
+- A chat whose folder is in a git repository shows its branch under the prompt, with the number of changed files and of commits to push and to pull. Click it for the last commit, the commits to push and to pull, the changed files, the pull request (with GitHub's `gh` command signed in), and the repository's worktrees and branches. Pick a branch to switch the folder to it, or New branch to create one; that is refused while a chat works in the folder, and never overwrites changes you have not committed. New worktree opens a chat with the same bot or the assistant in the branch's own folder instead, so chats can work on several branches at once.
 - Back and forward go from chat to chat: each chat with a bot has an address of its own.
 - A right-click on a bot's card in the chat opens the bot's menu.
 - The command menu finds a file by its full path too.
@@ -190,6 +169,11 @@ Changes since 1.3.0 (2026-12-21). On Windows, the Update button of 1.3.0 cannot 
 - Moving a bot out of a sealed case asks first, and says that its chats and what it remembers from the case go with it.
 - Leaving a remote vector database in Settings › Knowledge asks first and says that the text already copied there stays until you purge it.
 - The dialog that deletes a workspace names the bots that go with it.
+- Background tasks on a coding agent have three places of their own, and a run that waits for your approval or answer takes none, so it no longer holds up the others.
+- On Windows a command from a chat with another folder waits for the running commands of other chats, for up to a minute, instead of ending them.
+- When the microphone you chose is unplugged, dictation and calls use the system's microphone.
+- A plugin's channels and local MCP servers stop while the plugin is updated or removed. When an update moves its MCP server to another host, you sign in there again.
+- Pages the assistant opens in the browser are no longer in your browsing history.
 
 ### Fixed
 
@@ -423,6 +407,15 @@ Changes since 1.3.0 (2026-12-21). On Windows, the Update button of 1.3.0 cannot 
 - When a conversation gets too long for OpenCode and it shortens it, the reply still comes, without its notes in it.
 - A bot on Cline with a worktree works in a folder that is not committed yet, and what it reads there is checked against the worktree. In a folder that git ignores, or whose contents it ignores, it says that a worktree would not keep its work, which was deleted with the chat.
 - A bot can open an OpenCode terminal also when node is on the PATH of your shell only.
+- A background task's page saves only the setting you changed, and a run that waits for a free place is no longer lost when its task is edited.
+- Reply, a shortcut or another chat ends a dictation and keeps what was said. Words that arrive after you left go to the chat they were spoken in.
+- Messages queued during a reply come back into the prompt when they are refused.
+- A message written in a bot's chat that was deleted in another window no longer goes to the assistant.
+- A chat on a coding agent goes on in a new session when the saved record of its session is damaged or lost, instead of failing on every message.
+- A plugin whose update fails keeps its old version.
+- Deleting a workspace ends its terminals and closes its browser window.
+- Paint keeps the last stroke when you go home or close the window right after it.
+- A second review of the whole application fixed more than 240 faults, most of them small. [The list](docs/AUDIT_FIXES_DEC30.md) has all of them.
 
 ### Security
 
