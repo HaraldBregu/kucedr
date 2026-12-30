@@ -120,6 +120,9 @@ own logs. A signed-in user sees:
 - the account's status, email, and ID;
 - the monthly token allowance: used, remaining, reset date, and the split between chat, voice,
   transcription, and images;
+- credits, when they are on sale: the balance, the packs with their price, and past purchases. **Buy**
+  opens Stripe's payment page in the browser. Credits are used after the monthly tokens and do not
+  expire;
 - **Sign out**, which asks first. Kucedr stays usable on the device afterwards.
 
 ### Usage

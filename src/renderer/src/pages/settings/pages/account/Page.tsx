@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import i18next from 'i18next';
 import { useTranslation } from 'react-i18next';
 import type { AccountUsage } from '@shared/auth_types';
@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
 import { SignIn } from '@/components/app/SignIn';
 import { Activity, type ActivityRange } from './Activity';
+import { Credits } from './Credits';
 import { ActivityHeader } from './Header';
 import {
 	SettingsNotice,
@@ -27,13 +28,16 @@ const AccountPage: React.FC = () => {
 	const [activityRange, setActivityRange] = useState<ActivityRange>('untilToday');
 	const signedIn = state.status === 'signedIn' && !localOnly;
 	const [usage, setUsage] = useState<AccountUsage | null>(null);
-	useEffect(() => {
-		if (!signedIn) return setUsage(null);
+	const loadUsage = useCallback((): void => {
 		void window.auth
 			.usage()
 			.then(setUsage)
 			.catch((cause) => setError(cause instanceof Error ? cause.message : i18next.t('settings.account.usageFailed', 'Could not load usage.')));
-	}, [signedIn]);
+	}, []);
+	useEffect(() => {
+		if (!signedIn) return setUsage(null);
+		loadUsage();
+	}, [signedIn, loadUsage]);
 
 	return (
 		<SettingsPageShell>
@@ -106,6 +110,7 @@ const AccountPage: React.FC = () => {
 							</SettingsPanel>
 						</SettingsSection>
 					) : null}
+					<Credits key={state.user?.id} balance={usage?.purchased ?? 0} onRefresh={loadUsage} />
 					<SettingsSection title={t('settings.account.session', 'Session')}>
 						<SettingsPanel>
 							<SettingsRow

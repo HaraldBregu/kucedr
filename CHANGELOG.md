@@ -4,6 +4,10 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- Credits: Kucedr tokens to buy for when the month's tokens are gone. Settings > Account shows the packs, the balance and past purchases, and the payment happens on Stripe's page in your browser. Credits do not expire. They appear once they are on sale.
+
 ## [1.4.0] - 2026-12-30
 
 Changes since 1.3.0 (2026-12-21). On Windows, the Update button of 1.3.0 cannot install this version: download the installer from the [release page](https://github.com/HaraldBregu/kucedr/releases) and run it.

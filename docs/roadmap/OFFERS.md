@@ -142,7 +142,7 @@ After the first licences sell.
 | --- | --- | --- | --- |
 | 1.5 | [A backup passphrase required](PRIVACY.md) | Before any backup is sold | S |
 | 9.1 | [Kucedr Storage](PAYMENTS.md) | Sold as encrypted case backup inside a licence, not as a general product | L |
-| 9.5 | [Hosted model access](PAYMENTS.md) | An allowance per seat, metered on a server. It is what lets setup end without an API key. A monthly token allowance per account, with no payment, was built 2026-12-20 | L |
+| 9.5 | [Hosted model access](PAYMENTS.md) | An allowance per seat, metered on a server. It is what lets setup end without an API key. A monthly token allowance per account was built 2026-12-20, and credits to extend it 2026-12-30 | L |
 
 Managed routes through a partner's network are not proposed as an item. They need 12.5 first, and
 no buyer has asked.

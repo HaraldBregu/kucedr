@@ -429,6 +429,8 @@ export const AuthChannels = {
 	updatePassword: 'auth:password:update',
 	signOut: 'auth:sign-out',
 	usage: 'auth:usage',
+	credits: 'auth:credits',
+	buyCredits: 'auth:credits:buy',
 	stateChanged: 'auth:state:changed',
 } as const;
 

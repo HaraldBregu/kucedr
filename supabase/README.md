@@ -5,6 +5,7 @@ This directory contains the migrations and Edge Functions of the Kucedr account 
 | Part                            | Migrations                           | Edge Functions                                                              | Called by the app                                                                   |
 | ------------------------------- | ------------------------------------ | --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
 | Account usage and Kucedr models | `20261220120000` to `20261221120000` | `kucedr-ai`                                                                 | Yes                                                                                 |
+| Credits                         | `20261230120000`                     | `credits`, `stripe-webhook`                                                 | Yes, `stripe-webhook` by Stripe and by the browser on its way back                  |
 | Bot network                     | `20261211180000`                     | None                                                                        | Yes, when Settings → Bot network is on                                              |
 | File sync                       | `20260923000000`, `20260924140017`   | `storage-provider`, `storage-upload`, `storage-publish`, `storage-download` | Not yet: the sync code is not wired in, and Settings → Cloud runs the folder backup |
 
@@ -26,14 +27,17 @@ before deploying the storage Edge Functions. These migrations add only `storage_
 `storage-provider`, `storage-upload`, `storage-publish`, and `storage-download` with Supabase JWT
 verification enabled.
 
-Apply all six migrations from `migrations/20261220120000_kucedr_accounts.sql` to
-`migrations/20261221120000_usage_realtime_kind.sql` before deploying `kucedr-ai`. They create
+Apply all seven migrations from `migrations/20261220120000_kucedr_accounts.sql` to
+`migrations/20261230120000_credits.sql` before deploying `kucedr-ai`. They create
 `accounts` with the monthly allowance, `usage` with one row for each metered call, a trigger on
 `auth.users` that adds an account for every new user, and the `account()` function the app reads the
 allowance with. Existing users get an account when the migration runs. A user can read only their own
 rows, and only the service role writes. `kucedr-ai` checks the caller's token itself. The models it
 serves are listed in its `index.ts`, and the prices of those that OpenAI serves in `cost.ts`;
 OpenRouter reports the cost of each chat call.
+
+The last of them adds `purchases`, with one row for each paid pack, and `usage.paid`, the part of a
+call taken from credits. See [Credits](#credits).
 
 `migrations/20261211180000_agent_relay.sql` is separate and optional: it adds two policies on
 `realtime.messages` for the bot network (Settings > Bot network). An account may listen only on its own private
@@ -64,7 +68,7 @@ npx supabase migration repair --remote --status applied <version>
 To check: `select policyname from pg_policies where schemaname = 'realtime' and policyname like 'agent_relay_%';`
 returns two rows.
 
-`scripts/drop_all.sql` is the way back: it drops every `storage_*` and `agent_*` table, `accounts`, `usage` and
+`scripts/drop_all.sql` is the way back: it drops every `storage_*` and `agent_*` table, `accounts`, `usage`, `purchases` and
 `profiles` in the `public` schema, with their functions and all their data. It leaves the two `agent_relay_*`
 policies in place. Nothing runs it automatically.
 
@@ -75,9 +79,11 @@ The functions read these variables from the Edge Function environment:
 | Variable                                     | Purpose                                                                                                                   |
 | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | `SUPABASE_URL`                               | Project API URL                                                                                                           |
-| `SUPABASE_ANON_KEY`                          | Public key used to validate the caller's user JWT                                                                         |
-| `SUPABASE_SERVICE_ROLE_KEY`                  | Server-only key for the restricted publication RPCs, and for `kucedr-ai` to read the allowance and record usage           |
+| `SUPABASE_SECRET_KEYS`                       | Server-only keys; the one named `default` checks the caller's user JWT and reads and writes the tables                    |
+| `SUPABASE_SERVICE_ROLE_KEY`                  | The older server-only key, used when the project has no `SUPABASE_SECRET_KEYS`                                            |
 | `OPENROUTER_API_KEY`, `OPENAI_API_KEY`       | Server-only keys `kucedr-ai` forwards calls with: chat to OpenRouter, everything else to OpenAI                           |
+| `STRIPE_SECRET_KEY`                          | Server-only key `credits` creates the payment page with and `stripe-webhook` reads payments with                          |
+| `STRIPE_WEBHOOK_SECRET`                      | Signing secret of the Stripe webhook endpoint                                                                             |
 | `STORAGE_PROVIDER_ENCRYPTION_KEY`            | Base64-encoded 32-byte AES-GCM key used to encrypt saved provider credentials on the server                               |
 | `S3_BUCKET`, `S3_REGION`, `S3_PREFIX`        | Legacy environment-backed versions with no provider ID; keep their original values while those versions remain accessible |
 | `S3_ENDPOINT`, `S3_FORCE_PATH_STYLE`         | Legacy endpoint and path-style settings, if used                                                                          |
@@ -89,6 +95,65 @@ Supabase Dashboard's Edge Function Secrets or `supabase secrets set --env-file <
 Keep the key outside Git, desktop builds, and `~/.kucedr/storage/config.json`. Back up the key
 securely: losing it makes registered provider credentials unreadable. Rotate it only with a
 coordinated re-encryption or provider re-registration procedure.
+
+## Credits
+
+Credits are Kucedr tokens a user buys. They are spent only after the monthly allowance and do not
+expire. The packs and their prices, VAT included, are in `functions/credits/packs.ts`; deploy
+`credits` again after a change.
+
+1. The app asks `credits` for the packs and the account's purchases, then for a payment page for one
+   pack. The function creates a Stripe Checkout Session with the account and the number of credits on
+   it, and the app opens the page in the system browser.
+2. Stripe sends the payment to `stripe-webhook`. The function checks the signature and writes the
+   purchase. Nothing else grants credits: not the app, and not the page the browser returns to.
+3. The browser returns through `stripe-webhook`, which answers a `GET` with a redirect to
+   `kucedr://credits`. The app then opens Settings → Account and reads the balance.
+
+For every event the function reads the refunds and disputes of the payment from Stripe again, so
+repeated, late and unordered events give the same result. A refund takes back its share of the
+credits, an open or lost dispute takes back all of them, and a failed refund or a won dispute returns
+them. Credits taken back after they were spent are deducted from the next purchase.
+
+`record_usage` splits each call between the monthly allowance and the credits while it holds the
+account's row, so parallel calls cannot spend the same credits twice.
+
+### Set up Stripe
+
+1. In Stripe, create a secret key with only these permissions: Checkout Sessions write; PaymentIntents,
+   Charges and Refunds, and Disputes read. Start in a sandbox.
+2. Add a webhook endpoint for `https://<project-ref>.supabase.co/functions/v1/stripe-webhook` with the
+   **Snapshot** payload format, API version `2026-12-16.endive`, and these events:
+   `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `refund.created`,
+   `refund.updated`, `refund.failed`, `charge.dispute.created`, `charge.dispute.funds_withdrawn`,
+   `charge.dispute.funds_reinstated` and `charge.dispute.closed`.
+3. Apply the migration, save `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` as Edge Function secrets,
+   and deploy the functions in this order. `stripe-webhook` runs without JWT verification because Stripe
+   and the browser send no account token; the signature protects it.
+
+   ```sh
+   npx supabase db push --remote
+   npx supabase functions deploy stripe-webhook --no-verify-jwt
+   npx supabase functions deploy credits
+   npx supabase functions deploy kucedr-ai
+   ```
+
+4. Check the way back to the app: this prints `303` and `kucedr://credits`.
+
+   ```sh
+   curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' https://<project-ref>.supabase.co/functions/v1/stripe-webhook
+   ```
+
+5. Buy a pack with the test card `4242 4242 4242 4242`, then refund it in the Stripe Dashboard.
+
+Until `STRIPE_SECRET_KEY` is set, `credits` offers no packs and the app shows nothing to buy. While a
+sandbox key is set on the hosted project, any account can get real tokens with a test card, so replace
+it soon with the live key and the signing secret of a live endpoint, and delete the rows that tests left
+in `purchases`.
+
+Stripe Tax is off. The prices are marked as VAT included and the packs carry a tax code, so
+`automatic_tax: { enabled: true }` in `functions/credits/index.ts` turns it on once the Stripe account
+has its tax registrations.
 
 ## Provider Registration
 

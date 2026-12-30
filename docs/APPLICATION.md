@@ -4,7 +4,7 @@ Kucedr is a desktop AI assistant for conversations, tools, local work, web resea
 
 ## Get started
 
-Use a packaged desktop release, or follow [Development](DEVELOPMENT.md) to run from source. Kucedr needs one chat model. A Kucedr account includes models with a monthly allowance. Without an account, use your own API key for a provider, or a local model such as Ollama. Using Kucedr without an account does not make it offline: requests still go to the providers you configure.
+Use a packaged desktop release, or follow [Development](DEVELOPMENT.md) to run from source. Kucedr needs one chat model. A Kucedr account includes models with a monthly allowance, and more can be bought as credits in **Settings → Account** when they are on sale. Without an account, use your own API key for a provider, or a local model such as Ollama. Using Kucedr without an account does not make it offline: requests still go to the providers you configure.
 
 1. Open Kucedr and select **Get started**.
 2. Sign in, create an account, or choose **Skip**.

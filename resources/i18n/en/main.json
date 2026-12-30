@@ -488,6 +488,7 @@
 			"mcp": "MCP",
 			"usage": "Kucedr usage",
 			"usageLeft": "{{remaining}} of {{total}} tokens left",
+			"usageCredits": "{{credits}} tokens in credits",
 			"usageResets": "Resets {{date}}",
 			"usageLeftPercent": "{{percent}}% left"
 		},
@@ -3179,7 +3180,17 @@
 			"resets": "Resets",
 			"session": "Session",
 			"signOutDescription": "You can continue using Kucedr on this device after signing out.",
-			"signOutFailed": "Could not sign out."
+			"signOutFailed": "Could not sign out.",
+			"credits": {
+				"title": "Credits",
+				"description": "Credits are Kucedr tokens you buy. They are used after the monthly tokens and do not expire.",
+				"waiting": "Finish the payment in your browser. The credits show up here once it goes through.",
+				"balance": "Balance",
+				"tokens": "{{tokens}} tokens",
+				"buy": "Buy",
+				"refunded": "Refunded",
+				"partlyRefunded": "Partly refunded"
+			}
 		}
 	},
 	"dialogs": {
@@ -5609,6 +5620,8 @@
 		"signInUrl": "The account service returned an invalid sign-in URL.",
 		"cloudUpdates": "Cloud updates are temporarily unavailable.",
 		"usageFailed": "Could not load your Kucedr usage.",
+		"creditsFailed": "Could not load your Kucedr credits.",
+		"checkoutFailed": "The payment page could not be opened. Please try again.",
 		"exportSymlink": "Refusing to export symlink: {{archivePath}}",
 		"purgeWhileIndexing": "Cancel Knowledge indexing or wait for it to finish before purging its data.",
 		"purgeConfirmation": "Purge confirmation is missing, expired, or does not match the scope.",

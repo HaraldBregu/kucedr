@@ -1,7 +1,7 @@
 import { app, BrowserWindow, dialog } from 'electron';
 import path from 'node:path';
 import { APP_SCHEME } from '../shared/schemes';
-import { authLinks } from './cloud/links';
+import { authLinks, creditLinks } from './cloud/links';
 import { mainWindows } from './mains';
 import { pluginLinks } from './plugins/plugins_link';
 import { recoverRestoredCode } from './backup/recover';
@@ -45,10 +45,11 @@ app.on('select-client-certificate', (event, _contents, _url, _list, callback) =>
 	callback();
 });
 
-if (!authLinks.pushArguments(process.argv)) pluginLinks.pushArguments(process.argv);
+const links = [authLinks, pluginLinks, creditLinks];
+links.some((broker) => broker.pushArguments(process.argv));
 app.on('open-url', (event, url) => {
 	event.preventDefault();
-	if (!authLinks.push(url)) pluginLinks.push(url);
+	links.some((broker) => broker.push(url));
 });
 
 if (process.platform === 'win32' && app.isPackaged) app.setAppUserModelId('com.kucedr.kucedr');
@@ -58,7 +59,7 @@ if (!app.requestSingleInstanceLock()) {
 } else {
 	if (process.defaultApp) app.on('will-quit', () => app.removeAsDefaultProtocolClient(APP_SCHEME));
 	app.on('second-instance', (_event, commandLine) => {
-		if (authLinks.pushArguments(commandLine) || pluginLinks.pushArguments(commandLine)) return;
+		if (links.some((broker) => broker.pushArguments(commandLine))) return;
 		const existingWindow = BrowserWindow.getAllWindows().find((win) => !win.isDestroyed() && mainWindows.has(win));
 		if (!existingWindow) return;
 		if (existingWindow.isMinimized()) existingWindow.restore();

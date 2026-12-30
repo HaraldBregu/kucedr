@@ -488,6 +488,7 @@
 			"mcp": "MCP",
 			"usage": "Utilizzo Kucedr",
 			"usageLeft": "{{remaining}} di {{total}} token rimasti",
+			"usageCredits": "{{credits}} token in crediti",
 			"usageResets": "Si azzera il {{date}}",
 			"usageLeftPercent": "{{percent}}% rimasto"
 		},
@@ -3179,7 +3180,17 @@
 			"resets": "Rinnovo",
 			"session": "Sessione",
 			"signOutDescription": "Dopo l'uscita puoi continuare a usare Kucedr su questo dispositivo.",
-			"signOutFailed": "Impossibile uscire."
+			"signOutFailed": "Impossibile uscire.",
+			"credits": {
+				"title": "Crediti",
+				"description": "I crediti sono token Kucedr che acquisti. Si usano dopo i token mensili e non scadono.",
+				"waiting": "Completa il pagamento nel browser. I crediti compaiono qui appena va a buon fine.",
+				"balance": "Saldo",
+				"tokens": "{{tokens}} token",
+				"buy": "Acquista",
+				"refunded": "Rimborsato",
+				"partlyRefunded": "Rimborsato in parte"
+			}
 		}
 	},
 	"dialogs": {
@@ -5609,6 +5620,8 @@
 		"signInUrl": "Il servizio account ha restituito un URL di accesso non valido.",
 		"cloudUpdates": "Gli aggiornamenti cloud non sono temporaneamente disponibili.",
 		"usageFailed": "Impossibile caricare il tuo utilizzo di Kucedr.",
+		"creditsFailed": "Impossibile caricare i tuoi crediti Kucedr.",
+		"checkoutFailed": "Impossibile aprire la pagina di pagamento. Riprova.",
 		"exportSymlink": "Esportazione rifiutata, è un link simbolico: {{archivePath}}",
 		"purgeWhileIndexing": "Annulla l'indicizzazione della conoscenza o attendi che finisca prima di eliminarne i dati.",
 		"purgeConfirmation": "La conferma dell'eliminazione manca, è scaduta o non corrisponde ai dati scelti.",

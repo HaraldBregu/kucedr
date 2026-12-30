@@ -50,8 +50,8 @@ Deno.serve(async (request) => {
 		if (quotaError) throw quotaError;
 		if (!quota) return json({ error: 'No Kucedr account' }, 403);
 		const resets = new Date(quota.periodEnd).toISOString().slice(0, 10);
-		if (quota.remaining <= 0 && path !== 'realtime/usage')
-			return json({ error: `Monthly Kucedr tokens used up, resets ${resets}` }, 402);
+		const usedUp = () =>
+			json({ error: `Your Kucedr tokens are used up. Buy credits in Settings > Account, or wait until ${resets}.` }, 402);
 
 		const headers: Record<string, string> = {
 			authorization: `Bearer ${upstreamKey}`,
@@ -61,8 +61,15 @@ Deno.serve(async (request) => {
 		let characters = 0;
 		let reported: unknown;
 		let hold: number | undefined;
-		const amount = (usd: number) => ({ credits: Math.ceil(usd * CREDITS_PER_USD), cost_micros: Math.round(usd * 1e6) });
-		const entry = (usd: number) => ({ owner_id: ownerId, kind: route.kind, model, ...amount(usd) });
+		const record = (usd: number, id?: number) =>
+			database.rpc('record_usage', {
+				p_owner_id: ownerId,
+				p_kind: route.kind,
+				p_model: model,
+				p_credits: Math.ceil(usd * CREDITS_PER_USD),
+				p_cost_micros: Math.round(usd * 1e6),
+				p_id: id,
+			});
 		const release = async () => {
 			if (hold === undefined) return;
 			const { error } = await database.from('usage').delete().eq('id', hold);
@@ -71,10 +78,7 @@ Deno.serve(async (request) => {
 		// deno-lint-ignore no-explicit-any
 		const charge = async (used: any) => { // eslint-disable-line @typescript-eslint/no-explicit-any
 			if (!used && route.kind !== 'tts') console.error('kucedr-ai: no usage reported, charged 0', route.kind, model, ownerId);
-			const usd = cost(route.kind, used, characters);
-			const { error } = hold === undefined
-				? await database.from('usage').insert(entry(usd))
-				: await database.from('usage').update(amount(usd)).eq('id', hold);
+			const { error } = await record(cost(route.kind, used, characters), hold);
 			if (error) console.error('kucedr-ai: usage not recorded', error.message);
 		};
 		if (request.headers.get('content-type')?.includes('multipart/form-data')) {
@@ -108,15 +112,16 @@ Deno.serve(async (request) => {
 			await charge(reported);
 			return json({ recorded: true });
 		}
+		if (quota.remaining + quota.purchased <= 0) return usedUp();
 		if (route.kind !== 'realtime') {
-			const { data: held, error: holdError } = await database.from('usage').insert(entry(HOLD_USD)).select('id').single();
+			const { data: held, error: holdError } = await record(HOLD_USD);
 			if (holdError) throw holdError;
-			hold = held.id;
+			hold = held;
 			const { data: left, error: leftError } = await database.rpc('account_of', { p_owner_id: ownerId });
-			if (leftError || !left || left.remaining <= 0) {
+			if (leftError || !left || left.remaining + left.purchased <= 0) {
 				await release();
 				if (leftError) throw leftError;
-				return json({ error: `Not enough Kucedr tokens left this month, resets ${resets}` }, 402);
+				return usedUp();
 			}
 		}
 

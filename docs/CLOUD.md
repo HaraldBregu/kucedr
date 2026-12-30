@@ -17,6 +17,7 @@ the renderer to application services; trusted settings views can edit provider c
 | ------------------------------ | ---------------------- | ----------------- | --------------------------- |
 | Account lifecycle              | `cloud/service.ts`     | `AccountProvider` | `cloud/supabase/auth.ts`    |
 | Account usage                  | `ipc/auth.ts`          | None              | `cloud/supabase/usage.ts`   |
+| Credits                        | `ipc/auth.ts`          | None              | `cloud/supabase/credits.ts` |
 | Conversation records and files | `cloud/data.ts`        | `CloudRepository` | `cloud/supabase/records.ts` |
 | Bot network                    | `messaging/service.ts` | `Relay`           | `messaging/relay.ts`        |
 | Folder backup                  | `backup/*`             | STORAGE script    | `backup-s3`                 |
