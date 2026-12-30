@@ -341,12 +341,13 @@ function PageContent(): ReactElement {
 		start: startDictation,
 		cancel: cancelDictation,
 		confirm: confirmDictation,
+		send: submitPrompt,
 		elapsedMs: activeVoiceElapsedMs,
 		muted: activeVoiceMuted,
 		stream: activeVoiceStream,
 		setMuted: activeVoiceSetMuted,
 		status: voiceStatus,
-	} = useVoiceInput({ voice, editor, sessionId: chatSessionId, loading: agent.isLoading, onSettings: () => navigate('/settings/general/media/microphone'), model: (agent.bot ?? startedBot)?.transcription });
+	} = useVoiceInput({ voice, editor, sessionId: chatSessionId, loading: agent.isLoading, onSend: () => void files.send(agent, () => setChatSearch({ query: '' })), onSettings: () => navigate('/settings/general/media/microphone'), model: (agent.bot ?? startedBot)?.transcription });
 	const libraryOpen = location.pathname === '/library';
 	const taskRoute = matchPath('/tasks/:taskId/:sessionId?', location.pathname)?.params;
 	const channelRoute = matchPath('/channels/:channelId', location.pathname)?.params;
@@ -514,8 +515,6 @@ function PageContent(): ReactElement {
 	}, [showEmptyConversation, voiceCall, composerShown]);
 	const attachmentDisabled = voiceMode !== null || voiceBusy;
 
-	const submitPrompt = (): Promise<void> => files.send(agent, () => setChatSearch({ query: '' }));
-
 	const attachmentButton =
 		voiceMode === 'dictation' ? undefined : (
 			<AttachmentButton
@@ -605,7 +604,7 @@ function PageContent(): ReactElement {
 						history={promptHistory}
 						isLoading={agent.isLoading}
 						maxHeight={360}
-						onSubmit={() => void submitPrompt()}
+						onSubmit={submitPrompt}
 						textareaRef={agent.inputRef}
 						onEditorReady={setEditor}
 						header={agent.replyTo || attachments.length > 0 ? (
@@ -637,7 +636,7 @@ function PageContent(): ReactElement {
 								{voiceButton}
 								{agent.isLoading ? <PromptSubmit isLoading onAction={agent.stopResponse} /> : null}
 								{!agent.isLoading || agent.input.trim() ? (
-									<PromptSubmit isLoading={false} disabled={!agent.input.trim() && !attachments.length} onAction={() => void submitPrompt()} />
+									<PromptSubmit isLoading={false} disabled={!agent.input.trim() && !attachments.length} onAction={submitPrompt} />
 								) : null}
 							</PromptInputActions>
 						}

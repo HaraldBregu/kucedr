@@ -52,9 +52,8 @@ export function Chat({ bot }: { readonly bot: Bot }): ReactElement {
 	const [library, setLibrary] = useState(false);
 	const [model, setModel] = useState<{ providerId: string; modelId: string; contextWindow?: number }>();
 	const files = useAttachments({ sessionId, harnessId: agent.harness?.id, model });
-	const speech = useVoiceInput({ voice, editor, sessionId, loading: agent.isLoading, onSettings: () => navigate('/settings/general/media/microphone'), model: (agent.bot ?? bot).transcription });
+	const speech = useVoiceInput({ voice, editor, sessionId, loading: agent.isLoading, onSend: () => void files.send(agent), onSettings: () => navigate('/settings/general/media/microphone'), model: (agent.bot ?? bot).transcription });
 	const dictating = voice.voiceMode === 'dictation';
-	const submit = (): void => void files.send(agent);
 	const history = useMemo(() => agent.chatState.messages.flatMap((message) => (message.role === 'user' && message.content !== '' ? [message.content] : [])), [agent.chatState.messages]);
 	const skillIds = useMemo(() => {
 		for (const message of [...agent.chatState.messages].reverse()) {
@@ -117,7 +116,7 @@ export function Chat({ bot }: { readonly bot: Bot }): ReactElement {
 						history={history}
 						isLoading={agent.isLoading}
 						maxHeight={240}
-						onSubmit={submit}
+						onSubmit={speech.send}
 						textareaRef={agent.inputRef}
 						onEditorReady={setEditor}
 						voiceMode={dictating ? voice.voiceMode : null}
@@ -165,7 +164,7 @@ export function Chat({ bot }: { readonly bot: Bot }): ReactElement {
 								/>
 								{agent.isLoading ? <PromptSubmit isLoading onAction={agent.stopResponse} /> : null}
 								{!agent.isLoading || agent.input.trim() ? (
-									<PromptSubmit isLoading={false} disabled={!agent.input.trim() && !files.attachments.length} onAction={submit} />
+									<PromptSubmit isLoading={false} disabled={!agent.input.trim() && !files.attachments.length} onAction={speech.send} />
 								) : null}
 							</PromptInputActions>
 						}
