@@ -33,6 +33,8 @@ export class AgentRunScheduler {
 	// What is at work, by key.
 	private readonly active = new Map<string, Pick<QueuedRun<unknown>, 'coding' | 'free' | 'priority'>>();
 	private readonly waits = new Map<string, number>();
+	// Whether a run waits for the user, with no time limit, and so takes no slot; pump starts the next once it does.
+	rests: (key: string) => boolean = () => false;
 	private sequence = 0;
 	private higherPriorityDequeues = 0;
 
@@ -111,6 +113,7 @@ export class AgentRunScheduler {
 				!other.free &&
 				other.coding === coding &&
 				!this.waits.has(key) &&
+				!this.rests(key) &&
 				!(coding && priority === 'high' && other.priority === 'low')
 		);
 		const extra = priority === 'high' && taken.some(([, other]) => other.priority === 'low') ? 1 : 0;

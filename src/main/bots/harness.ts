@@ -156,7 +156,8 @@ const RETRIES = 3;
 const RETRY_WITHIN_MS = 60 * 60_000;
 const GO_ON = 'The app closed while you were working here. Continue where you left off.';
 
-// ponytail: at most this many bots answer at once through a model, and as many more on a coding agent; the rest wait their turn.
+// ponytail: at most this many bots answer at once through a model, and as many more on a coding agent; the rest wait their turn, but
+// not behind one that waits for the user.
 // Make it a setting when someone runs more. Terminals are not counted: their programs run by themselves.
 const AT_ONCE = 8;
 
@@ -263,6 +264,9 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		coding?: CodingSessions
 	) {
 		super(sandbox, memories, coding, resources, sessions, AT_ONCE);
+		this.scheduler.rests = (session) =>
+			[...this.runs.values()].some((run) => run.waiting !== undefined && run.request.sessionId === session) ||
+			coding?.activity().approvals.some((approval) => approval.session === session) === true;
 	}
 
 	start(): void {
@@ -279,6 +283,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		// What the bots wait on comes and goes without a mark.
 		setInterval(() => {
 			this.keepAwake();
+			this.scheduler.pump();
 			listenBots();
 			this.pickUp();
 		}, 60_000).unref();
