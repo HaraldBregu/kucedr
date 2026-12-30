@@ -1,0 +1,513 @@
+import { randomUUID } from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'kucedr-chats-')));
+process.env.KUCEDR_E2E_DATA_ROOT = root;
+const mockStream = jest.fn();
+jest.mock('../../../../src/main/agent/runner/run_stream', () => ({ stream: (...args: unknown[]) => mockStream(...args) }));
+
+import { Agent } from '../../../../src/main/agent/agent';
+import { getHarness, setDefaultModel, setHarness } from '../../../../src/main/agent/agent_store';
+import type { AgentSendOptions } from '../../../../src/main/agent/chats';
+import type { ExecSandbox } from '../../../../src/main/agent/sandbox';
+import { setAnonymous } from '../../../../src/main/agent/session/session_set_anonymous';
+import type { RuntimeEvent, RunSignal } from '../../../../src/main/agent/types';
+import { channelRecord } from '../../../../src/main/channels/record';
+import { CodingSessions } from '../../../../src/main/coding/background';
+import { closeHooks } from '../../../../src/main/tasks/tasks_hook_close';
+import { resolveWorkspace } from '../../../../src/main/workspaces/resolve';
+import { withinWorkspace } from '../../../../src/main/workspaces/within';
+import { writeWorkspaces } from '../../../../src/main/workspaces/write';
+import type { AgentResponseEvent } from '../../../../src/shared/agent_types';
+import type { MemoryService } from '../../../../src/shared/memory_types';
+import { FakeCoder, lastReport, say } from './coder';
+
+const PROJECT = randomUUID();
+const CASE = randomUUID();
+const { sessions } = resolveWorkspace('default');
+let coder: FakeCoder;
+let coding: CodingSessions;
+let agent: Agent;
+
+const make = (memory?: Partial<MemoryService>): Agent => new Agent({ reset: jest.fn() } as unknown as ExecSandbox, memory && (() => memory as MemoryService), coding);
+const send = (message: string, options: Partial<AgentSendOptions> = {}): Promise<string> =>
+	agent.send(message, 'main', { type: 'default', ...options } as AgentSendOptions);
+const until = async (ready: () => unknown): Promise<void> => {
+	for (const end = Date.now() + 3_000; !ready(); await new Promise((resolve) => setImmediate(resolve)))
+		if (Date.now() > end) throw new Error('It never happened.');
+};
+const texts = (sessionId: string): string[] => agent.getLastMessages(sessionId).map((message) => message.content);
+
+function hold(text = 'Late answer'): { started: () => boolean; release: () => void } {
+	let release = (): void => undefined;
+	const gate = new Promise<void>((resolve) => (release = resolve));
+	const before = coder.turns.length;
+	coder.script = async (_request, emit, turn) => {
+		emit({ type: 'text-delta', delta: 'Working. ' });
+		await Promise.race([gate, turn.cancelled]);
+		emit({ type: 'text-delta', delta: text });
+	};
+	return { started: () => coder.turns.length > before, release: () => release() };
+}
+
+function model(run: (signal: AbortSignal) => AsyncGenerator<Partial<RuntimeEvent>>): void {
+	mockStream.mockImplementation((_config: unknown, _session: unknown, _input: unknown, signal: AbortSignal) => run(signal));
+}
+
+beforeEach(() => {
+	fs.rmSync(sessions, { recursive: true, force: true });
+	for (const name of ['project', 'case']) fs.mkdirSync(path.join(root, name), { recursive: true });
+	writeWorkspaces([
+		{ id: PROJECT, name: 'Project', folder: path.join(root, 'project') },
+		{ id: CASE, name: 'Case', folder: path.join(root, 'case'), sealed: true },
+	]);
+	coder = new FakeCoder();
+	coding = new CodingSessions(coder.coder, path.join(root, `${randomUUID()}.json`));
+	agent = make();
+	mockStream.mockReset();
+	setDefaultModel({ providerId: 'openai', modelId: 'gpt-5' });
+	setHarness({ id: 'claude' });
+});
+
+afterEach(() => {
+	agent.cancelAll();
+	closeHooks();
+});
+afterAll(async () => {
+	await lastReport();
+	fs.rmSync(root, { recursive: true, force: true });
+});
+
+describe('the list of chats', () => {
+	it('shows a chat while it answers and after, the one written to last on top', async () => {
+		const [older, newer] = [randomUUID(), randomUUID()];
+		await send('First chat', { sessionId: older });
+		const held = hold();
+		const answer = send('Second chat', { sessionId: newer });
+		await until(held.started);
+
+		expect(agent.listSessions().map(({ id, title, runStatus }) => [id, title, runStatus])).toEqual([
+			[newer, 'Second chat', 'running'],
+			[older, 'First chat', undefined],
+		]);
+		held.release();
+		await answer;
+		expect(agent.listSessions().map(({ runStatus }) => runStatus)).toEqual([undefined, undefined]);
+
+		await new Promise((resolve) => setTimeout(resolve, 5));
+		await send('Again', { sessionId: older });
+		expect(agent.listSessions().map(({ id }) => id)).toEqual([older, newer]);
+	});
+
+	it('keeps the chats of each workspace apart', async () => {
+		const here = randomUUID();
+		const there = randomUUID();
+		await send('Here', { sessionId: here });
+		await withinWorkspace(PROJECT, () => send('There', { sessionId: there }));
+		expect(agent.listSessions().map(({ id }) => id)).toEqual([here]);
+		expect(withinWorkspace(PROJECT, () => agent.listSessions()).map(({ id }) => id)).toEqual([there]);
+	});
+
+	it('says what a chat waits on the user for, and counts it as waiting', async () => {
+		const sessionId = randomUUID();
+		const signals: RunSignal[] = [];
+		agent.onRun = (signal) => signals.push(signal);
+		coder.script = async (_request, emit, turn) => {
+			const answer = turn.answered('approval');
+			emit({ type: 'interaction', kind: 'approval', requestId: 'approval', toolName: 'Bash', input: { command: 'make' } });
+			await answer;
+			await Promise.race([gate, turn.cancelled]);
+		};
+		let release = (): void => undefined;
+		const gate = new Promise<void>((resolve) => (release = resolve));
+		const answer = send('Build it', { sessionId, runId: 'run', windowId: 1, streamEvent: () => undefined });
+		await until(() => signals.some(({ phase }) => phase === 'waiting'));
+
+		expect(agent.listSessions()[0]).toMatchObject({ id: sessionId, needs: 'Bash' });
+		expect(agent.listActivity()).toEqual({ default: { running: 0, waiting: 1 } });
+		expect(agent.busy).toBe(false);
+
+		agent.answered('run');
+		expect(agent.listSessions()[0].needs).toBeUndefined();
+		expect(agent.listActivity()).toEqual({ default: { running: 1, waiting: 0 } });
+		expect(agent.busy).toBe(true);
+		release();
+		agent.cancel('run', 1);
+		await answer;
+		expect(agent.listActivity()).toEqual({});
+		expect(signals.map(({ phase }) => phase)).toEqual(['started', 'waiting', 'finished']);
+	});
+});
+
+describe('a chat at work', () => {
+	it('answers only to the window that sent the message', async () => {
+		const held = hold();
+		const answer = send('Mine', { runId: 'mine', windowId: 1, streamEvent: () => undefined });
+		await until(held.started);
+
+		expect(agent.followUp('mine', { id: 'f1', text: 'Not yours' }, 2)).toBe(false);
+		expect(agent.followUp('mine', { id: 'f2', text: 'Also this' }, 1)).toBe(true);
+		expect(agent.followUp('mine', { id: 'f3', text: 'Taken back' }, 1)).toBe(true);
+		expect(agent.cancelFollowUp('mine', 'f3', 2)).toBe(false);
+		expect(agent.cancelFollowUp('mine', 'f3', 1)).toBe(true);
+		expect(agent.cancel('mine', 2)).toBe(false);
+		expect([agent.runsIn(1), agent.runsIn(2)]).toEqual([true, false]);
+		held.release();
+		await answer;
+		expect(coder.turns.map((turn) => turn.request.input)).toEqual(['Mine', 'Also this']);
+	});
+
+	it('is stopped with its window, and one no window sent goes on', async () => {
+		const held = hold();
+		const closed = send('In a window', { windowId: 1, streamEvent: () => undefined });
+		const kept = send('In none');
+		await until(() => coder.turns.length === 2);
+		agent.cancelWindow(1);
+		await closed;
+		expect(agent.listActivity()).toEqual({ default: { running: 1, waiting: 0 } });
+		held.release();
+		expect(await kept).toBe('Working. Late answer');
+	});
+
+	it('shows a window that opens it what it said so far, and the whole of it once it ended', async () => {
+		const sessionId = randomUUID();
+		const held = hold();
+		const answer = send('Tell me', { sessionId, runId: 'told' });
+		await until(held.started);
+		await until(() => agent.getSessionSnapshot(sessionId).activeRun?.events.some((event) => event.type === 'text_delta'));
+
+		const { activeRun, messages } = agent.getSessionSnapshot(sessionId);
+		expect(activeRun).toMatchObject({ runId: 'told', message: 'Tell me', status: 'running' });
+		expect(activeRun?.events.filter((event) => event.type === 'text_delta')).toMatchObject([{ delta: 'Working. ' }]);
+		expect(messages.map((message) => message.content)).toEqual(['Tell me']);
+		expect(withinWorkspace(PROJECT, () => agent.getSessionSnapshot(sessionId)).activeRun).toBeUndefined();
+
+		held.release();
+		await answer;
+		expect(agent.getSessionSnapshot(sessionId).activeRun).toBeUndefined();
+		expect(texts(sessionId)).toEqual(['Tell me', 'Working. Late answer']);
+	});
+
+	it('can be renamed, pinned and archived only once its answer is kept, while other chats change at once', async () => {
+		const [busy, idle] = [randomUUID(), randomUUID()];
+		await send('Idle', { sessionId: idle });
+		const held = hold();
+		const answer = send('Busy', { sessionId: busy });
+		await until(held.started);
+		let renamed = false;
+		const changes = [agent.renameSession(busy, 'My name').then(() => (renamed = true)), agent.pinSession(busy, true), agent.archiveSession(busy, true)];
+		await agent.renameSession(idle, 'Other name');
+		expect(renamed).toBe(false);
+		held.release();
+		await Promise.all([answer, ...changes]);
+
+		const list = agent.listSessions();
+		expect(list.find(({ id }) => id === busy)).toMatchObject({ title: 'My name', pinned: true, archived: true });
+		expect(list.find(({ id }) => id === idle)).toMatchObject({ title: 'Other name', pinned: false });
+		expect(texts(busy)).toEqual(['Busy', 'Working. Late answer']);
+	});
+
+	it('goes silent on a stop from the chat app it was written in, and says so for one a report started', async () => {
+		const signals: RunSignal[] = [];
+		agent.onRun = (signal) => void (signal.phase === 'finished' && signals.push(signal));
+		for (const writtenAt of [1, undefined]) {
+			const sessionId = randomUUID();
+			const held = hold();
+			const answer = send('From the phone', { sessionId, writtenAt });
+			await until(held.started);
+			await until(() => agent.getSessionSnapshot(sessionId).activeRun?.events.some((event) => event.type === 'text_delta'));
+			expect(agent.cancelUnattended(sessionId)).toBe(true);
+			await answer;
+			await until(() => signals.at(-1)?.sessionId === sessionId);
+		}
+		expect(signals.map(({ stopReason, text }) => [stopReason, text === ''])).toEqual([
+			['cancelled', true],
+			['cancelled', false],
+		]);
+	});
+
+	it('is not stopped as an unattended one when a window sent it', async () => {
+		const sessionId = randomUUID();
+		const held = hold();
+		const answer = send('In a window', { sessionId, windowId: 1, streamEvent: () => undefined });
+		await until(held.started);
+		expect(agent.cancelUnattended(sessionId)).toBe(false);
+		held.release();
+		expect(await answer).toContain('Late answer');
+	});
+});
+
+describe('deleting and clearing', () => {
+	it('leaves nothing of a chat that is deleted while it answers', async () => {
+		const sessionId = randomUUID();
+		const remove = jest.fn(async () => undefined);
+		agent = make({ remove, capture: jest.fn(async () => undefined), getConfig: () => ({ enabled: false }) as never });
+		await send('Remember this', { sessionId });
+		const held = hold();
+		const answer = send('And more', { sessionId });
+		await until(held.started);
+		const deleted = agent.deleteSession(sessionId);
+		await Promise.all([answer, deleted]);
+
+		expect(fs.existsSync(path.join(sessions, sessionId))).toBe(false);
+		expect(agent.listSessions()).toEqual([]);
+		expect(coding.activity().sessions).toEqual([]);
+		expect(coder.deleteSession).toHaveBeenCalledWith('project', sessionId);
+		expect(remove).toHaveBeenCalledWith(sessionId);
+	});
+
+	it('deletes only that chat', async () => {
+		const [kept, gone] = [randomUUID(), randomUUID()];
+		await send('Keep me', { sessionId: kept });
+		await send('Delete me', { sessionId: gone });
+		await agent.deleteSession(gone);
+		expect(agent.listSessions().map(({ id }) => id)).toEqual([kept]);
+		expect(texts(kept)).toEqual(['Keep me', 'Done.']);
+	});
+
+	it('starts a cleared chat over in a new session of the agent, with its name and pick kept', async () => {
+		const sessionId = randomUUID();
+		await send('Old talk', { sessionId });
+		await agent.renameSession(sessionId, 'My chat');
+		agent.setSessionHarness(sessionId, { id: 'claude', modelId: 'opus' });
+		const held = hold();
+		const answer = send('Still running', { sessionId });
+		await until(held.started);
+		await Promise.all([answer, agent.clearMessages(sessionId)]);
+
+		expect(texts(sessionId)).toEqual([]);
+		expect(agent.listSessions()).toMatchObject([{ id: sessionId, title: 'My chat' }]);
+		expect(agent.shownModel(sessionId).harness).toEqual({ id: 'claude', modelId: 'opus' });
+		expect(coder.deleteSession).toHaveBeenCalledWith('project', sessionId);
+		coder.script = say('Fresh.');
+		await send('New talk', { sessionId });
+		expect(texts(sessionId)).toEqual(['New talk', 'Fresh.']);
+	});
+});
+
+describe('changing what was written', () => {
+	const capture = jest.fn(async (_session: string, _messages: readonly { content?: unknown }[]) => undefined);
+	const remove = jest.fn(async (_session: string) => undefined);
+	const talk = async (sessionId: string): Promise<void> => {
+		for (const message of ['I live in Rome', 'And I like tea']) await send(message, { sessionId });
+		capture.mockClear();
+	};
+
+	beforeEach(() => {
+		agent = make({ capture, remove, getConfig: () => ({ includeInPrompt: false }) } as unknown as Partial<MemoryService>);
+	});
+
+	it('goes back to a message and gives memory the chat as it is now', async () => {
+		const sessionId = randomUUID();
+		await talk(sessionId);
+		await expect(agent.editUserMessage(sessionId, 1, 'I live in Bozen')).resolves.toBe(true);
+		expect(texts(sessionId)).toEqual(['I live in Bozen']);
+		expect(capture).toHaveBeenCalledTimes(1);
+		expect(JSON.stringify(capture.mock.calls[0][1])).toContain('Bozen');
+		expect(JSON.stringify(capture.mock.calls[0][1])).not.toContain('Rome');
+	});
+
+	it('gives memory nothing of an anonymous chat, nor of a message that is not there', async () => {
+		const sessionId = randomUUID();
+		await talk(sessionId);
+		await expect(agent.editUserMessage(sessionId, 7, 'Nothing')).resolves.toBe(false);
+		const anonymous = randomUUID();
+		setAnonymous(anonymous, sessions, true);
+		fs.mkdirSync(path.join(sessions, anonymous), { recursive: true });
+		fs.writeFileSync(path.join(sessions, anonymous, 'messages.json'), JSON.stringify([{ role: 'user', content: 'I live in Rome' }]));
+		await expect(agent.editUserMessage(anonymous, 0, 'Secret')).resolves.toBe(true);
+		expect(texts(anonymous)).toEqual(['Secret']);
+		expect(capture).not.toHaveBeenCalled();
+	});
+
+	it('forgets a chat that is cleared or deleted', async () => {
+		const [cleared, deleted] = [randomUUID(), randomUUID()];
+		await talk(cleared);
+		await talk(deleted);
+		await agent.clearMessages(cleared);
+		await agent.deleteSession(deleted);
+		expect(remove.mock.calls.map(([session]) => session)).toEqual([cleared, deleted]);
+	});
+});
+
+describe('a chat and its workspace', () => {
+	it('moves with everything in it', async () => {
+		const sessionId = randomUUID();
+		await send('Take me along', { sessionId });
+		await agent.renameSession(sessionId, 'Traveller');
+		await agent.moveSession(sessionId, PROJECT);
+		expect(agent.listSessions()).toEqual([]);
+		withinWorkspace(PROJECT, () => {
+			expect(agent.listSessions()).toMatchObject([{ id: sessionId, title: 'Traveller' }]);
+			expect(texts(sessionId)).toEqual(['Take me along', 'Done.']);
+		});
+	});
+
+	it('is not moved from another workspace, nor to one that is gone', async () => {
+		const sessionId = randomUUID();
+		await withinWorkspace(PROJECT, () => send('Mine', { sessionId }));
+		await expect(agent.moveSession(sessionId, 'default')).rejects.toThrow();
+		expect(() => withinWorkspace(PROJECT, () => agent.moveSession(sessionId, randomUUID()))).toThrow();
+		expect(withinWorkspace(PROJECT, () => agent.listSessions())).toHaveLength(1);
+	});
+
+	it('refuses a message when the folder of the workspace is gone, and makes neither the folder nor a chat', async () => {
+		fs.rmSync(path.join(root, 'project'), { recursive: true });
+		await withinWorkspace(PROJECT, async () => {
+			await expect(send('Anyone there?')).rejects.toThrow(/folder/i);
+			expect(agent.listSessions()).toEqual([]);
+		});
+		expect(fs.existsSync(path.join(root, 'project'))).toBe(false);
+		expect(coder.turns).toEqual([]);
+	});
+});
+
+describe('what answers in a chat', () => {
+	it('is the coding agent new chats start on, and stays it when that changes', async () => {
+		const sessionId = randomUUID();
+		await send('Hello', { sessionId, pickModel: true });
+		expect(coder.turns).toHaveLength(1);
+		setHarness();
+		expect(agent.shownModel(sessionId)).toMatchObject({ harness: { id: 'claude' }, agents: true });
+		expect(agent.shownModel(randomUUID())).toEqual({ providerId: 'openai', modelId: 'gpt-5', agents: true });
+		await send('Still you?', { sessionId });
+		expect(coder.turns).toHaveLength(2);
+		expect(mockStream).not.toHaveBeenCalled();
+	});
+
+	it('is the model of a chat that has one, whatever new chats start on', async () => {
+		const sessionId = randomUUID();
+		model(async function* () {
+			yield { type: 'model_call_delta', delta: 'From a model' };
+		});
+		setHarness();
+		await send('Hello', { sessionId, pickModel: true });
+		setHarness({ id: 'claude' });
+		expect(await send('Again', { sessionId })).toBe('From a model');
+		expect(coder.turns).toEqual([]);
+		expect(agent.shownModel(sessionId).harness).toBeUndefined();
+	});
+
+	it('changes with a pick in the chat, and for new chats too', async () => {
+		setHarness();
+		const sessionId = randomUUID();
+		model(async function* () {
+			yield { type: 'model_call_delta', delta: 'From a model' };
+		});
+		await send('Hello', { sessionId, pickModel: true });
+		expect(agent.setSessionHarness(sessionId, { id: 'claude', modelId: 'opus' })).toBe(true);
+		await send('Now you', { sessionId });
+		expect(coder.turns[0].request).toMatchObject({ modelId: 'opus' });
+		expect(getHarness()).toEqual({ id: 'claude', modelId: 'opus' });
+
+		agent.setSessionModel(sessionId, { providerId: 'openai', modelId: 'gpt-5' });
+		await send('Back to the model', { sessionId });
+		expect(coder.turns).toHaveLength(1);
+	});
+
+	it('is never a coding agent in an anonymous chat, a sealed case or a chat from a chat app of the user', async () => {
+		const [anonymous, sealed, channel] = [randomUUID(), randomUUID(), randomUUID()];
+		setAnonymous(anonymous, sessions, true);
+		channelRecord('telegram', (record) => Object.assign(record, { session: channel, chats: { [channel]: '42' }, links: { 42: { name: 'Ann', since: '' } } }));
+		model(async function* () {
+			yield { type: 'model_call_delta', delta: 'From a model' };
+		});
+		for (const [sessionId, workspace] of [[anonymous, 'default'], [sealed, CASE], [channel, 'default']] as const)
+			await withinWorkspace(workspace, async () => {
+				expect(agent.setSessionHarness(sessionId, { id: 'claude' })).toBe(false);
+				expect(agent.shownModel(sessionId).agents).toBeUndefined();
+				expect(await send('Hello', { sessionId })).toBe('From a model');
+			});
+		expect(coder.turns).toEqual([]);
+		channelRecord('telegram', (record) => Object.assign(record, { session: undefined, chats: {} }));
+	});
+
+	it('is the coding agent set for the channel in a chat from a chat app, which works there unasked', async () => {
+		const channel = randomUUID();
+		channelRecord('telegram', (record) =>
+			Object.assign(record, { session: channel, chats: { [channel]: '42' }, links: { 42: { name: 'Ann', since: '' } }, harness: { id: 'claude', toolMode: 'auto' } })
+		);
+		await send('From my phone', { sessionId: channel, writtenAt: 1 });
+		expect(coder.turns[0].request.settings).toMatchObject({ toolMode: 'auto' });
+		expect(coder.turns[0].request.system).toContain('through a chat app');
+		expect(agent.getSessionSnapshot(channel).channel).toBe(true);
+
+		coder.turns.length = 0;
+		model(async function* () {
+			yield { type: 'model_call_delta', delta: 'From a model' };
+		});
+		await withinWorkspace(CASE, () => send('From my phone', { sessionId: channel, writtenAt: 1 }));
+		expect(coder.turns).toEqual([]);
+		channelRecord('telegram', (record) => Object.assign(record, { session: undefined, chats: {}, harness: undefined }));
+	});
+});
+
+describe('a run on a model', () => {
+	beforeEach(() => setHarness());
+
+	it('ends after eleven minutes without a sign of life, and starts the time over on each one', async () => {
+		jest.useFakeTimers();
+		try {
+			let step = (): void => undefined;
+			let reason: unknown;
+			model(async function* (signal) {
+				yield { type: 'model_call_delta', delta: 'One. ' };
+				await new Promise<void>((resolve) => (step = resolve));
+				yield { type: 'model_call_delta', delta: 'Two.' };
+				await new Promise<void>((resolve) => signal.addEventListener('abort', () => resolve()));
+				reason = signal.reason;
+				throw signal.reason;
+			});
+			const answer = send('Take your time').catch((error: Error) => error);
+			await jest.advanceTimersByTimeAsync(10 * 60_000);
+			step();
+			await jest.advanceTimersByTimeAsync(10 * 60_000);
+			expect(reason).toBeUndefined();
+			await jest.advanceTimersByTimeAsync(60_000);
+			expect(reason).toMatchObject({ name: 'TimeoutError' });
+			expect(await answer).toBeInstanceOf(Error);
+		} finally {
+			jest.useRealTimers();
+		}
+	});
+
+	it('refuses a message from a window when its provider is not set up, and says which', async () => {
+		await expect(send('Hello', { windowId: 1, streamEvent: () => undefined })).rejects.toThrow();
+		expect(mockStream).not.toHaveBeenCalled();
+		expect(agent.listSessions()).toEqual([]);
+	});
+
+	it('tells the window that a message that never reached the model is not kept', async () => {
+		const events: AgentResponseEvent[] = [];
+		model(async function* () {
+			yield { type: 'run_finished', result: { text: '', stopReason: 'error' } } as Partial<RuntimeEvent>;
+		});
+		mockStream.mockImplementationOnce((_config, session: { pendingMessages?: unknown[] }) => {
+			session.pendingMessages = [{ role: 'user', content: [{ type: 'text', text: 'With a picture' }] }];
+			return (async function* () {
+				yield { type: 'run_finished', result: { text: '', stopReason: 'error' } };
+			})();
+		});
+		await send('With a picture', { streamEvent: (event) => events.push(event) });
+		await send('Plain', { streamEvent: (event) => events.push(event) });
+		expect(events.filter((event) => event.type === 'run_finished').map((event) => 'unsaved' in event && event.unsaved === true)).toEqual([true, false]);
+	});
+
+	it('is stopped with every other one when the app closes', async () => {
+		const reasons: string[] = [];
+		model(async function* (signal) {
+			await new Promise<void>((resolve) => signal.addEventListener('abort', () => resolve()));
+			reasons.push((signal.reason as Error).name);
+			yield* [];
+		});
+		const runs = [send('One'), send('Two')];
+		await until(() => mockStream.mock.calls.length === 2);
+		expect(agent.unfinishedChatRuns).toBe(2);
+		agent.cancelAll();
+		expect(agent.unfinishedChatRuns).toBe(0);
+		await Promise.all(runs);
+		expect(reasons).toEqual(['AbortError', 'AbortError']);
+	});
+});

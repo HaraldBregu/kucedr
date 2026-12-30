@@ -30,3 +30,15 @@ it('bounds undefined and circular tool output without crashing', () => {
 	expect(limitToolOutput(undefined, 10)).toBeUndefined();
 	expect(limitToolOutput(circular, 100)).toBe(circular);
 });
+
+it('keeps the start and the end of a long tool output within the limit, whole characters only', () => {
+	const text = `START ${'漢字👋'.repeat(400)} END`;
+	for (const limit of [100, 101, 102, 103, 1_000]) {
+		const limited = limitToolOutput(text, limit) as string;
+		expect(Buffer.byteLength(limited)).toBeLessThanOrEqual(limit);
+		expect(limited).toMatch(/^START [\s\S]*\[tool output truncated\][\s\S]* END$/);
+		expect(limited).not.toContain('\ufffd');
+	}
+	expect(limitToolOutput('x'.repeat(100), 100)).toBe('x'.repeat(100));
+	expect(limitToolOutput({ rows: 'x'.repeat(200) }, 60)).toMatch(/^\{"rows"[\s\S]*truncated/);
+});

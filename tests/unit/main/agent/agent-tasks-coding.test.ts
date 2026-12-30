@@ -1,0 +1,82 @@
+import { randomUUID } from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'kucedr-task-coding-')));
+process.env.KUCEDR_E2E_DATA_ROOT = path.join(root, 'data');
+let mockRunner: TaskRunner;
+jest.mock('../../../../src/main/tasks', () => ({
+	...jest.requireActual('../../../../src/main/tasks'),
+	associateSession: jest.fn(),
+	initTask: jest.fn(),
+	startTask: jest.fn(async () => undefined),
+	setTaskRunner: (run: TaskRunner) => (mockRunner = run),
+}));
+
+import { Agent } from '../../../../src/main/agent/agent';
+import type { ExecSandbox } from '../../../../src/main/agent/sandbox';
+import { CodingSessions } from '../../../../src/main/coding/background';
+import type { TaskRunner, TaskSchedule } from '../../../../src/main/tasks';
+import { closeHooks } from '../../../../src/main/tasks/tasks_hook_close';
+import { resolveWorkspace } from '../../../../src/main/workspaces/resolve';
+import { FakeCoder, lastReport, say } from './coder';
+
+let coder: FakeCoder;
+let coding: CodingSessions;
+let agent: Agent;
+const start = (more: Partial<TaskSchedule> = {}, signal = new AbortController().signal) =>
+	mockRunner({ id: 'daily', name: 'Daily', enabled: true, prompt: 'Tidy up', harness: { id: 'claude', modelId: 'opus' }, createdAt: '', updatedAt: '', ...more } as TaskSchedule, signal);
+
+beforeEach(() => {
+	fs.mkdirSync(resolveWorkspace('default').files, { recursive: true });
+	coder = new FakeCoder();
+	coding = new CodingSessions(coder.coder, path.join(root, `${randomUUID()}.json`));
+	agent = new Agent({ reset: jest.fn() } as unknown as ExecSandbox, undefined, coding);
+	agent.start({ info: jest.fn(), error: jest.fn() });
+});
+afterEach(() => {
+	agent.cancelAll();
+	closeHooks();
+});
+afterAll(async () => {
+	await lastReport();
+	fs.rmSync(root, { recursive: true, force: true });
+});
+
+it('works in the folder of the task, on the model picked for it, and keeps its chat out of the list', async () => {
+	const folder = path.join(root, 'shop');
+	fs.mkdirSync(folder, { recursive: true });
+	coder.script = say('Tidied.');
+	const outcome = await start({ folder, originChatId: randomUUID() });
+	expect(outcome).toMatchObject({ report: 'Tidied.' });
+	expect(outcome).not.toHaveProperty('error');
+	expect(coder.turns).toHaveLength(1);
+	expect(coder.turns[0].request).toMatchObject({ input: 'Tidy up', modelId: 'opus', workingDirectory: folder, system: expect.stringContaining('Nobody reads along') });
+	expect(agent.listSessions()).toEqual([]);
+	expect(agent.listSessions('task')).toHaveLength(1);
+});
+
+it('has none of the tools of the assistant, nobody being there to answer for them', async () => {
+	await start();
+	expect(coder.turns[0].tools?.list ?? []).toEqual([]);
+});
+
+it('fails with the reason when the coding agent is signed out or breaks off', async () => {
+	coder.signedIn = [];
+	await expect(start()).resolves.toMatchObject({ error: expect.stringMatching(/./) });
+	expect(coder.turns).toEqual([]);
+	coder.signedIn = [{ id: 'claude', type: 'claude', name: 'Claude' }];
+	coder.script = (_request, emit) => emit({ type: 'error', message: 'The limit of your plan is reached.' });
+	await expect(start()).resolves.toMatchObject({ error: 'The limit of your plan is reached.' });
+});
+
+it('stops with the task', async () => {
+	const controller = new AbortController();
+	coder.script = async (_request, emit, turn) => {
+		emit({ type: 'text-delta', delta: 'Working.' });
+		controller.abort();
+		await turn.cancelled;
+	};
+	await expect(start({}, controller.signal)).resolves.toMatchObject({ cancelled: true });
+});
