@@ -36,9 +36,9 @@ if (typeof window !== 'undefined' && typeof window.matchMedia !== 'function') {
 
 if (typeof window !== 'undefined' && typeof window.ResizeObserver !== 'function') {
 	window.ResizeObserver = class {
-		observe(): void {}
-		unobserve(): void {}
-		disconnect(): void {}
+		observe(): void { return undefined; }
+		unobserve(): void { return undefined; }
+		disconnect(): void { return undefined; }
 	};
 }
 

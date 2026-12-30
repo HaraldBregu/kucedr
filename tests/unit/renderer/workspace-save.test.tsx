@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
+import { APP_EVENTS } from '../../../src/renderer/src/lib/events';
 import WorkspacePage from '../../../src/renderer/src/pages/workspace/Page';
 import { WorkspaceViewer } from '../../../src/renderer/src/pages/workspace/Viewer';
 
@@ -42,6 +43,17 @@ jest.mock('../../../src/renderer/src/pages/workspace/Editor', () => ({
 	),
 }));
 
+jest.mock('../../../src/renderer/src/pages/home/browser/Pane', () => ({
+	BrowserPane: ({ tabs, onClose }: { tabs: { url: string }[]; onClose: () => void }) => (
+		<div role="region" aria-label="Browser">
+			{tabs.map(({ url }) => url).join(' ')}
+			<button type="button" onClick={onClose}>Hide browser</button>
+		</div>
+	),
+}));
+
+const browserCommand = jest.fn();
+let browserChanged: (state: object) => void;
 const readWorkspaceFile = jest.fn();
 const writeWorkspaceFile = jest.fn();
 const listWorkspaceFiles = jest.fn();
@@ -53,6 +65,19 @@ const notes = { type: 'file', name: 'notes.txt', path: 'notes.txt' } as const;
 beforeEach(() => {
 	jest.resetAllMocks();
 	localStorage.clear();
+	sessionStorage.clear();
+	browserCommand.mockResolvedValue(undefined);
+	Object.defineProperty(window, 'browserPane', {
+		configurable: true,
+		value: {
+			onChanged: (listener: typeof browserChanged) => {
+				browserChanged = listener;
+				return () => undefined;
+			},
+			state: async () => ({ tabs: [], acting: [], downloads: [], reopen: false }),
+			command: browserCommand,
+		},
+	});
 	Object.defineProperty(window, 'agent', {
 		configurable: true,
 		value: {
@@ -242,4 +267,24 @@ it('shows what another program wrote to the open file, but never over an edit th
 	fireEvent.click(screen.getByRole('button', { name: 'Save now' }));
 	expect(await screen.findByRole('alert')).toHaveTextContent('Another program changed this file');
 	expect(writeWorkspaceFile).not.toHaveBeenCalled();
+});
+
+it('opens a link of the file in a browser beside it, and keeps it out of the chat', async () => {
+	listWorkspaceFiles.mockResolvedValue([notes]);
+	Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1400 });
+	render(<MemoryRouter initialEntries={['/workspace?file=notes.txt']}><WorkspacePage /></MemoryRouter>);
+	await screen.findByRole('textbox', { name: 'Editor' });
+	expect(screen.queryByRole('region', { name: 'Browser' })).not.toBeInTheDocument();
+
+	const link = new CustomEvent(APP_EVENTS.showBrowser, { detail: 'https://a.example/', cancelable: true });
+	await act(async () => void window.dispatchEvent(link));
+	expect(link.defaultPrevented).toBe(true);
+	await waitFor(() => expect(browserCommand).toHaveBeenCalledWith(expect.objectContaining({ command: 'new', url: 'https://a.example/' })));
+	expect(sessionStorage.getItem('home-browser-hidden')).toBe('true');
+
+	act(() => browserChanged({ tabs: [{ url: 'https://a.example/' }], acting: [], downloads: [], reopen: false }));
+	expect(await screen.findByRole('region', { name: 'Browser' })).toHaveTextContent('https://a.example/');
+	expect(screen.getByRole('textbox', { name: 'Editor' })).toBeInTheDocument();
+	fireEvent.click(screen.getByRole('button', { name: 'Hide browser' }));
+	expect(screen.queryByRole('region', { name: 'Browser' })).not.toBeInTheDocument();
 });

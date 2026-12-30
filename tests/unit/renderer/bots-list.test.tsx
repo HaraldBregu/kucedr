@@ -112,9 +112,8 @@ it('counts the work of a bot from its chats when it runs more of them than its s
 it('opens the chat a bot waits in before its latest one', async () => {
 	await show([bot('Brunel')], [chat('latest', 'brunel'), chat('asking', 'brunel', { needs: 'May I?', delegatedBy: 'main' })]);
 	await userEvent.click(open('Brunel'));
-	expect(setSessionId).toHaveBeenCalledWith('asking');
 	expect(setSessionTitle).toHaveBeenLastCalledWith('Chat asking', 'asking');
-	expect(screen.getByTestId('place')).toHaveTextContent('/home');
+	expect(screen.getByTestId('place')).toHaveTextContent('/bots/brunel/asking');
 	expect(api.start).not.toHaveBeenCalled();
 });
 
@@ -127,8 +126,8 @@ it.each([
 	await userEvent.click(open('Brunel'));
 	await waitFor(() => expect(api.start).toHaveBeenCalledWith('brunel', expect.any(String), undefined));
 	const started = api.start.mock.calls[0][1];
-	await waitFor(() => expect(setSessionId).toHaveBeenCalledWith(started));
-	expect(setSessionId).not.toHaveBeenCalledWith('other');
+	expect(started).not.toBe('other');
+	await waitFor(() => expect(screen.getByTestId('place')).toHaveTextContent(`/bots/brunel/${started}`));
 });
 
 it('says when a chat could not be started and stays where it is', async () => {
@@ -136,7 +135,7 @@ it('says when a chat could not be started and stays where it is', async () => {
 	api.start.mockRejectedValue(new Error('no'));
 	await userEvent.click(open('Brunel'));
 	expect(await screen.findByRole('alert')).toHaveTextContent('The chat could not be started.');
-	expect(setSessionId).not.toHaveBeenCalled();
+	expect(screen.getByTestId('place')).toHaveTextContent('/library');
 });
 
 it('runs one background task from the menu of its bot and says why it could not', async () => {
@@ -237,7 +236,7 @@ it('reads the bots again whenever a chat changes', async () => {
 it('opens the bot another part of the window asks for', async () => {
 	await show([bot('Brunel'), bot('Engel')], [chat('mine', 'engel')]);
 	act(() => void window.dispatchEvent(new CustomEvent('kucedr:open-bot', { detail: 'engel' })));
-	expect(setSessionId).toHaveBeenCalledWith('mine');
+	expect(screen.getByTestId('place')).toHaveTextContent('/bots/engel/mine');
 });
 
 it('starts a chat with a bot that was just made', async () => {

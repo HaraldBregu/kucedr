@@ -2,7 +2,9 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import userEvent from '@testing-library/user-event';
 import i18next from 'i18next';
 import { useState } from 'react';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import en from '../../../resources/i18n/en/main.json';
+import { useChatRoute } from '../../../src/renderer/src/chat/route';
 import { ResizablePanelGroup } from '../../../src/renderer/src/components/ui/resizable';
 import { ChatSessionContext } from '../../../src/renderer/src/contexts/chat-session';
 import { BotPanel } from '../../../src/renderer/src/pages/home/bots/Panel';
@@ -36,10 +38,13 @@ const bot = (name: string, more: Partial<Bot> = {}): Bot => ({ id: name.toLowerC
 const chat = (id: string, more: Partial<AgentSessionSummary> = {}): AgentSessionSummary => ({ id, title: `Chat ${id}`, createdAtMs: 1, category: 'main', bot: 'ada', ...more }) as AgentSessionSummary;
 
 function Home({ start, botId, fold }: { start: string; botId?: string; fold?: boolean }) {
+	const location = useLocation();
 	const [sessionId, setSessionId] = useState(start);
+	useChatRoute(location, sessionId, setSessionId);
 	return (
 		<ChatSessionContext.Provider value={{ sessionId, setSessionId, setSessionTitle: setTitle }}>
 			<output data-testid="open">{sessionId}</output>
+			<output data-testid="place">{location.pathname}</output>
 			<input aria-label="Go to chat" value="" onChange={(event) => setSessionId(event.target.value)} />
 			<div id="bot-panel-slot" />
 			<ResizablePanelGroup>
@@ -52,9 +57,15 @@ async function show(list: Bot[], chats: AgentSessionSummary[], props: { start?: 
 	bots.list.mockResolvedValue(list);
 	bots.sessions.mockResolvedValue(chats);
 	const start = props.start ?? 'one';
-	const view = render(<Home start={start} botId={props.botId} />);
+	const entry = { pathname: '/home', key: crypto.randomUUID() };
+	const home = (fold?: boolean) => (
+		<MemoryRouter initialEntries={[entry]}>
+			<Home start={start} botId={props.botId} fold={fold} />
+		</MemoryRouter>
+	);
+	const view = render(home());
 	await flush();
-	return { fold: (fold: boolean) => act(async () => view.rerender(<Home start={start} botId={props.botId} fold={fold} />)) };
+	return { fold: (fold: boolean) => act(async () => view.rerender(home(fold))) };
 }
 const go = (value: string): Promise<void> => act(async () => void fireEvent.change(screen.getByLabelText('Go to chat'), { target: { value } }));
 const panel = (name = 'Ada') => within(screen.getByRole('complementary', { name }));
@@ -139,6 +150,7 @@ it('moves to the next chat when the open one is archived, and stays when another
 	expect(screen.getByTestId('open')).toHaveTextContent('one');
 	await menu('one', 'archive');
 	await waitFor(() => expect(screen.getByTestId('open')).toHaveTextContent('two'));
+	expect(screen.getByTestId('place')).toHaveTextContent('/bots/ada/');
 });
 
 it('leaves for a new chat when its last one is deleted', async () => {

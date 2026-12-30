@@ -60,7 +60,8 @@ const setSessionId = jest.fn();
 let boardChanged: () => void;
 
 function Place(): React.JSX.Element {
-	return <p data-testid="place">{useLocation().pathname}</p>;
+	const { pathname, state } = useLocation();
+	return <p data-testid="place">{[pathname, (state as { chat?: string } | null)?.chat].filter(Boolean).join(' ')}</p>;
 }
 const place = (): string | null => screen.getByTestId('place').textContent;
 
@@ -227,10 +228,9 @@ describe('opening the chat of some work', () => {
 		window.addEventListener(APP_EVENTS.showChat, shown);
 		await user.click(await screen.findByRole('button', { name: 'Open chat' }));
 		window.removeEventListener(APP_EVENTS.showChat, shown);
-		expect(setSessionId).toHaveBeenCalledWith('bot-chat');
 		expect(shown).toHaveBeenCalledTimes(1);
 		expect(confirmSwitch).not.toHaveBeenCalled();
-		expect(place()).toBe('/home');
+		expect(place()).toBe('/home bot-chat');
 	});
 
 	it('changes the workspace only after a yes', async () => {
