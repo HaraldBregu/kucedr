@@ -5441,7 +5441,7 @@
 		"taskBotMissing": "Il bot da attendere non è stato trovato in questo spazio di lavoro.",
 		"taskTaskMissing": "L'attività in background da attendere non è stata trovata in questo spazio di lavoro.",
 		"taskWaitsSelf": "Un'attività in background non può attendere se stessa.",
-		"taskFolderMissing": "La cartella da osservare non è stata trovata in {{root}}.",
+		"taskTriggerFolderMissing": "La cartella da osservare non è stata trovata in {{root}}.",
 		"botWaitsSelf": "Un bot non può attendere se stesso: il suo stesso lavoro non avvia mai le sue attività.",
 		"botsWindow": "Bot",
 		"browserWindow": "Browser",

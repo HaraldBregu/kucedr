@@ -90,6 +90,6 @@ export function checkTask(input: BotTaskInput, folder?: string): BotTask {
 	try {
 		return { id, text, ...own, trigger: { kind: 'files', folder: path.relative(fs.realpathSync(root), triggerFolder(root, trigger.folder)) } };
 	} catch (error) {
-		throw new Error(error instanceof Error && !('code' in error) ? error.message : phrase('taskFolderMissing', { root }), { cause: error });
+		throw new Error(error instanceof Error && !('code' in error) ? error.message : phrase('taskTriggerFolderMissing', { root }), { cause: error });
 	}
 }

@@ -5441,7 +5441,7 @@
 		"taskBotMissing": "The bot to wait for was not found in this workspace.",
 		"taskTaskMissing": "The background task to wait for was not found in this workspace.",
 		"taskWaitsSelf": "A background task cannot wait for itself.",
-		"taskFolderMissing": "The trigger folder was not found in {{root}}.",
+		"taskTriggerFolderMissing": "The trigger folder was not found in {{root}}.",
 		"botWaitsSelf": "A bot cannot wait for itself: its own work never starts its tasks.",
 		"botsWindow": "Bots",
 		"browserWindow": "Browser",
