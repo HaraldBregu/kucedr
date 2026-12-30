@@ -142,10 +142,10 @@ function createListenRealtimeConnection(
 		if (!closed) emit({ type: 'error', sessionId: request.sessionId, message });
 	};
 
-	const emitClosed = (): void => {
+	const emitClosed = (code?: number, reason?: Buffer): void => {
 		if (closed) return;
 		closed = true;
-		emit({ type: 'closed', sessionId: request.sessionId });
+		emit({ type: 'closed', sessionId: request.sessionId, code, reason });
 	};
 
 	const handleMessage = (message: string): void => {
@@ -191,7 +191,7 @@ function createListenRealtimeConnection(
 	};
 
 	socket.on('message', (data) => handleMessage(data.toString()));
-	socket.once('close', () => emitClosed());
+	socket.once('close', emitClosed);
 	socket.once('error', (error) => emitError(error.message));
 
 	return {

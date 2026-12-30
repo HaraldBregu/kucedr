@@ -31,7 +31,11 @@ export interface SttAdapterRealtimeStartRequest extends SttRealtimeStartRequest 
 	metadata?: ModelMetadata;
 }
 
-export type SttRealtimeEventHandler = (event: SttRealtimeEvent) => void;
+export type SttAdapterRealtimeEvent =
+	| Exclude<SttRealtimeEvent, { type: 'closed' }>
+	| { type: 'closed'; sessionId: string; code?: number; reason?: Buffer };
+
+export type SttRealtimeEventHandler = (event: SttAdapterRealtimeEvent) => void;
 
 export interface SttRealtimeConnection {
 	appendAudio(audio: string): Promise<void>;
@@ -50,4 +54,5 @@ export interface SttAdapter {
 export interface SttActiveRealtimeSession {
 	info: SttRealtimeSession;
 	connection: SttRealtimeConnection;
+	finishing?: boolean;
 }

@@ -103,11 +103,11 @@ async function streaming(
 		rejectStarted(error);
 		emit({ type: 'error', sessionId: request.sessionId, message: error.message });
 	});
-	socket.once('close', () => {
+	socket.once('close', (code, reason) => {
 		rejectStarted(new Error(phrase('sttClosed', { providerName: request.providerName })));
 		if (!closed) {
 			closed = true;
-			emit({ type: 'closed', sessionId: request.sessionId });
+			emit({ type: 'closed', sessionId: request.sessionId, code, reason });
 		}
 	});
 	socket.once('open', () => {

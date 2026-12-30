@@ -30,7 +30,12 @@ export function useVoiceInput({
 	const { t } = useTranslation();
 	const { mode, setMode, voiceMode, setVoiceMode, activeDictationMode, setActiveDictationMode, updateMode } = voice;
 	const insertion = useInsertion(editor);
-	const dictation = useRealtimeDictation({ onTranscript: insertion.write });
+	const dictation = useRealtimeDictation({
+		onTranscript: insertion.write,
+		onClosed: () => {
+			if (activeDictationMode === 'dictate') updateMode('chat');
+		},
+	});
 	const recorder = useAudioRecorder();
 	const voiceButtonMode = useVoiceButtonMode(model);
 	const [transcriptionErrorMessage, setTranscriptionErrorMessage] = useState<string | null>(null);

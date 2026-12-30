@@ -18,7 +18,8 @@ import { normalizeProviderId } from '../../../../shared/provider_types';
 import type { CatalogModel, ProviderModel } from '../../../../shared/model_types';
 import { buildSttAdapter } from './stt_factory';
 import { SttProviderAuthError, SttProviderUnsupportedError } from './stt_errors';
-import type { SttActiveRealtimeSession, SttProviderSpec } from './stt_types';
+import type { SttActiveRealtimeSession, SttAdapterRealtimeEvent, SttProviderSpec } from './stt_types';
+import { realtimeVoiceCloseError } from '../realtime_voice/close';
 import {
 	loadProviders,
 	defaultProviderId,
@@ -146,9 +147,21 @@ export async function startRealtime(
 		sampleRate: normalized.sampleRate ?? model.sampleRate ?? STT_DEFAULT_REALTIME_SAMPLE_RATE,
 		format: 'pcm16',
 	};
-	const emit = (event: SttRealtimeEvent): void => {
-		if (event.type === 'closed') realtimeSessions.delete(event.sessionId);
-		onEvent(event);
+	let failed = false;
+	const emit = (event: SttAdapterRealtimeEvent): void => {
+		if (event.type !== 'closed') {
+			if (event.type === 'error') failed = true;
+			onEvent(event);
+			return;
+		}
+		const active = realtimeSessions.get(session.id);
+		realtimeSessions.delete(session.id);
+		const error =
+			active && !active.finishing && !failed
+				? realtimeVoiceCloseError(event.code, event.reason, phrase('voiceClosedWhy', { name: provider.name }))
+				: null;
+		if (error) onEvent({ type: 'error', sessionId: session.id, message: error.message });
+		onEvent({ type: 'closed', sessionId: session.id });
 	};
 	const connection = await adapter.startRealtime(
 		{
@@ -179,6 +192,7 @@ export async function appendRealtimeAudio(sessionId: string, audio: string): Pro
 
 export async function finishRealtime(sessionId: string): Promise<void> {
 	const session = resolveRealtimeSession(sessionId);
+	session.finishing = true;
 	await session.connection.finish();
 }
 

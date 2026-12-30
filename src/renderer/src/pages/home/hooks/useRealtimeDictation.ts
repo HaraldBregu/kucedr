@@ -57,8 +57,10 @@ function preferredLanguage(): string | undefined {
 
 export function useRealtimeDictation({
 	onTranscript,
+	onClosed,
 }: {
 	readonly onTranscript: (transcript: string) => void;
+	readonly onClosed: () => void;
 }) {
 	const [status, setStatus] = useState<RealtimeDictationStatus>('idle');
 	const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -67,6 +69,7 @@ export function useRealtimeDictation({
 	const [stream, setStream] = useState<MediaStream | null>(null);
 
 	const onTranscriptRef = useRef(onTranscript);
+	const onClosedRef = useRef(onClosed);
 	const sessionIdRef = useRef<string | null>(null);
 	const startRunRef = useRef(0);
 	const itemOrderRef = useRef<string[]>([]);
@@ -82,6 +85,10 @@ export function useRealtimeDictation({
 	useEffect(() => {
 		onTranscriptRef.current = onTranscript;
 	}, [onTranscript]);
+
+	useEffect(() => {
+		onClosedRef.current = onClosed;
+	}, [onClosed]);
 
 	const stopClock = useCallback((): void => {
 		if (clockRef.current === null) return;
@@ -173,6 +180,7 @@ export function useRealtimeDictation({
 				mutedRef.current = false;
 				setElapsedMs(0);
 				setStatus((current) => (current === 'error' ? current : 'idle'));
+				onClosedRef.current();
 			}
 		});
 	}, [applyTranscript, ensureItem, stopAudio, stopClock]);
