@@ -23,6 +23,8 @@ import { BotItem } from './Item';
 import { useStartedBot } from './current';
 import { running } from './running';
 import { newChat } from './start';
+import { useFreshChat } from '@/chat/fresh';
+import { botPath, isChatPath } from '@/chat/path';
 import { APP_EVENTS } from '@/lib/events';
 
 const PREVIEWS: BotAvatar[] = [
@@ -38,7 +40,8 @@ export function Bots(): ReactElement {
 	const navigate = useNavigate();
 	const location = useLocation();
 	const { confirm, dialog } = useConfirmation();
-	const { sessionId, setSessionId, setSessionTitle } = useChatSession();
+	const { sessionId, setSessionTitle } = useChatSession();
+	const freshChat = useFreshChat();
 	const { current, workspaces } = useSpaces();
 	const sidebar = useContext(SidebarContext);
 	const [bots, setBots] = useState<Bot[]>([]);
@@ -108,10 +111,10 @@ export function Bots(): ReactElement {
 		return () => window.removeEventListener(APP_EVENTS.newBot, create);
 	}, []);
 
-	const show = (id: string, title: string): void => {
-		setSessionId(id);
+	const show = (bot: Bot, id: string, title: string): void => {
+		const path = botPath(bot.id, id);
 		setSessionTitle?.(title, id);
-		navigate('/home');
+		navigate(path, { replace: path === location.pathname });
 		window.dispatchEvent(new Event(APP_EVENTS.showChat));
 	};
 
@@ -119,7 +122,7 @@ export function Bots(): ReactElement {
 		playSound('navigate');
 		void newChat(bot)
 			.then((id) => {
-				show(id, bot.name);
+				show(bot, id, bot.name);
 				window.dispatchEvent(new Event(APP_EVENTS.focusChatInput));
 			})
 			.catch(() => setError(t('bots.errors.start', 'The chat could not be started.')));
@@ -128,7 +131,7 @@ export function Bots(): ReactElement {
 	// A bot that waits for the user opens the chat it waits in.
 	const openBot = (bot: Bot): void => {
 		const chat = needs[bot.id] ?? chats[bot.id]?.[0];
-		if (chat) show(chat.id, chat.title?.trim() || t('settings.chatHistory.untitled', 'Untitled'));
+		if (chat) show(bot, chat.id, chat.title?.trim() || t('settings.chatHistory.untitled', 'Untitled'));
 		else startChat(bot);
 	};
 
@@ -193,7 +196,7 @@ export function Bots(): ReactElement {
 						.catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)));
 				if (action === 'edit') {
 					const chat = chats[bot.id]?.[0];
-					if (chat) show(chat.id, chat.title?.trim() || t('settings.chatHistory.untitled', 'Untitled'));
+					if (chat) show(bot, chat.id, chat.title?.trim() || t('settings.chatHistory.untitled', 'Untitled'));
 					else startChat(bot);
 					window.dispatchEvent(new Event(APP_EVENTS.botSetup));
 				}
@@ -204,7 +207,7 @@ export function Bots(): ReactElement {
 						.catch(() => undefined)
 						.then(async (open) => {
 							await window.bots.move(bot.id, action.slice(5));
-							if (open?.bot?.id === bot.id) setSessionId(crypto.randomUUID());
+							if (open?.bot?.id === bot.id) freshChat();
 							load();
 						})
 						.catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)));
@@ -332,7 +335,7 @@ export function Bots(): ReactElement {
 									latest={list[0]}
 									at={latest(bot) || undefined}
 									waiting={needs[bot.id]?.needs}
-									active={location.pathname === '/home' && (owner ?? started?.id) === bot.id}
+									active={isChatPath(location.pathname) && (owner ?? started?.id) === bot.id}
 									onClick={() => openBot(bot)}
 									onContextMenu={(event) => {
 										event.preventDefault();

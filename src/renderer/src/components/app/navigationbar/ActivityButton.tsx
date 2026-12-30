@@ -8,7 +8,6 @@ import { Button } from '@/components/ui/button';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { useChatSession } from '@/contexts/chat-session';
 import { useActivity } from '@/hooks/activity';
 import { useBoard } from '@/hooks/board';
 import { useRuns } from '@/hooks/runs';
@@ -32,7 +31,6 @@ const ActivityDetails = lazy(() => import('./ActivityDetails').then((module) => 
 export function ActivityButton(): React.JSX.Element {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
-	const { setSessionId } = useChatSession();
 	const { current, workspaces, select } = useSpaces();
 	const { sessions, approvals } = useActivity();
 	const runs = useRuns();
@@ -153,8 +151,7 @@ export function ActivityButton(): React.JSX.Element {
 			void select(session.workspaceId);
 			return;
 		}
-		setSessionId(session.chatId);
-		navigate('/home');
+		navigate('/home', { state: { chat: session.chatId } });
 		window.dispatchEvent(new Event(APP_EVENTS.showChat));
 	};
 

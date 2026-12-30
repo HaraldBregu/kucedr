@@ -823,6 +823,8 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 		isLoading,
 		// Its chat is still being read, so it shows neither a chat nor a terminal yet.
 		opening: sessionId !== DEFAULT_CHAT_SESSION_ID && opened !== sessionId,
+		// Whether what the chat is, and so its bot, is known yet.
+		known: started?.sessionId === sessionId,
 		// A bot chat the user did not start, or a chat of a channel, which is written in from the chat app: shown without a way to write in it.
 		readOnly,
 		// The coding agent that answers in this chat in place of a model.

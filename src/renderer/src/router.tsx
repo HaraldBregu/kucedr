@@ -36,6 +36,8 @@ import { StartupGate } from './auth/Gate';
 import { OpenRoute } from './OpenRoute';
 import { active } from './spaces/active';
 import { SpacesGate } from './spaces/Gate';
+import { isChatPath } from './chat/path';
+import { useChatRoute } from './chat/route';
 import { APP_EVENTS } from '@/lib/events';
 import { IS_MAC } from '@/lib/platform';
 
@@ -185,7 +187,7 @@ function RootRouteComponent(): React.JSX.Element {
 	const [chatSessionTitleSessionId, setChatSessionTitleSessionId] = useState<string>();
 	const [commandMenuOpen, setCommandMenuOpen] = useState(false);
 
-	const isHome = location.pathname === '/home';
+	const isHome = isChatPath(location.pathname);
 	const isWorkspace = location.pathname === '/workspace';
 	const isSettings = location.pathname.startsWith('/settings');
 	const hasSidebar =
@@ -207,6 +209,13 @@ function RootRouteComponent(): React.JSX.Element {
 		setChatSessionTitleSessionId(undefined);
 		persistChatSessionId(sessionId);
 	}, []);
+	useChatRoute(page, chatSessionId, (sessionId) => {
+		setChatSessionId(sessionId);
+		if (chatSessionTitleSessionId === sessionId) return;
+		setChatSessionTitle(undefined);
+		setChatSessionTitleSessionId(undefined);
+	});
+	useEffect(() => persistChatSessionId(chatSessionId), [chatSessionId]);
 	useEffect(() => {
 		if (startChecked) return;
 		startChecked = true;
@@ -244,11 +253,10 @@ function RootRouteComponent(): React.JSX.Element {
 		() =>
 			window.agent.onOpenSession(({ sessionId, workspaceId }) => {
 				if (workspaceId !== active.id) return;
-				selectSession(sessionId);
-				navigate('/home');
+				navigate('/home', { state: { chat: sessionId } });
 				window.dispatchEvent(new Event(APP_EVENTS.showChat));
 			}),
-		[navigate, selectSession]
+		[navigate]
 	);
 	return (
 		<CommandMenuProvider value={{ open: () => setCommandMenuOpen(true) }}>
@@ -344,6 +352,10 @@ const routes: RouteObject[] = [
 			},
 			{
 				path: 'home',
+				element: null,
+			},
+			{
+				path: 'bots/:botId/:sessionId',
 				element: null,
 			},
 			{

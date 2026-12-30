@@ -41,6 +41,8 @@ import { ChatIcon } from './bots/Kind';
 import { forgetDraft } from './draft/forget';
 import { stored } from './stored';
 import { transcript } from './transcript';
+import { useFreshChat } from '@/chat/fresh';
+import { isChatPath } from '@/chat/path';
 import { APP_EVENTS } from '@/lib/events';
 import { useTasks } from '@/hooks/tasks';
 import { taskIcon } from '@/pages/tasks/icon';
@@ -74,6 +76,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 	const rail = sidebar?.state === 'collapsed' && !sidebar.isMobile;
 	const libraryOpen = pathname === '/library';
 	const { sessionId, setSessionId, setSessionTitle } = useChatSession();
+	const freshChat = useFreshChat();
 	const [sessions, setSessions] = useState<AgentSessionSummary[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState(false);
@@ -98,7 +101,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 	const [deleted, setDeleted] = useState<string[]>([]);
 	const { current: currentWorkspace, workspaces, select: selectWorkspace } = useSpaces();
 	const shells = useShells();
-	const terminalShown = shells.open && pathname === '/home';
+	const terminalShown = shells.open && isChatPath(pathname);
 	const holdTerminals = useCallback(
 		(node: HTMLDivElement | null): void => {
 			if (node) node.appendChild(slot(currentWorkspace, 'list'));
@@ -281,7 +284,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 		clearSelection();
 		setDeleted((current) => [...current, ...ids]);
 		setUndo({ action: 'delete', ids, workspace: currentWorkspace });
-		if (currentSessionId && ids.includes(currentSessionId)) setSessionId(crypto.randomUUID());
+		if (currentSessionId && ids.includes(currentSessionId)) freshChat();
 	};
 
 	const archiveSessions = (targets: AgentSessionSummary[]): void => {
@@ -291,7 +294,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 		void Promise.all(targets.map((item) => window.agent.archiveSession(item.id, true)))
 			.then(() => {
 				setSessions((current) => current.filter((item) => !ids.has(item.id)));
-				if (currentSessionId && ids.has(currentSessionId)) setSessionId(crypto.randomUUID());
+				if (currentSessionId && ids.has(currentSessionId)) freshChat();
 				setUndo({ action: 'archive', ids: [...ids] });
 			})
 			.catch(() => setActionError(t('settings.chatHistory.errors.archive')));
@@ -368,7 +371,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 					setAssignments((current) => Object.fromEntries(Object.entries(current).filter(([id]) => !moved.has(id))));
 				}
 				setSessions((current) => current.filter((item) => !moved.has(item.id)));
-				if (currentSessionId && moved.has(currentSessionId)) setSessionId(crypto.randomUUID());
+				if (currentSessionId && moved.has(currentSessionId)) freshChat();
 			})
 			.catch(() => setActionError(t('spaces.errors.move', 'The chat could not be moved.')));
 	};
@@ -726,7 +729,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 							SPLIT_ITEM_CLASS,
 							'min-w-0 flex-1 px-3.5 text-sidebar-foreground/70 group-hover/item:bg-sidebar-accent [&_svg]:size-3.5',
 							session.channel ? 'h-auto py-1' : 'h-7',
-							isActive && pathname === '/home' && !openExtension && !terminalShown && SPLIT_ITEM_ACTIVE_CLASS,
+							isActive && isChatPath(pathname) && !openExtension && !terminalShown && SPLIT_ITEM_ACTIVE_CLASS,
 							isSelected && 'bg-sidebar-accent text-sidebar-accent-foreground ring-1 ring-inset ring-sidebar-ring'
 						)}
 						aria-pressed={isSelected ? true : undefined}
@@ -745,7 +748,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 							if (!session.workspace && select(event)) return;
 							setSessionId(session.id);
 							setSessionTitle?.(title, session.id);
-							navigate('/home');
+							navigate('/home', { replace: isActive && isChatPath(pathname) });
 							window.dispatchEvent(new Event(APP_EVENTS.showChat));
 						}}
 						onKeyDown={(event) => {
