@@ -5097,6 +5097,7 @@
 			"recording": "Audio recording failed.",
 			"recordingUnsupported": "Audio recording is not supported in this environment.",
 			"dictationUnsupported": "Live dictation is not supported in this environment.",
+			"dictationUnanswered": "The speech service did not answer. The text it wrote so far is kept.",
 			"transcriptionUnavailable": "Speech-to-text API is unavailable.",
 			"synthesis": "Speech synthesis failed.",
 			"playback": "Audio playback failed.",

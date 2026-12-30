@@ -12,6 +12,8 @@ import {
 	stopStream,
 } from './audio';
 
+const FINISH_SILENCE_MS = 30_000;
+
 export type RealtimeDictationStatus =
 	| 'idle'
 	| 'checking-permission'
@@ -81,6 +83,7 @@ export function useRealtimeDictation({
 	const clockRef = useRef<number | null>(null);
 	const startedAtMsRef = useRef(0);
 	const mutedRef = useRef(false);
+	const heardAtMsRef = useRef(0);
 
 	useEffect(() => {
 		onTranscriptRef.current = onTranscript;
@@ -142,6 +145,7 @@ export function useRealtimeDictation({
 
 		return api.onRealtimeEvent((event: SttRealtimeEvent) => {
 			if (event.sessionId && event.sessionId !== sessionIdRef.current) return;
+			heardAtMsRef.current = Date.now();
 
 			if (event.type === 'committed') {
 				ensureItem(event.itemId);
@@ -184,6 +188,20 @@ export function useRealtimeDictation({
 			}
 		});
 	}, [applyTranscript, ensureItem, stopAudio, stopClock]);
+
+	useEffect(() => {
+		if (status !== 'finishing') return;
+		heardAtMsRef.current = Date.now();
+		const timer = window.setInterval(() => {
+			const sessionId = sessionIdRef.current;
+			if (!sessionId || Date.now() - heardAtMsRef.current < FINISH_SILENCE_MS) return;
+			sessionIdRef.current = null;
+			setStatus('error');
+			setErrorMessage(i18next.t('voice.errors.dictationUnanswered', 'The speech service did not answer. The text it wrote so far is kept.'));
+			void window.models.transcribe?.cancelRealtime(sessionId).catch(() => undefined);
+		}, 1000);
+		return () => window.clearInterval(timer);
+	}, [status]);
 
 	const setMuted = useCallback((nextMuted: boolean): void => {
 		mutedRef.current = nextMuted;

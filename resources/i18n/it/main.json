@@ -5097,6 +5097,7 @@
 			"recording": "Registrazione audio non riuscita.",
 			"recordingUnsupported": "La registrazione audio non è supportata in questo ambiente.",
 			"dictationUnsupported": "La dettatura dal vivo non è supportata in questo ambiente.",
+			"dictationUnanswered": "Il servizio di trascrizione non ha risposto. Il testo scritto finora resta nel messaggio.",
 			"transcriptionUnavailable": "L'API di trascrizione non è disponibile.",
 			"synthesis": "Sintesi vocale non riuscita.",
 			"playback": "Riproduzione audio non riuscita.",
