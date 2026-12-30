@@ -19,6 +19,11 @@ export async function officeText(bytes: Buffer, extension: string): Promise<RagS
 		}
 		return Buffer.concat(chunks).toString('utf8');
 	};
+	// Some tools write every element with a prefix, such as <x:row>; it is the one of the part's first element.
+	const plain = (xml: string): string => {
+		const prefix = /<(?:([\w-]+):)?\w/.exec(xml)?.[1];
+		return prefix ? xml.replace(new RegExp(`<(/?)${prefix}:`, 'g'), '<$1') : xml;
+	};
 	const attribute = (tag: string, name: string): string =>
 		decodeEntities(new RegExp(`\\b${name}="([^"]*)"`).exec(tag)?.[1] ?? '');
 
@@ -42,25 +47,25 @@ export async function officeText(bytes: Buffer, extension: string): Promise<RagS
 		return segments;
 	}
 	if (extension === '.xlsx') {
-		const shared = [...(await read('xl/sharedStrings.xml')).matchAll(/<si\b[^<>]*>((?:(?!<si\b)[\s\S])*?)<\/si>/g)].map(
-			(item) =>
+		const shared = [...plain(await read('xl/sharedStrings.xml')).matchAll(/<si\b[^<>]*?(?:\/>|>((?:(?!<si\b)[\s\S])*?)<\/si>)/g)].map(
+			([, item = '']) =>
 				decodeEntities(
-					[...item[1].replace(/<rPh\b(?:(?!<rPh\b)[\s\S])*?<\/rPh>/g, '').matchAll(/<t\b[^<>]*>([^<]*)<\/t>/g)]
+					[...item.replace(/<rPh\b(?:(?!<rPh\b)[\s\S])*?<\/rPh>/g, '').matchAll(/<t\b[^<>]*>([^<]*)<\/t>/g)]
 						.map((text) => text[1])
 						.join('')
 				)
 		);
 		const targets = new Map(
-			[...(await read('xl/_rels/workbook.xml.rels')).matchAll(/<Relationship\b[^<>]*>/g)].map((tag) => {
+			[...plain(await read('xl/_rels/workbook.xml.rels')).matchAll(/<Relationship\b[^<>]*>/g)].map((tag) => {
 				const target = attribute(tag[0], 'Target');
 				return [attribute(tag[0], 'Id'), target.startsWith('/') ? target.slice(1) : `xl/${target}`];
 			})
 		);
 		const segments: RagSegment[] = [];
-		for (const sheet of (await read('xl/workbook.xml')).matchAll(/<sheet\b[^<>]*>/g)) {
+		for (const sheet of plain(await read('xl/workbook.xml')).matchAll(/<sheet\b[^<>]*>/g)) {
 			const target = targets.get(attribute(sheet[0], 'r:id'));
 			if (!target) continue;
-			const rows = [...(await read(target)).matchAll(/<row\b[^<>]*>((?:(?!<row\b)[\s\S])*?)<\/row>/g)].map((row) =>
+			const rows = [...plain(await read(target)).matchAll(/<row\b[^<>]*>((?:(?!<row\b)[\s\S])*?)<\/row>/g)].map((row) =>
 				[...row[1].matchAll(/<c\b([^<>]*?)(?:\/>|>((?:(?!<c\b)[\s\S])*?)<\/c>)/g)]
 					.map(([, attributes, body = '']) => {
 						const type = attribute(attributes, 't');
