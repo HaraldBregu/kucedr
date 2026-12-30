@@ -177,7 +177,14 @@ export function BotEdit({
 		void mcpGroups()
 			.then(setServers)
 			.catch(() => setServers([]));
-		setTasks((current) => mergeTasks((source?.tasks ?? []).map((task) => (bot ? task : { ...task, id: crypto.randomUUID() })), current, [...ids]));
+		// A copied task that waits for another task of the bot waits for that one's copy.
+		const copies = new Map(bot ? [] : source?.tasks?.map((task) => [task.id, crypto.randomUUID()] as const));
+		const listed = (source?.tasks ?? []).map((task) => ({
+			...task,
+			id: copies.get(task.id) ?? task.id,
+			...(task.trigger?.kind === 'task' ? { trigger: { ...task.trigger, task: copies.get(task.trigger.task) ?? task.trigger.task } } : {}),
+		}));
+		setTasks((current) => mergeTasks(listed, current, [...ids]));
 		if (free('skills')) setSkills(source ? botSkills(source) : []);
 		void window.skills
 			.list()
