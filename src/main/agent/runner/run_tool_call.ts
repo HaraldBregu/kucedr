@@ -534,8 +534,9 @@ export async function* runToolCall(
 					tool: hookedTool,
 					input: canonicalInput,
 				});
+				// A process call only watches or signals a command that already runs, so it holds no folder while it waits.
 				const release = resources
-					? await resources.acquire(accessTargets, signal)
+					? await resources.acquire(main.name === 'process' ? [] : accessTargets, signal)
 					: () => undefined;
 				const timeoutController = new AbortController();
 				let timeoutTimer: ReturnType<typeof setTimeout> | undefined;
