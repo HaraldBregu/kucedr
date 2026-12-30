@@ -21,7 +21,8 @@ export function CodingModel({
 			([nextCatalog, nextSettings]) => {
 				setCatalog(nextCatalog);
 				setSettings(nextSettings);
-			}
+			},
+			() => setCatalog({ providers: [] })
 		);
 	}, [harness]);
 	// ponytail: agents with their own accounts name models "Provider · Model"; that prefix is the group.
