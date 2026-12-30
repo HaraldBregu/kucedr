@@ -1,4 +1,4 @@
-import type { Mark } from '@tiptap/core';
+import type { Mark, Node } from '@tiptap/core';
 import type { TagParseRule } from '@tiptap/pm/model';
 import StarterKit from '@tiptap/starter-kit';
 import { isBareLink } from './bare';
@@ -10,6 +10,8 @@ export const composerKit = StarterKit.extend({
 	addExtensions() {
 		return (this.parent?.() ?? []).map((extension) => {
 			switch (extension.name) {
+				case 'hardBreak':
+					return (extension as Node).extend({ renderMarkdown: () => '\n' });
 				case 'bold':
 				case 'italic':
 				case 'strike':
