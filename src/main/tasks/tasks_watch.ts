@@ -57,15 +57,20 @@ export function watch(schedule: TaskSchedule): void {
 					if (changed.size < MAX_TRIGGER_PATHS) changed.add(triggers.length > 1 ? path.join(trigger.folder, name!) : name!);
 					clearTimeout(timer);
 					const quietMs = (trigger.quietSeconds ?? DEFAULT_QUIET_SECONDS) * 1000;
-					timer = setTimeout(
-						() => {
-							const names = [...changed];
-							changed.clear();
-							if (exists(id)) fire(id, 'files', names);
-						},
-						triggerDelay(quietMs, requireSchedule(id).lastRun?.at, Date.now())
-					);
-					timer.unref();
+					const settle = (): void => {
+						if (!exists(id)) return;
+						// Another trigger may have started the task since the change; these files wait for the next run it may have.
+						const wait = triggerDelay(running.has(id) ? quietMs : 0, requireSchedule(id).lastRun?.at, Date.now());
+						if (wait > 0) return arm(wait);
+						const names = [...changed];
+						changed.clear();
+						fire(id, 'files', names);
+					};
+					const arm = (wait: number): void => {
+						timer = setTimeout(settle, wait);
+						timer.unref();
+					};
+					arm(triggerDelay(quietMs, requireSchedule(id).lastRun?.at, Date.now()));
 				}
 			);
 			const close = (): void => {

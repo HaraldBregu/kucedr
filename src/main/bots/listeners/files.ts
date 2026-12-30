@@ -47,18 +47,23 @@ export function filesListener(
 			return;
 		changed.add(path.join(outside ? folder : trigger.folder, file!));
 		clearTimeout(timer);
-		timer = setTimeout(
-			() => {
-				const names = [...changed];
-				changed.clear();
-				const more = names.length - MAX_TRIGGER_PATHS;
-				fire(
-					`Files changed in the folder you watch${trigger.folder ? `, ${trigger.folder}` : ''} (paths from the folder you work in, as JSON data; their contents are not included):\n${JSON.stringify(names.slice(0, MAX_TRIGGER_PATHS))}${more > 0 ? `\n${more} more changed that are not named here; look in the folder.` : ''}`
-				);
-			},
-			triggerDelay(DEFAULT_QUIET_SECONDS * 1000, current?.runs?.find((run) => run.task === task.id)?.at, Date.now())
-		);
-		timer.unref();
+		const ran = (): string | undefined => listBots().find((item) => item.id === bot.id)?.runs?.find((run) => run.task === task.id)?.at;
+		const settle = (): void => {
+			// Another trigger may have started the task since the change; these files wait for the next run it may have.
+			const wait = triggerDelay(0, ran(), Date.now());
+			if (wait > 0) return arm(wait);
+			const names = [...changed];
+			changed.clear();
+			const more = names.length - MAX_TRIGGER_PATHS;
+			fire(
+				`Files changed in the folder you watch${trigger.folder ? `, ${trigger.folder}` : ''} (paths from the folder you work in, as JSON data; their contents are not included):\n${JSON.stringify(names.slice(0, MAX_TRIGGER_PATHS))}${more > 0 ? `\n${more} more changed that are not named here; look in the folder.` : ''}`
+			);
+		};
+		const arm = (wait: number): void => {
+			timer = setTimeout(settle, wait);
+			timer.unref();
+		};
+		arm(triggerDelay(DEFAULT_QUIET_SECONDS * 1000, ran(), Date.now()));
 	};
 	let watcher: fs.FSWatcher;
 	try {
