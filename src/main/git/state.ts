@@ -2,6 +2,7 @@ import path from 'node:path';
 import type { GitRepository } from '../../shared/git';
 import { realPath } from '../shared/real_path';
 import { gitBranches } from './branches';
+import { gitCommits } from './commits';
 import { gitRoot } from './root';
 import { git } from './run';
 import { gitStatus } from './status';
@@ -20,6 +21,7 @@ export async function gitState(folder: string): Promise<GitRepository | undefine
 	return {
 		name: path.basename(main),
 		...status,
+		...(await gitCommits(root, id ? status : {})),
 		...(id ? { commit: { id, title, at: Number(at) * 1000 } } : {}),
 		branches,
 		worktrees: trees.map((tree) => ({ ...tree, current: realPath(tree.folder) === realPath(root) })),

@@ -3,13 +3,13 @@ import { git } from './run';
 
 const FILES_MAX = 100;
 
-export async function gitStatus(root: string): Promise<Pick<GitRepository, 'branch' | 'upstream' | 'ahead' | 'behind' | 'changed' | 'files'>> {
+export async function gitStatus(root: string): Promise<Pick<GitRepository, 'branch' | 'upstream' | 'changed' | 'files'> & { ahead?: number; behind?: number }> {
 	const fields = (await git(root, ['status', '--porcelain=v2', '--branch', '--ignore-submodules=dirty', '-z'])).split('\0');
 	const files: string[] = [];
 	let branch: string | undefined;
 	let upstream: string | undefined;
-	let ahead = 0;
-	let behind = 0;
+	let ahead: number | undefined;
+	let behind: number | undefined;
 	for (let index = 0; index < fields.length; index += 1) {
 		const field = fields[index];
 		if (field.startsWith('# branch.head ')) branch = field.slice(14);
