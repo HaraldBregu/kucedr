@@ -41,7 +41,7 @@ type FollowUp = AgentFollowUp & { readonly held?: boolean };
 type SentRun = {
 	sessionId: string;
 	followUps: FollowUp[];
-	waiting: boolean;
+	waiting?: string;
 	giveBack: (sessionId: string, text: string) => boolean;
 };
 
@@ -53,13 +53,14 @@ function getAgentApi(): Window['agent'] | undefined {
 	return (window as WindowWithOptionalAgent).agent;
 }
 
-function isWaiting(sessionId: string): boolean {
-	return [...sentRuns.values()].some((run) => run.sessionId === sessionId && run.waiting);
+// A message stays the draft of its chat until its run starts, but the prompt no longer shows it.
+function isWaiting(sessionId: string, draft: string): boolean {
+	return [...sentRuns.values()].some((run) => run.sessionId === sessionId && run.waiting === draft);
 }
 
-// A message stays the draft of its chat until its run starts, but the prompt no longer shows it.
 function openDraft(sessionId: string): string {
-	return isWaiting(sessionId) ? '' : readDraft(sessionId);
+	const draft = readDraft(sessionId);
+	return isWaiting(sessionId, draft) ? '' : draft;
 }
 
 function messageId(prefix: string): string {
@@ -153,7 +154,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 		draftRef.current = {
 			sessionId: resolvedSessionRef.current?.sessionId ?? sessionId,
 			text,
-			dirty: Boolean(text) || !isWaiting(sessionId),
+			dirty: Boolean(text) || !isWaiting(sessionId, readDraft(sessionId)),
 		};
 		const timer = window.setTimeout(flushDraft, DRAFT_DELAY_MS);
 		return () => window.clearTimeout(timer);
@@ -233,7 +234,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 			requestActiveRef.current = true;
 			activeRunIdRef.current = runId;
 			sentRunIdsRef.current.add(runId);
-			const run: SentRun = { sessionId, followUps: [], waiting: !sendOptions.preserveInput, giveBack };
+			const run: SentRun = { sessionId, followUps: [], giveBack };
 			sentRuns.set(runId, run);
 			localInteractionRef.current = true;
 			const submittedAtMs = Date.now();
@@ -241,20 +242,21 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 			let ran = false;
 			// A run can also fail before it saved a message with files, after the draft was cleared.
 			const restoreDraft = (): void => {
-				if (sendOptions.preserveInput || (ran && !run.waiting)) return;
-				run.waiting = false;
+				if (sendOptions.preserveInput || (ran && run.waiting === undefined)) return;
 				const kept = readDraft(sessionId, workspaceId);
-				if (kept !== held) saveDraft(sessionId, [held, kept].filter(Boolean).join('\n\n'), workspaceId);
+				if (kept !== run.waiting) saveDraft(sessionId, [held, kept].filter(Boolean).join('\n\n'), workspaceId);
+				run.waiting = undefined;
 				sendOptions.onUnsent?.(run.giveBack(sessionId, held));
 			};
 			const clearDraft = (): void => {
-				if (!run.waiting) return;
-				run.waiting = false;
-				if (held.startsWith(readDraft(sessionId, workspaceId))) saveDraft(sessionId, '', workspaceId);
+				if (run.waiting === undefined) return;
+				if (readDraft(sessionId, workspaceId) === run.waiting) saveDraft(sessionId, '', workspaceId);
+				run.waiting = undefined;
 			};
 
 			if (!sendOptions.preserveInput) {
 				flushDraft();
+				run.waiting = readDraft(sessionId, workspaceId);
 				draftRef.current = { sessionId, text: '', dirty: false };
 				setInput('');
 				setReplyTo(null);
