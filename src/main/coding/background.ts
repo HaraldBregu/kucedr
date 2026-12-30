@@ -185,7 +185,7 @@ export class CodingSessions {
 		const folder = this.folder(request.folder);
 		const agent = this.agent(request.name, request.type);
 		if (request.model && !(await this.models(agent.id)).some((model) => model.id === request.model))
-			throw new Error(`${agent.name} has no model ${request.model}. Pick another for this bot.`);
+			throw new Error(phrase('agentModelGone', { name: agent.name, model: request.model }));
 		const saved = this.coder.getSettings(agent.id);
 		const settings: CodingSettings = {
 			...saved,
