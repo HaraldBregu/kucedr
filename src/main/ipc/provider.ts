@@ -43,7 +43,7 @@ const MODEL_LIST_BACKOFF_MS = 60 * 60 * 1000;
 
 export class ProviderStoreIpc implements IpcModule<ProviderStoreIpcDeps> {
 	readonly name = 'provider-store';
-	private readonly failed = new Map<string, number>();
+	private readonly failed = new Map<string, { at: number; apiKey?: string }>();
 
 	register({ windows, apps, logger }: ProviderStoreIpcDeps, eventBus: EventBus): void {
 		const trusted = new TrustedRenderer(windows, apps);
@@ -270,10 +270,12 @@ export class ProviderStoreIpc implements IpcModule<ProviderStoreIpcDeps> {
 				.catch(() => undefined);
 			if (Array.isArray(cached)) return cached as ProviderModel[];
 		}
-		// ponytail: in-memory back-off, so it resets at each launch.
-		if (refresh !== true && Date.now() - (this.failed.get(id) ?? 0) < MODEL_LIST_BACKOFF_MS) return [];
+		// ponytail: in-memory back-off, so it resets at each launch, and with another key or sign-in.
+		const apiKey = getProvider(id, 'models')?.apiKey;
+		const failure = this.failed.get(id);
+		if (refresh !== true && failure && failure.apiKey === apiKey && Date.now() - failure.at < MODEL_LIST_BACKOFF_MS) return [];
 		const models = await this.fetchModels(id).catch((error: unknown) => {
-			this.failed.set(id, Date.now());
+			this.failed.set(id, { at: Date.now(), apiKey });
 			throw error;
 		});
 		this.failed.delete(id);

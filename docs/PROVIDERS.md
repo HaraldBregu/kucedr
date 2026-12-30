@@ -80,7 +80,7 @@ The tables below name the plugins in the registry that offer each type. The regi
 | `responses` | OpenAI |
 | `chat-completions` | Cheaper Inference, DeepSeek, EU (Genesis), FreeAI, Google, Hugging Face, Inception, IteraCompute, Kimi, MiniMax, Mistral AI, Ollama, OpenRouter, Venice, xAI |
 
-Cheaper Inference, EU, Hugging Face, IteraCompute, Ollama, OpenRouter and Venice list their chat models from the provider's API. Kucedr saves each list in `~/.kucedr/cache/models/<provider>.json` and reads it again with **Refresh models** on the plugin's page. After a failed read it waits an hour before it tries again by itself.
+Cheaper Inference, EU, Hugging Face, IteraCompute, Ollama, OpenRouter and Venice list their chat models from the provider's API. Kucedr saves each list in `~/.kucedr/cache/models/<provider>.json` and reads it again with **Refresh models** on the plugin's page. After a failed read it waits an hour before it tries again by itself, unless the key or the sign-in changes.
 
 A saved chat whose model left the catalog fails with "The model "X" is no longer offered by `<provider>`. Choose another model."
 
