@@ -1,10 +1,14 @@
 import { useEffect, useRef, type ReactElement } from 'react';
 import { Placeholder } from '@tiptap/extensions';
 import { Markdown } from '@tiptap/markdown';
+import { Fragment, Slice } from '@tiptap/pm/model';
 import { EditorContent, useEditor, type Editor } from '@tiptap/react';
 import { composerKit } from '@/lib/composer';
+import { lines } from '@/lib/lines';
 import { editorMarked } from '@/lib/marked';
 import { openMention } from '@/lib/mention';
+import { plainText } from '@/lib/plain';
+import { restoreText } from '@/lib/restore';
 import { cn } from '@/lib/utils';
 
 export type TextEditorProps = {
@@ -84,9 +88,15 @@ function TextEditor({
 				'aria-multiline': 'true',
 				...(ariaLabel ? { 'aria-label': ariaLabel } : {}),
 				...(placeholder ? { 'aria-placeholder': placeholder } : {}),
-				class: 'outline-none',
+				class: 'outline-none [&>p+p]:mt-[1lh]',
 			},
 			handleClick: (_view, _pos, event) => openMention((event.target as HTMLElement).closest('a')?.getAttribute('href')),
+			clipboardTextParser: (text, $context, _plain, view) =>
+				Slice.maxOpen(Fragment.from(lines(view.state.schema, text, $context.marks()))),
+			handlePaste: (view, event) => {
+				const text = plainText(event.clipboardData);
+				return text !== '' && view.pasteText(text);
+			},
 			handleDrop: (view, event) => {
 				const files = Array.from(event.dataTransfer?.files ?? []);
 				if (files.length === 0) return false;
@@ -130,10 +140,7 @@ function TextEditor({
 			editor.getMarkdown() === (value ?? '')
 		)
 			return;
-		const chain = editor.chain().setContent(value ?? '', {
-			emitUpdate: false,
-			contentType: 'markdown',
-		});
+		const chain = editor.chain().setContent(restoreText(editor, value ?? ''), { emitUpdate: false });
 		if (editor.isFocused) chain.focus('end');
 		chain.run();
 		lastEditorValueRef.current = value ?? '';
