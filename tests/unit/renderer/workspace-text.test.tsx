@@ -59,6 +59,8 @@ it.each([
 	['a line break in a table cell', '| a |\n| --- |\n| one<br>two |', '\n| a          |\n| ---------- |\n| one<br>two |\n'],
 	['code in a list', '- one\n\n  ```js\n  if (a) {\n    b\n  }\n  ```\n- two', '- one\n  ```js\n  if (a) {\n    b\n  }\n  ```\n- two'],
 	['a list that starts with code', '- ```\n  code\n  ```', '- \n  ```\n  code\n  ```'],
+	['a quoted list that starts with code', '> - ```\n>   a\n>   ```', '> - \n>   ```\n>   a\n>   ```'],
+	['spaces that do not break', 'Bonjour\u00a0! 10\u00a0km', 'Bonjour\u00a0! 10\u00a0km'],
 	['code in a quote', '> ```\n> a\n>   <b>\n> ```', '> ```\n> a\n>   <b>\n> ```'],
 	['code that holds its own fences', '````md\n```js\na\n```\n````', '````md\n```js\na\n```\n````'],
 ])('keeps a note with %s editable, and as it was after an edit', async (_name, markdown, kept) => {
@@ -83,6 +85,13 @@ it('leaves a note to Raw when a row of a table has more cells than its header', 
 	await open('| a | b |\n| --- | --- |\n| 1 | 2 | 3 |');
 	expect(onLossy).toHaveBeenCalledTimes(1);
 	await open('| a | b |\n| --- | --- |\n| 1 | 2 \\| 3 |  |');
+	expect(onLossy).not.toHaveBeenCalled();
+});
+
+it('leaves a note to Raw when a save would add a blank to its nested list that starts with code', async () => {
+	await open('- one\n  - ```\n    a\n    ```');
+	expect(onLossy).toHaveBeenCalledTimes(1);
+	await open('one\n\n&nbsp;\n\ntwo');
 	expect(onLossy).not.toHaveBeenCalled();
 });
 

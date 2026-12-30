@@ -225,6 +225,7 @@ Changes since 1.3.0 (2026-12-21). On Windows, the Update button of 1.3.0 cannot 
 - The tray icon opens its menu on Linux, and the setup window and the lock screen have window buttons on Windows and Linux.
 - The check marks in the menu bar follow what you change in Settings.
 - Kucedr quits also when a restore waits for a storage server that no longer answers, and keeps what was recorded when you quit during a recording.
+- On a Mac, quitting Kucedr right after it opened no longer leaves a login shell running, for hours when the shell's profile does not finish.
 - Signing out takes at most five seconds without a connection, and always clears the saved session.
 - A chat whose encrypted file is damaged opens from its backup.
 - Deleting a chat also removes the files pasted into it, the full output of its commands and its unsent message.
