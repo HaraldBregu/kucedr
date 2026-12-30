@@ -141,7 +141,10 @@ export function liveTerminal(
 	let id = start.session;
 	let info: TerminalSessionInfo | undefined;
 	const notify = (): void => watchers.forEach((watcher) => watcher());
-	const write = (data: string): void => window.terminalAPI.write({ id, data });
+	// In parts, as main refuses more than 1 MiB at once.
+	const write = (data: string): void => {
+		for (const part of data.match(/[^]{1,500000}/gu) ?? []) window.terminalAPI.write({ id, data: part });
+	};
 	// The terminal's answers to queries in a replay are not sent, nor its notices shown: the program had them when it asked, and
 	// again they would be typed.
 	let replaying = false;
