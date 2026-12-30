@@ -7,7 +7,7 @@ const MAX_TOTAL_BYTES = 10 * 1024 * 1024;
 
 export async function inlineImages(documentPath: string, markdown: string): Promise<string> {
 	const base = new URL('http://workspace/');
-	base.pathname = `/${documentPath.replaceAll('\\', '/')}`;
+	base.pathname = `/${documentPath.replaceAll('\\', '/').replaceAll('%', '%25')}`;
 	const sources = new Map<string, string | null>();
 	let total = 0;
 	for (const match of markdown.matchAll(IMAGE)) {

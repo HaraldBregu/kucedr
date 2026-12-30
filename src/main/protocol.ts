@@ -68,7 +68,7 @@ export function appResourceUrl(file: string, appId: string): string {
 		throw new Error('App entry resolves outside its folder.');
 	}
 	const url = new URL(`${APP_RESOURCE_SCHEME}://${appId}`);
-	url.pathname = `/${relative.split(path.sep).join('/')}`;
+	url.pathname = `/${relative.split(path.sep).join('/').replaceAll('%', '%25')}`;
 	return url.toString();
 }
 

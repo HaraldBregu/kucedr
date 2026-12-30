@@ -55,7 +55,7 @@ function localResourceUrl(path: string): string {
 	const posixPath = path.replace(/\\/g, '/');
 	if (!isLocalImagePath(path)) {
 		const url = new URL(LOCAL_AGENT_URL);
-		url.pathname = `/${posixPath.replace(/^\/+/, '')}`;
+		url.pathname = `/${posixPath.replace(/^\/+/, '').replaceAll('%', '%25')}`;
 		return spaced(url).toString();
 	}
 	return libraryFileUrl(path);

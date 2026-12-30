@@ -2,16 +2,16 @@ import { useState } from 'react';
 import { ImageIcon } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import { REMOTE_IMAGES_OFF } from '@shared/remote';
+import { LOCAL_FILE_URL } from '@shared/schemes';
 import { Button } from '@/components/ui/button';
 import { isRemoteUrl } from '@/lib/remote';
-import { libraryFileUrl } from '@/pages/library/url';
 
 export function RemoteImage({ src, alt }: { readonly src?: string; readonly alt?: string }): React.JSX.Element {
 	const { t } = useTranslation();
 	const [loaded, setLoaded] = useState<{ src: string; data: string }>();
 	const [state, setState] = useState<'idle' | 'loading' | 'failed' | 'off'>('idle');
 	if (!src || !isRemoteUrl(src)) {
-		const local = src?.startsWith('/') ? libraryFileUrl(src) : src;
+		const local = src?.startsWith('/') ? new URL(src.replace(/[?#]/g, encodeURIComponent), LOCAL_FILE_URL).toString() : src;
 		return local && /^(?:data|blob|local-resource|kucedr-app):/i.test(local) ? <img src={local} alt={alt ?? ''} /> : <>{alt || src}</>;
 	}
 	if (loaded?.src === src) return <img src={loaded.data} alt={alt ?? ''} />;

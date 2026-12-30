@@ -98,7 +98,7 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, r
 	const media = kind === 'image' || kind === 'audio' || kind === 'video' || kind === 'pdf';
 	const mediaUrl = file && media ? new URL(LOCAL_AGENT_URL) : null;
 	if (mediaUrl && file) {
-		mediaUrl.pathname = `/${file.path.replaceAll('\\', '/')}`;
+		mediaUrl.pathname = `/${file.path.replaceAll('\\', '/').replaceAll('%', '%25')}`;
 		spaced(mediaUrl);
 		mediaUrl.searchParams.set('revision', String(revision));
 	}
