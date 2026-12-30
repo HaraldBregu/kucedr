@@ -43,7 +43,7 @@ type SentRun = {
 	sessionId: string;
 	followUps: FollowUp[];
 	waiting?: string;
-	giveBack: (sessionId: string, text: string) => boolean;
+	giveBack: (sessionId: string, text: string, replyTo?: Pick<AgentMessage, 'id' | 'content'>) => boolean;
 };
 
 const sentRuns = new Map<string, SentRun>();
@@ -127,9 +127,10 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 			0
 		);
 	}, [updateFollowUps]);
-	const giveBack = useCallback((id: string, text: string): boolean => {
+	const giveBack = useCallback<SentRun['giveBack']>((id, text, reply) => {
 		if (currentSessionIdRef.current !== id) return false;
 		setInput((current) => [text, current].filter(Boolean).join('\n\n'));
+		if (reply) setReplyTo((current) => current ?? reply);
 		return true;
 	}, []);
 	const leaveFollowUps = useCallback((): void => {
@@ -219,14 +220,14 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 			sendOptions: {
 				preserveInput?: boolean;
 				onUnsent?: (shown: boolean) => void;
-				replyTo?: string;
+				replyTo?: Pick<AgentMessage, 'id' | 'content'>;
 				replaceMessageId?: string;
 				resend?: boolean;
 			} = {}
 		): Promise<boolean> => {
 			const trimmed = expandTaskCommand(trimMessage(prompt));
 			if (!trimmed && files.length === 0 && !sendOptions.replaceMessageId) return false;
-			const displayContent = formatReplyMessage(trimmed, sendOptions.replyTo);
+			const displayContent = formatReplyMessage(trimmed, sendOptions.replyTo?.content);
 
 			// An edit first waits for a stopped run to end; with another chat open by then, its reply starts out of sight.
 			const here = currentSessionIdRef.current === sessionId;
@@ -250,9 +251,11 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 			const restoreDraft = (): void => {
 				if (sendOptions.preserveInput || (ran && run.waiting === undefined)) return;
 				const kept = readDraft(sessionId, workspaceId);
-				if (kept !== run.waiting) saveDraft(sessionId, [held, kept].filter(Boolean).join('\n\n'), workspaceId);
+				const shown = run.giveBack(sessionId, held, sendOptions.replyTo);
+				const text = shown ? held : `${escapeMarkdown(formatReplyMessage('', sendOptions.replyTo?.content))}${held}`;
+				saveDraft(sessionId, [text, kept === run.waiting ? '' : kept].filter(Boolean).join('\n\n'), workspaceId);
 				run.waiting = undefined;
-				sendOptions.onUnsent?.(run.giveBack(sessionId, held));
+				sendOptions.onUnsent?.(shown);
 			};
 			const clearDraft = (): void => {
 				if (run.waiting === undefined) return;
@@ -345,7 +348,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 					sessionId,
 					workspaceId,
 					...(pick ? { providerId: pick.providerId, model: pick.modelId } : {}),
-					...(sendOptions.replyTo ? { replyTo: sendOptions.replyTo } : {}),
+					...(sendOptions.replyTo ? { replyTo: sendOptions.replyTo.content } : {}),
 					...(sendOptions.replaceMessageId && !sendOptions.resend
 						? { reuseLastUserMessage: true }
 						: {}),
@@ -604,13 +607,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 						return false;
 					});
 			}
-			return sendPrompt(prompt, files, {
-				replyTo: replyTo?.content,
-				onUnsent: (shown) => {
-					if (shown) setReplyTo((current) => current ?? replyTo);
-					onUnsent?.(shown);
-				},
-			});
+			return sendPrompt(prompt, files, { replyTo: replyTo ?? undefined, onUnsent });
 		},
 		[input, isLoading, replyTo, sendPrompt, stopResponse, updateFollowUps]
 	);
@@ -802,12 +799,13 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 	useEffect(() => {
 		return () => {
 			leaveFollowUps();
+			for (const run of sentRuns.values()) if (run.giveBack === giveBack) run.giveBack = () => false;
 			requestIdRef.current += 1;
 			resolvedSessionRef.current = undefined;
 			requestActiveRef.current = false;
 			activeRunIdRef.current = undefined;
 		};
-	}, [leaveFollowUps]);
+	}, [giveBack, leaveFollowUps]);
 
 	useEffect(() => {
 		const newChat = (): void => {
