@@ -21,7 +21,6 @@ A second review of the whole application found and fixed more than 240 faults. T
 - Messages queued during a reply come back into the prompt when they are refused.
 - A message written in a bot's chat that was deleted in another window no longer goes to the assistant.
 - A chat on a coding agent goes on in a new session when the saved record of its session is damaged or lost, instead of failing on every message.
-- A chat started in a git worktree keeps it over a restart also when nothing was sent yet, and the files it names no longer open the workspace's copy.
 - A plugin whose update fails keeps its old version.
 - Deleting a workspace ends its terminals and closes its browser window.
 - Paint keeps the last stroke when you go home or close the window right after it.
