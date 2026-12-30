@@ -95,7 +95,7 @@ The microphone, camera and screen tests live under **Settings → General → Mi
 
 Create a task in **Settings → Tasks**, or ask the assistant to create one with a clear prompt and schedule. A task that the assistant creates, or changes in what it may do, waits for you: open it under **Background tasks** in the sidebar, check its settings, and choose **Approve**. A task can start on a schedule, when files change, or on a webhook, and its form sets limits on tokens and cost. Its page runs it now, shows its history, and opens the form or deletes it. Finished runs leave their results in **Reports**.
 
-Keep Kucedr running: tasks start only while the app is open, and a run missed meanwhile can be made up at the next start. A task pauses after three failed runs in a row. Verify an automation with **Run now** and inspect its result before relying on it unattended.
+Keep Kucedr running: tasks start only while the app is open, and a run missed meanwhile can be made up at the next start. A task goes on starting after failed runs, each of which is shown on its page. Verify an automation with **Run now** and inspect its result before relying on it unattended.
 
 ## Knowledge and folder retrieval
 
