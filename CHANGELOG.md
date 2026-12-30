@@ -4,6 +4,28 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+A second review of the whole application found and fixed more than 240 faults. These are the ones you may notice; [the full list](docs/AUDIT_FIXES_DEC30.md) has all of them, also those that 1.4.0 has already.
+
+### Changed
+
+- Background tasks on a coding agent have three places of their own, and a run that waits for your approval or answer takes none, so it no longer holds up the others.
+- On Windows a command from a chat with another folder waits for the running commands of other chats, for up to a minute, instead of ending them.
+- When the microphone you chose is unplugged, dictation and calls use the system's microphone.
+- A plugin's channels and local MCP servers stop while the plugin is updated or removed. When an update moves its MCP server to another host, you sign in there again.
+- Pages the assistant opens in the browser are no longer in your browsing history.
+
+### Fixed
+
+- A background task's page saves only the setting you changed, and a run that waits for a free place is no longer lost when its task is edited.
+- Reply, a shortcut or another chat ends a dictation and keeps what was said. Words that arrive after you left go to the chat they were spoken in.
+- Messages queued during a reply come back into the prompt when they are refused.
+- A message written in a bot's chat that was deleted in another window no longer goes to the assistant.
+- A chat on a coding agent goes on in a new session when the saved record of its session is damaged or lost, instead of failing on every message.
+- A chat started in a git worktree keeps it over a restart also when nothing was sent yet, and the files it names no longer open the workspace's copy.
+- A plugin whose update fails keeps its old version.
+- Deleting a workspace ends its terminals and closes its browser window.
+- Paint keeps the last stroke when you go home or close the window right after it.
+
 ## [1.4.0] - 2026-12-30
 
 Changes since 1.3.0 (2026-12-21). On Windows, the Update button of 1.3.0 cannot install this version: download the installer from the [release page](https://github.com/HaraldBregu/kucedr/releases) and run it.

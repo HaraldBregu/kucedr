@@ -8,9 +8,9 @@ browser, files, plugins, models, voice and settings. The review of a week before
 | Severity | Fixed |
 | --- | --- |
 | High | 7 |
-| Medium | 88 |
-| Low | 148 |
-| **Total** | **243** |
+| Medium | 89 |
+| Low | 149 |
+| **Total** | **245** |
 
 - **High:** ordinary use lost data, broke a main feature or did something the user had switched off.
 - **Medium:** wrong behaviour people meet, or a gap that needs an uncommon condition.
@@ -217,6 +217,7 @@ browser, files, plugins, models, voice and settings. The review of a week before
 | --- | --- | --- |
 | High | File names such as readme.md, addresses and names such as __init__ typed or pasted in the prompt were turned into links and styles before they were sent; now the model gets them as they were written, and documents no longer link file names to web addresses either. | `58537ad8af`, `0dd9a45690` |
 | High | A table copied from a spreadsheet or a web page lost its rows and columns in the prompt and became one run of words; now it keeps one line per row with tabs between the columns. | `af2db7ea84` |
+| Medium | A chat started in a git worktree and not sent yet went on in the folder of the workspace after a restart, without a word; now it keeps its worktree. | `9fde975529` |
 | Medium | A chat opened from Files, or from a notification or the sidebar for another workspace, could stay hidden behind a terminal left open there; now the chat shows. | `f8af7c20bd` |
 | Medium | The shortcuts for a new chat, for the prompt and for dictation worked unseen behind an open terminal or app; now the chat comes to the front and its prompt gets the focus. | `be3c1c48c2` |
 | Medium | Going back to a chat left during a voice call, or reloading the window, started the call and the microphone again by itself; now only the Voice button starts a call. | `dc2efa3ba6` |
@@ -235,6 +236,7 @@ browser, files, plugins, models, voice and settings. The review of a week before
 | Medium | Words of a live dictation that arrived after another chat or page was opened were lost; now they go to the prompt or draft of the chat they were spoken in, replacing the unfinished part already written there. | `92205efb43` |
 | Medium | Messages queued during a reply stayed only in the unsent bubble when their send was refused, and were gone after leaving the chat; now their text goes back into the prompt and the draft, before anything typed since. | `bb4036cfa0` |
 | Low | About 27 Italian texts had lost their accents. They are written correctly again. | `5e8a8a7554` |
+| Low | A relative path named in a chat with a worktree opened the copy of that file in the workspace; now only files of the folder the chat works in are linked. | `d9c264b12a` |
 | Low | While a terminal covered the chat, the app thought you were reading the chat and sent no notification when its reply ended or it needed you; now it does. | `24ebe293e3` |
 | Low | A text of more than 1 MiB pasted into a terminal was dropped without a word; now all of it arrives. | `2d4c11a359` |
 | Low | With Background tasks folded, the collapsed sidebar's card showed no tasks or old ones, and Stop all was greyed out while a task ran; both now use the current tasks. | `1c2c4cb0d2` |
