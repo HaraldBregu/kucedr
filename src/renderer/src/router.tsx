@@ -30,12 +30,13 @@ import {
 } from './contexts/chat-session';
 import { cn } from './lib/utils';
 import HomePage from './pages/home/Page';
-import { openBrowser } from './pages/home/browser/open';
 import StartPage from './pages/start/StartPage';
 import { StartupGate } from './auth/Gate';
 import { OpenRoute } from './OpenRoute';
 import { active } from './spaces/active';
 import { SpacesGate } from './spaces/Gate';
+import { isChatPath } from './chat/path';
+import { useChatRoute } from './chat/route';
 import { APP_EVENTS } from '@/lib/events';
 import { IS_MAC } from '@/lib/platform';
 
@@ -185,7 +186,7 @@ function RootRouteComponent(): React.JSX.Element {
 	const [chatSessionTitleSessionId, setChatSessionTitleSessionId] = useState<string>();
 	const [commandMenuOpen, setCommandMenuOpen] = useState(false);
 
-	const isHome = location.pathname === '/home';
+	const isHome = isChatPath(location.pathname);
 	const isWorkspace = location.pathname === '/workspace';
 	const isSettings = location.pathname.startsWith('/settings');
 	const hasSidebar =
@@ -207,6 +208,13 @@ function RootRouteComponent(): React.JSX.Element {
 		setChatSessionTitleSessionId(undefined);
 		persistChatSessionId(sessionId);
 	}, []);
+	useChatRoute(page, chatSessionId, (sessionId) => {
+		setChatSessionId(sessionId);
+		if (chatSessionTitleSessionId === sessionId) return;
+		setChatSessionTitle(undefined);
+		setChatSessionTitleSessionId(undefined);
+	});
+	useEffect(() => persistChatSessionId(chatSessionId), [chatSessionId]);
 	useEffect(() => {
 		if (startChecked) return;
 		startChecked = true;
@@ -219,23 +227,18 @@ function RootRouteComponent(): React.JSX.Element {
 			.catch(() => undefined);
 	}, [selectSession]);
 	useEffect(() => {
-		// A web link clicked in the app opens in its browser: beside the chat, task or channel page, or on the chat page from
-		// the files and library pages. Settings and the start pages leave it to the system browser.
+		// A web link clicked in the app opens in its browser: beside the chat, task, channel or files page, or on the chat page
+		// from the library. Settings and the start pages leave it to the system browser.
 		if (!hasSidebar || isSettings) return;
 		const open = (event: Event): void => {
 			const url = (event as CustomEvent<string>).detail;
 			event.preventDefault();
-			if (isWorkspace) {
-				navigate('/home');
-				void openBrowser(chatSessionId, url).catch(() => undefined);
-				return;
-			}
 			if (location.pathname === '/library') navigate('/home');
 			window.dispatchEvent(new CustomEvent(APP_EVENTS.showBrowser, { detail: url, cancelable: true }));
 		};
 		window.addEventListener(APP_EVENTS.openLink, open);
 		return () => window.removeEventListener(APP_EVENTS.openLink, open);
-	}, [hasSidebar, isSettings, isWorkspace, location.pathname, navigate, chatSessionId]);
+	}, [hasSidebar, isSettings, location.pathname, navigate]);
 	const visibleSessionId = isHome ? chatSessionId : null;
 	useEffect(() => {
 		void window.agent.viewSession(visibleSessionId).catch(() => undefined);
@@ -244,11 +247,10 @@ function RootRouteComponent(): React.JSX.Element {
 		() =>
 			window.agent.onOpenSession(({ sessionId, workspaceId }) => {
 				if (workspaceId !== active.id) return;
-				selectSession(sessionId);
-				navigate('/home');
+				navigate('/home', { state: { chat: sessionId } });
 				window.dispatchEvent(new Event(APP_EVENTS.showChat));
 			}),
-		[navigate, selectSession]
+		[navigate]
 	);
 	return (
 		<CommandMenuProvider value={{ open: () => setCommandMenuOpen(true) }}>
@@ -344,6 +346,10 @@ const routes: RouteObject[] = [
 			},
 			{
 				path: 'home',
+				element: null,
+			},
+			{
+				path: 'bots/:botId/:sessionId',
 				element: null,
 			},
 			{

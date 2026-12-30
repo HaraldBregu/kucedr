@@ -18,7 +18,7 @@ import {
 } from '@kucedr/icons';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ThemeSwitcher } from '@/components/kibo-ui/theme-switcher';
 import { Button } from '@/components/ui/button';
@@ -46,6 +46,7 @@ import { playSound } from '@/lib/sounds/play';
 import { getShortcutLabel } from '@shared/app_types';
 import type { AccountUsage } from '@shared/auth_types';
 import { platform } from '@/lib/platform';
+import { isChatPath } from '@/chat/path';
 import { ChannelsModal } from '@/pages/channels/Modal';
 import { useSpaces } from '@/spaces/context';
 
@@ -54,6 +55,7 @@ export function AppSidebarFooter(): React.JSX.Element {
 	const { state: authState, localOnly } = useAuth();
 	const { open: openCommandMenu } = useCommandMenu();
 	const navigate = useNavigate();
+	const { pathname } = useLocation();
 	const { theme, setTheme } = useApp();
 	const { state: lockState } = useLock();
 	const [updateVersion, setUpdateVersion] = useState<string | null>(null);
@@ -240,7 +242,7 @@ export function AppSidebarFooter(): React.JSX.Element {
 							aria-label={t('bots.new', 'New bot')}
 							onClick={() => {
 								playSound('navigate');
-								navigate('/home', { state: { newBot: true } });
+								navigate(isChatPath(pathname) ? pathname : '/home', { state: { newBot: true } });
 							}}
 						>
 							<Bot className="size-4.5" />

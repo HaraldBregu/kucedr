@@ -16,7 +16,7 @@ export function BotCards({ all, names }: { readonly all: boolean; readonly names
 	if (!shown.length) return null;
 	const full = !all && shown.length === 1;
 	return (
-		<ul aria-label={t('bots.title', 'Bots')} className={full ? 'my-2 w-full max-w-md' : 'my-2 grid w-full grid-cols-[repeat(auto-fill,minmax(min(15rem,100%),1fr))] gap-2'}>
+		<ul aria-label={t('bots.title', 'Bots')} className={full ? 'my-2 w-full max-w-md' : 'my-2 grid w-full auto-rows-fr grid-cols-[repeat(auto-fill,minmax(min(15rem,100%),1fr))] gap-2'}>
 			{shown.map((bot) => (
 				<li key={bot.id} className="min-w-0">
 					<BotCard bot={bot} bots={bots} full={full} />

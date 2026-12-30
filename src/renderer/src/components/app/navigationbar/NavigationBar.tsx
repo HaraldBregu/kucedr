@@ -26,6 +26,7 @@ import { WindowControls } from './components/WindowControls';
 import { useWindowState } from './hooks/useWindowState';
 import { ActivityButton } from './ActivityButton';
 import { PrivacyButton } from './PrivacyButton';
+import { isChatPath } from '@/chat/path';
 import { APP_EVENTS } from '@/lib/events';
 import { IS_MAC } from '@/lib/platform';
 
@@ -72,7 +73,7 @@ export const NavigationBar = React.memo(function NavigationBar({
 	const [chatSessionsLoadError, setChatSessionsLoadError] = useState(false);
 	const chatSessionsRef = useRef<HTMLDivElement>(null);
 
-	const isHome = location.pathname === '/home';
+	const isHome = isChatPath(location.pathname);
 	const isHomeRoute = isHome;
 	const isWorkspace = location.pathname === '/workspace';
 	const isLibrary = location.pathname === '/library';

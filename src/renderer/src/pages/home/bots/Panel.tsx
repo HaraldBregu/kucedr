@@ -9,6 +9,7 @@ import {
 import { createPortal } from 'react-dom';
 import { CircleAlert, MoreVertical, Trash2 } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
 import type { Bot } from '@shared/bot';
 import { CHAT_TITLE_MAX, type AgentSessionSummary } from '@shared/agent_types';
 import type { CodingHarnessInfo } from '@shared/coding_types';
@@ -36,6 +37,8 @@ import { newChat } from './start';
 import { describeStarter } from './starter';
 import { PauseToggle } from './Toggle';
 import { pausable } from './pausable';
+import { useFreshChat } from '@/chat/fresh';
+import { botPath } from '@/chat/path';
 import { APP_EVENTS } from '@/lib/events';
 
 // The right sidebar of a bot's chat: what the bot is working on, its chats, and how it is set up.
@@ -48,7 +51,9 @@ export const BotPanel = memo(function BotPanel({
 	readonly fold?: boolean;
 }): ReactElement | null {
 	const { t } = useTranslation();
-	const { sessionId, setSessionId, setSessionTitle } = useChatSession();
+	const navigate = useNavigate();
+	const { sessionId, setSessionTitle } = useChatSession();
+	const freshChat = useFreshChat();
 	const [found, setFound] = useState<{ bot: Bot; chats: AgentSessionSummary[]; bots: Bot[] }>();
 	// A bot chat just started: it is not listed among the bot's chats until its first message.
 	const [pending, setPending] = useState<{ botId: string; sessionId: string }>();
@@ -129,8 +134,11 @@ export const BotPanel = memo(function BotPanel({
 	// The chats with ids were archived or deleted.
 	const leave = (ids: string[]): void => {
 		selection.clear();
-		if (ids.includes(sessionId))
-			setSessionId(chats.find((other) => !ids.includes(other.id))?.id ?? crypto.randomUUID());
+		if (ids.includes(sessionId)) {
+			const next = chats.find((other) => !ids.includes(other.id));
+			if (next) navigate(botPath(bot.id, next.id), { replace: true });
+			else freshChat();
+		}
 		reload();
 	};
 	const remove = (targets: AgentSessionSummary[]): void => {
@@ -216,8 +224,8 @@ export const BotPanel = memo(function BotPanel({
 					)}
 					onClick={(event) => {
 						if (selection.click(event, item)) return;
-						setSessionId(item.id);
 						setSessionTitle?.(title, item.id);
+						navigate(botPath(bot.id, item.id), { replace: current });
 					}}
 					onKeyDown={(event) => selection.keyDown(event, item, remove)}
 					onContextMenu={(event) => {
@@ -270,8 +278,8 @@ export const BotPanel = memo(function BotPanel({
 	const start = (program?: ChatProgram, harness?: string): void =>
 		void newChat(bot, program, harness)
 			.then((id) => {
-				setSessionId(id);
 				setSessionTitle?.(bot.name, id);
+				navigate(botPath(bot.id, id));
 				window.dispatchEvent(new Event(APP_EVENTS.focusChatInput));
 			})
 			.catch(() => setError(t('bots.errors.start', 'The chat could not be started.')));

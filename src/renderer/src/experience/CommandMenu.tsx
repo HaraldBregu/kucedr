@@ -28,6 +28,7 @@ import { useOpenApp } from '@/hooks/app';
 import type { App } from '@shared/installed_app_types';
 import type { CatalogModel } from '@shared/model_types';
 import type { PluginInfo } from '@shared/plugin_types';
+import { isChatPath } from '@/chat/path';
 import { APP_EVENTS } from '@/lib/events';
 import { useChatSession } from '@/contexts/chat-session';
 import { openBrowser } from '@/pages/home/browser/open';
@@ -58,7 +59,7 @@ interface StaticRouteDefinition {
 const MIN_SEARCH_LENGTH = 2;
 const MAX_FILE_ITEMS = 50;
 
-const WORD_SEPARATOR = /[\s/._:·-]+/;
+const WORD_SEPARATOR = /[\s/\\._:·-]+/;
 
 function filterCommandItem(value: string, query: string, keywords?: string[]): number {
 	const term = query.trim().toLowerCase();
@@ -70,6 +71,7 @@ function filterCommandItem(value: string, query: string, keywords?: string[]): n
 	if (label.includes(term)) return 0.6;
 	const tokens = term.split(/\s+/);
 	if (tokens.every((token) => labelWords.some((word) => word.startsWith(token)))) return 0.5;
+	if (WORD_SEPARATOR.test(term) && rest.some((text) => text.includes(term))) return 0.4;
 	const words = [...labelWords, ...rest.join(' ').split(WORD_SEPARATOR)];
 	return tokens.every((token) => words.some((word) => word.startsWith(token))) ? 0.2 : 0;
 }
@@ -294,7 +296,7 @@ export function CommandMenu({
 		...(isSearching ? searchOnlyItems : []),
 	];
 	const searchEnabled =
-		location.pathname === '/home' ||
+		isChatPath(location.pathname) ||
 		location.pathname.startsWith('/home/') ||
 		location.pathname === '/workspace' ||
 		location.pathname === '/library' ||
@@ -447,7 +449,7 @@ export function CommandMenu({
 			if (document.activeElement?.closest('[data-browser-pane="page"]') && (shortcut === 'commandMenu' || shortcut === 'chatHistory'))
 				return;
 			if (shortcut.startsWith('browser')) {
-				if (location.pathname !== '/home') navigateTo('/home');
+				if (!isChatPath(location.pathname) && location.pathname !== '/workspace') navigateTo('/home');
 				if (document.querySelector('[data-browser-pane]')) return;
 				const reopened =
 					shortcut === 'browserReopenTab' ? window.browserPane.command({ command: 'reopen', focus: true }) : Promise.resolve();
@@ -481,7 +483,7 @@ export function CommandMenu({
 					focusComposer: APP_EVENTS.focusComposer,
 					dictate: APP_EVENTS.dictate,
 				}[shortcut];
-				if (location.pathname !== '/home') {
+				if (!isChatPath(location.pathname)) {
 					if (shortcut === 'newChat') setSessionId(crypto.randomUUID());
 					setOpen(false);
 					navigate('/home', {
@@ -489,6 +491,8 @@ export function CommandMenu({
 					});
 				} else {
 					window.dispatchEvent(new Event(eventName));
+					// The new chat gets an entry of its own in the history.
+					if (shortcut === 'newChat') navigate('/home');
 				}
 			}
 		});

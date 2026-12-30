@@ -76,6 +76,7 @@ import { ChatDetails } from './Details';
 import { BotPanel } from './bots/Panel';
 import { usePanelHidden } from './panel/hidden';
 import { ChatPanel } from './panel/Panel';
+import { HoverLinks } from './panel/Hover';
 import { ChatDoc } from './panel/Doc';
 import { TasksPanel } from '@/pages/tasks/Panel';
 import { TaskLinks } from '@/pages/tasks/Links';
@@ -116,6 +117,7 @@ import { useAttachments } from './hooks/useAttachments';
 import { useVoiceInput } from './hooks/useVoiceInput';
 import { useLatest } from './hooks/useLatest';
 import { useVoiceMode } from './hooks/useVoiceMode';
+import { botPath, botPathSession, isChatPath } from '@/chat/path';
 import { APP_EVENTS } from '@/lib/events';
 import { useSpaces } from '@/spaces/context';
 import { workspaceFileType } from '@shared/workspace';
@@ -388,6 +390,26 @@ function PageContent(): ReactElement {
 			window.removeEventListener(APP_EVENTS.searchChat, search);
 		};
 	}, [updateMode]);
+	// A bot's chat opened by its session alone, from a notification or a list, moves to the bot's address; one whose bot is gone moves to /home.
+	const botId = (agent.bot ?? startedBot)?.id;
+	const botKnown = Boolean(botId) || (agent.known && !agent.opening);
+	useEffect(() => {
+		if (!botKnown || !isChatPath(location.pathname)) return;
+		const named = botPathSession(location.pathname);
+		if (named && named !== chatSessionId) return;
+		// What a navigation asks for is taken out of its state first.
+		const state = location.state as { event?: string; newBot?: boolean; openExtension?: OpenExtension } | null;
+		if (state?.event || state?.newBot || state?.openExtension) return;
+		const path = botId ? botPath(botId, chatSessionId) : '/home';
+		if (path !== location.pathname) navigate(path, { replace: true, state });
+	}, [botId, botKnown, chatSessionId, location.pathname, location.state, navigate]);
+	useEffect(() => {
+		// A chat that cannot be written in hands what is asked to a new one, which opens at /home.
+		if (!agent.readOnly) return;
+		const ask = (): void => void navigate('/home');
+		window.addEventListener(APP_EVENTS.askChat, ask);
+		return () => window.removeEventListener(APP_EVENTS.askChat, ask);
+	}, [agent.readOnly, navigate]);
 	const [requestedEvent, setRequestedEvent] = useState<string>();
 	useEffect(() => {
 		const event = (location.state as { event?: string } | null)?.event;
@@ -670,7 +692,7 @@ function PageContent(): ReactElement {
 	if (linksClosed && linksClosed !== taskRoute?.sessionId) setLinksClosed(undefined);
 	const taskLinksShown =
 		!browserCovers && Boolean(taskRoute?.sessionId) && taskLinks?.session === taskRoute?.sessionId && Boolean(taskLinks?.links.length) && linksClosed !== taskRoute?.sessionId;
-	const docShown = !browserCovers && doc?.chat === docKey && (taskPage || (!pageOpen && !(agent.bot ?? startedBot) && !showEmptyConversation));
+	const docShown = !browserCovers && doc?.chat === docKey && (taskPage || (!pageOpen && !showEmptyConversation));
 	const browserHere = browserOpen && (!pageOpen || historyOpen);
 	useEffect(() => {
 		// The browser takes the document's place on a task page, as a link opened from its details does.
@@ -857,6 +879,18 @@ function PageContent(): ReactElement {
 									</div>
 								</div>
 							</ChatContainerRoot>
+							{(agent.bot ?? startedBot) && links.length > 0 && (
+								<HoverLinks
+									key={chatSessionId}
+									area={workspaceRef}
+									composer={composerRef}
+									links={links}
+									previews={Boolean(chatSessionId) && previewsFor === chatSessionId}
+									busy={agent.isLoading}
+									onPreviews={loadPreviews}
+									onOpen={openPanelLink}
+								/>
+							)}
 						</>
 					)}
 					{/* A bot-to-bot or background-task chat has no prompt and nothing below it. */}
@@ -864,7 +898,7 @@ function PageContent(): ReactElement {
 						<div ref={composerRef} className="absolute inset-x-0 bottom-0 z-20">
 							<VoicePanel
 								chatSessionId={chatSessionId}
-								onClosed={() => navigate('/home', { replace: true, state: null })}
+								onClosed={() => navigate(location.pathname, { replace: true, state: null })}
 							/>
 						</div>
 					) : (
