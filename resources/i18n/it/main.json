@@ -95,6 +95,7 @@
 		"ownHint": "Lavoro che il bot svolge da solo in una chat propria, in base a una pianificazione, a un evento o quando lo avvii tu. Puoi leggere quella chat ma non scriverci.",
 		"addTask": "Aggiungi un'attività in background",
 		"addTaskConfirm": "Aggiungi attività",
+		"tasksEmpty": "Lascia lavorare il bot da solo, in base a una pianificazione, a un evento o quando lo avvii tu.",
 		"task": "Attività",
 		"taskText": "Cosa fare",
 		"taskPlaceholder": "Controlla la cartella inbox, archivia le novità e scrivi un riepilogo…",

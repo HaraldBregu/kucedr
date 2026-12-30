@@ -95,6 +95,7 @@
 		"ownHint": "Work the bot does by itself in a chat of its own, on a schedule, on a trigger or when you start it. You can read that chat but not write in it.",
 		"addTask": "Add a background task",
 		"addTaskConfirm": "Add task",
+		"tasksEmpty": "Let the bot work by itself, on a schedule, on a trigger or when you start it.",
 		"task": "Task",
 		"taskText": "What to do",
 		"taskPlaceholder": "Check the inbox folder, file what is new and write a summary…",

@@ -908,12 +908,8 @@ export function BotEdit({
 					</div>
 					{!inline && addRow}
 				</BotSection>
-			) : inline ? (
-				<Button type="button" variant="ghost" className="h-auto justify-start whitespace-normal text-left" onClick={newTask}>
-					<Plus />{t('bots.addTask', 'Add a background task')}
-				</Button>
 			) : (
-				<div className="shrink-0 overflow-hidden rounded-xl bg-muted/50">{addRow}</div>
+				!inline && <div className="shrink-0 overflow-hidden rounded-xl bg-muted/50">{addRow}</div>
 			)}
 			{!inline && (
 				<Dialog open={draft !== undefined} onOpenChange={(open) => !open && setDraft(undefined)}>
@@ -938,6 +934,15 @@ export function BotEdit({
 				<BotSection id="bot-settings" bare title={t('settings.title', 'Settings')}>
 					{settings}
 					{bot && <BotMemory id={bot.id} />}
+					<div className="flex flex-col gap-2 px-3 pt-4">
+						{tasks.length === 0 && (
+							<p className="text-xs text-muted-foreground">{t('bots.tasksEmpty', 'Let the bot work by itself, on a schedule, on a trigger or when you start it.')}</p>
+						)}
+						<Button type="button" className="h-auto min-h-8 w-full py-1 whitespace-normal" onClick={newTask}>
+							<Plus aria-hidden="true" />
+							{t('bots.addTask', 'Add a background task')}
+						</Button>
+					</div>
 					{children}
 				</BotSection>
 			)}
