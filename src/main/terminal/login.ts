@@ -3,8 +3,14 @@ import { APP_INTERNAL } from './internal';
 
 const DELIMITER = '_SHELL_ENV_DELIMITER_';
 
+let ended = false;
+process.once('exit', () => {
+	ended = true;
+});
+
 export function readLoginEnvironment(shell: string, timeout = 5000): Promise<Record<string, string>> {
 	return new Promise((resolve, reject) => {
+		if (ended) return;
 		const child = spawn(shell, ['-ilc', `echo -n "${DELIMITER}"; command env -0 || command env; echo -n "${DELIMITER}"; exit`], {
 			detached: true,
 			stdio: ['ignore', 'pipe', 'ignore'],

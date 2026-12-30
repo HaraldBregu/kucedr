@@ -1,4 +1,4 @@
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { readLoginEnvironment } from '../../../../src/main/terminal/login';
@@ -71,4 +71,21 @@ it('ends a shell that never finishes, with what it started', async () => {
 	const child = Number(readFileSync(pid, 'utf8'));
 	for (let tries = 0; !gone(child) && tries < 100; tries += 1) await new Promise((resolve) => setTimeout(resolve, 20));
 	expect(gone(child)).toBe(true);
+});
+
+it('starts no shell once the app has ended', async () => {
+	const once = jest.spyOn(process, 'once').mockReturnThis();
+	try {
+		let late = readLoginEnvironment;
+		jest.isolateModules(() => {
+			late = jest.requireActual<typeof import('../../../../src/main/terminal/login')>('../../../../src/main/terminal/login').readLoginEnvironment;
+		});
+		for (const [event, listener] of once.mock.calls) if (event === 'exit') (listener as () => void)();
+		const ran = path.join(root, 'ran');
+		void late(shell(`touch '${ran}'`)).catch(() => undefined);
+		await new Promise((resolve) => setTimeout(resolve, 500));
+		expect(existsSync(ran)).toBe(false);
+	} finally {
+		once.mockRestore();
+	}
 });
