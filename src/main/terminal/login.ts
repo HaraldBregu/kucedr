@@ -4,7 +4,7 @@ const DELIMITER = '_SHELL_ENV_DELIMITER_';
 
 export function readLoginEnvironment(shell: string, timeout = 5000): Promise<Record<string, string>> {
 	return new Promise((resolve, reject) => {
-		const child = spawn(shell, ['-ilc', `echo -n "${DELIMITER}"; command env; echo -n "${DELIMITER}"; exit`], {
+		const child = spawn(shell, ['-ilc', `echo -n "${DELIMITER}"; command env -0 || command env; echo -n "${DELIMITER}"; exit`], {
 			detached: true,
 			stdio: ['ignore', 'pipe', 'ignore'],
 			env: {
@@ -39,9 +39,11 @@ export function readLoginEnvironment(shell: string, timeout = 5000): Promise<Rec
 				return;
 			}
 			const environment: Record<string, string> = {};
-			for (const line of (stdout.split(DELIMITER)[1] ?? '').split('\n')) {
-				const index = line.indexOf('=');
-				if (index > 0) environment[line.slice(0, index)] = line.slice(index + 1);
+			const printed = stdout.split(DELIMITER)[1] ?? '';
+			// A value can have several lines; an env without -0 prints one variable per line.
+			for (const entry of printed.split(printed.includes('\0') ? '\0' : '\n')) {
+				const index = entry.indexOf('=');
+				if (index > 0) environment[entry.slice(0, index)] = entry.slice(index + 1);
 			}
 			resolve(environment);
 		});
