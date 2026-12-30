@@ -26,6 +26,7 @@ import type {
 	PermissionsView,
 } from '../main/agent/permissions/permissions_types';
 import type { ChatHarness } from '../shared/coding_types';
+import { trimMessage } from '../shared/trim';
 import { optionalPath, optionalStringList, optionalTrimmedString } from './normalize';
 
 function isModelReasoningEffort(value: unknown): value is ModelReasoningEffort {
@@ -118,7 +119,7 @@ export const agent: AgentApi = {
 		return typedInvokeUnwrap(AgentChannels.cancel, normalizedRunId);
 	},
 	followUp: (runId, followUp) => {
-		const text = optionalTrimmedString(followUp?.text);
+		const text = typeof followUp?.text === 'string' ? trimMessage(followUp.text) : undefined;
 		if (!optionalTrimmedString(runId)) throw new Error('Invalid assistant run id.');
 		if (!optionalTrimmedString(followUp?.id) || !text) throw new Error('Invalid follow-up.');
 		return typedInvokeUnwrap(AgentChannels.followUp, runId, { id: followUp.id, text });
@@ -229,7 +230,7 @@ export const agent: AgentApi = {
 		content?: string
 	): Promise<boolean> => {
 		const normalizedSessionId = optionalTrimmedString(sessionId);
-		const normalizedContent = optionalTrimmedString(content);
+		const normalizedContent = typeof content === 'string' ? trimMessage(content) : undefined;
 		if (!normalizedSessionId) throw new Error('Invalid assistant session id.');
 		if (!Number.isSafeInteger(userOffsetFromEnd) || userOffsetFromEnd < 0)
 			throw new Error('Invalid user message offset.');

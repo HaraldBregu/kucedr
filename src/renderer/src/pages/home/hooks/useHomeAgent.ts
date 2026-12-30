@@ -28,6 +28,7 @@ import { saveDraft } from '../draft/save';
 import { providerModels, providers } from '@/lib/providers';
 import { modelEfforts } from '@shared/effort';
 import { resolveModelMetadata } from '@shared/metadata';
+import { trimMessage } from '@shared/trim';
 import { active } from '@/spaces/active';
 import { APP_EVENTS } from '@/lib/events';
 import { MAIN_AGENT_ID as HOME_AGENT_ID } from '@shared/agent_types';
@@ -223,7 +224,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 				resend?: boolean;
 			} = {}
 		): Promise<boolean> => {
-			const trimmed = expandTaskCommand(prompt.trim());
+			const trimmed = expandTaskCommand(trimMessage(prompt));
 			if (!trimmed && files.length === 0 && !sendOptions.replaceMessageId) return false;
 			const displayContent = formatReplyMessage(trimmed, sendOptions.replyTo);
 
@@ -578,7 +579,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 
 	const handleSubmit = useCallback(
 		(files?: File[], onUnsent?: (shown: boolean) => void): Promise<boolean> => {
-			const prompt = unescapeMarkdown(input).trim();
+			const prompt = trimMessage(unescapeMarkdown(input));
 			if (isLoading) {
 				const runId = activeRunIdRef.current;
 				const agent = getAgentApi();
