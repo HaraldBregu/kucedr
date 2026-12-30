@@ -476,7 +476,7 @@ window opens, and deletes it. The built-in Workspace is a main-window route, not
 - Select English or Italian.
 - Select light, dark, or system theme, or an appearance theme from a plugin; system mode follows OS theme changes.
 - Set the font, chat text size, interface size, window size, chat width, chat outline, icon stroke, sound feedback, and sidebar translucency on macOS.
-- Get a notification when a reply is ready, a chat needs the user, or a task finishes. What a bot finishes in the background is listed in **Activity** instead. On macOS the Dock icon counts the chats with one.
+- Get a notification when a reply is ready, a chat needs the user, a task finishes, or a bot has something to tell. What a bot finishes in the background is listed in **Activity** instead. On macOS the Dock icon counts the chats with one.
 
 ### Media permissions and tests
 
