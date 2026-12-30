@@ -250,8 +250,9 @@ The task form has:
 - ceilings on tokens per run and cost per month.
 
 A task's page runs or stops it, opens the form, shows its history, and deletes it after confirmation.
-The assistant can also create and change tasks in a chat. A task it creates, or whose instructions, start,
-folder or tools it changes, waits until you choose **Approve** on its page.
+The assistant can also create and change tasks in a chat. A task it creates waits until you choose
+**Approve** on its page, and so does one it changes in what it may do: its instructions, start, folder, tools,
+skills, model, limits or **Propose changes**.
 
 The **Background tasks** of the Home sidebar open the same tasks on a page of their own. It has settings the
 form leaves out: the other starts, such as a web page that changes or another task that ends, a coding agent
