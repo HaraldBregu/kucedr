@@ -12,7 +12,7 @@ import type { BotHarness } from '../bots/harness';
 import { listBots } from '../bots/list';
 import { sessionBot } from '../bots/session';
 import { addChannel } from '../channels/add';
-import { channelWatchers } from '../channels/changed';
+import { channelsChanged, channelWatchers } from '../channels/changed';
 import { linkCode } from '../channels/code';
 import { listChannels } from '../channels/list';
 import { channelMenu } from '../channels/menu';
@@ -70,7 +70,10 @@ export class ChannelsIpc implements IpcModule<Dependencies> {
 			syncChannels(io);
 		};
 		channelWatchers.add(() => eventBus.broadcastToWindows(AppChannels.channelsChanged));
-		eventBus.on('plugins:changed', () => syncChannels(io));
+		eventBus.on('plugins:changed', () => {
+			syncChannels(io);
+			channelsChanged();
+		});
 		privacyChanged.on('change', restart);
 		void app.whenReady().then(() => syncChannels(io));
 		whenQuitting(() => {
@@ -98,10 +101,12 @@ export class ChannelsIpc implements IpcModule<Dependencies> {
 				if (!channelReader(chat)) bots.hush(chat);
 			}
 			if (conversation) channelMenu(channel, conversation, false);
+			channelsChanged();
 			return channelsState();
 		});
 		trusted.command(AppChannels.channelsAdd, (plugin) => {
 			addChannel(known(plugin));
+			channelsChanged();
 			return channelsState();
 		});
 		trusted.command(AppChannels.channelsRemove, (id) => {
@@ -109,6 +114,7 @@ export class ChannelsIpc implements IpcModule<Dependencies> {
 				cancel(chat);
 				bots.hush(chat);
 			}
+			channelsChanged();
 			return channelsState();
 		});
 		// The bot a channel added to a chat app talks to, one channel of a chat app for each bot; a new pick starts a new chat.
@@ -136,6 +142,7 @@ export class ChannelsIpc implements IpcModule<Dependencies> {
 				delete record.workspace;
 				delete record.cases;
 			});
+			channelsChanged();
 			return channelsState();
 		});
 		const names = z.array(z.string().max(512)).max(10_000).optional();
@@ -154,6 +161,7 @@ export class ChannelsIpc implements IpcModule<Dependencies> {
 				record.model = agent ? undefined : model;
 				record.harness = agent;
 			});
+			channelsChanged();
 			return channelsState();
 		});
 	}
