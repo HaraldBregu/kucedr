@@ -400,7 +400,8 @@ function PageContent(): ReactElement {
 	const botId = (agent.bot ?? startedBot)?.id;
 	const botKnown = Boolean(botId) || (agent.known && !agent.opening);
 	useEffect(() => {
-		if (!botKnown || !isChatPath(location.pathname)) return;
+		// Settings over the page keeps the address; the chat moves once it is closed.
+		if (!botKnown || !isChatPath(location.pathname) || window.location.hash.startsWith('#/settings')) return;
 		const named = botPathSession(location.pathname);
 		if (named && named !== chatSessionId) return;
 		// What a navigation asks for is taken out of its state first.
@@ -408,7 +409,7 @@ function PageContent(): ReactElement {
 		if (state?.event || state?.newBot || state?.openExtension) return;
 		const path = botId ? botPath(botId, chatSessionId) : '/home';
 		if (path !== location.pathname) navigate(path, { replace: true, state: { ...state, place } });
-	}, [botId, botKnown, chatSessionId, location.pathname, location.state, place, navigate]);
+	}, [botId, botKnown, chatSessionId, location, place, navigate]);
 	useEffect(() => {
 		// A chat that cannot be written in hands what is asked to a new one, which opens at /home.
 		if (!agent.readOnly) return;
