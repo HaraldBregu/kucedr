@@ -72,7 +72,14 @@ const CloudPage: React.FC = () => {
 	useEffect(() => {
 		let cancelled = false;
 		const unsubscribe = window.storage.onOperationStatusChanged((status) => {
-			if (!cancelled) applyOperationStatus(status);
+			if (cancelled) return;
+			applyOperationStatus(status);
+			void window.storage.getNextRun().then(
+				(next) => {
+					if (!cancelled) setNextRun(next);
+				},
+				() => undefined
+			);
 		});
 		void Promise.allSettled([
 			window.storage.getSettings(),
