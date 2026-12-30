@@ -42,12 +42,16 @@ export function fire(
 		console.warn('[Task]', `Schedule ${scheduleId} skipped: previous run still in progress.`);
 		return 'running';
 	} else if (running.size >= MAX_RUNNING_TASKS) {
-		const waits = by === 'schedule' || by === 'files';
+		// The sender of a web request is told to try again, and a watched page is read again: those two would run twice.
+		const waits = by !== 'manual' && by !== 'webhook' && by !== 'page';
 		if (waits) {
-			const names = new Set([...(waiting.get(scheduleId)?.changed ?? []), ...(changed ?? [])]);
+			const before = waiting.get(scheduleId);
+			const names = new Set([...(before?.changed ?? []), ...(changed ?? [])]);
 			waiting.set(scheduleId, {
+				...before,
 				by,
 				...(names.size > 0 ? { changed: [...names].slice(0, MAX_TRIGGER_PATHS) } : {}),
+				...(detail === undefined ? {} : { detail, chain }),
 			});
 		}
 		console.warn(
@@ -153,7 +157,7 @@ export function fire(
 					if (running.size >= MAX_RUNNING_TASKS) break;
 					if (running.has(id)) continue;
 					waiting.delete(id);
-					fire(id, next.by, next.changed);
+					fire(id, next.by, next.changed, undefined, next.detail, next.chain);
 				}
 			})
 			.catch((error) => console.error('[Task]', `The run of schedule ${scheduleId} could not be recorded.`, error));
