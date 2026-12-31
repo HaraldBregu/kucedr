@@ -362,8 +362,7 @@ of the chat to resume. It tells the app what it does through its hooks, a plugin
 Each launch has an id and a token of its own, under which its hooks post to a server on this computer
 only and its calls of the app's tools are answered. A call of the app's tools may take up to ten
 minutes. What a launch writes is under `terminal/` in the app's data folder: files only the user can
-read, with the token for the hooks of Claude Code and Codex and the prompt of Claude Code, Pi and
-OpenCode, removed when the program ends; and the app's extension or plugin for Pi, OpenCode and Cline.
+read, removed when the program ends, and the app's extension or plugin for Pi, OpenCode and Cline.
 
 - **A turn** that starts marks the chat as working, whoever started it; its end settles the work the
   chat was handed and counts as the bot's work for other bots' triggers. Each ended turn is kept in the
