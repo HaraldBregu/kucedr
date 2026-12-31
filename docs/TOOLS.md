@@ -118,7 +118,7 @@ Each call passes the same steps: the run's limits, whether the tool exists and i
 
 - **At a limit.** The calls still waiting are skipped and the model gets one turn to write its answer. Once per run, when 10 or fewer tool calls or 5 or fewer turns are left, the model is told to finish. A call that Settings denies does not count against the limit.
 - **Together or in order.** Read-only calls that follow each other in one model turn run at the same time: `read`, `search_web`, `fetch_web_page`, `knowledge`. `ask`, `subagent`, `skill` and `tool_search` always run alone, and every other call runs after the calls before it.
-- **Locks.** Calls that name the same file or folder wait for each other. The lock is on the exact path, not on everything below it: a long command does not hold up file tools elsewhere, and a command and a file tool inside the same folder can run at the same time. The time limit of a call starts once it holds its locks.
+- **Locks.** Calls that name the same file or folder wait for each other. The time limit of a call starts once it holds its locks.
 - **Hidden values.** A call whose arguments carry a key or password that the app hides from the model is blocked when the tool could send it off the computer.
 - **Coding sessions.** While a coding session writes in a folder, file tools cannot change files there, and a `bash` command there always asks.
 - **Untrusted content.** The output of the web tools, of every MCP tool and of most `bot` actions reaches the model inside an `<untrusted_content>` tag, and the model is told to treat it as data. A subagent's report is wrapped the same way when it used such a tool.
