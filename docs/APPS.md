@@ -211,7 +211,6 @@ To try an app while writing it, put it in a plugin folder and enable that plugin
 - **App not listed:** check that its plugin is enabled, that the folder name is a valid ID, that the manifest is valid and that the entry file exists. Then open **Settings › Apps** again; the list is read when the page opens.
 - **Missing entry:** build the app before packaging the plugin. Kucedr never runs `npm install`, so everything the app needs must be in its folder.
 - **Edits do not appear:** an app runs the files in its plugin's folder. Update the plugin, then close the app's window and open it again.
-- **"… only opens inside Kucedr.":** the app's mode is `extension` (or missing). Open it from the slash menu, the command menu or **Open**.
 - **A model call fails:** check the provider and model chosen in Kucedr and read the error. A plain browser preview of the app has no `window.models`.
 - **Window settings seem unchanged:** close the app's window and open it again. Opening an app that is already open only brings its window to the front.
 
