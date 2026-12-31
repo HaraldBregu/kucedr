@@ -245,7 +245,7 @@ Quit comes from the tray menu, from the app menu on macOS, or from **File › Qu
 | **Quit anyway** | The work stops and Kucedr quits. When you open Kucedr again, bots go on where they left off, except for their work in terminals. |
 | **Cancel** | Nothing changes. |
 
-A quit that goes ahead interrupts the runs that are left, closes the plugin app windows, stops the backup and knowledge schedules, saves the browser tabs and then ends the app.
+A quit that goes ahead closes the plugin app windows, interrupts the runs that are left, stops the backup and knowledge schedules and then ends the app.
 
 ## Recovery after a crash
 
