@@ -15,7 +15,7 @@ What the pages inside the windows hold is described in [Start](START.md), [Home]
 
 ## Windows
 
-Only one copy of Kucedr runs per user. Starting it again brings a window of the running copy forward. Every window is frameless and draws its own top bar. On macOS the native traffic lights stay at the top left. On Windows and Linux the bar ends with **Minimize**, **Maximize** or **Restore**, and **Close**, and a main window starts with an **Application menu** button that pops up the native menu.
+Only one copy of Kucedr runs per user. Starting it again brings a window of the running copy forward. Kucedr's own windows are frameless and draw their own top bar. On macOS the native traffic lights stay at the top left. On Windows and Linux the bar ends with **Minimize**, **Maximize** or **Restore**, and **Close**, and a main window starts with an **Application menu** button that pops up the native menu.
 
 | Window | Opens from | First size (smallest size) | Closing it |
 | --- | --- | --- | --- |
@@ -55,7 +55,7 @@ There is one Channels window. It opens centred at its first size every time, and
 
 The browser beside the chat can move into a window of its own, titled **Browser**, one per workspace. **Move back beside the chat** in that window, or closing it, puts the tabs back. See [Browser](../BROWSER.md).
 
-An app from a plugin that runs in a window gets one window per app; opening it again brings that window forward. Its size, frame and other window values come from the app or from **Settings › Apps**. The app can show a bar 48 px high with up to 6 buttons on each side. See [Apps](../APPS.md).
+An app from a plugin that runs in a window gets one window per app; opening it again brings that window forward. Its size, frame and other window values come from the app or from **Settings › Apps**; without them it has the system's own frame. The app can show a bar 48 px high with up to 6 buttons on each side. See [Apps](../APPS.md).
 
 ## Navigation bar
 
@@ -103,7 +103,7 @@ The bottom of the sidebar holds:
 | Bot | What a bot ended with, or a **Notice** it sent with its `notify` tool | **Open chat** | The last reply, **Items** and **Links** |
 | Background task | What starts it, the next run, failed runs, and of the last run the error, four lines of the report and up to 5 links | **Open task**, **Open chat** | The last reply, **Items** and **Links** |
 
-Each row carries a status: **Running**, **Waiting for you**, **Queued**, **Done**, **Stopped** or **Failed**. The header has **Reports**, with the number of unread task reports, which opens `/settings/tasks/inbox`, and **Stop all**, which stops the coding-agent sessions, the queued ones first. With nothing to list the bell reads **No activity yet**.
+Each row carries a status: **Running**, **Waiting for you**, **Queued**, **Done**, **Stopped** or **Failed**. While there are tasks, the header has **Reports**, with the number of unread task reports, which opens `/settings/tasks/inbox`. While coding-agent sessions run or wait, it has **Stop all**, which stops them, the queued ones first. With nothing to list the bell reads **No activity yet**.
 
 A row with an arrow opens inside the bell when you click its heading. It then shows the whole last reply, the files and folders that reply names (**Items**) and the websites (**Links**). A website opens in Kucedr's browser, a file on the Workspace page, a folder in the system's file manager. A coding-agent row lists its changed files and no reply; its full log is under **Details**, where you can also write to the session. A run with nothing to show reads **This run left no report.** The chat is read only when a row is opened.
 
@@ -123,15 +123,9 @@ The command menu is a search box over the window. It opens with ⌘F / Ctrl+F (*
 
 ## Tray or menu bar icon
 
-Kucedr puts an icon in the macOS menu bar, the Windows notification area or the Linux tray. A click shows or hides all main windows and creates one when none exists. A right click opens a menu:
+Kucedr puts an icon in the macOS menu bar, the Windows notification area or the Linux tray. A click shows or hides all main windows and creates one when none exists. A right click opens a menu with **Bots** (opens the Bots window), **Microphone** (picks the input for dictation and voice: **System default** or one of the devices) and **Quit** (see [Quitting](#quitting)). On Linux the menu is attached to the icon itself.
 
-| Item | What it does |
-| --- | --- |
-| **Bots** | Opens the Bots window |
-| **Microphone** | Picks the input for dictation and voice: **System default** or one of the devices |
-| **Quit** | Quits Kucedr (see [Quitting](#quitting)) |
-
-**Show Tray Icon** in **Settings › General** (**Menu bar** in the native **Settings** menu) removes or restores the icon; it is on at first. On Linux the menu is attached to the icon itself.
+**Show Tray Icon** in **Settings › General** (**Menu bar** in the native **Settings** menu) removes or restores the icon; it is on at first.
 
 ## Native menus
 
@@ -151,113 +145,68 @@ On macOS the menus are in the menu bar. On Windows and Linux they pop up from th
 
 **Open data folder** opens the folder where Kucedr keeps its settings, chats and logs (`~/.kucedr`). **Open app data folder** opens the profile folder of the app's built-in browser engine. The **Workspace** items work only while a main window has the focus, and the **Browser** items only in a Browser window or a window with a workspace. Zoom walks the steps of **Interface size**; while a browser tab has the keyboard, zoom and **Back** and **Forward** act on that page. A **Developer** menu shows in a development run only.
 
-A right click on text gives **Copy** and **Select All**, and in a text field also **Undo**, **Redo**, **Cut** and **Paste**. Lists in the app open native right-click menus of their own.
+A right click on selected text gives **Copy** and **Select All**; in a text field it gives **Undo**, **Redo**, **Cut**, **Copy**, **Paste** and **Select All**. Lists in the app open native right-click menus of their own.
 
 ## Keyboard shortcuts
 
-The shortcuts cannot be changed. **Settings › Shortcuts** lists them for your platform, in the same groups as below. The same key can mean different things by what has the keyboard: ⌘F is the command menu, **Find in page** or the terminal's **Find**; ⌘D is chat history, a bookmark or **Split right**; ⌘+ changes the interface size, a page's zoom or the terminal's text size.
+The shortcuts cannot be changed. **Settings › Shortcuts** lists them for your platform in the five groups below. Two keys are not on that page: ⌘B / Ctrl+B toggles the sidebar, and Ctrl+Q quits on Windows and Linux.
 
-### Application
+| Works in | Action | macOS | Windows and Linux |
+| --- | --- | --- | --- |
+| **Application** | **Open command menu** | ⌘F | Ctrl+F |
+| | **Open settings** | ⌘, | none |
+| | **Open a new window** | ⌘⇧N | Ctrl+Shift+N |
+| | **Lock the app** (while the app lock is on) | ⌘⇧L | Ctrl+Shift+L |
+| | **Zoom in** | ⌘+ or ⌘= | Ctrl++ or Ctrl+= |
+| | **Zoom out**, **Reset zoom** | ⌘−, ⌘0 | Ctrl+-, Ctrl+0 |
+| | **Go back**, **Go forward** | ⌘[, ⌘] | none |
+| **Chat** | **Start a new chat**, **Focus chat composer** | ⌘N, ⌘/ | Ctrl+N, Ctrl+/ |
+| | **Start or stop dictation**, **Open chat history** | ⌘⇧D, ⌘D | Ctrl+Shift+D, Ctrl+D |
+| **Workspace editor** | **Undo**, **Redo** | ⌘Z, ⌘⇧Z | Ctrl+Z, Ctrl+Shift+Z |
+| | **Heading 1**, **Heading 2**, **Heading 3** | ⌘⌥1, ⌘⌥2, ⌘⌥3 | Ctrl+Alt+1, Ctrl+Alt+2, Ctrl+Alt+3 |
+| | **Bold**, **Italic**, **Underline** | ⌘B, ⌘I, ⌘U | Ctrl+B, Ctrl+I, Ctrl+U |
+| | **Strikethrough**, **Inline code**, **Clear formatting** | ⌘⇧S, ⌘E, `⌘\` | Ctrl+Shift+S, Ctrl+E, `Ctrl+\` |
+| | **Bulleted list**, **Numbered list**, **Task list** | ⌘⇧8, ⌘⇧7, ⌘⇧9 | Ctrl+Shift+8, Ctrl+Shift+7, Ctrl+Shift+9 |
+| | **Block quote**, **Code block** | ⌘⇧B, ⌘⌥C | Ctrl+Shift+B, Ctrl+Alt+C |
+| | **Save file**, **Insert link**, **Insert file** | ⌘S, ⌘K, ⌘⇧I | Ctrl+S, Ctrl+K, Ctrl+Shift+I |
+| **Browser** | **New tab**, **Close tab**, **Reopen closed tab** | ⌘T, ⌘W, ⌘⇧T | Ctrl+T, Ctrl+W, Ctrl+Shift+T |
+| | **Next tab**, **Previous tab** | ⌃⇥, ⌃⇧⇥ | Ctrl+Tab, Ctrl+Shift+Tab |
+| | **Go to a tab by its place (9 is the last)** | ⌘1 to ⌘9 | Ctrl+1 to Ctrl+9 |
+| | **Go to the address bar** | ⌘L | Ctrl+L |
+| | **Reload**, **Reload without the cache** | ⌘R, ⌘⇧R | Ctrl+R, Ctrl+Shift+R |
+| | **Developer tools** | F12 | F12 |
+| | **Find in page**, **Next match**, **Previous match** | ⌘F, ⌘G, ⌘⇧G | Ctrl+F, Ctrl+G, Ctrl+Shift+G |
+| | **Bookmark this page**, **Save page as…**, **Print…** | ⌘D, ⌘S, ⌘P | Ctrl+D, Ctrl+S, Ctrl+P |
+| | **Zoom in**, **Zoom out**, **Actual size** | ⌘+, ⌘−, ⌘0 | Ctrl++, Ctrl+-, Ctrl+0 |
+| | **Move tab left**, **Move tab right** | ⌘⇧←, ⌘⇧→ | Ctrl+Shift+←, Ctrl+Shift+→ |
+| **Terminal** | **Show or hide the terminal** | `` ⌃` `` | `` Ctrl+` `` |
+| | **New terminal**, **Close terminal or pane** | ⌘T, ⌘W | Ctrl+Shift+T, Ctrl+Shift+W |
+| | **Split right**, **Split down** | ⌘D, ⌘⇧D | Ctrl+Shift+E, Ctrl+Shift+O |
+| | **Maximize or restore** | ⌘⇧↩ | Ctrl+Shift+Enter |
+| | **Go to the pane beside** | ⌘⌥ with an arrow key | Ctrl+Alt with an arrow key |
+| | **Next terminal**, **Previous terminal** | ⌘⇧], ⌘⇧[ | Ctrl+PageDown, Ctrl+PageUp |
+| | **Find** | ⌘F | Ctrl+Shift+F |
+| | **Go to the previous command**, **Go to the next command** | ⌘↑, ⌘↓ | Ctrl+↑, Ctrl+↓ |
+| | **Recent commands** | ⌃⌥R | Ctrl+Alt+R |
+| | **New line in a coding agent** | ⇧↩ | Shift+Enter |
+| | **Copy**, **Clear** | ⌘C, ⌘K | Ctrl+Shift+C, Ctrl+Shift+K |
+| | **Paste** | ⌘V | Ctrl+V on Windows, Ctrl+Shift+V on Linux |
+| | **Larger text**, **Smaller text**, **Reset text size** | ⌘+, ⌘−, ⌘0 | Ctrl++, Ctrl+-, Ctrl+0 |
+| | **Dictate into the terminal** | ⌘⇧M | Ctrl+Shift+M |
 
-These work in a main window. Two keys are not on the Shortcuts page: ⌘B / Ctrl+B toggles the sidebar, and Ctrl+Q quits on Windows and Linux.
+Where each group works:
 
-| Action | macOS | Windows and Linux |
-| --- | --- | --- |
-| **Open command menu** | ⌘F | Ctrl+F |
-| **Open settings** | ⌘, | none |
-| **Open a new window** | ⌘⇧N | Ctrl+Shift+N |
-| **Lock the app** (while the app lock is on) | ⌘⇧L | Ctrl+Shift+L |
-| **Reset zoom** | ⌘0 | Ctrl+0 |
-| **Zoom in** | ⌘+ or ⌘= | Ctrl++ or Ctrl+= |
-| **Zoom out** | ⌘− | Ctrl+- |
-| **Go back**, **Go forward** | ⌘[, ⌘] | none |
+- **Application.** The command menu and settings keys act in a main window. The others are keys of the native menu and work in any Kucedr window.
+- **Chat.** In a main window; they bring the chat up when another page is open.
+- **Workspace editor**, **Browser**, **Terminal.** While the file editor, the browser (beside the chat or in its own window) or a terminal has the keyboard. See [Workspace](WORKSPACE.md), [Browser](../BROWSER.md) and [Terminal](../TERMINAL.md).
 
-### Chat
-
-These work in a main window and bring the chat up when another page is open.
-
-| Action | macOS | Windows and Linux |
-| --- | --- | --- |
-| **Start a new chat** | ⌘N | Ctrl+N |
-| **Focus chat composer** | ⌘/ | Ctrl+/ |
-| **Start or stop dictation** | ⌘⇧D | Ctrl+Shift+D |
-| **Open chat history** | ⌘D | Ctrl+D |
-
-### Workspace editor
-
-These work while the file editor has the keyboard; see [Workspace](WORKSPACE.md).
-
-| Action | macOS | Windows and Linux |
-| --- | --- | --- |
-| **Undo**, **Redo** | ⌘Z, ⌘⇧Z | Ctrl+Z, Ctrl+Shift+Z |
-| **Heading 1**, **Heading 2**, **Heading 3** | ⌘⌥1, ⌘⌥2, ⌘⌥3 | Ctrl+Alt+1, Ctrl+Alt+2, Ctrl+Alt+3 |
-| **Bold**, **Italic**, **Underline** | ⌘B, ⌘I, ⌘U | Ctrl+B, Ctrl+I, Ctrl+U |
-| **Strikethrough** | ⌘⇧S | Ctrl+Shift+S |
-| **Inline code** | ⌘E | Ctrl+E |
-| **Clear formatting** | `⌘\` | `Ctrl+\` |
-| **Bulleted list**, **Numbered list**, **Task list** | ⌘⇧8, ⌘⇧7, ⌘⇧9 | Ctrl+Shift+8, Ctrl+Shift+7, Ctrl+Shift+9 |
-| **Block quote** | ⌘⇧B | Ctrl+Shift+B |
-| **Code block** | ⌘⌥C | Ctrl+Alt+C |
-| **Save file** | ⌘S | Ctrl+S |
-| **Insert link** | ⌘K | Ctrl+K |
-| **Insert file** | ⌘⇧I | Ctrl+Shift+I |
-
-### Browser
-
-These work while the browser, beside the chat or in its own window, has the keyboard; see [Browser](../BROWSER.md).
-
-| Action | macOS | Windows and Linux |
-| --- | --- | --- |
-| **New tab** | ⌘T | Ctrl+T |
-| **Close tab** | ⌘W | Ctrl+W |
-| **Reopen closed tab** | ⌘⇧T | Ctrl+Shift+T |
-| **Next tab**, **Previous tab** | ⌃⇥, ⌃⇧⇥ | Ctrl+Tab, Ctrl+Shift+Tab |
-| **Go to a tab by its place (9 is the last)** | ⌘1 to ⌘9 | Ctrl+1 to Ctrl+9 |
-| **Go to the address bar** | ⌘L | Ctrl+L |
-| **Reload**, **Reload without the cache** | ⌘R, ⌘⇧R | Ctrl+R, Ctrl+Shift+R |
-| **Developer tools** | F12 | F12 |
-| **Find in page** | ⌘F | Ctrl+F |
-| **Next match**, **Previous match** | ⌘G, ⌘⇧G | Ctrl+G, Ctrl+Shift+G |
-| **Bookmark this page** | ⌘D | Ctrl+D |
-| **Save page as…** | ⌘S | Ctrl+S |
-| **Print…** | ⌘P | Ctrl+P |
-| **Zoom in**, **Zoom out**, **Actual size** | ⌘+, ⌘−, ⌘0 | Ctrl++, Ctrl+-, Ctrl+0 |
-| **Move tab left**, **Move tab right** | ⌘⇧←, ⌘⇧→ | Ctrl+Shift+←, Ctrl+Shift+→ |
-
-### Terminal
-
-These work while a terminal has the keyboard; see [Terminal](../TERMINAL.md). A terminal's own keys come first. On macOS that takes ⌘F, ⌘D and ⌘⇧D from the app. On Windows and Linux the command menu, new chat, composer, dictation and chat history keys are all left to the program in the terminal.
-
-| Action | macOS | Windows and Linux |
-| --- | --- | --- |
-| **Show or hide the terminal** | `` ⌃` `` | `` Ctrl+` `` |
-| **New terminal** | ⌘T | Ctrl+Shift+T |
-| **Close terminal or pane** | ⌘W | Ctrl+Shift+W |
-| **Split right**, **Split down** | ⌘D, ⌘⇧D | Ctrl+Shift+E, Ctrl+Shift+O |
-| **Maximize or restore** | ⌘⇧↩ | Ctrl+Shift+Enter |
-| **Go to the pane beside** | ⌘⌥ with an arrow key | Ctrl+Alt with an arrow key |
-| **Next terminal**, **Previous terminal** | ⌘⇧], ⌘⇧[ | Ctrl+PageDown, Ctrl+PageUp |
-| **Find** | ⌘F | Ctrl+Shift+F |
-| **Go to the previous command**, **Go to the next command** | ⌘↑, ⌘↓ | Ctrl+↑, Ctrl+↓ |
-| **Recent commands** | ⌃⌥R | Ctrl+Alt+R |
-| **New line in a coding agent** | ⇧↩ | Shift+Enter |
-| **Copy** | ⌘C | Ctrl+Shift+C |
-| **Paste** | ⌘V | Ctrl+V on Windows, Ctrl+Shift+V on Linux |
-| **Clear** | ⌘K | Ctrl+Shift+K |
-| **Larger text**, **Smaller text**, **Reset text size** | ⌘+, ⌘−, ⌘0 | Ctrl++, Ctrl+-, Ctrl+0 |
-| **Dictate into the terminal** | ⌘⇧M | Ctrl+Shift+M |
+The same key can mean different things by what has the keyboard: ⌘F is the command menu, **Find in page** or the terminal's **Find**; ⌘D is chat history, a bookmark or **Split right**; ⌘+ changes the interface size, a page's zoom or the terminal's text size. A terminal's own keys come first. On macOS that takes ⌘F, ⌘D and ⌘⇧D from the app. On Windows and Linux the command menu, new chat, composer, dictation and chat history keys are all left to the program in the terminal.
 
 ## Updates
 
-An installed build looks for a newer release of Kucedr on GitHub when the main window opens and every 4 hours after that. A development run never checks. **Updates** in **Settings › General** chooses what counts:
+An installed build looks for a newer release of Kucedr on GitHub when the main window opens and every 4 hours after that. A development run never checks. **Updates** in **Settings › General** chooses what counts: **Stable** (the default) takes stable releases only, **Beta** takes beta releases too, and **Off** makes no check at all. A change of this choice checks again at once.
 
-| Choice | Meaning |
-| --- | --- |
-| **Stable** (default) | Stable releases only |
-| **Beta** | Beta releases too |
-| **Off** | No update check is made |
-
-A change of this choice checks again at once. Nothing is downloaded by itself. When a newer version exists, the sidebar footer shows **Update to {{version}}**. What the button does depends on the platform:
+Nothing is downloaded by itself. When a newer version exists, the sidebar footer shows **Update to {{version}}**. What the button does depends on the platform:
 
 - **Linux:** it downloads the update and restarts Kucedr into it; the button reads **Updating…** meanwhile.
 - **macOS and Windows:** it opens the page of that release on GitHub in the system browser, where you download and install the new version yourself. These builds are not code-signed yet, so they do not install an update on their own.
@@ -276,7 +225,7 @@ A failure reads **The update could not be installed. Try again later.** There is
 | The bot's own message | A bot told you something with its `notify` tool |
 | **{{bot}} got a task from another user's bot** | The bot network handed one of your bots a task |
 
-- The title is the chat's or the task's name, followed by the workspace's name when it is not Personal. While the app is locked, in a sealed workspace and for an anonymous chat, the title is only the app's name, and a bot's message is replaced by **A bot has something for you**.
+- The title is the name of the chat, the task or the bot, followed by the workspace's name when it is not Personal. While the app is locked, in a sealed workspace and for an anonymous chat, the title is only the app's name, and a bot's message is replaced by **A bot has something for you**.
 - There is one notification per chat: a new one replaces the old one. None shows while the focused window shows that chat, and it is taken away when you look at the chat.
 - A run you stopped tells nothing. Background work of a bot that ended well tells nothing either: it is listed in the Activity bell. Failures and questions still notify.
 - A click brings a main window forward and opens the chat or the task's page.
@@ -286,9 +235,7 @@ The app also sends short notices of its own, for example when a terminal command
 
 ## Keep awake
 
-**Keep Computer Active** in **Settings › General** (**Keep awake** in the native **Settings** menu) keeps the computer and its display awake for as long as Kucedr runs. It is off at first.
-
-Apart from that switch, Kucedr keeps the computer from going to sleep on its own while a bot works, and while work goes on in the hidden app after **Keep running in the background**. A bot that only waits for you does not count. The display may still sleep, and closing the lid still puts a Mac to sleep.
+**Keep Computer Active** in **Settings › General** (**Keep awake** in the native **Settings** menu) keeps the computer and its display awake for as long as Kucedr runs. It is off at first. Apart from that switch, Kucedr keeps the computer from going to sleep on its own while a bot works, and while work goes on in the hidden app after **Keep running in the background**. A bot that only waits for you does not count. The display may still sleep, and closing the lid still puts a Mac to sleep.
 
 ## Quitting
 
@@ -389,7 +336,7 @@ Main process:
 - `src/main/index.ts`, `src/main/runtime.ts`: start, single instance, wiring of windows, menu and tray, quit.
 - `src/main/create_window.ts`, `src/main/bots_window.ts`, `src/main/channels_window.ts`, `src/main/browser_window.ts`, `src/main/apps/app_render.ts`, `src/main/window_factory.ts`: the windows.
 - `src/main/menu.ts`, `src/main/tray.ts`, `src/main/shortcuts.ts`, `src/main/text_menu.ts`, `src/main/ipc/window.ts`: menus, tray, shortcuts, window calls.
-- `src/shared/app_types.ts`: the `SHORTCUTS` table, languages, zoom steps, update channels and setting defaults. `src/shared/window_size.ts`: the window sizes. `src/main/settings_store.ts`: the settings store.
+- `src/shared/app_types.ts` (the `SHORTCUTS` table, languages, zoom steps, update channels, setting defaults), `src/shared/window_size.ts`, `src/main/settings_store.ts`: settings and their values.
 - `src/main/updater.ts`, `src/main/notifications/`, `src/main/keep_awake.ts`, `src/main/bots/guard.ts`, `src/main/bots/hidden.ts`, `src/main/bots/awake.ts`, `src/main/quit/`, `src/main/reload_after_crash.ts`, `src/main/shared/error_reporter.ts`: updates, notifications, keep awake, quitting, crash recovery.
 - `src/main/events/`: the work event log and the list behind the Activity bell.
 - `src/main/cloud/links.ts`, `src/main/plugins/plugins_link.ts`, `src/shared/schemes.ts`: `kucedr://` links.
