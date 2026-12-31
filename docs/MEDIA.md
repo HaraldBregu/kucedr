@@ -66,7 +66,7 @@ While dictating the prompt shows a red dot, the status, a moving waveform, the e
 **Settings › General › Microphone, camera and screen › Microphone** (`/settings/general/media/microphone`) holds both choices.
 
 - **Microphone** ("Used for voice chat and dictation"): **System default**, shown with the name of the current device, or one of the inputs the system lists. Dictation, voice conversations and recordings open exactly the chosen device. When it is unplugged the row shows **Microphone unavailable** and the system default is used. The same choice is in the **Microphone** submenu of the tray menu and of the application menu.
-- **Dictation language**: **Automatic**, **English** or **Italiano**. With **Automatic**, live dictation sends the first two letters of the system language and recorded dictation sends no language, so the model detects it. The choice is kept with the window's local data, not in the settings file.
+- **Dictation language**: **Automatic**, **English** or **Italiano**. With **Automatic**, live dictation sends the first two letters of the system language, and recorded dictation sends no language and leaves it to the model. The choice is kept with the window's local data, not in the settings file.
 
 The app has no switch that turns the microphone off. Whether it may be used is decided by the operating system's permission; see [PERMISSIONS.md](PERMISSIONS.md).
 
