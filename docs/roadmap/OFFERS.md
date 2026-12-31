@@ -51,7 +51,7 @@ These are the rows the offers depend on most, in the order to take them.
 | Gate 4 | A run against a real Tor and a real proxy, with a capture | The desk's route claim | All | S |
 | Gate 5 | A recorded local-model run with a context of at least 32K | The studio's local claim. Needs the first part of 15.6 | All | S |
 | 22.5 | [Clean-install network check](QUALITY.md) | Published with the release | The app's own update check: it is in none of the reports from the three systems that v1.3.0 (2026-12-21) carries | S–M |
-| 22.4 | [Docs match the app](QUALITY.md) | The README, FEATURES.md and the application guide do not mention the browser pane, the shield, Privacy Mode, masking or cases, and the changelog stops at 1.2.0 (since 2026-12-21 it covers 1.3.0, and FEATURES.md the pane, masking and cases; Privacy Mode is switched off since 2026-12-04) | Those pages, with the release | S |
+| 22.4 | [Docs match the app](QUALITY.md) | The README, FEATURES.md and the application guide do not mention the browser pane, the shield, Privacy Mode, masking or cases, and the changelog stops at 1.2.0 (since 2026-12-21 it covers 1.3.0, and FEATURES.md the pane, masking and cases; Privacy Mode is switched off since 2026-12-04). 2026-12-31, read in code: the changelog covers 1.4.0, dated 2026-12-30, and Privacy Mode is still off (`PRIVACY_MODE_AVAILABLE = false`) | Those pages, with the release | S |
 
 ## 2. For the two tests
 
