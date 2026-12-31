@@ -112,6 +112,7 @@ A model turn event does not hold the messages sent to the model, only their numb
 | Compaction (the call that sums up an older part of a chat) | none to send | Yes |
 | A voice conversation | Yes, with `agent` `voice` | No: voice runs on a live session, not on single model turns |
 | A chat answered by a coding agent (Claude Code, Codex, OpenCode, Pi, Cline) | Only for Kucedr's own tools that the coding agent calls from the main chat. The coding agent's own tool calls send none | No |
+| A background task on a coding agent | No: it gets none of Kucedr's tools | No |
 | A bot on a coding agent, or a program in a bot's terminal | No, also not for the Kucedr tools the bot is given | No |
 | Any run in a sealed case, and any anonymous chat with its subagents and summaries | No | No |
 | Model calls outside an agent run: generated pictures, sound, video and speech, embeddings, the Workspace editor's AI actions, model calls of apps | none to send | No |
