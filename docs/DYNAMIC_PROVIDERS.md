@@ -172,7 +172,7 @@ The tables below say what each id calls. Paths are relative to the base URL unle
 
 | Id | File | Call |
 |---|---|---|
-| `music`, `sound-generation` | `tta_keyed.ts` | POST to `music` or to `sound-generation`. |
+| `music`, `sound-generation` | `tta_keyed.ts` | POST to `music` or to `sound-generation`, key in `xi-api-key`. |
 | `interactions` | `tta_interactions.ts` | POST to `interactions`, key in `x-goog-api-key`. |
 | `task` | `tta_task.ts` | A media task at `metadata.endpoint`, else `/v1/audio/text-to-audio`. |
 | `jobs` | `tta_jobs.ts` | A media job at `metadata.endpoint`, which is required. |
