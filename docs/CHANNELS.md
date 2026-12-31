@@ -52,7 +52,7 @@ A saved value never returns to the window: a set field shows **Change** in place
 | "Connected as …" | Ready; the account name comes from the script |
 | An error text | The script reported an error or exited, or a required field is missing ("Set "…" first.") |
 
-A switched-on channel starts with the app and stops when the app quits. A script that exits is started again after 2 seconds, then after twice as long each time, up to 60 seconds; the wait starts over once it has connected. Saving a field while the channel is on restarts it. A channel also restarts when its plugin's version changes, and stops when the plugin is switched off, updated or uninstalled.
+A switched-on channel starts with the app and stops when the app quits. A script that exits is started again after 2 seconds, then after twice as long each time, up to 60 seconds; the wait starts over once it has connected. Saving a field while the channel is on restarts it. A channel also restarts when its plugin is updated to another version, and stops when the plugin is switched off or uninstalled.
 
 ## Linking a person
 
