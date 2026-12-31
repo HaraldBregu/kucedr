@@ -14,7 +14,7 @@ These are three different tools. **Search** (`search_web`) returns result metada
 1. Choose a public, static HTML or JSON URL that you control or can reuse for testing.
 2. Send: “Fetch `<PUBLIC_URL>` with `fetch_web_page`. Extract its page title or one known field, quote a short matching fragment, and report the final URL. Do not use search results as the page content.”
 
-**Pass:** Tool activity shows `fetch_web_page` as **Fetch web page**; the returned URL, status, and extracted text support the answer. This fetcher strips HTML tags and cuts the text at 20,000 characters unless the request asks for another length. It follows at most three redirects. It does not execute page JavaScript or crawl a site.
+**Pass:** Tool activity shows `fetch_web_page` as **Fetch web page**; the returned URL, status, and extracted text support the answer. This fetcher strips HTML tags and cuts the text at 20,000 characters unless the request asks for another length. It follows at most three redirects, reads at most 1,000,000 bytes, gives up after 30 seconds, takes only text types such as HTML, JSON and XML, and refuses local network and onion addresses. It does not execute page JavaScript or crawl a site, and it goes over the normal network even when the workspace's browser tabs use Tor, a proxy or a VPN.
 
 ## Navigate an interactive page
 
