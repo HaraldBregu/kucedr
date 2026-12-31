@@ -27,7 +27,7 @@ workspace is shown.
 
 ## Decided 2026-11-27: no `~/.kucedr/workspaces` folder
 
-Replaces the per-workspace data folders in [Layout](../WORKSPACES.md#layout). Kucedr no longer
+Replaces the per-workspace data folders in [Layout](../WORKSPACES.md#layout-on-disk). Kucedr no longer
 creates `~/.kucedr/workspaces`.
 
 - **Registry:** `~/.kucedr/settings/workspaces.json`, same format as today.
