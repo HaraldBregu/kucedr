@@ -1,5 +1,7 @@
 import { useEffect, useState, type ReactElement } from 'react';
+import { BotRow } from '@/pages/home/bots/Row';
 import { useTranslation } from 'react-i18next';
+import { Cpu } from '@kucedr/icons';
 import type { Bot, BotInput } from '@shared/bot';
 import { ModelProviderSelect } from '@/components/model-provider-select';
 import { providerIdsFor, providerModels, providers } from '@/lib/providers';
@@ -7,7 +9,7 @@ import { effortLevels } from '@/pages/home/effort/levels';
 import { modelGroups, type ModelGroup } from '@/pages/home/groups';
 import { CUSTOM_PROVIDER_ID } from '@shared/providers/custom';
 
-const BUTTON = 'h-8 w-full max-w-full gap-1.5 px-2 text-sm font-normal text-muted-foreground shadow-none hover:text-foreground';
+const BUTTON = 'h-8 min-w-0 max-w-full gap-1.5 px-2 text-sm font-normal text-muted-foreground shadow-none hover:text-foreground @[320px]:max-w-[55%] [&>svg:last-child]:hidden';
 
 // The model the bot answers through, with its effort, changed in place and saved at once. A coding agent is picked per chat,
 // in the chat's own list, not here.
@@ -57,36 +59,33 @@ export function Engine({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: 
 	};
 
 	return (
-		<div className="min-w-0">
-			<div className="text-xs text-muted-foreground">{t('bots.model', 'Model')}</div>
-			<div className="-ml-2 flex min-w-0 pt-0.5">
-				<ModelProviderSelect
-					idPrefix="bot-details"
-					providerGroups={groups}
-					providerId={model.providerId}
-					modelId={model.modelId}
-					onChange={(providerId, modelId) => {
-						// An effort stays only if the new model has it.
-						const kept = effortLevels(groups, providerId, modelId).levels.find((level) => level === bot.effort);
-						save({ model: { providerId, modelId }, effort: kept });
-					}}
-					disabled={groups.length === 0}
-					inline
-					compactPopover
-					effortLevels={efforts.levels}
-					effort={bot.effort && efforts.levels.includes(bot.effort) ? bot.effort : undefined}
-					defaultEffort={efforts.fallback}
-					onEffortChange={(next) => save({ model: bot.model, effort: next })}
-					showFieldLabel={false}
-					buttonClassName={BUTTON}
-					labels={{ label: t('bots.model', 'Model') }}
-				/>
-			</div>
-			{error && (
-				<p role="alert" className="pt-1 text-xs text-destructive">
-					{error}
-				</p>
-			)}
-		</div>
+		<BotRow
+			stack
+			icon={Cpu}
+			title={t('bots.model', 'Model')}
+			hint={error && <span role="alert" className="text-destructive">{error}</span>}
+		>
+			<ModelProviderSelect
+				idPrefix="bot-details"
+				providerGroups={groups}
+				providerId={model.providerId}
+				modelId={model.modelId}
+				onChange={(providerId, modelId) => {
+					// An effort stays only if the new model has it.
+					const kept = effortLevels(groups, providerId, modelId).levels.find((level) => level === bot.effort);
+					save({ model: { providerId, modelId }, effort: kept });
+				}}
+				disabled={groups.length === 0}
+				inline
+				compactPopover
+				effortLevels={efforts.levels}
+				effort={bot.effort && efforts.levels.includes(bot.effort) ? bot.effort : undefined}
+				defaultEffort={efforts.fallback}
+				onEffortChange={(next) => save({ model: bot.model, effort: next })}
+				showFieldLabel={false}
+				buttonClassName={BUTTON}
+				labels={{ label: t('bots.model', 'Model') }}
+			/>
+		</BotRow>
 	);
 }

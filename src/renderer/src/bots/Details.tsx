@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties, type MouseEvent, type ReactElement, type ReactNode } from 'react';
-import { CircleAlert, MoreVertical, Pencil } from '@kucedr/icons';
+import { Briefcase, CircleAlert, MoreVertical, Pencil } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import { CHAT_TITLE_MAX, type AgentSessionSummary } from '@shared/agent_types';
 import type { Bot } from '@shared/bot';
@@ -243,14 +243,12 @@ export function Details({ bot, onSaved, toolbar }: { readonly bot: Bot; readonly
 					</Button>
 				</div>
 				{bot.description?.trim() && <Description key={bot.id} text={bot.description.trim()} />}
-				{/* Label over value: side by side they overlap in a sidebar this narrow. */}
-				<div className="grid shrink-0 gap-2 border-y border-sidebar-border/60 py-3">
-					<div className="min-w-0">
-						<div className="text-xs text-muted-foreground">{t('bots.workspace', 'Workspace')}</div>
-						<div className="text-sm wrap-anywhere">
+				<div className="@container shrink-0 overflow-hidden rounded-xl bg-muted/50">
+					<BotRow stack icon={Briefcase} title={t('bots.workspace', 'Workspace')}>
+						<span className="min-w-0 px-2 text-sm wrap-anywhere text-muted-foreground @[320px]:max-w-[55%]">
 							{workspace === DEFAULT_WORKSPACE ? t('spaces.personal') : (workspaces.find((item) => item.id === workspace)?.name ?? workspace)}
-						</div>
-					</div>
+						</span>
+					</BotRow>
 					<Engine bot={bot} onSaved={onSaved} />
 					<Folder bot={bot} onSaved={onSaved} />
 				</div>

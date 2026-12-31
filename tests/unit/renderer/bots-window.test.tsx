@@ -410,7 +410,7 @@ describe('the details of a bot', () => {
 	it('change the folder it works in, or go back to the workspace', async () => {
 		await show([{ bot: bot('Ada'), chats: [chat('one')] }]);
 		await open('Ada');
-		const label = (): HTMLElement => details('Ada').getByText('Folder').parentElement!;
+		const label = (): HTMLElement => details('Ada').getByText('Folder').closest<HTMLElement>('[data-slot="bot-row"]')!;
 		await userEvent.click(within(label()).getByRole('button', { name: 'Workspace' }));
 		expect(bots.update).not.toHaveBeenCalled();
 		bots.directory.mockResolvedValue('/work/site');
