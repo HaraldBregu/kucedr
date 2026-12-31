@@ -12,7 +12,7 @@ This reference lists every feature in the current source tree, one page per subj
 - Bots with their own instructions, model, tools, skills, memory, background tasks and chats. Each chat of a bot answers on the bot's model, on a coding agent, or in a terminal; bots hand each other work and write on a white board of their workspace.
 - Five coding agents (Claude Code, Codex, OpenCode, Pi and Cline) that can answer a chat of the assistant, a bot chat, a background task or a channel in place of a model, and a branch button under the prompt for git.
 - Background tasks that start by hand, on a schedule, at app start, when files or web pages change, on a web request, after another task or bot, on signals of the computer, or when a command ends in a terminal.
-- Channels: the assistant and the bots answer in chat apps such as Telegram, Discord and WhatsApp, through plugins from the catalogue.
+- Channels: the assistant and the bots answer in chat apps such as Telegram, through channel plugins from the catalogue.
 - A model choice per job: chat, subagents, compaction, memory, tasks, transcription, speech, voice conversations, images, video, music, sound effects and embeddings, from provider plugins, a local server, or the optional Kucedr account with its monthly tokens.
 - Dictation, voice conversations, read aloud, screen and audio recordings, and a Library for generated and imported files.
 - Memory learned from chats, and Knowledge: folders indexed for search.
