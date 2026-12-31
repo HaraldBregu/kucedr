@@ -47,7 +47,7 @@ These are three different tools. **Search** (`search_web`) returns result metada
 2. Choose **Download** in the bar under the toolbar.
 3. Choose **Show in folder**, then open **Downloads** in the toolbar.
 
-**Pass:** The bar asks **Download … from …?**, and nothing reaches your Downloads folder before you agree. After **Download** the bar shows the progress and then **Saved … to Downloads.** **Show in folder** shows the file in the file manager, and the **Downloads** button lists it. Closing the bar instead of choosing **Download** cancels the download. The assistant cannot agree to a download for you. Delete the file afterward.
+**Pass:** The bar asks **Download … from …?**, and nothing reaches your Downloads folder before you agree. After **Download** the bar shows the progress and then **Saved … to Downloads.** **Show in folder** shows the file in the file manager, and the **Downloads** button lists it. **Cancel download**, the X in the bar, in place of **Download** cancels it. The assistant cannot agree to a download for you. Delete the file afterward.
 
 ## Move the browser into a window of its own
 
