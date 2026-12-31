@@ -84,7 +84,7 @@ Tool loading is described in [TOOLS.md](TOOLS.md).
 | A skill is loaded, unloaded or edited | The history, from the skill's place on |
 | A message is edited and sent again | The history, from that message on |
 | The context is cut to fit, or older messages are replaced by a summary | The history, from the first changed message on |
-| The model gets its one more try for a final answer | The tool list: that call is sent without tools |
+| The model gets its one more try for a final answer | The tool list, and the system prompt from `## Tools` on: that call is sent without tools and without the list of tools that can be loaded |
 
 ## The cache key
 
