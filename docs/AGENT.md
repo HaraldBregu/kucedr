@@ -284,7 +284,7 @@ A main chat can be answered by an installed coding agent in place of a model; th
 - None of the limits, budgets, context fitting, compaction or tool search of this page apply; the coding agent keeps its own conversation and brings its own tools for files, commands and the web.
 - The app offers it a few tools of its own (plugins, bots, the board, workspaces, channels) as an MCP server named `kucedr`. A call of one runs through the same tool pipeline as for a model.
 - Memory goes into the agent's instructions, follow-ups become its next turn, and the run ends through `settle` like any other, so the stop reasons and the run log are the same.
-- A sealed case and an anonymous chat always stay on a model. A chat from a chat app runs on a coding agent only when its channel names one.
+- A sealed case and an anonymous chat always stay on a model. A chat from a chat app runs on a coding agent only when its channel names one. A background task can name one as well ([TASKS.md](TASKS.md)), except in a sealed case.
 
 Sign-in, the single agents and their switches are in [CODING.md](CODING.md).
 
