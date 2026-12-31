@@ -272,7 +272,9 @@ no file.
 **Restore** on **Settings › Cloud** opens the dialog **Restore from backup?**: "Restore files into
 the selected local folders. Matching local files will be replaced. Other local files are kept."
 **Restore files** starts it. A restore cannot be stopped, and quitting the app waits for it.
-Restore is reached only from this page; first-run setup has no restore step.
+Restore is reached only from this page; first-run setup has no restore step. While it runs the
+page shows "Restore is running in the background…", then "Restored {{count}} files.", "Restored
+{{count}} files; {{failed}} failed." or "Restore failed. {{error}}".
 
 What a restore does:
 
