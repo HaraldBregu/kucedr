@@ -481,19 +481,10 @@ outside a scope, so a path that was never bound fails loudly instead of using Pe
 | A browser tab's own events       | The tab's workspace                                        |
 | Knowledge indexing on a schedule | Personal for the shared index, the case for a sealed one   |
 
-The window reaches workspaces through `window.workspaces` (`src/preload/workspaces.ts`,
-`WorkspacesChannels` in `src/shared/ipc_channels_definitions.ts`, handlers in
-`src/main/ipc/workspaces.ts`):
-
-| Channels                                                 | Purpose                                      |
-| -------------------------------------------------------- | -------------------------------------------- |
-| `list`, `select`, `openWindow`, `changed` (event)        | List with activity, switch, windows          |
-| `pick`, `pickExcluded`, `create`                         | Create from a folder the main process holds  |
-| `rename`, `pickImage`, `removeImage`, `setPreset`, `setShape`, `setRoute` | Name, look, connection for new tabs |
-| `locate`, `reveal`, `setExcluded`                        | Folder and excluded folders                  |
-| `contents`, `remove`                                     | What a deletion touches, and the deletion    |
-| `setSealed`, `caseInfo`, `caseOpen`, `caseExport`, `caseCheck` | Sealed case, captures, bundle          |
-| `caseTimestampService`, `caseTimestampServiceSet`, `caseTimestamp` | Trusted timestamps                 |
+The window reaches workspaces through `window.workspaces` (`src/preload/workspaces.ts`). The
+channels are `WorkspacesChannels` in `src/shared/ipc_channels_definitions.ts` and their handlers
+are in `src/main/ipc/workspaces.ts`. Every dialog that picks a folder or a file runs in the main
+process, and `changed` tells the windows that the list, a name, a look or the activity changed.
 
 | Path                                                      | Holds                                              |
 | --------------------------------------------------------- | -------------------------------------------------- |
