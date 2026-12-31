@@ -245,10 +245,10 @@ A connection that does not open within 15 seconds fails.
 |---|---|---|
 | `interactions/interaction.ts` | The `interactions` ids | One POST to `interactions`; returns the parts the model produced. |
 | `task/generation.ts` | The `task` ids and the image `jwt-task` ids | Submits a media task and asks for its state every 5 seconds, up to 180 times. A key written as `accessKey:secretKey` is turned into a signed token (`jwt.ts`). |
-| `jobs/generation.ts` | The `jobs` ids of speech and audio | Submits a job under `/v1/media/` and asks for its state every 5 seconds, up to 120 times. |
-| `check.ts` | Every polling adapter | Repeats a state or download request that fails with 408, 429 or a 5xx answer, up to 60 times at 5-second intervals. The order itself is never repeated. |
+| `jobs/generation.ts` | The `jobs` ids of speech and audio | Submits a job under `/v1/media/` with the key in `X-API-Key` and asks for its state every 5 seconds, up to 120 times. |
+| `check.ts` | The two helpers above and the shared code of the video and image adapters | Repeats a state or download request that fails with 408, 429 or a 5xx answer, up to 60 times at 5-second intervals. The order itself is never repeated. |
 
-Video adapters poll up to 120 times at 5-second intervals and refuse a file over 256 MB. Image adapters poll up to 120 times at 2-second intervals.
+Video adapters poll every 5 seconds, up to 120 times (`polling-url`: 180 times), and refuse a file over 256 MB. Image adapters poll every 2 seconds, up to 120 times.
 
 ## Implementation reference
 
