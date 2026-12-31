@@ -48,7 +48,7 @@ Switch on **App lock** and choose a passphrase of at least 4 characters in the d
 
 | Event | Behaviour |
 | --- | --- |
-| Kucedr starts | It starts locked. |
+| Kucedr starts | With the lock on, it starts locked. |
 | Idle time | **Lock after**: **Never**, or 1, 5, 15, 30 or 60 minutes. The default is 15 minutes. |
 | The screen locks or the computer sleeps | Kucedr locks at once. |
 | On demand | **Lock now** on the Privacy page and in the menu of the sidebar footer, **File › Lock Now** in the application menu, ⌘⇧L on macOS and Ctrl+Shift+L on Windows and Linux. These work only while the lock is on. |
@@ -57,8 +57,9 @@ The idle time is checked every 30 seconds. While a Kucedr window has the focus, 
 
 ### What a locked app hides, and what goes on
 
-- The main window, the Bots window, the Channels window and the browser's own window show the lock screen: **Kucedr is locked.** and **Enter your passphrase to continue.**, with **Unlock**.
-- The Bots window and the windows of plugin apps are hidden until you unlock. Browser tabs are made invisible, their pop-ups are hidden and their developer tools are closed. Browser commands from the page are ignored.
+- Every window of the app (the main window, the Bots window, the Channels window, the browser's own window) shows the lock screen in place of its content: **Kucedr is locked.** and **Enter your passphrase to continue.**, with **Unlock**.
+- The Bots window is hidden. The windows of plugin apps are hidden and come back when you unlock.
+- Browser tabs are made invisible, their pop-ups are hidden and their developer tools are closed. Commands that the app's pages send to the browser are ignored.
 - A request to open the Bots window, the Channels window or a page of the app opens the main window with the lock screen.
 - Desktop notifications show the app's name in place of the title of a chat or the name of a bot.
 - Work goes on: running chats, background tasks, bots and the channels of chat apps are not stopped by the lock.
@@ -71,15 +72,13 @@ The same passphrase, Touch ID or Windows Hello is one of the ways Kucedr checks 
 
 ### Forgotten passphrase
 
-**Forgot passphrase?** on the lock screen removes the app lock after the operating system has confirmed that you are the owner of the computer account. No data is deleted. The chosen idle time is kept, Touch ID and Windows Hello are switched off, and you can turn the lock on again with a new passphrase.
+**Forgot passphrase?** on the lock screen removes the app lock after the operating system has confirmed that you are the owner of the computer account. No data is deleted. The chosen idle time is kept, Touch ID and Windows Hello are switched off, and you can turn the lock on again with a new passphrase. The confirmation waits up to 120 seconds.
 
 | System | How the owner is confirmed | The link shows when |
 | --- | --- | --- |
 | macOS | Touch ID or the password of the Mac account, in a system dialog with the reason "reset the Kucedr app lock" | the helper program that ships with the app is found |
 | Windows | Windows Hello | Windows Hello is available |
 | Linux | the system's authentication dialog (`pkexec`) | `pkexec` is installed |
-
-The confirmation waits up to 120 seconds.
 
 ### What the lock does not do
 
@@ -125,13 +124,11 @@ The key is 32 random bytes. It is sealed by the keystore of the operating system
 
 - If the keystore entry is lost, the encrypted data cannot be recovered.
 - Because the key belongs to your computer account, this encryption is as strong as that account: it does not protect against someone who is signed in as you.
-- On Linux a keyring must be present. Without one the switch is disabled with the text **The system keychain is unavailable on this device, so encryption cannot be changed.**, and nothing is encrypted.
+- On Linux a keyring must be present. Without one the switch is disabled with the text **The system keychain is unavailable on this device, so encryption cannot be changed.**, and a new install is not encrypted.
 
-### On by default
+### On by default, and switching
 
 An install with no saved choice gets encryption turned on at start, when the keystore is available. If that install already has chats, Home shows once the dialog **Your data is now encrypted on this device**, with **Keep encryption on** and **Turn off**.
-
-### Turning it on or off
 
 The switch converts every covered file in place, in both directions. File dates are kept, so chat lists keep their order. A conversion that is interrupted is finished at the next start. A file whose encrypted content is damaged is left as it is.
 
@@ -244,7 +241,7 @@ In an anonymous chat:
 - the bots and the board cannot be used, and the chat runs on a model, never on a coding agent;
 - plugin hook scripts do not run, and its tool uses are not listed under **Recent activity** in **Settings › Permissions**;
 - notifications show only the app's name, and the draft is not written to disk;
-- a browser tab it opens is a private tab, or a tab on the workspace's own route when that is not direct; its pages are not put in the history and the tab is not reopened.
+- a browser tab opened from it is by default a private tab, or a tab on the workspace's own route when that is not direct; its pages are not put in the history, and the tab is not reopened at the next start.
 
 When the app starts next, every anonymous chat is deleted with its attachments, in whatever workspace it was written. Until then it is stored like any other chat. Two things do not change: the chat still goes to the model provider, and what its tools did (a file written, a message sent) stays.
 
@@ -270,7 +267,7 @@ When the app starts next, every anonymous chat is deleted with its attachments, 
 
 ## Exporting
 
-**Export everything** writes one JSON file (default name `kucedr-data-export.json`) that only your user account can read.
+**Export everything** writes one JSON file (default name `kucedr-data-export.json`). On macOS and Linux the file is created so that only your user account can read it.
 
 | In the file | Left out |
 | --- | --- |
@@ -331,9 +328,9 @@ This section limits the sites that a command in the sandbox can reach. Such a co
 
 ## Privacy Mode
 
-Privacy Mode is switched off in code. It was an app-wide mode that sends all of Kucedr's traffic through one local route or blocks it. No setting turns it on, and the main process refuses to enable it.
+Privacy Mode is switched off in code. It is an app-wide mode that would send all of Kucedr's traffic through one local route, or block it. No setting turns it on, and the main process refuses to enable it.
 
-Labels still name it. The **Tab routing** text under **Settings › Browser › Connections** says "Privacy Mode applies across Kucedr." That sentence describes nothing that works today. What does route traffic is the route of a browser tab (private, Tor, proxy, VPN), which applies to that tab only ([Browser routes and shield](BROWSER_ROUTES.md)). One rule from this part of the code is active: `.onion` names never resolve outside a Tor tab.
+Labels still name it. The **Tab routing** text under **Settings › Browser › Connections** says "Privacy Mode applies across Kucedr." That sentence describes nothing that works. What does route traffic is the route of a browser tab (private, Tor, proxy, VPN), which applies to that tab only ([Browser routes and shield](BROWSER_ROUTES.md)). One rule from this part of the code is active: `.onion` names never resolve outside a Tor tab.
 
 ## Windows and web content
 
@@ -342,7 +339,7 @@ Labels still name it. The **Tab routing** text under **Settings › Browser › 
 - The pages run only scripts that ship with the app. Their content policy names no remote host, so a window cannot fetch from the network itself. A remote image is loaded by the main process after you ask for it and handed to the window as data.
 - Local media reaches the windows through the app's own addresses (`local-resource://`), which serve only image, audio, video and PDF files. An SVG file served this way cannot run scripts.
 - A plugin app runs in a session of its own, is served only the files of its own folder (`kucedr-app://<id>/`), and cannot call the app functions that change settings or read keys ([Apps](APPS.md)). A frame drawn by a plugin script (`kucedr-script://`) cannot load anything from the network.
-- Web permissions are refused unless listed here. The microphone and the camera are given only to the app's own windows, never to a plugin app. Screen capture goes through a picker of screens and windows. Reading the clipboard is for the app's own windows only. Location, web notifications, MIDI and the rest are refused, and Web Bluetooth and Web Serial are switched off. Browser tabs ask through their own prompts ([Browser](BROWSER.md)).
+- Web permissions are refused unless listed here. The microphone, the camera and screen capture are given only to the app's own windows, never to a plugin app; with more than one screen or window to capture, a picker asks which. Reading the clipboard is for the app's own windows only. Location, web notifications, MIDI and the rest are refused, and Web Bluetooth and Web Serial are switched off. Browser tabs ask through their own prompts ([Browser](BROWSER.md)).
 - Certificate errors are never overridden.
 - The packaged build sets Electron's fuses so that it loads code only from its own archive, with integrity validation, and ignores `NODE_OPTIONS` and `--inspect` arguments.
 
@@ -368,29 +365,20 @@ Kucedr registers itself as the handler of `kucedr://` links. Three shapes are ac
 | --- | --- |
 | App lock passphrase | at least 4 characters |
 | Wrong passphrases before a wait | 5, then 30 seconds |
-| **Lock after** | Never, 1, 5, 15, 30, 60 minutes; default 15; checked every 30 seconds |
+| Idle check of the app lock | every 30 seconds |
 | Owner confirmation, Windows Hello check | up to 120 seconds |
 | Check before a saved password is shown | holds 60 seconds |
-| Encryption | AES-256-GCM, 256-bit key |
 | Stored key recognised from | 16 characters |
 | Recognised values remembered | 500, of 8 characters or more, until the app quits |
 | Hidden term | 1 to 200 characters |
-| **Delete old chats** | Never, 7, 30, 90, 365 days; checked at start and every hour |
-| Log files | 30 days |
 | Purge count | valid 5 minutes |
 | Link preview | 15 seconds, 5 redirects, 1,000,000 bytes, HTML only |
 | Remote image | 15 seconds, 10 MiB |
 | `kucedr://` link | 4,096 characters |
 
-Limits by design:
+The app lock and the encryption rest on the account and the keystore of the operating system. Recognition of keys and personal details works by pattern, with local formats for Italy only. Coding agents are outside the hiding of values. Privacy Mode cannot be turned on.
 
-- The app lock and the encryption depend on the operating system's account and keystore. They do not protect against someone who is signed in as you.
-- Recognition of keys and personal details works by pattern. Italy is the only country with local formats.
-- Coding agents are outside the hiding of values.
-- Privacy Mode cannot be turned on.
-- A vulnerability is reported as `SECURITY.md` at the root of the repository says, not in a public issue.
-
-Open work on these subjects is listed in [roadmap/PRIVACY.md](roadmap/PRIVACY.md) and [roadmap/SECURITY.md](roadmap/SECURITY.md).
+A vulnerability is reported as `SECURITY.md` at the root of the repository says, not in a public issue. Open work on these subjects is listed in [roadmap/PRIVACY.md](roadmap/PRIVACY.md) and [roadmap/SECURITY.md](roadmap/SECURITY.md).
 
 ## Implementation reference
 
