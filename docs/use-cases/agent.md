@@ -90,7 +90,7 @@ Use disposable data. File writes and commands can request permission outside the
 2. In a main chat send: “Write this note on the white board: `@<BOT NAME> answer with the single word KUCEDR-<RUN>`.”
 3. Open **Settings › Agent white board** and watch the note for about a minute.
 
-**Pass:** A **Write on board** step appears in the chat. The board lists the note as written by **Main assistant**, with a row `@<BOT NAME>` whose state moves from **Waiting** to **Deciding**, and then to **Working** and **Done** with the start of the bot's report, or to **Skipped** with the reason when the bot decides the note is not for it. Nothing comes back to the chat that wrote the note. The row **Agent white board** in the bots window shows the same list. Remove the note with **Delete note** afterward.
+**Pass:** A **Board post** step appears in the chat. The board lists the note as written by **Main assistant**, with a row `@<BOT NAME>` whose state moves from **Waiting** to **Deciding**, and then to **Working** and **Done** with the start of the bot's report, or to **Skipped** with the reason when the bot decides the note is not for it. Nothing comes back to the chat that wrote the note. The row **Agent white board** in the bots window shows the same list. Remove the note with **Delete note** afterward.
 
 ## Create a branch from the chat
 
