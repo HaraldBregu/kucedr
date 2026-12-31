@@ -80,7 +80,7 @@ These tests use Home (`/home`). The [Home reference](../ui/HOME.md) describes th
 1. In a main chat, send: “Name the official websites of three well-known open-source projects and link each one.”
 2. Wait for the reply to finish, then click one card under it.
 
-**Pass:** A row of cards under the finished reply shows the linked sites, at most 12, and scrolls sideways. A click opens the site in the app's browser beside the chat. No cards show while the reply streams, and none show in a bot's chat. In a sealed case the previews load only after **Load previews**.
+**Pass:** A row of cards under the finished reply shows the linked sites, at most 12, and scrolls sideways. A click opens the site in the app's browser beside the chat. No cards show while the reply streams, and none show in a bot's chat. In a sealed case the previews load only after **Load previews**. In a workspace that connects through Tor, a proxy or a VPN the cards load no preview and show a globe in place of a picture.
 
 ## Start an anonymous chat
 
