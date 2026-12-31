@@ -126,7 +126,7 @@ Each call passes the same steps: the run's limits, whether the tool exists and i
 
 ## Permissions and Settings
 
-Each of the three agents has its own tool settings: the chat, voice, and background tasks. Bots, subagents, chats from chat apps and chats on a coding agent read the chat's settings.
+Each of the three agents has its own tool settings: the chat, voice, and background tasks. Bots, chats from chat apps and chats on a coding agent read the chat's settings. A subagent reads those of the run that started it.
 
 | Page | Route | Sets |
 |---|---|---|
