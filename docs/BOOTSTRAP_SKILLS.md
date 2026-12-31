@@ -98,6 +98,6 @@ Leave out anything that only renders output, which is a script, and thin wrapper
 
 ## Checks
 
-1. `npm run lint:skills` passes. For every skill folder of the built-in plugins it checks the front matter, a `version` of the form major.minor.patch, that the only subfolders are `scripts`, `references` and `assets`, that relative links resolve, and that the skill loads in every harness it names. It does not run the recipes in the text. See [DEVELOPMENT.md](DEVELOPMENT.md).
+1. `npm run lint:skills` passes. It holds every skill folder of the built-in plugins to the stricter rules of `src/main/agent/skills/skills_lint.ts`: valid front matter, a `version` of the form major.minor.patch, no subfolders other than `scripts`, `references` and `assets`, and relative links that resolve. It does not follow the steps in the text. See [DEVELOPMENT.md](DEVELOPMENT.md).
 2. **Settings › Skills** lists the skill under **Bootstrap**, and its page shows no **Diagnostics**.
 3. `/skill <name> <task>` in a chat loads it, and the agent follows the procedure to the end.
