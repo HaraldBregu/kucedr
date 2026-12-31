@@ -18,7 +18,7 @@ This page covers the types, how each one runs, and in depth the scripts that dra
 | `UI` (the default) | Draws a view from JSON input | The assistant's `script_run`, the card in the reply, a block in a Markdown file | A short-lived child process, one per drawing |
 | `STORAGE` | Backs up and restores folders to cloud storage | **Backup**, **Restore** and the schedule on **Settings › Cloud** | A utility process, one per operation |
 | `VECTOR` | Copies the knowledge index to a vector database | Knowledge indexing, when the script is chosen as the database in **Settings › Knowledge** | A utility process, one per operation |
-| `PRE_TOOL_USE`, `POST_TOOL_USE`, `PRE_MODEL_TURN`, `POST_MODEL_TURN` | Observe tool calls and model turns | Every run of the assistant | A short-lived child process, one per event |
+| `PRE_TOOL_USE`, `POST_TOOL_USE`, `PRE_MODEL_TURN`, `POST_MODEL_TURN` | Observe tool calls and model turns | The tool calls and model turns of an agent run | A short-lived child process, one per event |
 
 A script's name is its folder name, in kebab-case. A name is taken once across all enabled plugins and all types: built-in plugins come first, then the other plugins in order of their ID. A later script with a taken name is skipped with a warning in the console log. The scripts of a disabled plugin are not listed and do not run.
 
