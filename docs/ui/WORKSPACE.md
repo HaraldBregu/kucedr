@@ -211,7 +211,7 @@ What the prompt can say:
 
 ### Plugin script blocks and their properties
 
-A script that a plugin provides, such as a chart, can stand in a Markdown document as a live block. **Insert script** in the toolbar, or the script's title in the slash menu, inserts it. In the file the block is a fenced code block whose language is the script's name and whose body is JSON. The document shows the script's output; the JSON shows as well while the cursor is inside the block. When the body is not valid JSON, the block says "Invalid {{name}} JSON".
+A script that a plugin provides, such as a chart, can stand in a Markdown document as a live block when its manifest names a code fence. **Insert script** in the toolbar, or the script's title in the slash menu, inserts it. In the file the block is a fenced code block whose language is that code fence and whose body is JSON. The document shows the script's output; the JSON shows as well while the cursor is inside the block. When the body is not valid JSON, the block says "Invalid {{name}} JSON".
 
 **Edit** on the block opens a form named "{{name}} properties", built from what the script says about its input: lists of choices, switches, text and number fields, rows for lists with **Add** and remove, free objects with **New field**, and a JSON box where nothing else fits ("Invalid JSON"). Changes are applied 400 ms after the last one. **Done** closes the form. The scripts themselves are in [Plugin scripts](../PLUGIN_SCRIPTS.md).
 
