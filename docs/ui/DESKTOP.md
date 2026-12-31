@@ -310,7 +310,7 @@ What differs between platforms in the shell:
 | Part | macOS | Windows and Linux |
 | --- | --- | --- |
 | Window buttons | Native traffic lights | **Minimize**, **Maximize** or **Restore**, **Close**, and **Application menu** |
-| Translucent window and **Sidebar translucency** | Yes | No |
+| **Sidebar translucency** | Yes | No |
 | **Open settings**, **Go back** and **Go forward** keys | Yes | No |
 | **Toggle Full Screen** menu item | No | Yes |
 | Update button | Opens the release page | Windows: opens the release page. Linux: installs the update |
