@@ -221,7 +221,7 @@ In the editable Text view, a document with at least 4 headings has an outline at
 
 ### Copy and export
 
-**More actions** holds **Copy** (the Markdown source) and, for Markdown, **Copy as formatted text**, **Export as Markdown**, **Export as formatted text (HTML)** and **Export as PDF**. An export asks where to save. For HTML and PDF, the pictures kept in the workspace are put into the file itself, each up to 2 MB and 10 MB in all; larger ones and pictures on the web stay links. The PDF is made without running scripts and without fetching anything from the web. A failure says "Unable to export the file. {{reason}}". For other text files **More actions** holds **Copy** only.
+**More actions** holds **Copy** (the Markdown source) and, for Markdown, **Copy as formatted text**, **Export as Markdown**, **Export as formatted text (HTML)** and **Export as PDF**. An export asks where to save. For HTML and PDF, the pictures kept in the workspace are put into the file itself, each up to 2 MB and 10 MB in all; larger ones and pictures on the web stay links. Pictures linked from the Library, generated ones too, are not put into an HTML file, so it does not show them. The PDF is made without running scripts and without fetching anything from the web. A failure says "Unable to export the file. {{reason}}". For other text files **More actions** holds **Copy** only.
 
 ## Find and replace
 
