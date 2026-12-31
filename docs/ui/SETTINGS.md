@@ -2,10 +2,11 @@
 
 Settings holds Kucedr's configuration after setup: the app itself, the agents and their models, what
 the assistant remembers, what it may reach, and the plugins that extend it. Every page is under
-`/settings`.
+`/settings`. This page is the map of Settings: each page with its route, its sections and its
+controls. The guide of each subject, linked from its section, says what the settings do in depth.
 
-See [Home UI](HOME.md) for the conversation workspace and [Provider Reference](../PROVIDERS.md)
-for the current provider and model catalog.
+See [Start Page Flow](START.md) for the setup that comes before Settings, [Home UI](HOME.md) for the
+chat, and [Desktop](DESKTOP.md) for the windows, the navigation bar and the shortcuts.
 
 ## Flow at a glance
 
@@ -23,397 +24,676 @@ Open /settings
 
 ## Layout and navigation
 
-Settings is a dialog over the page it was opened from, which stays open behind it. It opens from the
-sidebar footer, the **Settings** button of an empty chat, the command menu, and `Cmd+,` on macOS.
+Settings is a dialog over the page it was opened from, which stays open behind it. The dialog fills
+the window up to a fixed width. Its left column lists the pages. The right side has a header with
+the breadcrumb and, below it, the page in a centered column that scrolls.
 
-- The left column lists the pages in groups. Its **Search settings** field filters them by name.
-- The header shows a breadcrumb. **Settings** opens a menu of the sidebar pages, a parent page is a link, and
-  the current page is plain text.
-- `Escape`, the close button, and a click outside the dialog return to the page behind it.
-- Pages use a centered column with a page header, sections, rows, and shared loading, notice, and
-  empty states.
+Ways in:
+
+- the **Settings** button of the sidebar footer, which opens General;
+- the account menu of the sidebar footer: **Account**, **Usage**, **Cloud**, **Models**, **Apps**,
+  **Plugins** and **Shortcuts**;
+- the **Kucedr usage** gauge of the sidebar footer, which opens Account;
+- the **Settings** button of an empty chat;
+- the command menu, and the slash menu of the prompt (General, Cloud, Models, Plugins);
+- **Open settings**, `Cmd+,`, on macOS only, and **Open chat history**, `Cmd/Ctrl+D`, which opens
+  `/settings/agent/chathistory`;
+- buttons that lead to one page, such as **Reports** in the Activity bell.
+
+Inside the dialog:
+
+- The **Search settings** field on top of the left column filters the pages by their label. It does
+  not search inside pages. With no match it shows **No settings found**.
+- The first crumb of the header, **Settings**, is a menu of all sidebar pages. A parent page is a
+  link, and the current page is plain text.
+- `Escape`, the close button, and a click outside the dialog return to the page behind it. `Escape`
+  in a dialog that a Settings page opened closes only that dialog.
+- Web links clicked in Settings open in the system browser.
 
 ## Pages and routes
 
-The sidebar groups the pages as below. Routes are relative to `/settings`, and some differ from the label.
-Providers is not in the sidebar; the command menu opens it.
+The sidebar has six groups, in this order. The first has no heading. Routes are relative to
+`/settings`, and some differ from the label.
 
-| Sidebar group | Page              | Route               | Pages below it                                                                               |
-| ------------- | ----------------- | ------------------- | -------------------------------------------------------------------------------------------- |
-| (untitled)    | Account           | `account`           |                                                                                              |
-|               | Usage             | `usage`             |                                                                                              |
-|               | Privacy           | `privacy`           |                                                                                              |
-| App           | General           | `general`           | `media/microphone`, `media/camera`, `media/screen`                                           |
-|               | Shortcuts         | `shortcuts`         |                                                                                              |
-|               | Workspaces        | `workspaces`        | `:workspaceId`                                                                               |
-| Agents        | Chat              | `agent`             | `llm`, `compaction`, `voice`, `music`, `image`, `video`, `tools`, `mcp-tools`, `chathistory` |
-|               | Voice             | `voice`             | `model`, `tools`, `history`                                                                  |
-|               | Editor            | `editor`            |                                                                                              |
-|               | Coding            | `coding`            | `:harnessId`                                                                                 |
-|               | Background tasks  | `tasks`             | `new`, `:taskId/detail`, `:taskId/edit`, `llm`, `tools`, `history`, `inbox` (Reports)        |
-|               | Agent white board | `board`             |                                                                                              |
-| Brain         | Memory            | `memory`            | `model`                                                                                      |
-|               | Knowledge         | `knowledge`         | `skipped`                                                                                    |
-|               | Cloud             | `cloud`             |                                                                                              |
-| Access        | Permissions       | `agent/permissions` |                                                                                              |
-|               | Browser           | `browser`           | `passwords`, `addresses`, `bookmarks`, `history`                                             |
-|               | Bot network       | `messaging`         |                                                                                              |
-|               | Channels          | `channels`          |                                                                                              |
-| Extensions    | Plugins           | `plugins`           | `:pluginId`, `marketplace/:pluginId`, `:kind/:providerId/:entryId`                           |
-|               | Models            | `models`            | `:type/:providerId/:modelId`                                                                 |
-|               | Skills            | `skills`            | `skilldetails/:skillId`                                                                      |
-|               | MCP Servers       | `mcp`               | `:mcpServerId`                                                                               |
-|               | Scripts           | `scripts`           | `:scriptName`                                                                                |
-|               | Services          | `services`          | `:providerId/:serviceId`                                                                     |
-|               | Apps              | `apps`              | `:appId`                                                                                     |
-| Not listed    | Providers         | `providers`         |                                                                                              |
+| Sidebar group | Sidebar label     | Route               | Page heading                                              |
+| ------------- | ----------------- | ------------------- | --------------------------------------------------------- |
+| (no heading)  | Account           | `account`           | Account                                                   |
+|               | Usage             | `usage`             | Usage                                                     |
+|               | Privacy           | `privacy`           | Privacy                                                   |
+| App           | General           | `general`           | General                                                   |
+|               | Shortcuts         | `shortcuts`         | Shortcuts                                                 |
+|               | Workspaces        | `workspaces`        | Workspaces                                                |
+| Agents        | Chat              | `agent`             | Chat                                                      |
+|               | Voice             | `voice`             | Voice                                                     |
+|               | Editor            | `editor`            | Editor                                                    |
+|               | Coding            | `coding`            | Coding                                                    |
+|               | Background tasks  | `tasks`             | Background tasks                                          |
+|               | Agent white board | `board`             | Agent white board                                         |
+| Brain         | Memory            | `memory`            | Memory                                                    |
+|               | Knowledge         | `knowledge`         | Knowledge                                                 |
+|               | Cloud             | `cloud`             | Cloud                                                     |
+| Access        | Permissions       | `agent/permissions` | Permissions                                               |
+|               | Browser           | `browser`           | Browser                                                   |
+|               | Bot network       | `messaging`         | Bot network                                               |
+|               | Channels          | `channels`          | Channels                                                  |
+| Extensions    | Plugins           | `plugins`           | Plugins                                                   |
+|               | Models            | `models`            | Models                                                    |
+|               | Skills            | `skills`            | Skills                                                    |
+|               | MCP               | `mcp`               | MCP servers (breadcrumb and command menu: MCP Servers)    |
+|               | Scripts           | `scripts`           | Scripts                                                   |
+|               | Services          | `services`          | Services                                                  |
+|               | Apps              | `apps`              | Apps                                                      |
 
-These older routes redirect:
+These pages open from a page above, from the command menu, or by address:
 
-| Old route                                                  | Opens                                 |
-| ---------------------------------------------------------- | ------------------------------------- |
-| `/settings`                                                | General                               |
-| `storage`                                                  | Cloud                                 |
-| `knowledge-base`, `agent/rag`, `agent/knowledge-base`      | Knowledge                             |
-| `agent/policies`, `voice/permissions`, `tasks/permissions` | Permissions                           |
-| `agent/skills`, `agent/tasks`, `agent/mcp`                 | Skills, Background tasks, MCP Servers |
-| `transcribe`, `speech-to-text`                             | Chat                                  |
-| `apps/appdetails/:appId`                                   | The app's page                        |
-| `model-services/:serviceId/details/*`                      | Chat for the assistant, or General    |
-| `workspace`, `/code/*`                                     | Workspace                             |
+| Route                                 | Page heading                         | Opens from                           |
+| ------------------------------------- | ------------------------------------ | ------------------------------------ |
+| `general/media/microphone`            | Microphone                           | General                              |
+| `general/media/camera`                | Camera                               | General                              |
+| `general/media/screen`                | Screen                               | General                              |
+| `workspaces/:workspaceId`             | The workspace's name, or Personal    | Workspaces                           |
+| `agent/llm`                           | LLM Model                            | Chat                                 |
+| `agent/compaction`                    | Compaction model                     | Chat                                 |
+| `agent/voice`                         | Speech synthesis                     | Chat                                 |
+| `agent/music`                         | Music                                | Chat                                 |
+| `agent/image`                         | Image                                | Chat                                 |
+| `agent/video`                         | Video                                | Chat                                 |
+| `agent/tools`                         | Tools                                | Chat                                 |
+| `agent/mcp-tools`                     | MCP tools                            | Chat                                 |
+| `agent/chathistory`                   | Chat history                         | Chat                                 |
+| `voice/model`                         | Voice                                | Voice                                |
+| `voice/tools`                         | Tools                                | Voice                                |
+| `voice/history`                       | Voice history                        | Voice                                |
+| `coding/:harnessId`                   | The coding agent's name              | Coding                               |
+| `tasks/llm`                           | LLM Model                            | Background tasks                     |
+| `tasks/tools`                         | Tools                                | Background tasks                     |
+| `tasks/history`                       | Task history                         | Background tasks                     |
+| `tasks/inbox`                         | Reports                              | Background tasks, Activity bell      |
+| `tasks/new`                           | New task                             | Background tasks                     |
+| `tasks/:taskId/detail`                | The task's name                      | Background tasks, Reports            |
+| `tasks/:taskId/edit`                  | Edit task                            | The task's page                      |
+| `memory/model`                        | Memory Model                         | Memory                               |
+| `knowledge/skipped`                   | The number of files skipped          | Knowledge                            |
+| `browser/passwords`                   | Passwords                            | Browser                              |
+| `browser/addresses`                   | Addresses                            | Browser                              |
+| `browser/bookmarks`                   | Bookmarks                            | Browser                              |
+| `browser/history`                     | History                              | Browser                              |
+| `plugins/:pluginId`                   | The plugin's name                    | Plugins, an installed plugin         |
+| `plugins/marketplace/:pluginId`       | The plugin's name                    | Plugins, a plugin of the catalog     |
+| `plugins/:kind/:providerId/:entryId`  | The entry's name                     | A plugin's page                      |
+| `models/:type/:providerId/:modelId`   | The model's name                     | Models                               |
+| `skills/skilldetails/:skillId`        | The skill's name                     | Skills                               |
+| `mcp/:mcpServerId`                    | The server's name                    | MCP                                  |
+| `scripts/:scriptName`                 | The script's title                   | Scripts                              |
+| `services/:providerId/:serviceId`     | The service's name                   | Services                             |
+| `apps/:appId`                         | The app's title                      | Apps                                 |
+| `providers`                           | Providers                            | The command menu only                |
 
-An unknown Settings route shows the app's 404 page.
+In `plugins/:kind/:providerId/:entryId`, `kind` is `mcp`, `database` or `storage`.
+
+These older addresses redirect:
+
+| Old route                                                  | Opens                                         |
+| ---------------------------------------------------------- | --------------------------------------------- |
+| `/settings`                                                | General                                       |
+| `storage`                                                  | Cloud                                         |
+| `knowledge-base`, `agent/rag`, `agent/knowledge-base`      | Knowledge                                     |
+| `agent/policies`, `voice/permissions`, `tasks/permissions` | Permissions                                   |
+| `agent/skills/*`, `agent/tasks/*`, `agent/mcp/*`           | Skills, Background tasks, MCP, same sub-path  |
+| `transcribe`, `speech-to-text`                             | Chat                                          |
+| `apps/appdetails/:appId`                                   | The app's page                                |
+| `model-services/:serviceId/details/*`                      | Chat for the assistant, otherwise General     |
+| `general/media/<unknown id>`                               | General                                       |
+| `workspace`                                                | The Workspace page, outside Settings          |
+
+In `model-services/:serviceId/details/*` the service ids `kucedr`, `main` and `assistant` mean the
+assistant, and an address that ends in `/chathistory` opens Chat history. Any other address under
+`/settings` shows the app's 404 page.
 
 ## Command menu
 
-`Cmd/Ctrl+F` and the search button next to the sidebar toggle open the command menu while Home,
-Workspace, or Settings is showing. The shortcut is off while a workspace file is open. With the
-keyboard in the browser pane, `Cmd/Ctrl+F` finds in the page.
+**Open command menu**, `Cmd/Ctrl+F`, the **Find** button of the navigation bar, and **Find** in the
+account menu open one search dialog. It opens on a chat, on Workspace, Library, a task or channel
+page, and inside Settings, never on the start page. With the keyboard in a browser page the
+shortcut finds in that page. On Workspace an open file takes the shortcut first for its own search.
 
-- The tabs are **All**, **Files**, **Plugins**, **Apps**, **Models**, and **Other**. **All** also lists
-  the main routes and the Settings pages.
-- From two characters on, the menu also matches workspace files and single settings, by label,
-  description, and keywords.
-- Choosing a page or a setting opens it; a setting is scrolled into view and highlighted. Choosing a
-  file opens it in Workspace, and choosing an app starts it.
+- The tabs are **All**, **Files**, **Plugins**, **Apps**, **Models**, and **Other**.
+- **Routes** lists Home, Library, Settings, and the Settings pages. This list has **Workspace**
+  (`/workspace`) and no **Chat**; Chat is under **Other**.
+- **Other** always lists the pages of the second table above, **Providers** included. While you
+  search it also lists single settings of General: **Language**, **Theme**, **Appearance theme**,
+  **Sound feedback**, **Notifications**, **Show Tray Icon**, **Interface size**, **Chat text size**,
+  **Full width chat**, **Chat outline**, **Font**, **Icon stroke**, and **Application Data**.
+- Search starts at two characters and matches label, description, and keywords. It also matches
+  workspace files, at most 50.
+- Choosing a page opens it. Choosing a single setting opens its page, scrolls the row into view,
+  gives it the focus, and highlights it for a moment. A plugin opens its page, a model its page, a
+  file opens in Workspace, and an app starts.
+
+[Desktop](DESKTOP.md) describes the rest of the command menu.
 
 ## Saving and feedback
 
-Settings uses both immediate and explicit persistence:
+Most controls save at once. A few forms have a button.
 
-- Model selectors, switches, application preferences, and most service choices save when changed.
-- Forms with several values have a **Save** action: Permissions, run budgets, tasks,
-  storage and vector database scripts, channels, browser connections, and your own prices.
-- An MCP server's configuration saves as it changes, and so does a task opened from the Home sidebar.
-- API keys use password fields that start empty and show a masked hint once a key is saved. Saved keys
-  never reach the renderer.
+- Switches, selects, sliders, and model pickers save when changed. Text fields such as a cron
+  expression, a maximum file size, or exclude patterns save when the field loses focus.
+- Memory writes its switches, model, and type 0.4 seconds after the last change, and when the page
+  is left.
+- An MCP server's form saves as it changes and shows **Saving…** meanwhile.
+- These have their own button: the locations in Permissions (**Save** and **Reset** in the page
+  header), run budgets (**Save limits**), the task form (**Save** and **Cancel**), a workspace's name
+  (**Save**), the browser connections (**Save**), your own prices of a model (**Save** and
+  **Remove**), an app's window values (**Save settings**), and every API key, storage form, script
+  setting, and channel setting (**Save**).
+- API keys use password fields that start empty and show a hint once a key is saved. Saved keys
+  never reach the window.
+- These ask first: deleting chats, clearing browser history, bookmarks or site data, uninstalling a
+  plugin, deleting a workspace (by typing its name), a task or a skill, restoring a backup, changing
+  the knowledge database, and a shorter time for **Delete old chats**. **Purge** and the deletion of
+  an app ask with a native dialog, where **Cancel** is the default.
 - Pages disable conflicting controls while loading, saving, testing, running, or deleting.
-- Load and save failures stay on the related page as notices or inline errors.
+- Load and save failures stay on the page as notices or inline errors. A notice of success goes
+  away after 5 seconds.
 
-## Account and privacy
+## Account, usage, and privacy
 
 ### Account
 
-A signed-out user can sign in here. The page also shows a heatmap of activity taken from the app's
-own logs. A signed-in user sees:
+`/settings/account`. A signed-out user gets a **Login** button in the page header; it opens the
+sign-in form of the start page in a dialog. **Activity** is a heatmap of the app's own logs, with
+the ranges **Until today**, the current year, and last year; it also shows without an account.
 
-- the account's status, email, and ID;
-- the monthly token allowance: used, remaining, reset date, and the split between chat, voice,
-  transcription, and images;
-- credits, when they are on sale: the balance, the packs with their price, and past purchases. **Buy**
-  opens Stripe's payment page in the browser. Credits are used after the monthly tokens and do not
-  expire;
-- **Sign out**, which asks first. Kucedr stays usable on the device afterwards.
+A signed-in user also sees:
+
+- **Identity**: status, email, and **Account ID**.
+- **Plan & usage**: **Monthly tokens**, **Used this month**, **Remaining**, **Resets**, and the split
+  between Chat, Voice, Transcription, and Images.
+- **Credits**, when packs are on sale or were bought: the **Balance**, the packs with their price
+  and a **Buy** button, and past purchases. **Buy** opens the payment page in the browser. Credits
+  are used after the monthly tokens and do not expire.
+- **Session**: **Sign out**, which asks first. Kucedr stays usable on the device afterwards.
+
+See [Cloud](../CLOUD.md) for the account.
 
 ### Usage
 
-Usage covers the current workspace: model spend, a monthly summary, and totals by month, provider,
-and chat. Each figure says how it was obtained: reported by the provider or gateway, computed from
-list prices or your own prices, estimated, or unknown. Coding agents are listed as billed externally.
-**Export CSV** saves the monthly summary.
+`/settings/usage`. The page is read-only and covers the current workspace, in USD.
+
+- **Model spend** is the total, with the number of runs that reported a cost and that were
+  estimated.
+- **Monthly summary** has a month selector and **Export CSV**. Each figure says how it was obtained:
+  reported by the provider or gateway, computed from list prices, estimated, or unknown. Coding
+  agents are listed apart as billed externally.
+- **By month**, **By provider**, and **By chat** list cost and tokens.
+
+The page reads again after a chat changes, at most every 10 seconds.
 
 ### Privacy
 
-- **App lock** asks for a passphrase of at least four characters when Kucedr opens and after the
-  computer has been idle. Touch ID or Windows Hello can stand in for it.
+`/settings/privacy`. In this order:
+
+- **App lock** asks for a passphrase of at least four characters when Kucedr opens and after it was
+  idle. While it is on, the panel adds **Unlock with Touch ID** or **Unlock with Windows Hello**
+  where the computer has it, **Lock after** (**Never**, or 1, 5, 15, 30 or 60 minutes),
+  **Passphrase** with **Change**, and **Lock now**. Turning the lock off and choosing a longer delay
+  ask for the current passphrase. The lock is separate from encryption.
 - **Encrypt data on this device** encrypts chats, memory, attachments, the profile, and browser
-  history, bookmarks, and tabs with a key protected by the system keychain.
-- **Hidden from the model** replaces keys, passwords, and the terms you list with placeholders before
-  a chat is sent. **Hide personal details** adds emails, phone numbers, card numbers, and similar data.
-- **Kept by providers** asks providers to keep less, when an installed provider offers it.
-- **Configured data destinations** lists the services that receive data, and which feature uses them.
-- **Command network access** can limit the assistant's commands to the sites you list.
-- **Export all local data** writes the workspace's sessions, memory, and local knowledge index, and the
-  app's settings and providers, to one unencrypted file.
-- **Storage use** shows the space each area takes and can delete chats after 7, 30, 90, or 365 days
-  without activity. Logs older than 30 days are removed at start.
-- **Data management** exports or purges the sessions. Memory and Knowledge have the same controls for
-  their own data.
+  history, bookmarks, and tabs with a key that the system keychain protects. Exports still give
+  readable files.
+- **Hidden from the model** replaces keys and passwords with placeholders before a chat is sent.
+  **Hide personal details** adds emails, phone numbers, card numbers, and similar data, and **Hide a
+  term** adds your own words. Text in images, PDFs, and audio is still sent, and coding agents get
+  prompts and files as they are.
+- **Kept by providers** has **Ask providers to keep less**. The section shows only when an installed
+  provider offers it.
+- **Configured data destinations** is a read-only list of the services that receive data and the
+  feature that sends it. **Review agents** opens Coding and **Review plugins** opens Plugins.
+- **Command network access** has **Only allowed sites**, a list of sites, and **Add a site**. It
+  limits the commands that run in the sandbox; commands that run outside it are not limited.
+- **Export all local data** has **Export everything**, which writes one readable file.
+- **Storage use** shows **Total app data** and the space of each area. **Delete old chats** is
+  **Never**, or after 7, 30, 90 or 365 days without activity. Logs older than 30 days are removed
+  when Kucedr starts. **Memory controls** and **Knowledge controls** open those pages.
+- **Data management** has **Export** and **Purge** for the chat sessions.
+
+Privacy Mode has no control here or anywhere else: it is switched off in code. See
+[Privacy](../PRIVACY.md).
 
 ## App
 
 ### General
 
-General provides:
+`/settings/general`. Every control saves at once. The sections, in order:
 
-- the application name, version, and update channel: **Stable**, **Beta**, or **Off**;
-- sound feedback, notifications, the tray icon, and **Keep Computer Active**;
-- window size;
-- English or Italian, interface size, chat text size, full-width chat, chat outline, font, and icon stroke;
-- an appearance theme from an installed plugin, and light, dark, or system mode;
-- sidebar translucency on macOS;
-- the media permission pages;
-- buttons that open the application-data and data folders;
-- links to help and to the legal documents.
+- **Information**: **Name**, **Version**, and **Updates**, which is **Stable** (the default),
+  **Beta**, or **Off**.
+- **Application Behavior**: **Sound feedback** (off by default), **Notifications**, **Show Tray
+  Icon**, **Keep Computer Active**, and **Get help**, which opens the help page in the browser.
+- **Layout**: **Window size** resizes this window and sets the size of new ones: 650×850, 900×700,
+  1000×700, 1200×800 (the default), or 1440×900.
+- **Appearance theme**:
+  - **Language**: English or Italiano.
+  - **Interface size**: 100, 110, 125, 150, 175 or 200 %.
+  - **Chat text size**: **Extra Small** to **Extra Large**; **Medium** is the default.
+  - **Full width chat** (off by default) and **Chat outline** (on by default).
+  - **Font**: **Inter** (the default), **Atkinson**, or **System**.
+  - **Icon stroke**: a slider from 0.5 to 3 in steps of 0.25; 1 is the default.
+  - **Appearance theme**: **Default**, or a theme of an enabled plugin.
+  - **Theme**: system, light, or dark; dark is the default.
+  - **Sidebar translucency**, on macOS only.
+- **Microphone, camera and screen**: three rows that open the pages below.
+- **Data**: **Application Data** and **Data Folder**, each with **Open Folder**.
+- A second **Information** section: Terms of Service, Privacy Policy, License, Third-Party Notices,
+  and Security Policy, which open in the browser.
 
-Microphone, Camera, and Screen each have a page:
+Microphone, Camera, and Screen each have a page under `general/media`:
 
-- They show the operating-system permission status, request access, and open the system settings.
-- The microphone page also chooses the input device.
-- Each page has a recording test with playback and a retry action.
+- The microphone page chooses the input device (**System default** or one device) and the
+  **Dictation language**: **Automatic**, **English**, or **Italiano**.
+- **System permissions** shows the row of that one permission, where the system has one: all three
+  on macOS, microphone and camera on Windows, none on Linux.
+- **Recording test** records a short sample with **Start test** and **Stop**, plays it back, and
+  offers **Record again**.
 
-On platforms where the operating system gives no explicit status, the permission status stays
-unknown. The screen test asks which display or window to record when there is more than one.
+See [Desktop](DESKTOP.md) for updates, the tray, notifications, and themes, and
+[Media](../MEDIA.md) for dictation and recordings.
 
 ### Shortcuts
 
-Shortcuts is a read-only list, grouped into Application, Chat, Workspace editor, Browser, and
-Terminal.
+`/settings/shortcuts`. A read-only list in the groups **Application**, **Chat**, **Workspace
+editor**, **Browser**, and **Terminal**. A shortcut that has no key on the current system is left
+out. Shortcuts cannot be changed.
 
 ### Workspaces
 
-Workspaces lists the workspaces and creates new ones. Each has a page with:
+`/settings/workspaces`. The page lists the workspaces with their folder and marks the one of **This
+window**. **New workspace…** asks for a folder, then for the details, and opens the new workspace's
+page. **Evidence bundle** has **Check a bundle…**, which checks a bundle exported from a sealed
+case.
 
-- its name, picture, color, and shape;
-- its folder, which can be opened and, except for Personal, located again;
-- the **Sealed case** switch with the case log, captures, trusted timestamps, and evidence export;
-- the connection for new browser tabs;
-- the number of chats, and how many are running or waiting;
-- buttons that switch this window to the workspace or open it in its own window;
-- **Delete workspace**, confirmed by typing its name. Its chats move to Personal unless you choose to
-  delete them, its bots are deleted with their tasks and memory, and its folder is kept.
+Each workspace has a page with these sections:
 
-Personal cannot be renamed, sealed, or deleted. See [Workspaces](../WORKSPACES.md).
+- **Profile**: **Workspace name** with **Save** (at most 64 characters), **Picture** (PNG, JPEG or
+  WebP up to 5 MB), **Color** (10 presets), and **Shape** (**Circle**, **Rounded square**,
+  **Square**, **Hexagon**, or **No avatar**).
+- **Folder**: **Open folder**, **Locate folder…**, and **Excluded folders** with **Exclude
+  folders…**, for folders that Files does not show and that the assistant and the bots neither read
+  nor change.
+- **Case**: the **Sealed case** switch. A sealed case adds the **Case log** with **Export
+  evidence…**, **Trusted timestamps** with the address of a timestamp service and **Timestamp the
+  log**, and the list of captures.
+- **Browser**: **Connection for new tabs**: **Direct**, **Private**, **Tor**, **Proxy**, or **VPN**.
+- **Data**: the number of chats, how many are running or waiting for you, and the workspace's ID.
+- **Window**: **Switch to this workspace** and **Open in new window**.
+- **Delete**: **Delete workspace** opens a dialog that lists what is removed, has a checkbox to
+  delete the chats too, and asks you to type the workspace's name. Without the checkbox the chats
+  move to Personal. The folder and its files are kept.
+
+Personal has no name field, **Locate folder…**, **Excluded folders**, **Case**, or **Delete**. See
+[Workspaces](../WORKSPACES.md).
 
 ## Agents
 
 ### Chat
 
-Chat sets the defaults for new chats:
+`/settings/agent`. The page sets the models of the assistant and leads to its tools and history.
 
-- **LLM Model**, with the model's own options, and **Compaction model**. A workspace other than
-  Personal has a **Use default model** switch and otherwise keeps its own model.
-- **Subagent model**, which runs the subagents. Without one they use the chat's model.
-- **Speech synthesis** and **Transcription** models.
-- **Run budgets**.
-- Music, image, and video models.
-- **Tools** and **MCP tools**, each with a permission per tool: **Always Allow**, **Allow for 1 hour**,
-  **Ask**, or **Deny**.
-- **Chat history**, which lists stored and archived chats, deletes them after confirmation, and opens
-  their folder.
+- **Use default model**, in a workspace other than Personal: the workspace follows the chat model
+  of Personal until the switch is turned off.
+- **LLM Model**: the chat model. Its page, `agent/llm`, also has the model's own options.
+- **Compaction model**: the model that summarizes older messages. **Disabled** means the chat's own
+  model.
+- **Subagent model**: the model that runs the subagents. **Disabled** means the chat's own model.
+- **Speech synthesis** and **Transcription**: the models that read replies aloud and turn speech
+  into text.
+- **Run budgets**: **Model turns per run** and **Tokens per run**, saved with **Save limits**. An
+  empty field means no limit.
+- **Models**: **Music**, **Image**, and **Video**, each with a page for the model and its options.
+- **Tools**, **MCP tools**, and **Chat history** open the pages below.
 
-Run budgets set optional turn and token limits for each new main chat run. Leave either field empty to disable that limit. Token checks use estimated input before sending and provider usage when available afterward. When the next call exceeds the allowance, the user can stop or continue for one call. Compaction and subagent calls made during the run count toward both limits when each call ends; the run pauses only before its next main call. Memory updates run after the reply and are not limited. Background runs have no run budget; a background task on a model sets its own ceilings: tokens per run, which stops the run before a model call that could pass it, and cost per month, which holds the next run once reached or while a call of the month has no known cost.
+Run budgets set optional turn and token limits for each new main chat run. Token checks use
+estimated input before sending and provider usage when available afterward. When the next call
+exceeds the allowance, the user can stop or continue for one call. Compaction and subagent calls
+made during the run count toward both limits when each call ends; the run pauses only before its
+next main call. Memory updates run after the reply and are not limited. Background runs have no run
+budget; a background task has its own ceilings.
+
+See [Agent](../AGENT.md) for runs, budgets, and compaction, and [Media](../MEDIA.md) for the media
+models.
+
+### Tools
+
+One page serves three agents: `agent/tools` for the chat, `voice/tools` for voice, and
+`tasks/tools` for background tasks. It has a **Search tools** field and one row per tool, with
+**Search web** first. Each row has one control with four choices: **Always Allow**, **Allow for 1
+hour**, **Ask**, or **Deny**. A new tool starts on **Always Allow**. The voice and task pages list
+only the tools those agents can have. The page's description names models and a search service, but
+the page holds permissions only.
+
+`agent/mcp-tools` does the same for the tools of each MCP server, for the chat only. **Show tools**
+opens a server's saved tool list, and **Set all** applies **Always allow all**, **Ask for all**, or
+**Deny all**. A server whose tools were never listed points to **Test** on its own page.
+
+See [Tools](../TOOLS.md) and [Permissions](../PERMISSIONS.md).
+
+### Chat history, voice history, and task history
+
+`agent/chathistory`, `voice/history`, and `tasks/history` are one page for three kinds of sessions.
+It lists the sessions, then an **Archived** section, with **Unarchive** and delete per row. The menu
+in the page header has **Open chat history folder** and **Delete all chat history**, or **Clear
+history** on the voice and task pages. Every deletion asks first.
 
 ### Voice
 
-Voice chooses the realtime model and voice for live conversations, the permission of each voice tool,
-and lists previous voice sessions.
+`/settings/voice`. The first row chooses the realtime model and voice of live conversations; its
+page, `voice/model`, has the same choice with the model's options. **Tools** and **Voice history**
+open the pages above. See [Media](../MEDIA.md).
 
 ### Editor
 
-Editor holds the reading and writing preferences of the Workspace editor: full width, theme, font,
-heading font, and text size. It also selects the AI model that edits text, the image model with its
-default aspect ratio, and the voice model with its default voice.
+`/settings/editor`. The settings of the Workspace editor:
+
+- **Full width**, **Theme**, **Font**, **Heading font**, and **Text size** for reading and writing.
+- **AI model**: the model that edits text.
+- **Image model** with **Default aspect ratio**.
+- **Voice model** with **Default voice**.
+
+See [Workspace](WORKSPACE.md).
 
 ### Coding
 
-Coding lists the coding agents that a chat, a bot, a background task, or the assistant's channel can run
-on in place of a model. Each has a page with its account or API key, default model, effort, and **Full
-access**. Without full access, a coding agent asks before it runs a command or changes a file it may not
-change on its own; the request waits under **Activity** in the title bar.
+`/settings/coding`. The page lists the coding agents that plugins provide. A chat, a bot, a
+background task, or a channel can run on one in place of a model.
+
+- **Agents**: one row per agent. An agent that runs inside Kucedr has a model picker. An agent with
+  its own account has **Sign in**, **Add account**, **Sign out**, or **Check**, which starts the
+  agent to see whether you are signed in. With none installed the row reads **No coding agent
+  installed**.
+- **Approvals**: the row **Ask before acting** explains that an agent asks before it runs a command
+  or changes a file it may not change on its own, and that the request waits under **Activity**.
+
+An agent's page has **Account** (for an agent with its own account), **Model** with the default
+model and **Effort** (**Off**, **Minimal**, **Low**, **Medium**, **High**, **Extra high**, or
+**Max**), and **Approvals** with **Full access**, which lets new sessions of the agent change files,
+run commands, and use the network without asking. See [Coding](../CODING.md).
 
 ### Background tasks
 
-Background tasks lists the tasks of this workspace with what starts them and their cost of the month.
-A badge marks a task that waits for your approval, failed its last run, or is held by its ceiling. The page
-also links to the default task model, the task tools, the run history, and **Reports**, where finished runs
-leave their results.
+`/settings/tasks`. The first rows open the default task model (**LLM Model**), **Tools**, **Task
+history**, and **Reports**, which shows the number of unread reports. **Scheduled tasks** lists the
+tasks with what starts each one and its cost of the month. A badge marks a task that waits for you
+(**Needs your approval**), failed its last run (**Failed**), or is held by its ceiling (**Ceiling
+reached**, **Cost unknown**). **New task** opens the form.
 
-The task form has:
+The form, at `tasks/new` and `tasks/:taskId/edit`, has:
 
-- a name, instructions, model, and the tools the task may use;
-- a five-field cron schedule, at most every five minutes. Without one, the task runs only on
-  **Run now** or one of the triggers below;
+- **Name** and **Instructions**;
+- **Schedule**: a cron expression. A task runs at most once every 5 minutes. Without a schedule it
+  runs only on **Run now** or one of the starts below;
+- **Model**: the default task model or one of your choice;
 - **Run missed runs at start**;
-- **Propose changes**, which works on a copy of the folder until you accept or discard the result in
-  Reports;
-- **Run when files change**, with a folder, a file ending, and a quiet period;
-- **Run on webhook**, available once the task is saved, for programs on this computer;
-- a queue of items, one per run, with retries;
-- ceilings on tokens per run and cost per month.
+- **Propose changes**, which works on a copy of the folder until you accept or discard the result
+  in Reports;
+- **Run when files change**: a folder, a file ending, and a quiet period of 5 to 3600 seconds, 30
+  by default;
+- **Run on webhook**, once the task is saved: **Create token**, **New token**, and **Remove**, with
+  the address to call. The token is shown once;
+- **Queue**: items, one per line, one per run, with 0 to 5 retries per item, 2 by default;
+- **Ceilings**: tokens per run and cost per month. A new task starts with 200,000 tokens and
+  5 USD;
+- **Allowed tools**: the tools the task may use.
 
-A task's page runs or stops it, opens the form, shows its history, and deletes it after confirmation.
-The assistant can also create and change tasks in a chat. A task it creates waits until you choose
-**Approve** on its page, and so does one it changes in what it may do: its instructions, start, folder, tools,
-skills, model, limits or **Propose changes**.
+A task's page shows its details, instructions, tools, skills, MCP tools, queue, ceilings, and
+**Session History**, with **Edit**, **Run now** or **Stop**, and **Delete**. A task that waits for
+approval has **Check settings**, which opens its page outside Settings, where it is approved.
 
-The **Background tasks** of the Home sidebar open the same tasks on a page of their own. It has settings the
-form leaves out: the other starts, such as a web page that changes or another task that ends, a coding agent
-in place of the model, a folder, skills, and MCP tools. They save as they change.
+**Reports**, at `tasks/inbox`, lists what each run reported, newest first, with **Open chat**,
+**Open task**, **Mark as read**, and **Mark all as read**. A run with **Propose changes** shows the
+proposed files there with **Accept** and **Discard**.
+
+The **Background tasks** of the Home sidebar open the same tasks on a page of their own, which has
+settings this form leaves out: the other starts, a coding agent in place of the model, a folder,
+skills, and MCP tools. The queue and **Run missed runs at start** are set only here. See
+[Tasks](../TASKS.md).
 
 ### Agent white board
 
-The page lists what the bots, their tasks and the assistant wrote on the white board of the workspace, with
-what each bot mentioned in a note with `@` did with it, and deletes notes. The board is shared: it is not
-messages from one bot to another.
+`/settings/board`. The page lists what the bots, their tasks, and the assistant wrote on the white
+board of the workspace, newest first. Under each note, every bot mentioned in it with `@` has a row
+with its state: **Waiting**, **Deciding**, **Skipped**, **Working**, **Done**, or **Failed**. A
+note can be deleted. Nothing is written or changed here. See [Bots](../BOTS.md).
 
 ## Brain
 
 ### Memory
 
+`/settings/memory`.
+
 - **Automatic Memory** captures facts and summaries from new chats. **Use Memory** adds them to the
   assistant's context.
-- **Memory Model** and **Memory Type** (**Facts**, **Summaries**, or **Facts and summaries**) decide how
-  they are written.
-- **What the assistant remembers** lists each item with its section, the chat it came from when known,
-  and the date it was added. Items can be edited or deleted, and the change applies at once.
+- **Memory Model** chooses the model that writes them; its page, `memory/model`, has the model's
+  options. **Memory Type** is **Facts**, **Summaries**, or **Facts and summaries**.
+- **What the assistant remembers** lists each item with its section, the chat it came from when
+  known, and the date it was added. Items can be edited or deleted, and the change applies at once.
 - **Retired** lists replaced or expired items, which the model no longer sees.
-- Each bot with its own memory has a list of what it remembers.
-- **Data management** exports or purges saved memory.
+- **What {name} remembers** is one section per bot that has memory, with delete per item.
+- **Data management** has **Export** and **Purge** for saved memory.
+
+See [Memory](../MEMORY.md).
 
 ### Knowledge
 
+`/settings/knowledge`.
+
 - **Enable Knowledge** turns on indexing and search.
-- **Source folders** are indexed with their subfolders. Skipped files are listed with the reason.
-- **Embedding** selects the embedding model and records consent to send it document text.
-- **Storage** is Local SQLite or a vector database script from a plugin, set up under **Scripts**. Without a key there,
-  Vector DB uses the one of the Pinecone plugin. A
-  remote database needs its own consent.
-- **Indexing** runs now or on a schedule and shows progress, the last run, and the next one.
-- **Search** sets the minimum similarity and tests a query.
-- **Data management** exports or purges the local index, and purges the remote copies.
+- **Source folders**: **Choose folder** adds a folder, which is indexed with its subfolders. Each
+  row shows its files, passages, and when it was indexed.
+- **Embedding**: **Embedding model**, and **Allow embedding access**, the consent to send document
+  text to that model. Changing the model asks for it again.
+- **Storage**: **Database** is **Local SQLite** or a vector database of a plugin, with **Index
+  name** and, for a remote database, **Store plaintext knowledge in the vector database**.
+  **Configure databases** opens Scripts.
+- **Indexing**: the status, **Run indexing** or **Cancel**, a row that opens the skipped files with
+  the reason for each, **Published index**, **Last run**, and **Indexing frequency**: **Off**,
+  **Every 4 hours**, **Every 12 hours**, **Every day**, **Every week**, or **Custom schedule** with
+  a cron expression and a time zone.
+- **Search**: **Minimum similarity**, and **Test query** with **Search**.
+- **Data management**: **Export** and **Purge** for the local index, and **Purge** for the remote
+  copies.
+
+See [Knowledge](../KNOWLEDGE.md) and [Knowledge vector script](../KNOWLEDGE_VECTOR.md).
 
 ### Cloud
 
-Cloud backs up folders to S3-compatible storage. It selects the folders, whether every workspace is
-included, a maximum file size, and exclude patterns. **Backup** and **Restore** run in the background. A
-backup can be stopped; a restore replaces matching local files and keeps the others. Automatic backups run
-from every 15 minutes to every 7 days, or on a custom schedule, while Kucedr is open.
+`/settings/cloud`. Cloud backs up folders to S3-compatible storage.
 
-**Storage service** selects the script that runs the backup. Its bucket, keys, and backup passphrase are
-on the script's own page. See [Backup](../BACKUP.md).
+- **Folders**: **Add folders** (at most 32), **Include workspaces**, which adds the folder of every
+  workspace, **Maximum file size (MB)**, and **Exclude patterns**, one regular expression per line.
+- **Backup** and **Restore** run in the background. A backup can be stopped. **Restore** asks first;
+  it replaces matching local files and keeps the others.
+- **Automatic backups**: **Backup interval** is **Off**, from **Every 15 minutes** to **Every 7
+  days**, or **Custom schedule** with a cron expression. Scheduled backups run while Kucedr is open.
+- **Storage service** selects the script that runs the backup. **Configure** opens the script's
+  page, which holds the bucket, the keys, and the backup passphrase.
+
+See [Backup](../BACKUP.md).
 
 ## Access
 
 ### Permissions
 
-**System permissions** lists what Kucedr can use, each with its reason, its state
-and one button that asks, or that opens the system's settings once only the user can change it there:
+`/settings/agent/permissions`. The page header has **Reset** and **Save**.
 
-- macOS: Microphone, Camera, Notifications, Local Network (from macOS 15 on) and Screen Recording, which
-  comes last because it takes effect only after a reopen. macOS does not tell an
-  app whether Notifications and Local Network are allowed, so these two never show a state. Once asked
-  for, their rows say what to do when no question appeared. No link leads straight to Local Network, so
-  its row names the place in System Settings.
-  Files and folders only opens the system's settings, since macOS asks for a place when it is
-  first opened. A note says that skipped notifications stay off, that macOS asks later for the others, and
-  by itself for folders and for control of other apps;
-- Windows: Microphone and Camera, with what its privacy settings say;
+**System permissions**, on macOS and Windows, lists what Kucedr can use, each with its reason, its
+state and one button that asks, or that opens the system's settings once only the user can change it
+there:
+
+- macOS: Microphone, Camera, Notifications, Local Network (from macOS 15 on) and Screen Recording,
+  which comes last because it takes effect only after a reopen. macOS does not tell an
+  app whether Notifications and Local Network are allowed, so these two never show a state.
+  **Files and folders** only opens the system's settings, since macOS asks for a place when it is
+  first opened;
+- Windows: Microphone and Camera;
 - Linux: none.
 
-- **Command sandbox** shows whether commands are isolated, checks again, and sets the sandbox up on
-  Windows. On Windows it also says that commands reach places open to every user of the PC. On Linux the
-  check starts the sandbox once and names the cause when it fails: missing programs, or a system that
-  blocks it.
-- **Locations** lists trusted and blocked folders for reading, writing, and running commands. The
-  workspace is always trusted. Blocked folders win over trusted ones, also inside the workspace.
-- **Agents** lists the tools you always allow for chat, voice, and tasks, and can revoke them.
-- **Recent activity** lists the latest tool uses and what was decided.
-- **Protected locations** lists the folders that are always blocked.
+Below it:
 
-Locations change after **Save**. **Reset** restores the defaults at once.
+- **Command sandbox** shows whether commands are isolated (**Ready**, **Setup required**, or
+  **Unavailable**), has **Check again**, and on Windows **Set up sandbox**. On Windows it also says
+  that commands reach places open to every user of the PC. On Linux it names the cause when the
+  sandbox does not start.
+- **Locations** lists trusted and blocked folders for **Read**, **Write**, and **Execute**. The
+  workspace is always trusted. Blocked folders win over trusted ones, also inside the workspace. A
+  row is added with a folder path, **Trusted** or **Blocked**, and the three kinds.
+- **Agents** has a row for the **Chat agent**, the **Voice agent**, and **Scheduled tasks** with the
+  tools each is always allowed, and **Revoke all**.
+- **Recent activity** lists the latest tool uses and what was decided.
+- **Protected locations** lists the folders that are always blocked, the excluded folders of the
+  workspace included.
+
+Locations change after **Save**. **Reset** restores the defaults at once. The locations apply to
+Kucedr's own agents; a bot on a coding agent follows that agent's rules. See
+[Permissions](../PERMISSIONS.md).
 
 ### Browser
 
-- Import bookmarks, history, the search engine, and sign-ins from other browsers, and passwords from a
-  CSV file.
-- See what is stored, clear history or site data, and delete bookmarks.
-- Choose the search engine, whether the assistant's pointer is drawn, and whether tabs reopen at start.
-- Set up the Tor and proxy connections that tabs can use. A VPN needs a plugin that provides one; none
-  does yet.
+`/settings/browser`. The page has panels without headings, in this order:
 
-Passwords, addresses, and bookmarks each have a page to add, edit, and delete entries. History has a
-page to search and delete visited pages. A primary password can lock the saved passwords.
+- **Import browsing data** finds the browser profiles on this computer and imports the ones you
+  tick. On macOS it starts with **Find browsers**. **From a file or folder** imports an exported
+  file or a profile folder.
+- Four checkboxes choose what is imported: **Bookmarks**, **History**, **Default search engine**,
+  and **Sign-ins**.
+- **Passwords** imports a CSV file and opens the Passwords page. **Addresses** opens its page.
+- **Bookmarks** and **History** open their pages. **Stored in Kucedr** has **Clear history** and
+  **Delete all bookmarks**, and **Cookies and site data** has **Clear**.
+- **Search engine** is DuckDuckGo, Google, Bing, Brave, Ecosia, Qwant, or Startpage. **Show the
+  agent's pointer** draws a pointer where the assistant clicks. **Reopen tabs at start** restores
+  the tabs of the last session.
+- **Connections** sets the **Tor** address (empty means automatic, with **Check**) and the **Proxy**
+  address, saved with **Save**. The **VPN** row needs a VPN provider: none ships, and no plugin can
+  add one in this version. The **Tab routing** text names Privacy Mode, which is switched off in
+  code.
+
+The four pages below it:
+
+- **Passwords**: search, **Add password**, edit, delete with **Undo**, show for 60 seconds, copy,
+  **Export**, and **Delete all passwords**. **Never saved** lists the sites where you chose not to
+  save. **Primary password** can lock the saved passwords; it needs at least 8 characters.
+- **Addresses**: add, edit, and delete the names, emails, phone numbers, and postal addresses
+  offered on forms.
+- **Bookmarks**: search, **Add bookmark**, **Add folder**, move, **Export…**, and delete with
+  **Undo**.
+- **History**: search, delete one page, or **Clear history**.
+
+See [Browser](../BROWSER.md) and [Browser routes](../BROWSER_ROUTES.md).
 
 ### Bot network
 
-**Allow the bot network** is off by default and needs a Kucedr account. When it is on, a bot you mark as
-reachable takes tasks from other users' bots, and your bots can hand tasks to theirs. No bot is listed
-there yet. The page shows the address of your account.
+`/settings/messaging`. **Allow the bot network** is off by default and needs a Kucedr account;
+signed out, the switch is disabled. When it is on, the page shows a notice about tasks from other
+people's bots and **Your address**, under which other bots reach this account. See
+[Bots](../BOTS.md).
 
 ### Channels
 
-A channel plugin connects the assistant to a chat app such as Telegram. **Add** connects another account of
-the chat app to one of your bots. Each channel has a switch, a status, and its settings. **Get a code**
-links a phone: send `/link` and the code from it within ten minutes. See [Channels](../CHANNELS.md).
+`/settings/channels`. A channel plugin connects a chat app such as Telegram. Without one the page
+shows **No channel is installed** and **Open plugins**. Each channel is a section with a switch,
+which stays disabled until the required settings are saved, and these rows:
+
+- **Status**, and the channel's own settings, each with **Save** or **Change**;
+- **Link a phone** with **Get a code**: send `/link` and the code from the phone within ten minutes;
+- one row per linked phone with **Unlink**;
+- **Bot**, on a channel you added, for the bot that answers in it, and **Remove this channel**;
+- **Another {name} account** with **Add**, after the last channel of a chat app.
+
+The sidebar footer also opens the channels in a window of their own. See
+[Channels](../CHANNELS.md).
 
 ## Extensions
 
 ### Plugins
 
-Plugins shows installed plugins and the catalog together, with search and categories. A plugin can be
-installed, updated, enabled, disabled, and uninstalled. Built-in plugins cannot be uninstalled, and the
-core plugin is always on.
+`/settings/plugins`. One list shows the installed plugins and the catalog, with **Search plugin** and
+category filters, **Built-in** and **Downloaded** first. An installed plugin has **Update** when the
+catalog has it, and a menu with **Disable** or **Enable** and **Uninstall**. A plugin of the catalog
+has **Install**. Built-in plugins cannot be uninstalled, and the core plugin is always on.
 
-A plugin's page shows its details, its configuration, and what it contains: models, remote and local MCP
-servers, vector databases, services, apps, skills, themes, and scripts. A model provider is connected
-here with its API key or sign-in. See [Plugins](../PLUGINS.md).
+- An installed plugin's page shows its ID, author, source, status and version, has **Enable** or
+  **Disable**, **Uninstall**, and **Open folder**, then **Configuration** (an API key, or a sign-in)
+  and one section per kind of content: **Models**, **Remote MCP servers**, **Vector databases**,
+  **Services**, **Apps**, **MCP servers**, **Skills**, **Themes**, and **Scripts**. A model provider
+  is connected here.
+- A catalog plugin's page shows its ID, author, **Requires Kucedr**, categories, contents, and
+  version, with **Install**.
+- An entry's page shows **Details** of one remote MCP server, vector database, or storage entry.
+
+See [Plugins](../PLUGINS.md).
 
 ### Models
 
-Models lists the models of every enabled plugin by type. A model's page shows its limits, supported
-inputs, and list prices. **Your prices** overrides the list prices of a chat model.
+`/settings/models`. A read-only list of the models of every enabled plugin, with search and a filter
+by type. A model's page shows **Details** (ID, type, provider, plugin, limits, list prices, and
+links to its documentation), **Operations**, **Attachments**, and **Supported inputs**. A chat model
+also has **Your prices**: input, cached input, cache write, and output price in USD per 1M tokens,
+from 0 to 10,000, and **In force from**. They replace the list prices for calls the provider reports
+no cost for. See [Providers](../PROVIDERS.md).
 
 ### Skills
 
-Skills lists the installed skills. **Linked folders** adds skill folders that are read in place. A
-skill's page shows its folder, content hash, compatibility, tools, bundled files, and diagnostics; it
-can download the skill and delete it after confirmation. See [Skills](../SKILLS.md).
+`/settings/skills`. **Linked folders** has **Add folder** for folders of skills that are read in
+place, each with a switch and an unlink button. Below it, the skills are listed with description,
+version, author, and **Works with**. A skill's page has **Download**, which copies the skill folder
+to a place you choose, and **Delete**, which asks first and works only for a skill in Kucedr's own
+skills folder. Its sections are **Details** (ID, content hash, format, version, compatibility,
+author, tools, folder, skill file), **Security review** (bundled files and the instructions), and
+**Diagnostics**. See [Skills](../SKILLS.md).
 
-### MCP Servers
+### MCP
 
-The page lists the saved servers, the packages in `~/.kucedr/mcp/servers`, and the services that
-plugins offer but that are not added yet. Search and a **Local** or **Remote** filter narrow the list.
-Turning on an offered service adds it and tests it.
+`/settings/mcp`. The page lists the saved servers, the local server packages, and the services that
+plugins offer but that are not added yet. Search and a **Local** or **Remote** filter narrow the
+list. Each row shows the number of tools and has a switch. Turning on an offered service adds it and
+tests it.
 
-A server's page has its switch, configuration, connection test, OAuth sign-in for remote servers, and
-tools, each with its own permission. Saving a local package writes to its `mcp.json`; other servers are
-written to Kucedr's settings. Registry and connection problems stay visible.
+A server's page has its switch, **Configuration** with **Test**, the sign-in for a remote server,
+and **Tools**, where each tool has its own permission (**Always Allow**, **Ask**, or **Deny**) and
+its **Input schema**. A local package saves to its `mcp.json`; other servers are saved in Kucedr's
+settings. See [MCP](../MCP.md).
 
 ### Scripts, Services, and Apps
 
-- **Scripts** lists the scripts of installed plugins. Storage, vector database, and other scripts with
-  settings are configured on their own page.
-- **Services** lists web search services and stores their API keys. Web search uses the first service
-  that has a key.
-- **Apps** opens an installed app or its details, where the window can be configured. See
-  [Apps](../APPS.md).
+- **Scripts**, `/settings/scripts`, lists the scripts of installed plugins with search and category
+  filters. A script's page shows its version, category, author, code fence, and plugin, then
+  **Configuration**: the S3 form with bucket, region, endpoint, keys, and **Backup passphrase** for
+  a storage script, an **API key** for a vector database script, or the script's own settings. See
+  [Plugin scripts](../PLUGIN_SCRIPTS.md).
+- **Services**, `/settings/services`, lists the services of plugins, such as web search. A service's
+  page stores its **API key**.
+- **Apps**, `/settings/apps`, lists the installed apps with **Open**. An app's page has **Open** and
+  **Open in window**, and for an app that can run in a window **App settings**: default or custom
+  **Window values** (sizes as whole numbers from 1 to 32768, resizing, maximizing, frame,
+  transparency, always on top, window type, title bar style), with **Save settings** and **Reset to
+  app defaults**. They apply the next time the app opens. An app of a plugin has no delete button;
+  uninstall or disable the plugin. See [Apps](../APPS.md).
 
 ### Providers
 
-Providers is outside the sidebar. It lists model providers and web search services with their API key or
-sign-in, connects a custom provider by URL, and lists the MCP services that plugins offer.
+`/settings/providers` is outside the sidebar; the command menu opens it. It has a card per model
+provider with its API key or sign-in, a **Custom provider** card that connects a provider by
+**URL** and **API key**, a **Search** section with the search services, and **Default MCP** with
+the MCP services that plugins offer. Some hints in the app point to "Settings › Providers"; this is
+the page they mean. See [Providers](../PROVIDERS.md).
 
 ## Loading, errors, and current limitations
 
 - Pages show a skeleton while their code loads, then rows, empty states, and inline notices for their own
   data.
 - A detail page shows a missing-item state or returns to its parent when an ID is not valid.
-- There are no Image, Video, or Audio studio pages. Media models are selected in Chat, and generated files
-  are saved to the Library by default.
-- **Purge** and app deletion ask first with a native confirmation, where **Cancel** is the default.
+- There are no Image, Video, or Audio studio pages. Media models are selected in Chat.
 - Permissions **Reset** is immediate.
-- MCP Servers has no control to add a custom server or to remove a saved one.
+- MCP has no control to add a custom server or to remove a saved one.
 - A model selector shows no model as chosen when none is saved, or when the saved one is gone.
 - Pages with a **Save** action do not warn before navigation with unsaved changes.
 - Some optimistic application, assistant-option, channel, and folder actions do not surface a
@@ -425,25 +705,17 @@ sign-in, connects a custom provider by URL, and lists the MCP services that plug
 
 ## Implementation reference
 
-- [Settings routes](../../src/renderer/src/router.tsx)
-- [Navigation catalog](../../src/renderer/src/pages/settings/navigation.ts)
-- [Settings layout](../../src/renderer/src/pages/settings/Layout.tsx)
-- [Settings sidebar](../../src/renderer/src/pages/settings/Sidebar.tsx)
-- [Command menu](../../src/renderer/src/experience/CommandMenu.tsx)
-- [Shared Settings components](../../src/renderer/src/pages/settings/components/index.tsx)
-- [General](../../src/renderer/src/pages/settings/pages/general/Page.tsx)
-- [System media settings](../../src/renderer/src/pages/settings/pages/general/media/)
-- [Privacy settings](../../src/renderer/src/pages/settings/pages/privacy/Page.tsx)
-- [Chat settings](../../src/renderer/src/pages/settings/pages/assistant/Page.tsx)
-- [Task settings](../../src/renderer/src/pages/settings/pages/tasks/Page.tsx)
-- [Knowledge settings](../../src/renderer/src/pages/settings/pages/knowledge/Page.tsx)
-- [Cloud settings](../../src/renderer/src/pages/settings/pages/cloud/Page.tsx)
-- [Permissions settings](../../src/renderer/src/pages/settings/pages/permissions/Page.tsx)
-- [Plugin settings](../../src/renderer/src/pages/settings/pages/plugins/Page.tsx)
-- [MCP settings](../../src/renderer/src/pages/settings/pages/mcp/Page.tsx)
-- [Provider settings](../../src/renderer/src/pages/settings/pages/providers/Page.tsx)
-- [Settings tests](../../tests/unit/renderer/settings-page.test.tsx)
-- [Assistant settings tests](../../tests/unit/renderer/assistant-settings.test.tsx)
-- [Provider settings tests](../../tests/unit/renderer/providers-settings.test.tsx)
-- [Permissions settings tests](../../tests/unit/renderer/permissions-settings.test.tsx)
-- [Knowledge settings tests](../../tests/unit/renderer/knowledge-settings.test.tsx)
+| Part                          | Source                                                             |
+| ----------------------------- | ------------------------------------------------------------------ |
+| Routes and redirects          | `src/renderer/src/router.tsx`                                      |
+| Navigation catalog            | `src/renderer/src/pages/settings/navigation.ts`                    |
+| Dialog and layout             | `src/renderer/src/pages/settings/Layout.tsx`                       |
+| Sidebar groups and search     | `src/renderer/src/pages/settings/Sidebar.tsx`                      |
+| Breadcrumb                    | `src/renderer/src/pages/settings/Breadcrumb.tsx`, `hooks/`         |
+| Command menu                  | `src/renderer/src/experience/CommandMenu.tsx`                      |
+| Shared rows, panels, notices  | `src/renderer/src/pages/settings/components/`                      |
+| One folder per page           | `src/renderer/src/pages/settings/pages/`                           |
+| Chat, tools, history pages    | `src/renderer/src/pages/settings/pages/assistant/`                 |
+| System permission rows        | `src/renderer/src/pages/settings/components/grants.ts`, `access.tsx` |
+| Shortcut list                 | `src/shared/app_types.ts`                                          |
+| Visible labels                | `resources/i18n/en/main.json`                                      |
