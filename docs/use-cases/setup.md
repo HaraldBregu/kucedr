@@ -47,4 +47,4 @@ Use a fresh test profile for first-run scenarios so existing conversations and c
 1. On Home, with the keyboard outside a browser page, press `Cmd+F` on macOS or `Ctrl+F` elsewhere.
 2. Type `theme` in **Search routes and settings...** and choose **Theme**.
 
-**Pass:** The search starts with the second character, and the results list the single setting **Theme** beside the pages that match. Choosing it opens **Settings › General** at the **Theme** row. With the keyboard in a browser page the same shortcut finds in that page instead.
+**Pass:** The search starts with the second character, and the results include the settings **Theme** and **Appearance theme**. Choosing it opens **Settings › General** at the **Theme** row. With the keyboard in a browser page the same shortcut finds in that page instead.
