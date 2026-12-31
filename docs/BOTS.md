@@ -185,7 +185,7 @@ The assistant has the tool `bot` (name "Bot"). Its prompt carries a list of the 
 
 "No" means the action brings no question of its own; the permission settings of the chat still apply. The four that ask do so each time until you allow them for good in the question. They work only in a turn that your own message started: a report from a bot is not your word. For the same reason the assistant gives a coding agent a permission only after you replied to the request.
 
-The assistant is told in its chat when a bot finishes, fails or has a question, so it does not poll. Of a reply 4,000 characters are passed on. A bot started with `send` sees nothing of the assistant's chat, so the task text must carry all it needs.
+The assistant is told in its chat when a bot finishes, fails or has a question, so it does not poll. A bot started with `send` sees nothing of the assistant's chat, so the task text must carry all it needs.
 
 ## Work between bots
 
