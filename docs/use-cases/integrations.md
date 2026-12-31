@@ -19,7 +19,7 @@ Use services or test accounts that you control. Settings configuration alone is 
 
 ## Call a generic MCP server
 
-1. Install a plugin that brings a server, or put a local server package in `~/.kucedr/mcp/servers`. The Microsoft plugin's **Microsoft Learn** server needs no sign-in.
+1. Install a plugin that brings a server, or put a local server package in `mcp/servers` of the app data folder (`~/.kucedr`, or `~/.kucedr_debug` when the app runs from the repository). The Microsoft plugin's **Microsoft Learn** server needs no sign-in.
 2. In **Settings › MCP**, make sure the server is on, open it, run **Test**, and note a name under **Tools**.
 3. In a new chat ask the assistant to call that tool with harmless input, and choose **Allow once** on the permission card.
 
