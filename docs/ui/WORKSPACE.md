@@ -184,7 +184,7 @@ Selecting text shows a small floating toolbar. Its **Text style** button opens *
 
 **Insert from library** opens the dialog **Insert from Library**: "Choose a file. Images are linked from the Library; other files are copied next to this document." It lists the pictures, audio, video and PDFs of the Library, with the field **Search library**. A Library picture is not copied: the link holds the file's place in the Library on this computer, so the document shows the picture only while that file is there. Other Library files are copied into `assets`. The Library is described in [Media](../MEDIA.md).
 
-**Insert from URL** opens the dialog **Insert image from URL**: "The image stays online and is linked, not downloaded." The address must start with `https://` ("Enter a valid https:// URL."), and a description is optional. A picture on the web is not fetched when the document opens. It shows as a **Load image** button and loads on a click, up to 10 MB. In a workspace whose new tabs connect through Tor, a proxy or a VPN the picture is not loaded, and the button then says "Remote images are off in this workspace".
+**Insert from URL** opens the dialog **Insert image from URL**: "The image stays online and is linked, not downloaded." The address must start with `https://` ("Enter a valid https:// URL."), and a description is optional. A picture on the web is not fetched when the document opens. It shows as a **Load image** button and loads on a click, up to 10 MB; an address on this computer or on the local network is not loaded. In a workspace whose new tabs connect through Tor, a proxy or a VPN the picture is not loaded, and the button then says "Remote images are off in this workspace".
 
 ### Unused assets
 
