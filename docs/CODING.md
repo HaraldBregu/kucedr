@@ -118,7 +118,7 @@ A bot's chat on a coding agent shows the agent's switches beside the model list.
 | **Worktree** | The chat works in a git worktree of its own, so the folder's files stay untouched | Cline |
 | Retries | Mistakes in a row before Cline gives up: **Default**, 1, 3, 6, 10 or 20 | Cline |
 
-The `bot` tool can set the same things when it starts a bot on an agent, with retries from 1 to 50.
+The `bot` tool can set approval, plan, fast, ultra, worktree and retries (1 to 50) when it starts a bot on an agent.
 
 ## What such a chat does not have
 
