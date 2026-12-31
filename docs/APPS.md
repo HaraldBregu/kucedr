@@ -123,7 +123,7 @@ Kucedr run from the repository uses `~/.kucedr_debug` instead of `~/.kucedr`.
 - **Files.** A path is relative, with `/` between its parts, and stays inside the app's `files` folder; `.` and `..` parts, backslashes and absolute paths are refused, and so is a path that leads through a link. Content is bytes (`Uint8Array`). A file is written to a temporary name first and then moved into place.
 - **Size.** The code sets no limit on the size of a value, of a file or of the folder.
 - **From a window.** All six `window.app` calls above.
-- **From inside the main window.** Values only. The app posts `{ kucedrStore: <number>, op: 'get' | 'set' | 'delete', key, value }` to `window.parent`, and the host answers with `{ kucedrStore, value }` or `{ kucedrStore, error }`. The `store.js` of the bundled Notes and Homeward apps is a small wrapper that picks the right way.
+- **From inside the main window.** Values only. The app posts `{ kucedrStore: <number>, op: 'get' | 'set' | 'delete', key, value }` to `window.parent`, and the host answers with `{ kucedrStore, value }` or `{ kucedrStore, error }`. The `store.js` that fourteen of the bundled apps share is a small wrapper that picks the right way.
 - **Protection.** `store.json` and the files are written with owner-only file permissions. They are plain files: Kucedr's encryption of its own data does not cover them (see [Privacy](PRIVACY.md)).
 - **Backup.** A backup that includes Kucedr's data folder takes each app's `data` folder and nothing else from `apps/`, so `window.json` is not in it (see [Backup](BACKUP.md)).
 - **Removal.** Disabling or uninstalling the plugin leaves `~/.kucedr/apps/<id>/` in place. The data is there again when the plugin comes back. To remove it, delete the folder.
