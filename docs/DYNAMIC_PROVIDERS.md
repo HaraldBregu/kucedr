@@ -152,7 +152,7 @@ The tables below say what each id calls. Paths are relative to the base URL unle
 | `interactions` | `stt_interactions.ts` | Yes | No | POST to `interactions` with the audio inline, key in `x-goog-api-key`. |
 | `paas-transcriptions` | `stt_paas.ts` | Yes | No | POST to `/api/paas/v4/audio/transcriptions`. |
 | `multimodal-generation` | `stt_generation.ts` | Yes | No | POST to `/api/v1/services/aigc/multimodal-generation/generation` with the audio inline. |
-| `duplex-asr` | `stt_duplex.ts` | No | Yes | A socket at the base URL. |
+| `duplex-asr` | `stt_duplex.ts` | No | Yes | A socket at `/api-ws/v1/inference` on the base URL's host. |
 
 ### Text to speech (`tts`)
 
