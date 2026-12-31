@@ -153,7 +153,7 @@ Every MCP tool has the id `mcp__<server id>__<tool name>`.
 
 ## Single tools: off, on and picked
 
-- **Off for everyone.** **Deny** on a tool under **Tools** on the server's page leaves that tool out of every run.
+- **Off.** **Deny** on a tool under **Tools** on the server's page is the tool's default for every agent. It removes the looser grants that exist, and a denied tool is left out of the run.
 - **For the chat.** **Settings › Chat › MCP tools** (`/settings/agent/mcp-tools`) sets each tool for the main chat: **Always Allow**, **Allow for 1 hour**, **Ask** or **Deny**.
 - **For a bot, a task or a channel.** The row **MCP tools** picks the tools it may use. A bot and a new task have none until you pick some. See [Who gets which tools](#who-gets-which-tools).
 
