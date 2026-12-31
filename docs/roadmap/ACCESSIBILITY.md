@@ -38,4 +38,4 @@ Part of the [Roadmap](README.md). Status: 4.1–4.4 built 2026-11-24; 4.5 open.
   explicit go.
 - **The browser pane (3.9).** It is a real web view (built since 2026-11-20), so a screen reader can read the
   page inside it. Its toolbar and tabs need names and keyboard access like any other control; see
-  the [Embedded agent browser plan](../AGENT_BROWSER_PLAN.md).
+  [Browser](../BROWSER.md).
