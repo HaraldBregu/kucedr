@@ -94,7 +94,7 @@ A task can have up to 10 triggers: "Any one of these starts it. Pick a kind to a
 
 ### The 5-minute gap
 
-No trigger starts a task more often than every 5 minutes. A cron expression whose times lie closer together is refused, and a page is checked every 5 minutes at the least. A file change that comes within 5 minutes of the end of the task's last run waits until the gap has passed, a web request is answered 429, and a computer signal is dropped. For a task of the assistant the same holds for a start after a bot or another task. For a task of a bot those two are not held back. A start by hand is never held back.
+No trigger starts a task more often than every 5 minutes. A cron expression whose times lie closer together is refused, and a page is checked every 5 minutes at the least. A file change that comes within 5 minutes of the task's last run waits until the gap has passed, a web request is answered 429, and a computer signal is dropped. A task of the assistant also drops a start after a bot or another task that comes within the gap; a task of a bot is not held back on those two. A start by hand is never held back.
 
 ### Web requests
 
