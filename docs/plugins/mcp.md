@@ -23,7 +23,7 @@ Parsed by `parseLocalMcpServer()` (`mcp_local_parse.ts`):
 
 | Field | Rule |
 |---|---|
-| `id` | Optional; defaults to the folder name or the `servers.json` key. Lowercase kebab-case. |
+| `id` | Optional in `mcp.json`, where it defaults to the folder name; in `servers.json` the key is always the id. Lowercase kebab-case. |
 | `type` | `stdio` (default). `http` is allowed only in `servers.json` entries, and then needs `url`. |
 | `command` | Required for stdio. |
 | `args` | String array. |
