@@ -376,7 +376,7 @@ A bot is an agent with its own prompt, model, tools, and chats. See [Bots](../BO
   you**, what the bot works on, **Last run failed**, or else its short description, the title of its
   latest chat, or **No chats yet**. A bot that works also shows the number of its running sessions.
 - A click opens the chat that waits for the user, or else the latest chat, or else a new one.
-- A right-click offers **New Chat**, **Run now** for each background task, **Edit bot**, **Copy bot**,
+- A right-click offers **New Chat**, **Run now:** with the name of each background task, **Edit bot**, **Copy bot**,
   **Move to workspace**, **Copy to workspace**, and **Delete bot**.
 - With more than three bots the list scrolls and resizes between three and six rows. With more than
   ten it has **Search** and **Sort** (**Date created**, **Latest activity**, **Name**).
