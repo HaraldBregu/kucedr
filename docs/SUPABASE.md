@@ -177,7 +177,8 @@ SUPABASE_PUBLISHABLE_KEY=sb_publishable_your-key
 - `src/main/cloud/config.ts` accepts a key that starts with `sb_publishable_`, or an older JWT
   whose role is `anon`. The address must be `https` (`http` only on a loopback host) with no user
   name, path, query or fragment. With a missing or refused value the app has no account service:
-  the account state is `unconfigured` and nothing else in the app changes.
+  the account state is `unconfigured`, and the Kucedr models, credits and the bot network cannot be
+  used. The rest of the app works as usual.
 - A development run reads `.env` at start (`src/main/cloud/environment.ts`); a variable already
   set in the environment wins. A packaged app never reads `.env`: `electron.vite.config.ts` writes
   both values into the main process at build time, from the build environment or else from `.env`.
