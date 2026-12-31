@@ -2,7 +2,7 @@
 
 The Google plugin brings four remote MCP servers: Gmail, Google Calendar, Google Drive, and Google Contacts. Each server needs its own sign-in before its tools work in chat. A server that is listed and switched on does not prove that your Google account has authorized it.
 
-For permission-specific examples, see the [Gmail, Calendar, and Drive OAuth scope use cases](google-scopes.md).
+For permission-specific examples, see the [Gmail, Calendar, and Drive OAuth scope use cases](google-scopes.md). Sign-in, the saved tool list and tool permissions are described in the [MCP guide](../MCP.md).
 
 ## Connect a remote Google service
 
