@@ -718,6 +718,6 @@ is the page they mean. See [Providers](../PROVIDERS.md).
 | Shared rows, panels, notices  | `src/renderer/src/pages/settings/components/`                      |
 | One folder per page           | `src/renderer/src/pages/settings/pages/`                           |
 | Chat, tools, history pages    | `src/renderer/src/pages/settings/pages/assistant/`                 |
-| System permission rows        | `src/renderer/src/pages/settings/components/grants.ts`, `access.tsx` |
+| System permission rows        | `src/renderer/src/pages/settings/components/access.tsx`            |
 | Shortcut list                 | `src/shared/app_types.ts`                                          |
 | Visible labels                | `resources/i18n/en/main.json`                                      |
