@@ -205,8 +205,8 @@ The tables below say what each id calls. Paths are relative to the base URL unle
 | `images-sdk` | `tti_sdk.ts` | The `openai` client's image generation. |
 | `images-url` | `tti_url.ts` | POST to `images/generations`. The answer holds an address to download. |
 | `generate-content` | `tti_content.ts` | POST to `models/<model>:generateContent`, key in `x-goog-api-key`. |
-| `polling-url`, `polling-url-references` | `tti_polling.ts` | POST to `metadata.endpoint`, else the model id, key in `x-key`, then polls for the result. The second id sends source images as references. |
-| `api-key`, `image-request` | `tti_keyed.ts` | POST to `metadata.endpoint`, else `/<model id>`, key in `Api-Key`. The second id wraps the input in `image_request`. |
+| `polling-url`, `polling-url-references` | `tti_polling.ts` | POST to `metadata.endpoint`, else the model id, key in `x-key`, then polls for the result. The first id sends a source image in `input_image`, the second in the list `images`. |
+| `api-key`, `image-request` | `tti_keyed.ts` | Key in `Api-Key`. The first id posts to `metadata.endpoint`, else `/<model id>`. The second posts to `/generate` with the input inside `image_request`. |
 | `jwt-task`, `jwt-task-image-list` | `tti_jwt.ts` | A media task at `metadata.endpoint`, else `/v1/images/generations`. The second id sends a source image as `image_list`. |
 | `image-generation` | `tti_imagegen.ts` | POST to `image_generation`. |
 | `generations` | `tti_generations.ts` | POST to `generations/image`, then polls `generations/<id>`. |
