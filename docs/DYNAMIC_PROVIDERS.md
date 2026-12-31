@@ -192,7 +192,7 @@ The tables below say what each id calls. Paths are relative to the base URL unle
 | `task` | `ttv_task.ts` | A media task at `metadata.endpoint`, else `/text-to-video/<model>`. |
 | `jwt-task` | `ttv_jwt.ts` | POST to `metadata.endpoint`, else `/v1/videos/text2video`, with a signed token. Polls `<path>/<task id>`. |
 | `generations` | `ttv_generations.ts` | POST to `generations`, then polls `generations/<id>`. |
-| `video-generation`, `video-generation-content` | `ttv_videogen.ts` | POST to `video_generation`, polls `query/video_generation`, then fetches the file from `files/retrieve`. The second id sends the prompt as a content list. |
+| `video-generation`, `video-generation-content` | `ttv_videogen.ts` | POST to `video_generation`, polls `query/video_generation`, then fetches the file from `files/retrieve`. The second id sends the prompt as a content list, polls `query/video_generation/<id>` and downloads the address the answer gives. |
 | `jobs` | `ttv_jobs.ts` | POST to `/v1/media/<metadata.endpoint or model id>`, key in `X-API-Key`. Polls `/v1/media/jobs/<id>`. |
 | `sync` | `ttv_sync.ts` | One POST to `metadata.endpoint`, else the model id, `Key` authorization. No polling. |
 | `video-synthesis` | `ttv_synthesis.ts` | POST to `services/aigc/video-generation/video-synthesis` with an async header, then polls `tasks/<id>`. |
