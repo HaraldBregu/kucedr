@@ -83,7 +83,6 @@ For the assistant a conversation keeps what it started on: `harness` starts a ne
 - The program changes files and runs commands without asking you. A terminal opened from a chat that only plans only plans too.
 - The terminal takes the settings of the chat that opens it when both run on the same coding agent.
 - At most 4 terminals a bot opened itself work at once. A bot that works for another bot opens none.
-- A chat is woken by its terminals at most 20 times in a row.
 
 **The assistant and terminals.** The assistant starts a bot in a terminal with `send`, reads what the terminal shows with `read`, and types into it with `type`. Only the assistant starts another bot in a terminal.
 
