@@ -163,7 +163,7 @@ Ordered by risk. Each step stands alone.
 - **The gateway check in `readonly.ts`:** a test still references it. Removed 2026-12-10.
 - **Writes on vfat:** `chmod` there may fail with EPERM. Not handled.
 
-**Not run:** tests. Beyond the ones in [AGENT_TOOLS.md](AGENT_TOOLS.md), expect updates in the bash/process, patch, fetch and budget tests.
+**Not run:** tests. Beyond the ones in `AGENT_TOOLS.md`, expect updates in the bash/process, patch, fetch and budget tests.
 
 **Not doing:** marking untrusted web text needs a prompt-format decision first, so it's tracked here rather than designed now. Built 2026-11-27: web and MCP results reach the model inside an `untrusted_content` block (`runner/untrusted.ts`).
 
@@ -174,7 +174,7 @@ Scope: the per-tool `access` + `resolvePermission` wiring added after §5, the r
 Typecheck and eslint are clean. No tests were written or run. Each fix except the cancel one was checked with a scratch script outside the repo: it bundles the real modules with esbuild (electron stubbed, isolated data root) and runs the same checks on the code before and after.
 
 **Fixed**
-- **Glob characters in paths.** A read or write target containing `* ? [ ] { }` now asks once and is never persistable (`permissions/resolve_permission.ts`). Exec grants with such roots stay denied, because approved exec roots go to the sandbox `allowWrite`, which reads globs. This relaxes N1 in [PERMISSIONS_PLAN.md](PERMISSIONS_PLAN.md) for file tools only.
+- **Glob characters in paths.** A read or write target containing `* ? [ ] { }` now asks once and is never persistable (`permissions/resolve_permission.ts`). Exec grants with such roots stay denied, because approved exec roots go to the sandbox `allowWrite`, which reads globs. This relaxes N1 in `PERMISSIONS_PLAN.md` for file tools only.
 - **Truncated arguments.** `__unparsed` is checked before `parseInput`, so an all-optional tool no longer runs with defaults (`runner/run_tool_call.ts`).
 - **MCP auth detection.** A bare `401` in an error no longer matches; it has to start the message or follow `HTTP`/`status` (`tools/mcp/tool.ts`). "Unauthorized" in a tool result still triggers the prompt, as `mcp-tool.test.ts` requires.
 - **Cancel.** Results of calls that finished before an abort are persisted (`runner/run_stream.ts`). Read only, not run.
@@ -188,7 +188,7 @@ Typecheck and eslint are clean. No tests were written or run. Each fix except th
 - **Docs.** `FEATURES.md` and `TOOL_SELECTION.md` no longer say skill `allowed-tools` is enforced.
 
 **Reviewed, not bugs**
-- **MCP `readOnlyHint` doesn't set `Tool.readOnly`:** deliberate, see the deviations in [AGENT_TOOLS.md](AGENT_TOOLS.md).
+- **MCP `readOnlyHint` doesn't set `Tool.readOnly`:** deliberate, see the deviations in `AGENT_TOOLS.md`.
 - **Skill `allowed-tools` isn't enforced:** deliberate, see Phase 1 in [SKILLS.md](SKILLS.md).
 - **`bash` locks its working directory across runs:** it did before the access refactor too (C8).
 - **`run_script` (now the `script_run` action of `application`):** no host-side input validation by design ([PLUGIN_SCRIPTS.md](PLUGIN_SCRIPTS.md)), and the 10 s spawn timeout bounds it. Its `READ` class is descriptive; only `paid` and `approval` are enforced.
