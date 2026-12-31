@@ -13,7 +13,7 @@ related projects have their own repositories on GitHub:
 | Plugin catalogue | `Kucedr/plugins-registry` | One GitHub Release per plugin version, listed in its `index.json` |
 
 [Architecture](ARCHITECTURE.md) explains the processes and the source tree. The rules for a
-contribution are in [CONTRIBUTING.md](../CONTRIBUTING.md).
+contribution are in `CONTRIBUTING.md` at the root of the repository.
 
 ## Requirements
 
@@ -27,8 +27,8 @@ contribution are in [CONTRIBUTING.md](../CONTRIBUTING.md).
   Ubuntu).
 - Python 3, only for the catalogue page of the icon package.
 
-The lockfile pins Electron 44, electron-vite 6 with Vite 8, TypeScript 5.9, React 19, Tailwind CSS 4,
-Jest 30, Playwright 1.66 and electron-builder 26.
+The lockfile pins Electron 44, electron-vite 6 with Vite 8, TypeScript 5.9, React 19, Tailwind
+CSS 4, Jest 30, Playwright 1.66 and electron-builder 26.
 
 ## First-time setup
 
@@ -88,10 +88,10 @@ How the root scripts treat the workspaces:
   workspaces (the `plugin-scripts` step in `electron.vite.config.ts`). They do not rebuild the icon
   package.
 - `npm run build:packages` runs `build` in all five.
-- `npm run test:packages` runs `test` in the four plugin workspaces; the icon package has none. Build
-  first.
-- `npm run typecheck:packages` looks for a `typecheck` script in each workspace. None defines one, so
-  it does nothing today.
+- `npm run test:packages` runs `test` in the four plugin workspaces; the icon package has none.
+  Build first.
+- `npm run typecheck:packages` looks for a `typecheck` script in each workspace. None defines one,
+  so it does nothing today.
 
 ### Icon package
 
@@ -118,9 +118,9 @@ A component takes `size` (default 24), `color` (default `currentColor`), `stroke
 `kucedr-icon-<name>`, and is hidden from assistive technology unless it gets an `aria-label` or a
 `title`.
 
-Inside the package, `npm run build` (also `prepare`, on install) builds, `npm run dev` builds and
-serves the catalogue on port 4321, and `npm run import` runs `import-lucide.js`. After a change to an
-icon, build the package again before you start the app.
+Inside the package, `npm run build` builds (so does `prepare`, on install), `npm run dev` builds and
+serves the catalogue on port 4321, and `npm run import` runs `import-lucide.js`. After a change to
+an icon, build the package again before you start the app.
 
 ## Run the app for development
 
@@ -172,7 +172,7 @@ What changes the app's behaviour is whether it is packaged, not the mode:
 | A root `.env` file is read at start, for names not already set | `.env` is never read |
 | The log level is DEBUG and the log also goes to the console | The level is INFO and the log goes to the file only |
 | No update checks | Update checks run |
-| A provider named "Fake VPN (development only)" is offered for browser tabs; it opens no connection | It is offered only with `KUCEDR_FAKE_VPN=1` |
+| A provider named **Fake VPN (development only)** is offered for browser tabs; it opens no connection | It is offered only with `KUCEDR_FAKE_VPN=1` |
 | The pages of the development server allow inline scripts, which React Refresh needs | The pages keep the strict script policy |
 | The app accepts a remote debugging port | The app exits at once when started with one |
 
@@ -196,15 +196,15 @@ never touch real chats, keys or settings, and the two can be open at the same ti
 
 The rule is in `src/main/shared/user_data_location.ts`: `KUCEDR_E2E_DATA_ROOT` wins when it is set;
 otherwise the debug folder is used whenever Electron was started with a script path, which is the
-case for every script in the table of run modes, for `npx electron .` and for the test launches. The
-profile folder keeps its name when `--user-data-dir` is passed.
+case for every script in the table of run modes, for `npx electron .` and for the test launches.
+When `--user-data-dir` is passed, Electron's profile is that folder as it is.
 
 - The first start is a new, empty profile. To start over, delete `~/.kucedr_debug` and the
   `Kucedr_debug` folder.
 - The data folder is created for the current user only (mode 0700) on macOS and Linux.
 - The native menu **Settings** has **Open app data folder** (the Electron profile) and **Open data
-  folder** (the data folder). **Settings › General** shows both as **Application Data** and **Data
-  Folder**, each with **Open Folder**.
+  folder** (the data folder). **Settings › General** shows the same two as **Application Data** and
+  **Data Folder**, each with **Open Folder**.
 - The debug app tells its assistant where its data folder is, and keeps the installed app's data
   folder and browser partitions closed to it.
 - `kucedr://` links, such as the one that ends a Google sign-in, open the app that registered last.
@@ -284,13 +284,13 @@ The tables list every script of the root `package.json`. Later sections give the
 | `dev`, `dev:staging`, `dev:prod` | Development server and debug app; see [Run modes](#run-modes) |
 | `dev-linux`, `dev-linux:staging`, `dev-linux:prod` | The same with Electron's sandbox off, without inspector and source maps |
 | `build` | `typecheck`, then `electron-vite build` into `out/` |
-| `build:dev`, `build:staging` | The same with the Vite mode `development` or `staging`. The result is a production build like that of `build` |
+| `build:dev`, `build:staging` | The same with the Vite mode `development` or `staging`; electron-vite still builds for production, so the result is like that of `build` |
 | `build:packages` | `build` in every workspace: the four plugin parts and the icon package |
 | `build:all` | `build`, then `build:packages` |
 | `build:icons` | Not the icon package: renders the app and tray icons from `resources/icons/icon.svg` and `tray.svg` |
 | `build:icons:win` | Renders `resources/icons/win/icon.ico` from `icon-win.svg` |
 | `clean` | Deletes `dist`, `out` and the Electron and electron-builder caches under `node_modules/.cache` |
-| `shadcn` | Runs the `shadcn-ui` command line tool, which adds interface components as configured in `components.json` |
+| `shadcn` | Runs the old `shadcn-ui` tool, which only prints that it is replaced by `shadcn`. The newer `shadcn` tool is installed too and reads `components.json` |
 
 ### Checks and tests
 
@@ -411,8 +411,8 @@ Jest has two projects, configured in `jest.config.cjs`:
 
 | Project | Environment | Tests | Run |
 | --- | --- | --- | --- |
-| `main` | Node | `tests/unit/main/<area>/*.test.ts`, one folder per area of `src/main` | `npm run test:main` |
-| `renderer` | jsdom | `tests/unit/renderer/*.test.ts` and `*.test.tsx`, one flat folder | `npm run test:renderer` |
+| `main` | Node | `tests/unit/main`, mostly one folder per area of the main process, `*.test.ts` | `npm run test:main` |
+| `renderer` | jsdom | `tests/unit/renderer`, one flat folder, `*.test.ts` and `*.test.tsx` | `npm run test:renderer` |
 
 Run one file by passing its path:
 
@@ -445,21 +445,21 @@ npm run build
 npm run test:e2e
 ```
 
-Each test starts the app from `out/` on a new temporary data folder, with a local stand-in for the
-model server. The tests run one at a time, with a limit of 30 seconds per test and 10 seconds per
-assertion, and one retry in the pipeline only. The HTML report goes to `playwright-report/`,
-screenshots and traces to `test-results/`.
+Each test starts the app from `out/` on a new temporary data folder; tests that chat use a local
+stand-in for the model server. The tests run one at a time, with a limit of 30 seconds per test and
+10 seconds per assertion, and one retry in the pipeline only. The HTML report goes to
+`playwright-report/`, screenshots and traces to `test-results/`.
 
 ### Checks on a built app
 
-These scripts are run by hand; no gate and no pipeline step runs them. Each needs `npm run build`
-first and uses a throwaway data folder and a local stand-in model. Quit `npm run dev` before, because
-the build rewrites `out/`.
+These scripts are run by hand; no gate and no pipeline step runs them. The first three need
+`npm run build` first, and use a throwaway data folder and a local stand-in model. Quit
+`npm run dev` before, because the build rewrites `out/`.
 
 | Command | What it measures or proves | Fails? |
 | --- | --- | --- |
 | `npm run perf` | Bundle sizes; the median time to the first window and the first render over 3 launches; the time to open a seeded chat of 100 turns; frame rate, long frames, long tasks and memory while a reply of 600 chunks streams into it | Never: it prints a table and one JSON line |
-| `npm run perf:startup` | The time from launch to a chat that can be typed in, the JavaScript compiled by then, and the first and second open of a note and of a sheet; median, minimum and maximum over 5 launches | Never |
+| `npm run perf:startup` | The time from launch to a chat that can be typed in, the JavaScript compiled by then, and the first and second open of a note and of a sheet; median, minimum and maximum over 5 counted launches | Never |
 | `npm run mask` | That secrets typed into a chat reach the model only as placeholders and come back restored in the reply | Exits with 1 when a check fails |
 | `npm run test:terminal` | That `node-pty` works under Electron's Node: a shell must print a marker within 10 seconds | Exits with 1 on a timeout |
 
@@ -472,8 +472,8 @@ Compare the result with the baseline in [Performance](roadmap/PERFORMANCE.md).
 on scripted conversations and needs the `KUCEDR_LIVE_MEMORY_*` variables; with `--dry` it only
 lists the conversations and calls no model.
 
-These three scripts and the network check find buttons and fields by their English labels. Renaming
-such a label can break them.
+`perf:startup`, `mask` and the clean-install network check find buttons and fields by their labels.
+Renaming such a label can break them.
 
 ## Label files
 
@@ -490,9 +490,9 @@ All texts of the interface live in JSON files, one set per language (`en` and `i
 - The renderer compiles both `main.json` files into its bundle (`src/renderer/src/i18n.ts`, with
   i18next). A key is a dotted path, used as `t('group.key', 'Default text')`. The language at start
   comes from `localStorage['app-language']`; English is the fallback.
-- The main process reads the files from the resources folder at run time
-  (`src/main/i18n.ts`). `phrase(key)` in `src/main/phrase.ts` reads the group `mainProcess` of
-  `main.json`; a few other places read one group each.
+- The main process reads the files from the resources folder at run time (`src/main/i18n.ts`).
+  `phrase(key)` in `src/main/phrase.ts` reads the group `mainProcess` of `main.json`; a few other
+  places read one group each.
 - The whole `resources/i18n` folder is also copied into the packaged app.
 
 One check guards the files. It is part of `npm run test:renderer`, and so of `quality:check` and of
@@ -529,7 +529,7 @@ app and all test launches run:
 | Renderer | `out/renderer/index.html`, `app.html`, `bots.html`, `browser.html`, `channels.html` with their scripts | The main and start windows; windows of installed apps; the bots window; the browser-only window; the channels window |
 
 The main and preload bundles leave the `dependencies` outside, so the packaged app carries
-`node_modules`. The build also runs the four plugin workspaces' builds (see
+`node_modules`. The build also runs the builds of the four plugin workspaces (see
 [npm workspaces](#npm-workspaces)).
 
 ## Build installers
@@ -579,9 +579,9 @@ verify the computer's owner with Touch ID or the password. The app runs it befor
 lock.
 
 The app's `Info.plist` carries 15 usage descriptions (microphone, camera, local network, the
-Documents, Desktop and Downloads folders and others), because programs that run inside Kucedr's
-terminal ask through the app. [Permissions](PERMISSIONS.md) explains them. The `.pkg` upgrades an
-installed copy in place.
+Documents, Desktop and Downloads folders and others), for the app itself and for programs that run
+in its terminal and ask through it. [Permissions](PERMISSIONS.md) explains them. The `.pkg`
+upgrades an installed copy in place.
 
 ### Windows
 
@@ -626,7 +626,7 @@ What follows from it:
 
 To ship signed installers, turn `notarize` and `forceCodeSigning` on, remove the override from the
 pipeline and supply the certificate (`CSC_LINK`, `CSC_KEY_PASSWORD`) and the Apple notarization
-credentials as Actions secrets. The plan is item 6.1 in [Distribution](roadmap/DISTRIBUTION.md).
+credentials as Actions secrets. The proposal is in [Distribution](roadmap/DISTRIBUTION.md).
 
 ### Update channels, seen from the release side
 
@@ -639,7 +639,7 @@ once. A user on **Stable** is offered only the latest release that is not marked
 so a release reaches them when someone promotes it:
 
 ```sh
-gh release edit v1.4.0 --prerelease=false
+gh release edit v1.5.0 --prerelease=false
 ```
 
 Until then, Stable users get no update. [Desktop](ui/DESKTOP.md) describes updates from the user's
@@ -760,11 +760,8 @@ tool use. Know this before you let one of them work in your clone.
 
 ## Deployment
 
-A release is a Git tag. Nothing automates the version change, and there is no release script.
-
-| Tag | Workflow | Result |
-| --- | --- | --- |
-| `v1.4.0` | **Pipeline** | Unsigned installers in a GitHub pre-release |
+A release is a Git tag. Pushing the tag `v<version>` makes **Pipeline** publish unsigned installers
+as a GitHub pre-release. Nothing automates the version change, and there is no release script.
 
 ### One-time GitHub setup
 
@@ -824,14 +821,16 @@ The check has four parts:
 | Chat | One message to the local model, its reply, then 10 seconds | The last four of those |
 | Control | One request to the local server, to prove that the recording works | — |
 
-It records hosts from Chromium's net log and from the Node sockets of the main process, writes
-`dist/network-<platform>.json` (`darwin`, `win32` or `linux`) and exits with 1 when a host is not
+It records hosts from Chromium's net log and from the Node sockets of the main process, and writes
+`dist/network-<platform>.json` (`darwin`, `win32` or `linux`). It exits with 1 when a host is not
 allowed, when the app is not packaged, when one of the two recordings missed the control request,
-or when the machine slept during the run, so keep it awake. It does not see programs the app
-starts. The app's own update check is not in the report either: a `--dir` build has no
-`app-update.yml` on macOS and Windows, and on Linux the updater works only from an AppImage or an
-installed package. The `build` job of the pipeline makes the same build, runs the check on all
-three systems and uploads the reports with the installers.
+or when the machine slept during the run, so keep it awake. On Windows the name `wpad` is tolerated
+too.
+
+It does not see programs the app starts. The app's own update check is not in the report either: a
+`--dir` build has no `app-update.yml` on macOS and Windows, and on Linux the updater works only from
+an AppImage or an installed package. The `build` job of the pipeline makes the same build, runs the
+check on all three systems and uploads the reports with the installers.
 
 **Third-party notices.** When dependencies changed since the last release, regenerate the notices
 that ship with the app and are linked from **Settings › General** as **Third-Party Notices**, and
@@ -856,7 +855,7 @@ curl -fsSL -o resources/shield/urlhaus.txt https://malware-filter.gitlab.io/malw
 
 ### Release the Electron app
 
-The version in the root `package.json` and the tag must match exactly.
+The version in the root `package.json` and the tag must match exactly. The examples use 1.5.0.
 
 1. Complete the [release preflight](#release-preflight).
 
@@ -864,7 +863,7 @@ The version in the root `package.json` and the tag must match exactly.
    `CHANGELOG.md` to a section for the version:
 
    ```sh
-   npm version 1.4.0 --no-git-tag-version
+   npm version 1.5.0 --no-git-tag-version
    ```
 
 3. Review the change and run the checks:
@@ -880,7 +879,7 @@ The version in the root `package.json` and the tag must match exactly.
 
    ```sh
    git add package.json package-lock.json CHANGELOG.md
-   git commit -m "release app v1.4.0"
+   git commit -m "release app v1.5.0"
    git push kucedr main
    ```
 
@@ -889,8 +888,8 @@ The version in the root `package.json` and the tag must match exactly.
 6. Create an annotated tag on that commit and push only that tag:
 
    ```sh
-   git tag -a v1.4.0 -m "Kucedr v1.4.0"
-   git push kucedr v1.4.0
+   git tag -a v1.5.0 -m "Kucedr v1.5.0"
+   git push kucedr v1.5.0
    ```
 
 The pipeline then verifies, builds on macOS, Windows and Linux, runs the network check and, after
