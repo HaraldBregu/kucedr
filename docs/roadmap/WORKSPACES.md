@@ -6,7 +6,8 @@ on 2026-11-27, 10.12 and 10.15 on 2026-12-01, 10.10 and 10.16 on 2026-12-02; 10.
 audit of 2026-12-02 found that a sealed case's folders could still be read from other workspaces, and
 that deleting a sealed case removes its evidence while the dialog said it is kept; both were fixed that
 evening ([Fixes from the code audit](FIXES.md)). How it works and what was checked:
-[Multiple workspaces](../WORKSPACES.md). 10.18 added 2026-12-09, removed 2026-12-10.
+[Multiple workspaces](../WORKSPACES.md). 10.18 added 2026-12-09, removed 2026-12-10. Read in code
+2026-12-31: these states still hold; 10.17 is still not built, and nothing of 10.18 is left.
 
 Several named workspaces, for example one for work and one for personal use, each shown in its own
 window when the user wants them side by side. The two are one piece of work: a window is where a
