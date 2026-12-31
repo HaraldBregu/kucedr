@@ -11,7 +11,10 @@ Not user-facing features, but what keeps the features above from regressing.
   On 2026-12-18: 0 errors and 127 warnings, recorded per rule in `scripts/warnings.json` and held
   there by `npm run quality:lint`. Seven can change behaviour (5 `react-hooks/exhaustive-deps`, 2
   `no-explicit-any`); 120 cannot (77 `react-refresh/only-export-components`, which only affects
-  hot reload in development, and 43 `no-require-imports`, all in tests).
+  hot reload in development, and 43 `no-require-imports`, all in tests). 2026-12-31, read in code:
+  `scripts/warnings.json` records 132 since 2026-12-30, 6 that can change behaviour (4
+  `react-hooks/exhaustive-deps`, 2 `no-explicit-any`) and 126 that cannot (85
+  `react-refresh/only-export-components`, 41 `no-require-imports`).
 - Jest: 433 suites, 2453 tests, all passing (was 162 failing suites and 482 failing tests). Suites
   for removed features were deleted (media adapters now in plugin manifests,
   the Codex and Pi coding runtimes, app import, bundled MCP demo servers). The rest were updated to
