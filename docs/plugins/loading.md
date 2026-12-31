@@ -56,7 +56,9 @@ The cache is cleared:
 
 A bundled plugin is on unless its id is in `disabled`. A user plugin is off unless its id is in `enabled`: installing one adds it, copying a folder in by hand does not. `setPluginEnabled(id, enabled)` updates both lists. `CORE_PLUGIN_ID` (`'bootstrap'`) cannot be disabled.
 
-Disabling hides every contribution but the MCP servers saved from the plugin, which stay listed, unused: `pluginDirs()` and `pluginProviders()` skip disabled ids. `listThemes()` still lists a disabled plugin's themes, marked `enabled: false`. The files stay on disk.
+In **Settings › Plugins** the row menu of every plugin but the core one has **Disable** or **Enable**; a downloaded plugin's page has the same button. A plugin with an error cannot be switched.
+
+Disabling hides every contribution but the MCP servers saved from the plugin, which stay listed, unused, with the note "Its plugin is turned off.": `pluginDirs()` and `pluginProviders()` skip disabled ids. The plugin's channels stop and its open app windows close. `listThemes()` still lists a disabled plugin's themes, marked `enabled: false`. The files stay on disk, and so do the plugin's settings.
 
 ## Accessors
 
