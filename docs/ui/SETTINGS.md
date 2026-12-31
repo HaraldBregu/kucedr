@@ -532,11 +532,11 @@ See [Backup](../BACKUP.md).
 state and one button that asks, or that opens the system's settings once only the user can change it
 there:
 
-- macOS: Microphone, Camera, Notifications, Local Network (from macOS 15 on) and Screen Recording,
-  which comes last because it takes effect only after a reopen. macOS does not tell an
-  app whether Notifications and Local Network are allowed, so these two never show a state.
-  **Files and folders** only opens the system's settings, since macOS asks for a place when it is
-  first opened;
+- macOS: Microphone, Camera, Notifications, Local Network (from macOS 15 on), and Screen Recording.
+  macOS does not tell an app whether Notifications and Local Network are allowed, so these two
+  never show a state. **Files and folders** only opens the system's settings, since macOS asks for
+  a place when it is first opened. After a change made in System Settings, a row offers **Reopen
+  Kucedr** so that it takes effect;
 - Windows: Microphone and Camera;
 - Linux: none.
 
