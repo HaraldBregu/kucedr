@@ -339,7 +339,7 @@ programs of the workspace's bots are stopped.
 | Tool calls       | Every tool call of a model run is written to the case log                           |
 | Plugin scripts   | Hook scripts around tool and model calls do not run                                 |
 | Notifications    | Show only the app's name                                                            |
-| Tool use record  | The list of recent tool uses in **Settings › Permissions** gets no entries          |
+| Tool use record  | **Recent activity** in **Settings › Permissions** gets no entries                   |
 | Git              | Pull and push are off: "This workspace does not go online, so it cannot pull or push." |
 | Web pages        | The text the assistant reads from a page, and the bytes `fetch_web_page` receives, are kept as captures |
 | Chat apps        | A channel gets a separate chat per sealed case, and nothing goes along when the `workspace` tool moves a chat into or out of a case |
