@@ -63,7 +63,7 @@ models only count tokens against the monthly allowance and prepaid credits).
 - **Encrypted backup before hosted storage** ([Privacy](PRIVACY.md), 1.5). Once Kucedr holds user
   files, "we cannot read them" is the selling point and the protection.
 - **Paperwork.** Terms of service, a privacy policy and a refund policy are needed before the first
-  sale. LANDING_PAGE.md currently forbids a pricing section.
+  sale. The landing page brief currently forbids a pricing section.
 - **Server changes.** This needs new server functions and a database migration.
 - **App stores.** The app is not in the Mac App Store, so Apple's in-app purchase rules do not
   apply. They would if it is ever listed there.
