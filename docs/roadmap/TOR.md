@@ -81,7 +81,10 @@ Tor tabs share one mechanism with private and VPN tabs; see
   `src/main/public.ts` rejects `.onion` before any lookup. Found 2026-12-02: only a route the
   agent names is refused; with no route given, a background run in a workspace whose default is
   Tor browses over the direct connection without asking ([Network shield](SHIELD.md), 13.19);
-  a channel's chat refuses since 2026-12-22, until the user agrees.
+  a channel's chat refuses since 2026-12-22, until the user agrees. 2026-12-31, read in code: every
+  run without a chat on screen (scheduled tasks, bots, channels) refuses to open a page in such a
+  workspace unless it asks for route `direct`, which the assistant is told to do only after the
+  user agreed (`src/main/agent/tools/web/use_web_browser.ts`).
 - **Slower pages.** Tor tabs get longer time limits than the tool's default.
 
 ## What the user must be told, in the app
