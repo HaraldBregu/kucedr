@@ -71,7 +71,8 @@ Read from code on 2026-11-19; nothing here was run.
   only the main-process sender check stops them.
 - **Tests.** CI (`.github/workflows/pipeline.yml`) never runs the smoke test
   (`scripts/terminal-smoke.cjs`), and nothing checks that the native module loads in packaged
-  builds. Linux has no prebuilt binary and builds it at package time.
+  builds. Linux has no prebuilt binary and builds it at package time. 2026-12-31, read in code: CI
+  still does not run it (14.7).
 - **Doc drift.** [Terminal](../TERMINAL.md) describes an install step the project does not use. Fixed
   2026-11-28.
 
