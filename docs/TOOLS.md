@@ -100,7 +100,7 @@ The model learns what waits from the system prompt: `## Tools` lists each waitin
 
 A call to a tool that is not loaded never runs. The model gets `tool '<id>' is not loaded. Call tool_search with query "<id>", then call it on the next turn.` A call to a tool the run does not have gets `tool '<id>' does not exist or is not available for this agent.` Both count as a tool call of the run.
 
-For a model whose plugin data sets `cache.deferTools` on the `messages` protocol, all eligible tools are sent with every request and the waiting ones are marked as deferred, so loading one does not change the cached start of the request. See [PROMPT_CACHE.md](PROMPT_CACHE.md).
+For a model whose plugin data sets `cache.deferTools` on the `messages` protocol, all eligible tools are sent with every request and the waiting ones are marked as deferred, so loading one does not change the cached start of the request. No model data in this repository sets it; a provider plugin has to. See [PROMPT_CACHE.md](PROMPT_CACHE.md).
 
 ## How a call runs
 
