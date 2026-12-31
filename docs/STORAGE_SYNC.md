@@ -70,7 +70,7 @@ publication; ETag is not a full-file checksum.
 
 ## Sync and recovery
 
-After enabling Version history sync in Settings → Cloud, the main process watches selected
+After enabling Version history sync in Settings › Cloud, the main process watches selected
 folders and snapshots added, changed, and removed files. It retries after sign-in and on a
 one-minute timer, including after missed filesystem or network notifications. A snapshot is
 durable locally before upload; until publication succeeds, loss of that device loses the only
