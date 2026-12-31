@@ -193,6 +193,8 @@ With text in the prompt, Enter during a reply queues a follow-up.
   The same happens to a follow-up the run refuses because it is ending.
 - When another chat is opened, the badges wait with the run and come back with the chat. When the run
   ends while its chat is closed, their text goes in front of the draft of that chat.
+- A follow-up written while the chat takes in the report of a bot waits until that run ends and is then
+  sent as a new message.
 - A follow-up is text only. A reply quote that is active goes out with it.
 
 The rules of the run are in [Agent](../AGENT.md).
