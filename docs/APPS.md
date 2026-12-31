@@ -105,7 +105,7 @@ Of the permissions a web page can ask for, an app window gets full screen and wr
 
 ### Navigation bar
 
-A window app can ask its window to draw a bar above the page: `window.win.setNavigationBarOptions({ leftButtons, rightButtons })` shows it, `null` removes it, and `window.win.onNavigationBarButtonClick(callback)` receives the ID of a clicked button. The bar is 48 px high. Each side takes at most 6 buttons. A button has a unique `id`, a `label`, an `icon` and the optional switches `disabled`, `expanded` and `pressed`; text is at most 120 characters. Seven icons exist: `panel-left`, `panel-right`, `plus`, `settings`, `search`, `refresh` and `more-horizontal`. On Windows and Linux the bar also holds the application menu button and the window controls. No bundled app uses the bar.
+A window app can ask its window to draw a bar above the page: `window.win.setNavigationBarOptions({ leftButtons, rightButtons })` shows it, `null` removes it, and `window.win.onNavigationBarButtonClick(callback)` receives the ID of a clicked button. The bar is 48 px high. Each side takes at most 6 buttons. A button has a unique `id`, a `label`, an `icon` and the optional switches `disabled`, `expanded` and `pressed`; text is at most 120 characters. Seven icons exist: `panel-left`, `panel-right`, `plus`, `settings`, `search`, `refresh` and `more-horizontal`. Options that break one of these rules are ignored. On Windows and Linux the bar also holds the application menu button and the window controls. No bundled app uses the bar.
 
 ## App data
 
