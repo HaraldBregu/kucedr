@@ -59,7 +59,7 @@ A name cannot be empty, cannot be `.` or `..`, and cannot contain `/`, `\` or a 
 
 Before a rename, a move or a transfer to another workspace, an unsaved edit of the open file is saved. When that save fails, the action does not start.
 
-When a Markdown file moves to another folder, the relative links in it (`](...)`) are rewritten so they still point at the same files. Code blocks, inline code, absolute paths, links with a scheme and `#` links are left alone. Links in other files that point at the moved file are not rewritten.
+When a Markdown file moves to another folder, the relative links in it (`](...)`) are rewritten so they still point at the same files. Code blocks, inline code, absolute paths, links with a scheme and `#` links are left alone. Links in other files that point at the moved file are not rewritten, and moving a folder rewrites none of the links in the files inside it. Renaming or moving a folder keeps the excluded folders inside it excluded ([Workspaces](../WORKSPACES.md#excluded-folders)).
 
 ### What delete means
 
