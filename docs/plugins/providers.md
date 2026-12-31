@@ -57,7 +57,7 @@ Model manifests are provider-catalog entries:
 }
 ```
 
-`type` is one of 12 model types: `large-language-model`, `research-chat-model`, `speech-to-text-model`, `text-to-speech-model`, `realtime-voice-model`, `text-to-image-model`, `text-to-video-model`, `text-to-audio-model`, `embedding-model`, `decision-model`, `code-completion-model`, `coding-agent-model`. `authentication` is `api-key`, `oauth2`, `eulogin`, `account` or `none`. The two chat types must declare `metadata.promptAttachments`, which may be empty; each rule needs `kind`, `mimeTypes` and `extensions`.
+`type` is one of 12 model types: `large-language-model`, `research-chat-model`, `speech-to-text-model`, `text-to-speech-model`, `realtime-voice-model`, `text-to-image-model`, `text-to-video-model`, `text-to-audio-model`, `embedding-model`, `decision-model`, `code-completion-model`, `coding-agent-model`. `authentication` is `api-key`, `oauth2`, `eulogin`, `account` or `none`; `account`, the Kucedr account as sign-in, is accepted only in a bundled plugin. The two chat types must declare `metadata.promptAttachments`, which may be empty; each rule needs `kind`, `mimeTypes` and `extensions`.
 
 ### Discovery models
 
