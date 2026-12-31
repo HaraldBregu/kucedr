@@ -231,7 +231,6 @@ Rows fully built that day have left the list: 3.41-3.44, 16.9-16.12, 18.7-18.9, 
 | # | Item | Left | Size |
 | --- | --- | --- | --- |
 | 8.1 | Plugin catalogue | Plugin permissions, install from URL or file (catalogue and updates are built; the install confirmation was removed 2026-12-20) | M |
-| 8.2 | Sign-in for plugin servers | Save on the page of a `servers.json` http entry fails until the entry is switched on from its card or signed in to; after uninstall, provider API keys stay (settings, secrets and server sign-ins are removed since 2026-11-30, copied local servers since 2026-12-22) | S |
 | 8.3 | Sign-in declared by a plugin | All | M |
 | 8.4 | Kucedr identity for plugins | All | M |
 | 8.5 | Paid plugins sold by the author | All | S |
