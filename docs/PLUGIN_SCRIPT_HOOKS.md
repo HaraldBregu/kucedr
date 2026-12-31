@@ -62,7 +62,7 @@ Kucedr starts the hook's entry file and writes one JSON document to its standard
 | --- | --- | --- |
 | `toolCallId` | both | The ID of the call. It pairs the two events of one call |
 | `toolName` | both | The name the model called |
-| `tool` | both | The tool's `name`, `description`, `category` and `source`: `{ "kind": "builtin", "id" }` or, for a tool of an MCP server, `{ "kind": "mcp", "serverId", "toolName" }` |
+| `tool` | both | The tool's display `name` (such as `Execute command` for `bash`), `description`, `category` and `source`: `{ "kind": "builtin", "id" }` or, for a tool of an MCP server, `{ "kind": "mcp", "serverId", "toolName" }` |
 | `input` | both | The input the tool runs with, after it was checked |
 | `output` | `POST_TOOL_USE` | The result as the model is given it: text, or a list of text and image parts when the tool returned pictures |
 | `isError` | `POST_TOOL_USE` | Whether the call failed |
