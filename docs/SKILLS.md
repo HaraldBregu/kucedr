@@ -40,7 +40,7 @@ Each run builds one list of skills from these roots, in this order:
 - In your own folder and in a plugin, each real folder is one skill. Links and folders whose name starts with a dot are skipped. A folder without a valid `SKILL.md` is listed in Settings with its error and cannot be loaded.
 - In a linked folder, links are followed, and a folder without `SKILL.md` is skipped without a message.
 - A disabled plugin's skills are not read.
-- The workspace is not a source. A `SKILL.md` in a cloned repository or a download is never offered to the agent.
+- The workspace is not a source. Kucedr never puts a `SKILL.md` from a cloned repository or a download into this list.
 - Only the folders directly inside a root are read.
 - The list is taken when a run starts. A skill made during a reply can be loaded from the next message.
 
