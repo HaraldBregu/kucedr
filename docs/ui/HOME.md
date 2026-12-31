@@ -25,15 +25,15 @@ bar, the collapsed sidebar, the sidebar footer, the Activity bell, the command m
 the app are described in [Desktop](DESKTOP.md). There is no search through the text of chats.
 
 The browser opens as a panel at the right of the chat. **Show browser**, at the top right of the chat,
-brings it back when it is hidden or in a window of its own. In a window narrower than 1000 pixels the
-browser covers the chat. See [Browser](../BROWSER.md).
+shows it again when it is hidden, and brings its window to the front when it is in a window of its
+own. In a window narrower than 1000 pixels the browser covers the chat. See [Browser](../BROWSER.md).
 
-`` Ctrl+` `` shows the terminal of the workspace in the place of the chat, and the navigation bar then
-reads **Terminal**. See [Terminal](../TERMINAL.md).
+`` Ctrl+` `` shows or hides the terminal of the workspace in the place of the chat, and the navigation
+bar then reads **Terminal**. See [Terminal](../TERMINAL.md).
 
-The same view shows three more pages in the place of the chat: the Library on `/library`
-([Media](../MEDIA.md)), a background task on `/tasks/<id>` ([Background tasks](../TASKS.md)), and a
-channel on `/channels/<id>` ([Channels](../CHANNELS.md)).
+The same view shows more pages in the place of the chat: the Library on `/library`
+([Media](../MEDIA.md)), a background task on `/tasks/<id>` ([Background tasks](../TASKS.md)), a
+channel on `/channels/<id>` ([Channels](../CHANNELS.md)), and an installed app.
 
 ## Empty chat
 
