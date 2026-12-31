@@ -28,12 +28,19 @@ These tests use Home (`/home`). The [Home reference](../ui/HOME.md) describes th
 
 **Pass:** The stopped reply shows **Cancelled.** and receives no further text. **Regenerate** on the last reply answers the same message again at once. On the earlier reply it first asks **Regenerate response?**, and after you agree everything after that message is gone. **Submit edit** sends the changed message and drops the turns after it; **Cancel edit** changes nothing. **Edit message** is off while a reply runs.
 
+## Reply to an answer and read its figures
+
+1. When an answer has finished, choose **Reply** under it and send: “Say that again in one sentence.”
+2. Choose **Performance** under the new answer.
+
+**Pass:** Before you send, a box over the prompt reads **Replying to Kucedr** and quotes the answer; **Cancel reply** removes it. The sent message starts with a quote of the first line of that answer, cut at 80 characters, and the new answer refers to it. **Performance** shows once the answer has ended and lists the model, **Time to first token**, **Total time**, **Model turns**, the token counts and **Cost (USD)** with its **Cost source** (**Local model** or **Unknown** when no price applies), then a **Timeline** of the steps.
+
 ## Rename and restore a session
 
 1. Rename that session from its sidebar context menu to `Kucedr chat test <RUN>`. A title takes at most 120 characters.
 2. Create another chat, then return to the renamed one.
 
-**Pass:** The custom title and the conversation turns persist. **Clear history** and **Compact conversation** ask for confirmation. **Delete** and **Archive** do not ask and offer **Undo** for six seconds. Test these four only on a disposable session.
+**Pass:** The custom title and the conversation turns persist. **Clear history** and **Compact conversation** ask for confirmation. **Delete** and **Archive** do not ask and offer **Undo** for six seconds. An archived chat leaves the sidebar and is listed under **Archived** in **Settings › Chat › Chat history** (`/settings/agent/chathistory`), where **Unarchive** brings it back. Test these four only on a disposable session.
 
 ## Pin, group, and export a chat
 
