@@ -322,7 +322,7 @@ differ from what is installed a dialog asks: "The backup has different plugins."
 servers", or "skills") "They can run code on this computer, so they stay off until you choose. Use
 the restored ones only if you made this backup yourself."
 
-- **Keep this computer's** is the default and leaves the installed ones as they are.
+- **Keep this computer’s** is the default and leaves the installed ones as they are.
 - **Use restored** puts the restored files in place and keeps installed files the backup does not
   hold.
 
