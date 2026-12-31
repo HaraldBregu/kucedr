@@ -7,13 +7,14 @@ SQLite store (`src/main/agent/knowledge/rag/sqlite.ts`) still indexes and serves
 Knowledge itself, with its settings, consents and limits, is described in
 [KNOWLEDGE.md](KNOWLEDGE.md).
 
-- **Settings → Scripts → Vector DB**: the script's detail page holds the API key. It is saved
+- **Settings › Scripts**, page **Vector DB**: the script's detail page holds the API key (at
+  most 4,096 characters). It is saved
   with `window.database.saveKey` in `providers/vector.json`, keyed by script name and encrypted
   with `safeStorage`. The renderer can only ask `hasKey`, which answers with the key's last
   four characters at most; the key itself is never sent back.
   Without a key of its own, the built-in script uses the one saved for the Pinecone plugin while
   that plugin is on.
-- **Settings → Knowledge → Storage**: select the script (`databaseProviderId: 'script'`,
+- **Settings › Knowledge**, section **Storage**: select the script (`databaseProviderId: 'script'`,
   `databaseId: <script name>`) and give mirror consent. **Configure databases** opens the
   selected script's page.
 
