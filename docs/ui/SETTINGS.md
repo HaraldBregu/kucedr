@@ -490,8 +490,8 @@ See [Memory](../MEMORY.md).
 `/settings/knowledge`.
 
 - **Enable Knowledge** turns on indexing and search.
-- **Source folders**: **Choose folder** adds a folder, which is indexed with its subfolders. Each
-  row shows its files, passages, and when it was indexed.
+- **Source folders**: **Choose folder** adds one or more folders. Each row shows its files,
+  passages, and when it was indexed.
 - **Embedding**: **Embedding model**, and **Allow embedding access**, the consent to send document
   text to that model. Changing the model asks for it again.
 - **Storage**: **Database** is **Local SQLite** or a vector database of a plugin, with **Index
