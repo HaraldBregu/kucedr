@@ -28,7 +28,7 @@ All 17 apps are version 1.0.0 and open in their own window (`mode: window`).
 | `kids` | Kids | kids | 600×520 | Six games for ages 5 to 7: counting, letters, pairs, shapes, painting and patterns |
 | `merge` | Merge | games | 400×560 | Slide numbered tiles and merge matching pairs |
 | `mines` | Mines | games | 680×520 | Clear a hidden minefield by its number clues |
-| `notes` | Notes | productivity | 820×560 | Markdown notes saved in the workspace's notes folder |
+| `notes` | Notes | productivity | 820×560 | Markdown notes saved in a folder of the workspace that the user picks or creates |
 | `retro` | Retro | games | 820×540 | Seventeen games from htmlgames.com, played online |
 | `reversi` | Reversi | games | 440×610 | Reversi against the computer on an eight-by-eight board |
 | `solitaire` | Solitaire | games | 720×640 | Klondike patience |
