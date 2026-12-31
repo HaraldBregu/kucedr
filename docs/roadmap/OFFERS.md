@@ -133,7 +133,9 @@ After the signed release and one passed test. All in [Payments](PAYMENTS.md) alr
 | 9.4 | Manage subscription | The provider's portal | S |
 | 9.6 | Desk licence | The same entitlement carries a studio's support plan. No feature is locked | M |
 
-Until then sign-in stays hidden, as the roadmap's open decision recommends (1.15).
+Until then sign-in stays hidden, as the roadmap's open decision recommends (1.15). 2026-12-31, read
+in code: sign-in is not hidden: the start window offers **Sign in** with **Skip**, and Settings ›
+Account has **Login**.
 
 ## 7. Add-ons
 
