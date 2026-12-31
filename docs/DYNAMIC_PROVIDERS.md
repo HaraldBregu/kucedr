@@ -107,7 +107,7 @@ A file `<app data>/providers/<folder>/manifest.json` describes a whole provider 
 | `icon_light_url`, `icon_dark_url`, `images_url` | Icon paths under `/images/` or `/assets/`; `images_url` can only be `/images`. |
 | `settings` | A list of `{ key, label, type, required }` with `type` `text` or `password`. |
 | `models` | A list of model manifests as in the table above. |
-| `web_search`, `mcp_servers`, `vector_databases` | Lists of service entries, each with `id`, `name` and `url`. The old keys `services` and `databases` are refused. |
+| `web_search`, `mcp_servers`, `vector_databases` | Lists of service entries, each with `id`, `name`, `url` and `authentication`; an MCP server also needs `scopes`. The old keys `services` and `databases` are refused. |
 | `storage` | One object: `id`, `name`, `authentication: "s3-access-key"`, `metadata.protocol: "s3"` and the optional `region`, `endpointTemplate` and `forcePathStyle`. |
 
 ## Protocol ids
