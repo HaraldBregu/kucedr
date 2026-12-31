@@ -1,8 +1,14 @@
 # Pluggable translations
 
 Status: plan, written 2026-12-07. Not built, except that a language picked in the native menu reaches the other open
-windows since 2026-12-20 (`AppChannels.languageChanged`); one picked in Settings does not. Roadmap items: [7.3 and 7.4](roadmap/LANGUAGES.md),
-and role labels for [10.17](roadmap/WORKSPACES.md) ([Workspace roles](ROLES.md)).
+windows since 2026-12-20 (`AppChannels.languageChanged`), and one picked in Settings since 2026-12-30. Roadmap items: [7.3 and 7.4](roadmap/LANGUAGES.md),
+and role labels for [10.17](roadmap/WORKSPACES.md) (Workspace roles).
+
+Checked against the code on 2026-12-31: steps 1 to 5 still fit, and the line numbers below have moved. Since the plan
+was written the event carries the language, `onLanguageChanged` exists and the `'change-language'` send is gone; the
+renderer entries are `Main.tsx`, `Bots.tsx`, `Browser.tsx`, `Channels.tsx` and `AppWindow.tsx`, and there is no Voice
+window. The workspace roles plan this page builds on (`ROLES.md`) was removed on 2026-12-31 without being built; its
+decisions are kept under 10.17 in [Workspaces](roadmap/WORKSPACES.md).
 
 Two features share one mechanism:
 - **Language packs.** A plugin can add a whole language, for example French.
@@ -12,7 +18,7 @@ Two features share one mechanism:
 
 This plan was written against `dev` at `d38d26171b`. Two designs were merged, then checked against
 the code for wrong references and gaps; the fixes from that check are included below. Steps 1 to 5
-can be built now. Step 6 needs [Workspace roles](ROLES.md) steps 1, 2, 3 and 11 first: `readRole`,
+can be built now. Step 6 needs [Workspace roles](roadmap/WORKSPACES.md) steps 1, 2, 3 and 11 first: `readRole`,
 the starter roles, `WorkspaceRecord.role`, `listRoles`, `missingPlugins` and `setRole` with its
 `changed()` broadcast.
 
