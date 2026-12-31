@@ -103,9 +103,9 @@ heads, and a per-device change cursor; these items close the gaps in the current
 ### Fast-forward apply in catch-up
 
 Today `cloud/catchup.ts` installs a working file only when its path is absent
-(`cloud/install_working.ts` links and gives up on `EEXIST`), so edits, deletions, and renames
-made on another device never reach existing files. Replace that with a fast-forward rule per
-incoming change:
+(`cloud/install_working.ts` links and gives up on `EEXIST`, `EXDEV` or `EPERM`), so edits,
+deletions, and renames made on another device never reach existing files. Replace that with a
+fast-forward rule per incoming change:
 
 - **Unchanged locally.** The local file is unchanged since the last sync when
   `working_files.content_hash` equals the content hash of one of the incoming version's parents
