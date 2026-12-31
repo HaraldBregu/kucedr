@@ -146,8 +146,8 @@ tokens do not carry over.
 
 Before a call the gateway reserves up to 200,000 tokens and refuses the call when nothing is left
 to reserve. When the reply ends, the reservation is replaced by the real cost. Realtime voice
-reserves nothing; each response is charged when the app reports it. The month's tokens are spent
-first, credits after them.
+reserves nothing: a key is refused only when no tokens are left at all, and each response is
+charged when the app reports it. The month's tokens are spent first, credits after them.
 
 ## Credits
 
