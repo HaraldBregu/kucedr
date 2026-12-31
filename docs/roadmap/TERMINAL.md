@@ -1,7 +1,8 @@
 # 14. Terminal
 
 Part of the [Roadmap](README.md). Status: 14.1 to 14.4 built, 14.5 its first half; 14.6
-and 14.7 open.
+and 14.7 open. Read in code 2026-12-31: these states still hold, and the review findings below say
+what was fixed.
 
 ## Built 2026-12-22: 14.2, 14.3 and the first half of 14.5
 
