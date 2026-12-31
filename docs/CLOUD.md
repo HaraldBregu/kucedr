@@ -193,7 +193,7 @@ section only.
 | --- | --- |
 | **Plan & usage** | **Monthly tokens**, a bar with what is left and the reset date, then **Used this month** with the use by kind: **Chat**, **Voice**, **Transcription**, **Images**; a kind that was not used is left out |
 | **Credits** | **Balance**, the packs to choose from, the total with **Continue to payment**, then **Past purchases** |
-| **Activity** | A calendar heatmap of events per day, with the ranges **Until today**, **Current year** and **Last year** |
+| **Activity** | A calendar heatmap of events per day, with the ranges **Until today**, **Current year ({{year}})** and **Last year ({{year}})** |
 | **Identity** | **Status** (**Signed in**), **Email**, **Account ID** |
 | **Session** | **Sign out** |
 
