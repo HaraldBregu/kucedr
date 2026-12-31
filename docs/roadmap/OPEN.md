@@ -388,3 +388,10 @@ returned) and the CLI and SDK rows 26.129, 26.130, 26.132 and 26.133. Beside 26.
 26.117, 26.120, 26.121, 26.127, 26.138, 26.140, 26.145 and 26.146. At that commit, 38 of the
 151 rows were fixed, 7 closed, 31 fixed in part (20 medium and 11 low) and 75 open (36 medium and 39
 low).
+
+On 2026-12-31 the open and partly fixed rows were read against the code again. Found fixed: 26.5,
+26.15, 26.29, 26.34, 26.44, 26.55, 26.58, 26.92, 26.93, 26.99, 26.101, 26.106, 26.115, 26.120,
+26.125, 26.142, 26.143, 26.149 and 26.151, and in another way 26.126 and 26.152; fixed in part:
+26.72, 26.131 and 26.153; changed: 26.78, which still applies in another form, and 26.121. By the
+first cell of each row that day, 115 of the 151 rows are fixed, 12 closed, 16 fixed in part (9
+medium and 7 low) and 8 open (2 medium and 6 low). No critical or high row is open.
