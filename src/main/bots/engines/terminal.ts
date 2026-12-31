@@ -199,7 +199,7 @@ export class TerminalChats {
 			const stored = memory?.getConfig().includeInPrompt ? await memory.read().catch(() => null) : null;
 			const left = `<!-- kucedr:source:${sessionId.toLowerCase()} -->`;
 			const remembered = stored
-				? promptMemory(stored.split('\n').filter((line) => !(line.includes('Session on ') && (later || line.includes(left)))).join('\n'), '')
+				? promptMemory(stored.split('\n').filter((line) => !(/^\s*[-*]\s+Session on /.test(line) && (later || line.includes(left)))).join('\n'), '')
 				: '';
 			return remembered ? `## Memory\nWhat you kept from earlier sessions. Apply it only when relevant.\n${remembered}` : '';
 		};

@@ -84,7 +84,18 @@ work and messages. The bots run on a harness of their own (`src/main/bots/harnes
   time, with no folder lock; each turn starts with what the bot's other chats of the last day are
   on and which files they changed (`bots/others.ts`).
 - A bot's memory is its own folder, `memory/bots/<id>` (`bots/memory.ts`). Knowledge stays shared
-  with the workspace.
+  with the workspace. Its records are its own; the switches, the model and the type are those of
+  Settings › Memory (`memory/for.ts`, since 2026-12-31): with Automatic Memory off no bot learns
+  anything and what is said meanwhile is never learned later, with Use Memory off no bot is given
+  its memory, and the memory model picked there updates the bots' memories too. Until then a bot's
+  memory had settings of its own that nothing could change, so both switches left the bots as
+  they were.
+  Kept apart at the seal of a case too (2026-12-31): unsealing sets the case's bot chats aside in
+  each bot's memory outside it, as it does in the shared one (`memory/leave.ts`); sealing or
+  unsealing closes the bots' terminal programs, which hold the memory and notes of the other side;
+  a deleted bot's memory goes from every sealed case as well (`bots/remove.ts`); and in a case the
+  case's own memory folder is closed to the file tools like the shared one. A bot's line per
+  session leaves out what another bot, a page or a command put into the message (`bots/log.ts`).
 - Bot chats live in the shared `sessions/` with the bot id in `info.json` (`bots/session.ts`) and
   stay out of the main chat list.
 - Each tool a bot has is either allowed or "ask first" (`Bot.toolsAsk`, picked in the form).

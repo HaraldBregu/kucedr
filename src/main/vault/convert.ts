@@ -109,7 +109,12 @@ export function convertVault(): void {
 	const memory = (directory: string): void => {
 		const bots = folders(path.join(directory, 'bots'));
 		// A moved bot keeps what was in its new place under earlier-<time>. Its notes stay plain: coding programs read and write them.
-		const earlier = bots.flatMap(folders).filter((folder) => path.basename(folder).startsWith('earlier-'));
+		// One moved there again holds the one before it in turn.
+		const kept = (folder: string): string[] =>
+			folders(folder)
+				.filter((found) => path.basename(found).startsWith('earlier-'))
+				.flatMap((found) => [found, ...kept(found)]);
+		const earlier = bots.flatMap(kept);
 		for (const folder of [directory, ...bots, ...earlier]) {
 			convert(folder, false, (file) => (file.endsWith('.md') ? 'file' : undefined));
 			convert(path.join(folder, 'pages'), false, () => 'file');

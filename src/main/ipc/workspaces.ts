@@ -307,6 +307,12 @@ export class WorkspacesIpc implements IpcModule<WorkspacesIpcDeps> {
 					throw new Error(phrase('stopChats'));
 				await leaveCase(workspace, resolveWorkspace(DEFAULT_WORKSPACE));
 			}
+			// A bot's terminal program holds the memory and the notes folder it was opened with, on the other side of the seal: it is
+			// closed, and opened again it has those of this side.
+			if (next !== Boolean(workspace.case))
+				withinWorkspace(workspaceId, () => {
+					for (const bot of workspaceBots(workspaceId)) bots.terminals.stopBot(bot.id);
+				});
 			setSealed(workspaceId, next);
 			changed();
 		});

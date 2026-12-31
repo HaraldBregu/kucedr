@@ -81,6 +81,9 @@ export function protectedRoots(): { read: string[]; write: string[]; writable: s
 		...copies,
 		base.memory,
 		base.rag,
+		// A sealed case's own, where each bot's memory and notes are as well.
+		workspace.memory,
+		workspace.rag,
 		pageDir(),
 		...(workspace.case ? [base.library] : []),
 		...secretStores(),

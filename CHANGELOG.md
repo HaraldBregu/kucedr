@@ -9,6 +9,13 @@ All notable changes to this project are documented in this file.
 - Credits: Kucedr tokens to buy for when the month's tokens are gone. Settings > Account shows the packs, the balance and past purchases, and the payment happens on Stripe's page in your browser. Credits do not expire. They appear once they are on sale.
 - The branch button under the prompt also adds, commits, pushes and pulls. Tick the files to add, or Add all, write a message and Commit them, then Push. Fetch looks for new commits on the remote, and Pull also moves the branch on when it has no commits of its own. The repository's own hooks do not run.
 
+### Fixed
+
+- Bots now follow Settings > Memory. With Automatic Memory off no bot learns anything, and what is said meanwhile is not learned later; with Use Memory off no bot is given its memory; the memory model and type picked there are used for the bots too. Before, both switches left the bots as they were. Each bot still keeps records of its own.
+- Unsealing a case no longer lets a bot learn what was said in its chats inside the case. Sealing or unsealing a workspace closes its bots' terminal programs, which kept writing to the memory of the other side.
+- Deleting a bot also deletes the memory it kept in a sealed case it was moved out of, or in a case unsealed since.
+- A bot's note of what its last sessions did no longer repeats text that another bot, a web page or a command put into the message.
+
 ## [1.4.0] - 2026-12-30
 
 Changes since 1.3.0 (2026-12-21). On Windows, the Update button of 1.3.0 cannot install this version: download the installer from the [release page](https://github.com/HaraldBregu/kucedr/releases) and run it.

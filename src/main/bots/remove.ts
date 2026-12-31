@@ -1,8 +1,9 @@
 import { rmSync } from 'node:fs';
 import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
 import { dropMemory } from '../memory/drop';
+import { userDataLocation } from '../shared/user_data_location';
 import { buildWorkspace } from '../workspaces/build';
-import { resolveWorkspace } from '../workspaces/resolve';
+import { readWorkspaces } from '../workspaces/read';
 import { botMemory } from './memory';
 import { botStore } from './store';
 import { untask } from './untask';
@@ -21,9 +22,12 @@ export async function removeBot(id: string): Promise<void> {
 		)
 	);
 	if (!bot) return;
-	const { id: home, root, files } = resolveWorkspace(bot.workspace ?? DEFAULT_WORKSPACE);
-	for (const sealed of [false, true]) {
-		const { memory } = botMemory(buildWorkspace(home, root, files, sealed), id);
+	// In the shared place and in every sealed case: a case it worked in and was moved out of, or one unsealed since, kept its own.
+	const root = userDataLocation();
+	const folders = [DEFAULT_WORKSPACE, ...readWorkspaces().map((entry) => entry.id)].flatMap((workspace) =>
+		[false, true].map((sealed) => botMemory(buildWorkspace(workspace, root, '', sealed), id).memory)
+	);
+	for (const memory of new Set(folders)) {
 		await dropMemory(memory);
 		rmSync(memory, { recursive: true, force: true });
 	}
