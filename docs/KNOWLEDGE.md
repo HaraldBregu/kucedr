@@ -181,9 +181,9 @@ Who has the tool:
 | --- | --- |
 | A chat answered by a model | Yes, when Knowledge is on and the embedding consent holds. Otherwise the tool is not in the list at all. |
 | Background tasks | Yes, under the same condition (see [TASKS.md](TASKS.md)) |
-| Bots | Only when `knowledge` is picked among the bot's tools. A new bot starts without it (see [BOTS.md](BOTS.md)). |
+| Bots | Only when `knowledge` is picked among the bot's tools and the bot answers with a model. A new bot starts without it (see [BOTS.md](BOTS.md)). |
 | Voice conversations | Never |
-| A chat answered by a coding agent | No tool and no card (see [CODING.md](CODING.md)) |
+| A chat, task or bot answered by a coding agent | No tool and no card (see [CODING.md](CODING.md)) |
 
 The tool is not one of the tools loaded at the start of a run. Where tool search is on, the card names it and the model loads it through tool search first (see [TOOLS.md](TOOLS.md)). It only reads, and it counts as a read that reaches an outside service, because the query goes to the embedding service. It is allowed by default (see [PERMISSIONS.md](PERMISSIONS.md)). Anonymous mode does not remove it.
 
