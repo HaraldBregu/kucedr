@@ -292,6 +292,7 @@ Rows fully built that day have left the list: 3.41-3.44, 16.9-16.12, 18.7-18.9, 
 
 | # | Item | Left | Size |
 | --- | --- | --- | --- |
+| 19.1 | [Mute and status](VOICE.md) | Dictation has no mute button any more; the voice panel keeps **Disable microphone** (2026-12-31, read in code) | — |
 | 19.3 | [Approvals by voice](VOICE.md) | A live run with a realtime key (asking first and a spoken yes or no built 2026-12-09) | S |
 | 19.4 | [Hand off to chat](VOICE.md) | A run in the app; the new chat holds the voice turns only (voice to chat built 2026-12-09) | S |
 | 20.2 | [Same permission rules](CODING.md) | All | M |
