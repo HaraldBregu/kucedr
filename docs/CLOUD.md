@@ -131,7 +131,7 @@ The gateway refuses a call with one of these answers.
 | "Confirm your email to use Kucedr models" | The account's email is not confirmed |
 | "This model is not available on Kucedr" | The model is not in the gateway's list |
 | "Not enough Kucedr tokens left. Buy credits in Settings > Account, or wait until 2027-01-01." | Nothing is left of the month's tokens and the credits. The date is the first day of the next month. Where credits are not on sale the sentence only says to wait. In a chat a **Buy credits** button under it opens **Settings › Account** |
-| "Kucedr models are not available right now" | The gateway cannot reach the model provider with its own key |
+| "Kucedr models are not available right now" | The server has no key for the model provider, or the provider refuses or rate-limits the server's key |
 
 ## Kucedr tokens
 
