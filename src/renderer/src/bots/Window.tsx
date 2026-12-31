@@ -10,6 +10,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { ChatModeContext, type ChatMode } from '@/contexts/chat-mode';
 import { useZoom } from '@/hooks/zoom';
 import { cn } from '@/lib/utils';
+import { Board } from '@/board/Board';
 import { openChat } from '@/chat/open';
 import { ChatSessionContext } from '@/contexts/chat-session';
 import { Provider } from '@/pages/home/context';
