@@ -102,6 +102,7 @@ export function Window(): ReactElement {
 									{!details && toggle}
 								</>
 							)}
+							{board && <h1 className="min-w-0 flex-1 truncate text-sm font-medium">{t('settings.board.title')}</h1>}
 							{/* Windows and Linux have no native buttons on a frameless window. */}
 							{!IS_MAC && (
 								<div className={cn('h-full', !open && 'ml-auto')}>
