@@ -50,8 +50,8 @@ Not user-facing features, but what keeps the features above from regressing.
   `test:packages` runs a smoke test of each of the four bundled packages (it ran nothing). 20
   advisories are recorded as known in `scripts/advisories.json`, 2 of them critical (`simple-git`,
   which the Cline SDK brings in); that list and the level, high, wait for the owner's agreement.
-  2026-12-31, read in code: since 2026-12-30 the list holds 5, 2 critical and 2 high in `simple-git`
-  and 1 high in `zod`.
+  2026-12-31, read in code: since 2026-12-30 the list holds 5: 2 critical in `simple-git` and its
+  argument parser, 2 high in `simple-git` and 1 high in `zod`.
   The pipeline still runs only for `main`, pull requests to it and version tags, or when started by hand; `dev` was merged into
   `main` for 1.3.0 on 2026-12-21. 2026-12-31, read in git: `main` is still at that merge, 2,179
   commits behind `dev`, so 1.4.0 has not been through the pipeline.
