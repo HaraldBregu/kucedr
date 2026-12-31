@@ -201,7 +201,7 @@ restored, and nobody can recover a lost one.
   encrypted like the secret key. Saving the form with the field empty keeps it.
 - **Remove the saved passphrase** clears it. Later backups are then uploaded without encryption.
   Backups made with the passphrase need it again to be restored.
-- After the passphrase changes, the next backup uploads every file again.
+- After a passphrase is added, changed or removed, the next backup uploads every file again.
 - Computers with different passphrases can share one bucket.
 
 Each stored object is:
