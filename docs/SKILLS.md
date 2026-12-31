@@ -49,7 +49,7 @@ To add a skill, put its folder in `~/.kucedr/skills`, link a folder, install a p
 ### Which source wins
 
 - Among your own and the plugins' skills a name is used once, compared without case. The first in the order above wins: yours before a plugin's, a built-in plugin's before an installed plugin's. The winner carries the warning `duplicate-name`, which names the skill it shadows.
-- A skill from a linked folder keeps its own id and is never shadowed. One with the same name as a local skill stays in the list as a second entry. Loading by name takes the first match, so the linked one loads by its id, for example `/skill claude:my-skill`. The `/` menu inserts ids. The model's tool takes names.
+- A skill from a linked folder keeps its own id and is never shadowed. One with the same name as one of yours or a plugin's stays in the list as a second entry. Loading by name takes the first match, so the linked one loads by its id, for example `/skill claude:my-skill`. The `/` menu inserts ids. The model's tool takes names.
 - A skill that does not load in an agent (see `harnesses` below) is left out before names are compared, so it does not shadow one that does.
 
 ### Linked folders
