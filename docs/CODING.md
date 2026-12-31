@@ -243,7 +243,7 @@ The repository may be one an agent made or changed, so git runs nothing the repo
 | Claude Code | Folder and user settings, hooks and plugins of Claude Code are not loaded |
 | Codex | No cost figure. No pictures together with a goal: "Send them first, then set the goal." Questions of its MCP servers are declined |
 | OpenCode | Version 1 only as a harness. Shares the user's own OpenCode sign-ins and data. No slash commands of its own. Does not work in a folder with an OpenCode plugin unless full access is on and **Plan** is off |
-| Pi | No extensions, prompt templates or themes. `/share` needs the `gh` program and is refused when the session only reads |
+| Pi | No extensions, prompt templates or themes. `/share` needs the `gh` program and an approval |
 | Cline | Sign-in with an account only. No slash commands of its own |
 | Windows | No agents daemon: turns and terminals run in the app and end with it. Only a program installed as an `.exe` is found, not one installed with npm |
 | Linux | Saving a key needs a system keyring. In an AppImage build, turns of coding agents run in the app and end with it |
