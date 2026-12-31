@@ -396,8 +396,9 @@ has:
 - the settings of the bot, with **Enabled**, its **Background tasks**, and **Delete bot**.
 
 The menu of a chat there has **New Chat**, **Rename**, **Clear history**, **Compact conversation**,
-**Open location**, the three exports, **Archive**, and **Delete**. A chat the bot runs as background
-work, and a chat that came from a chat app, are read-only and have no prompt.
+**Open location**, the three exports, **Archive**, and **Delete**; a terminal chat has fewer entries. A
+chat the bot runs as background work, and a chat that came from a chat app, are read-only and have no
+prompt.
 
 ## Voice
 
