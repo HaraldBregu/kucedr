@@ -2,7 +2,7 @@
 
 Part of the [Roadmap](README.md). Status: built, written 2026-11-27 for the
 investigation desk. 25.1 and 25.2 built 2026-11-27
-([Target: first implementation plan](../TARGET_PLAN.md)); 25.3–25.12 built 2026-12-02
+([Browser: capture records](../BROWSER.md#capture-records-and-page-archives)); 25.3–25.12 built 2026-12-02
 (see [Built 2026-12-02](#built-2026-12-02)), and 25.10–25.12 removed 2026-12-10.
 
 What a page looked like, where it came from, when, and over which route, kept so someone else can
