@@ -5,8 +5,8 @@ A script is a small Node program a plugin ships. Its `type` (`PLUGIN_SCRIPT_TYPE
 | Type | Runs | Purpose |
 |---|---|---|
 | `UI` (default) | `child_process.spawn` with Electron as Node, one run per render | Turns JSON input into a self-contained HTML document shown in chats and documents |
-| `STORAGE` | `utilityProcess.fork`, one run per operation | Backs up and restores folders to cloud storage |
-| `VECTOR` | `utilityProcess.fork`, one run per operation | Mirrors the Knowledge index to a vector database |
+| `STORAGE` | `utilityProcess.fork`, one run per operation, no time limit | Backs up and restores folders to cloud storage |
+| `VECTOR` | `utilityProcess.fork`, one run per operation, no time limit | Mirrors the Knowledge index to a vector database |
 | `PRE_TOOL_USE`, `POST_TOOL_USE`, `PRE_MODEL_TURN`, `POST_MODEL_TURN` | `child_process.spawn` with Electron as Node, one run per event | Hooks around the agent's tool calls and model turns. See [PLUGIN_SCRIPT_HOOKS.md](../PLUGIN_SCRIPT_HOOKS.md) |
 
 Every script runs with the script folder as its working directory and a reduced environment: only basic variables of the app's own environment are passed on, such as the path, the home folder, the user, the language and the temporary folder. A script is a normal program on this computer and runs with the user's rights; only the HTML a `UI` script prints is shown in a sandbox (see [Display](#display)).
