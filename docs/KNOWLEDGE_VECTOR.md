@@ -75,11 +75,12 @@ search ──▶ local SQLite
 
 ```sh
 npm run typecheck:app
-npx jest --selectProjects main --testPathPatterns 'tests/unit/main/(rag|ipc/database|data)'
 ```
 
-Manually:
-1. Save the Pinecone key on Settings → Scripts → Vector DB, or on the Pinecone plugin's page.
-2. Select **Bootstrap / Vector DB** in Knowledge → Storage, give consent, and rebuild the index.
+By hand:
+1. Save the Pinecone key on **Settings › Scripts**, page **Vector DB**, or on the Pinecone
+   plugin's page.
+2. In **Settings › Knowledge**, section **Storage**, select **Bootstrap / Vector DB**, turn on
+   **Store plaintext knowledge in the vector database**, and press **Run indexing**.
 3. Check that the `kucedr-<uuid>` namespace appears in Pinecone and that local search still
    returns matches.
