@@ -7,10 +7,10 @@ Kucedr stores chats, memory and settings in one folder on your computer (`~/.kuc
 - An app lock: a passphrase, and Touch ID or Windows Hello if you want, asked when Kucedr opens, after idle time, and when the screen locks or the computer sleeps.
 - Encryption of chats, memory, attachments, the profile and browser data on disk, on by default, with a key that the system keystore holds.
 - API keys, tokens and sign-ins sealed one by one with the system keystore, apart from that encryption.
-- Keys and passwords replaced with placeholders before text goes to a model, personal details and your own terms by a switch, and badges in the chat that show it.
+- Keys and passwords replaced with placeholders before text goes to a model, also personal details (by a switch) and your own terms, and badges in the chat that show it.
 - Content from web pages, connectors and other bots marked for the model as data, not instructions.
 - Anonymous chats that use no memory and are erased at the next start.
-- A list of every service that receives data with your setup, a switch that asks providers to keep less, and a limit on the sites that sandboxed commands can reach.
+- A list of the services that receive data with your setup, a switch that asks providers to keep less, and a limit on the sites that sandboxed commands can reach.
 - Automatic deletion of old chats, purge controls, and an export of the local data in one readable file.
 - Windows that load only the app's own code, cannot navigate away, and hand only web and mail links to other programs.
 
@@ -40,9 +40,9 @@ The app lock puts a lock screen in place of Kucedr's pages. It is meant for a co
 
 Switch on **App lock** and choose a passphrase of at least 4 characters in the dialog **Choose a passphrase**. Kucedr keeps a salted hash of the passphrase (scrypt), never the passphrase itself.
 
-- Turning the lock off, changing the passphrase and choosing a longer **Lock after** time (also **Never**) ask for the current passphrase in the dialog **Confirm it is you**.
+- Turning the lock off and choosing a longer **Lock after** time (also **Never**) ask for the current passphrase in the dialog **Confirm it is you**. **Change** asks for it in the passphrase dialog itself, under **Current passphrase**.
 - While the app is locked, the settings of the lock cannot be changed: **Unlock the app first.**
-- After the fifth wrong passphrase in a row, every further try waits 30 seconds: **Too many attempts. Try again in 30 seconds.**
+- After five wrong passphrases in a row, every try is refused for 30 seconds: **Too many attempts. Try again in 30 seconds.** Then the count starts again.
 
 ### When it locks
 
@@ -116,7 +116,7 @@ Append-only files (the run log, the event log, the record of tool uses, the case
 - The daily log files. Stored keys are starred out of them, and they are removed after 30 days.
 - The files a coding agent keeps for itself under `coder/`.
 - What websites store in the browser. The packaged app turns on Electron's own encryption of cookies, with a key from the system.
-- Exports, which are readable files, and backups made without a backup passphrase ([Backup](BACKUP.md#encryption)).
+- Exports, which are readable files. A backup made without a backup passphrase uploads the files as they are on disk: what this encryption sealed stays sealed and can be restored only with this computer's keystore, and everything else is readable ([Backup](BACKUP.md#encryption)).
 
 ### The key
 
@@ -143,6 +143,7 @@ Apart from that encryption, and also while it is off, each secret is sealed with
 | Secret | Without a usable keystore |
 | --- | --- |
 | API keys of model providers, search engines and vector databases | cannot be saved: **Secure storage is unavailable.** |
+| API keys of coding agents | cannot be saved: **Secure credential storage is unavailable.** |
 | Plugin settings of the password kind | cannot be saved |
 | Secret keys of storage providers and backup passphrases | cannot be saved or opened |
 | Secrets of MCP servers (tokens, client secrets) | kept in memory until the app quits |
@@ -215,7 +216,7 @@ The other kinds (an email, a phone number, a term) are let through in these tool
 
 ### Stored keys in Kucedr's own records and addresses
 
-A key that Kucedr stores is replaced by stars of the same length in log entries, saved chat messages, chat events, coding session events, text delivered to a chat app, terminal output and error messages shown in a window. An address that carries a stored key is refused: an external link (**The address carries a stored key.**), a web search, a page fetch, a link preview, a remote image and a request in a browser tab.
+A key that Kucedr stores is replaced by stars of the same length in log entries, saved chat messages, chat events, coding session events, text delivered to a chat app, terminal output and error messages shown in a window. An address that carries a stored key is refused: an external link (**The address carries a stored key.**), a web search, a page fetch, a link preview, a remote image and a request in a browser tab. A link preview and a remote image are also refused when their address holds any value hidden from the model.
 
 ## Content from outside is marked
 
@@ -233,7 +234,7 @@ The name of the tag is rewritten wherever it occurs inside the text, so the text
 
 ## Anonymous chats
 
-An empty chat of the assistant (not a chat of a bot) has the **Anonymous mode** toggle at its top right. It can be turned on only before the first message: **Anonymous mode can only be turned on before the first message.** While it is on, the tooltip reads **Anonymous mode is on: this chat and its browser tabs are erased when the app restarts**.
+An empty chat of the assistant (not a chat of a bot) has the **Anonymous mode** toggle at its top right. It can be turned on only before the first message. Once the chat has messages, the toggle shows only while the mode is on, and turning it off then makes the chat an ordinary one that is kept. While it is on, the tooltip reads **Anonymous mode is on: this chat and its browser tabs are erased when the app restarts**.
 
 In an anonymous chat:
 
@@ -258,10 +259,10 @@ When the app starts next, every anonymous chat is deleted with its attachments, 
 | Run records and event log | The last 100 ended runs; the event log is cut to its last 2,000 entries when it passes 1,000,000 bytes | Automatic |
 | Browser history, bookmarks, passwords, site data | Until removed | **Settings › Browser** ([Browser](BROWSER.md)) |
 | Private, Tor, proxy and VPN tabs | Until the tab closes | Automatic ([Browser routes and shield](BROWSER_ROUTES.md)) |
-| A workspace's chats, bots, tasks and browser data | Until the workspace is deleted; its folder and files stay on disk | [Workspaces](WORKSPACES.md) |
+| A workspace's bots, tasks and browser data | Until the workspace is deleted. Its chats then move to Personal unless you choose to delete them, and its folder and files stay on disk | [Workspaces](WORKSPACES.md) |
 | What a provider received | As that provider decides | See [Kept by providers](#kept-by-providers) |
 
-**Delete old chats** offers **Never**, **After 7 days**, **After 30 days**, **After 90 days** and **After 365 days**. A chat with no activity for that long is deleted with its attachments, in every workspace. Pinned, running and paused chats and terminal chats are kept. The check runs at start and every hour, and once for the open workspace when you save a value. Choosing a shorter time asks first: **Delete old chats?**
+**Delete old chats** offers **Never**, **After 7 days**, **After 30 days**, **After 90 days** and **After 365 days**. A chat with no activity for that long is deleted with its attachments, in every workspace. Pinned, running and paused chats are kept, and so are terminal chats that run a shell; a terminal chat that runs a coding program counts its last change as its activity. The check runs at start and every hour, and once for the open workspace when you save a value. Choosing a shorter time asks first: **Delete old chats?**
 
 **Purge** works in two steps. Kucedr first counts what would go; that count is valid for 5 minutes. A system dialog then asks **Permanently purge the selected local data?**, with the note "Remote provider data will not be deleted." and the button **Purge local data**. The Memory and Knowledge pages have the same controls for their data.
 
@@ -309,7 +310,7 @@ Each model provider decides what it keeps after it has answered. **Ask providers
 | **Plugin catalogue** | always | raw.githubusercontent.com, github.com, release-assets.githubusercontent.com |
 | **Account** | the build has an account service | Email, password and profile, to Kucedr's account service hosted on Supabase; messages of the bot network pass through it ([Cloud](CLOUD.md)) |
 | **Link previews and images**, **Pages the assistant reads**, **Browsing** | always | The sites themselves, and the search engine of the browser for words typed in the address bar |
-| **Google Drive** | the Google Drive server is signed in | Files that plugin apps list, read and write through Google |
+| **Google Drive** | the Google Drive server is signed in | The row speaks of plugin apps that list, read and write Drive files; no plugin app can use that connection. What the assistant does in Drive goes through the server's tools, listed under **Remote tool servers** |
 | **Case services: …** | a sealed case has a timestamp service | The digest of the case log |
 | One row per plugin | the plugin declares hosts | What the plugin sends when its features are used |
 | **Coding agents**, **Plugins and tools** | always | Links to **Settings › Coding** and **Settings › Plugins**, where the accounts and connections are listed |
@@ -317,7 +318,7 @@ Each model provider decides what it keeps after it has answered. **Ask providers
 Other facts about outgoing traffic:
 
 - A preview of a website named in a reply is loaded by the app: the page itself when a web search found it, otherwise only the home page of the site. Any other link preview, and an image in a reply, loads only after you click. Previews and remote images are off in a workspace that connects through Tor, a proxy or a VPN.
-- When the app itself loads a web address (page fetch, link preview, remote image), it refuses addresses on this computer and on the local network, and `.onion` addresses, which open only in a Tor tab.
+- When the app itself loads a web address (page fetch, link preview, remote image), it refuses addresses on this computer and on the local network, sites on the bundled list of known malware sites, and `.onion` addresses, which open only in a Tor tab.
 - Crash reports stay on the computer. They are not uploaded.
 - Commands the assistant runs, plugin scripts and local MCP servers start with settings that ask common developer tools not to send usage data (`DO_NOT_TRACK=1` and similar).
 - The app's web requests name a plain Chrome version, without the name of the app. A site that asks for a client certificate gets none. Spell-check dictionaries are not downloaded.
@@ -336,12 +337,12 @@ Labels still name it. The **Tab routing** text under **Settings › Browser › 
 
 - Every window of the app runs sandboxed, without Node.js, with context isolation and web security on. Code that opens a window cannot change these settings.
 - A window cannot navigate away from the app, and it cannot open new windows.
-- The pages run only scripts that ship with the app. Their content policy names no remote host, so a window cannot fetch from the network itself. A remote image is loaded by the main process after you ask for it and handed to the window as data.
+- The app's own pages run only scripts that ship with the app. The content policy of the main, Bots, Channels and browser windows names no remote host, so these windows cannot fetch from the network themselves. A remote image is loaded by the main process after you ask for it and handed to the window as data.
 - Local media reaches the windows through the app's own addresses (`local-resource://`), which serve only image, audio, video and PDF files. An SVG file served this way cannot run scripts.
-- A plugin app runs in a session of its own, is served only the files of its own folder (`kucedr-app://<id>/`), and cannot call the app functions that change settings or read keys ([Apps](APPS.md)). A frame drawn by a plugin script (`kucedr-script://`) cannot load anything from the network.
-- Web permissions are refused unless listed here. The microphone, the camera and screen capture are given only to the app's own windows, never to a plugin app; with more than one screen or window to capture, a picker asks which. Reading the clipboard is for the app's own windows only. Location, web notifications, MIDI and the rest are refused, and Web Bluetooth and Web Serial are switched off. Browser tabs ask through their own prompts ([Browser](BROWSER.md)).
+- A plugin app runs in a session of its own, is served only the files of its own folder (`kucedr-app://<id>/`), and cannot call the app functions that change settings or read keys. Inside the main window it has no network access; in a window of its own it can load from the internet ([Apps](APPS.md)). A frame drawn by a plugin script (`kucedr-script://`) cannot load anything from the network.
+- Web permissions are refused unless listed here. The microphone, the camera and screen capture are given only to the app's own windows, never to a plugin app; with more than one screen or window to capture, a picker asks which. Reading the clipboard is for the app's own windows only; writing to it is allowed to them and to plugin apps, and full screen only to plugin apps. Location, web notifications, MIDI and the rest are refused, and Web Bluetooth and Web Serial are switched off. Browser tabs ask through their own prompts ([Browser](BROWSER.md)).
 - Certificate errors are never overridden.
-- The packaged build sets Electron's fuses so that it loads code only from its own archive, with integrity validation, and ignores `NODE_OPTIONS` and `--inspect` arguments.
+- The packaged build sets Electron's fuses so that it loads code only from its own archive, with integrity validation, and ignores `NODE_OPTIONS` and `--inspect` arguments. Started with a remote debugging port, it quits at once.
 
 What the operating system itself asks for (microphone, screen recording, local network and so on) is in [Permissions](PERMISSIONS.md).
 
@@ -387,7 +388,7 @@ A vulnerability is reported as `SECURITY.md` at the root of the repository says,
 | Settings page and navigation bar panel | `src/renderer/src/pages/settings/pages/privacy/` (`Page.tsx`, `Lock.tsx`, `Encryption.tsx`, `Personal.tsx`, `Keep.tsx`, `Destinations.tsx`, `Sites.tsx`, `Storage.tsx`), `src/renderer/src/components/app/navigationbar/PrivacyButton.tsx` |
 | App lock | `src/main/lock/` (`state.ts`, `idle.ts`, `touch.ts`, `hello.ts`, `reset.ts`, `owner.ts`, `verify.ts`), `src/shared/lock.ts`, `scripts/owner.swift`, `src/renderer/src/lock/` (`Gate.tsx`, `Screen.tsx`), `src/renderer/src/components/passphrase.tsx`; what hides on lock: `src/main/runtime.ts` |
 | Encryption | `src/main/vault/` (`state.ts`, `convert.ts`, `fresh.ts`, `key.ts`, `seal.ts`, `seal_line.ts`, `unseal.ts`, `locked.ts`), `src/main/shared/safe_storage.ts`, `src/renderer/src/pages/home/Encrypted.tsx` |
-| Sealed keys and folder rights | `src/main/providers/seal.ts`, `src/main/mcp/mcp_record_seal.ts`, `src/main/plugins/plugins_save_settings.ts`, `src/main/cloud/session.ts`, `src/main/shared/restrict_user_data.ts`, `src/main/shared/restrict_settings_file.ts`, `src/main/shared/secret_stores.ts` |
+| Sealed keys and folder rights | `src/main/providers/seal.ts`, `src/main/mcp/mcp_record_seal.ts`, `src/main/plugins/plugins_save_settings.ts`, `src/main/coding/credentials.ts`, `src/main/cloud/session.ts`, `src/main/shared/restrict_user_data.ts`, `src/main/shared/restrict_settings_file.ts`, `src/main/shared/secret_stores.ts` |
 | Hidden values | `src/main/mask/` (`mask.ts`, `map.ts`, `find.ts`, `session.ts`, `restore.ts`, `settings.ts`, `hidden.ts`, `sent.ts`, `voice.ts`, `spoken.ts`, `blank.ts`, `italian.ts`), `src/main/agent/knowledge/secrets.ts`, `src/main/models/adapters/llm/llm_model.ts`, `src/main/messaging/redact.ts` |
 | Stored keys, outbound tools, address checks | `src/main/shield/` (`secrets.ts`, `outbound.ts`, `scrub.ts`, `leaks.ts`, `check.ts`), `src/main/agent/runner/run_tool_call.ts` |
 | Badges | `src/renderer/src/pages/home/components/Hidden.tsx`, `Sent.tsx` |
