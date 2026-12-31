@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { AccountCredits, CreditPack } from '@shared/auth_types';
 import { AlertCircle } from '@kucedr/icons';
 import { Button } from '@/components/ui/button';
-import { SettingsNotice, SettingsPanel, SettingsRow, SettingsSection, SettingsValue } from '../../components';
+import { SettingsNotice, SettingsPanel, SettingsRow, SettingsSection } from '../../components';
 import { Packs } from './Packs';
 import { Payment } from './Payment';
 import { Purchases } from './Purchases';
