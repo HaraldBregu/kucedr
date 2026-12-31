@@ -132,7 +132,7 @@ A card of a `UI` script is not a link, because such a script has nothing to set.
 
 While a required setting without a default is empty, the page says "Fill in the required settings below. The script doesn't run until they are saved.". A switch is saved when it is flipped; a text field is saved when it loses the focus, with **Save**, or when a folder is picked. The values are kept as plain text under the script's name in `~/.kucedr/plugins/settings.json` (`~/.kucedr_debug` when Kucedr runs from the repository), and only keys the manifest declares are accepted. They are sent to hook scripts with every event; the other types do not get them.
 
-When a plugin is uninstalled, the settings of its scripts are deleted, unless another plugin provides a script of the same name.
+When a plugin is uninstalled, the settings of its scripts and the API keys of its `VECTOR` scripts are deleted, unless another plugin provides a script of the same name.
 
 ## The bundled scripts
 
