@@ -29,6 +29,14 @@ terms and, by a switch, personal details hidden from the model (21.14), and a gr
 (22.1); on 2026-12-02 the password manager and primary password (23.13, 23.14), sign-in import and
 the agent signing in (23.5, 23.7, 23.8), computer use (24.1–24.5, 24.9, 24.11, 24.12, removed 2026-12-23), the sealed case (10.10) and
 cases and evidence (25.3–25.12). Each area file says what was built after that and what is left.
+On 2026-12-31 the state of every item in the area files was checked against the code of `dev` and
+corrected. Found built: the long-chat run in the release preflight (2.7), voice sessions in the run
+trace (2.9), exports that open the sealed run records and task prompts (1.3), the parts left of
+plugin server sign-in (8.2), nothing of 21.3 left that runs, and 21 more rows of area 26; found
+removed, changed or no longer reached: search across chats with its marking in the open chat (3.2),
+the tray's Chat and Voice entries and its click (3.20, 3.21, 3.27), the composer background (3.29),
+the mute button of dictation (19.1) and what 20.11–20.13 and 20.15 built for coding sessions, while
+several confirmations ask in a system dialog again (3.13) and Privacy Mode stays switched off (1.10).
 Each feature gets its own detailed plan before any implementation starts.
 
 On 2026-12-02 the roadmap took in the product mission's three points, agent performance, privacy
