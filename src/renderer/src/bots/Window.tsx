@@ -117,6 +117,13 @@ export function Window(): ReactElement {
 								</Provider>
 							</ChatModeContext.Provider>
 						)}
+						{board && (
+							<div className="min-h-0 flex-1 overflow-y-auto">
+								<SettingsPageShell className="pt-6 sm:pt-6">
+									<Board key={board} />
+								</SettingsPageShell>
+							</div>
+						)}
 					</main>
 					{open && details && (
 						<Details bot={open.bot} onSaved={saved} toolbar={toggle} />
