@@ -204,7 +204,7 @@ There is no record button. A recording starts when you ask the assistant, throug
 | Format | WebM only: Opus sound, VP9 or VP8 video |
 | Microphone | Sound only |
 | Camera | Video, with microphone sound when the microphone can be opened |
-| Screen | 1920×1080 wanted, 30 frames per second wanted and 60 at most, with microphone sound when the app may use the microphone |
+| Screen | Video of the chosen screen or window, with microphone sound when the app may use the microphone |
 | At the same time | One recording per kind |
 | Largest file | 256 MiB; the recording then stops with "Stopped at the 256 MB limit. Everything recorded before it is saved." |
 | At quit | The app waits up to 1.5 seconds to save what was recorded |
