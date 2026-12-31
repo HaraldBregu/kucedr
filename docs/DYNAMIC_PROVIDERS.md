@@ -249,7 +249,7 @@ A connection that does not open within 15 seconds fails.
 | `jobs/generation.ts` | The `jobs` ids of speech and audio | Submits a job under `/v1/media/` with the key in `X-API-Key` and asks for its state every 5 seconds, up to 120 times. |
 | `check.ts` | The two helpers above and the shared code of the video and image adapters | Repeats a state or download request that fails with 408, 429 or a 5xx answer, up to 60 times at 5-second intervals. The order itself is never repeated. |
 
-Video adapters poll every 5 seconds, up to 120 times (`polling-url`: 180 times), and refuse a file over 256 MB. Image adapters poll every 2 seconds, up to 120 times.
+Video adapters poll every 5 seconds, up to 120 times (`polling-url` and `task`: 180 times). A video downloaded from an address may be at most 256 MB, except through `task`. The image adapters that poll (`polling-url`, `polling-url-references`, `generations`) ask every 2 seconds, up to 120 times; the `jwt-task` ids use the media task helper above.
 
 ## Implementation reference
 
