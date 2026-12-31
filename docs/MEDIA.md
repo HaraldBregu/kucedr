@@ -229,7 +229,7 @@ The Library is not per workspace: all workspaces that are not sealed cases show 
 
 | Control | What it does |
 | --- | --- |
-| **Collections** and **List** | The two views. **Collections** shows cards, the folders first under **Collections**, then the files under **Items**. **List** is a table that sorts by **Name**, **Size** and **Modified** |
+| **Collections** and **List** | The two views. **Collections** shows cards, folders under **Collections** and files under **Items**. **List** is a table that sorts by **Name**, **Size** and **Modified** |
 | A collection card | Up to 4 pictures or videos from inside it as a cover, and "N items" |
 | **Search files** | Narrows the open collection by file name |
 | **Filter** | "Type is" **Images**, **Documents** or **Media**, judged by the file extension; **Remove filter** clears it |
