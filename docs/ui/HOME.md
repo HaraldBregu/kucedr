@@ -305,8 +305,8 @@ of the file and **Close** above it. A link in the file to another workspace file
 same sidebar. It is 384 pixels wide at first and at least 240. In a window narrower than 1000 pixels
 the file opens on `/workspace` instead.
 
-While the browser covers the chat, **Sources** in the navigation bar shows the number of links and
-lists them. With more than 5 it has **Search sources** and a filter for **Web** and **Files**. In a
+In a window narrower than 1000 pixels, **Sources** in the navigation bar of a main chat shows the
+number of links and lists them. With more than 5 it has **Search sources** and a filter for **Web** and **Files**. In a
 bot's chat the three sections show in a panel when the pointer is within 32 pixels of the right edge of
 the chat.
 
