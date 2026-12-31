@@ -238,7 +238,7 @@ The repository may be one an agent made or changed, so git runs nothing the repo
 
 | Where | Limit |
 | --- | --- |
-| All agents | No time limit, token ceiling or cost ceiling on a turn. Usage is the agent's own figure. Sessions and sign-ins are one set for all workspaces |
+| All agents | No time limit, token ceiling or cost ceiling on a turn. Usage is the agent's own figure. Sign-ins are one set for all workspaces |
 | Claude Code, Codex, OpenCode | The program must be installed; Kucedr does not bring it |
 | Claude Code | Folder and user settings, hooks and plugins of Claude Code are not loaded |
 | Codex | No cost figure. No pictures together with a goal: "Send them first, then set the goal." Questions of its MCP servers are declined |
