@@ -110,7 +110,7 @@ A saved server is matched to a plugin's service by its address (same origin and 
 - **A token or your own client is required.** The form shows the field **GitHub personal access token** and the button **Create GitHub token**; the labels name GitHub for every service of this kind. **Connect with OAuth** appears only after a client ID is typed under **Advanced**. Without a token or a client, connecting fails with "… remote MCP requires a personal access token. … does not support dynamic client registration."
 - **An API key.** No OAuth is offered and the form has no **Authentication** row. The key goes into the fields the plugin declares.
 - **No sign-in.**
-- **Microsoft 365.** An address with `{tenantId}` gets the tenant from the Microsoft plugin's settings. Turning such a service on without a saved tenant opens the dialog **Add <service>** with **Tenant ID** and **Application (client) ID**. See [MICROSOFT.md](MICROSOFT.md).
+- **Microsoft 365.** An address with `{tenantId}` gets the tenant from the Microsoft plugin's settings. Turning such a service on without a saved tenant opens the dialog **Add <service>** with **Tenant ID** and **Application (client) ID**. The dialog puts the tenant into this server's address and saves the client ID with this server only, not in the plugin's settings. See [MICROSOFT.md](MICROSOFT.md).
 
 ### Where secrets are kept
 
