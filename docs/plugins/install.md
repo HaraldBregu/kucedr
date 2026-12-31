@@ -113,7 +113,7 @@ Installing an id that is already installed replaces it with the catalogue's vers
 
 ## Remove
 
-**Uninstall** on a downloaded plugin's page, **Uninstall <name>** in its row menu, **Uninstall** on the first-run step and the agent's `uninstall` action call `uninstallPlugin(id)` (`uninstall.ts`). Settings asks first, in a dialog titled **Uninstall plugin?**: "Uninstall <name> from Kucedr? The settings and sign-ins Kucedr saved for it are removed. What it keeps outside Kucedr’s folder stays on this computer. You can install it again later." The first-run step does not ask.
+**Uninstall** on a downloaded plugin's page, **Uninstall {{name}}** in its row menu, **Uninstall** on the first-run step and the agent's `uninstall` action call `uninstallPlugin(id)` (`uninstall.ts`). Settings asks first, in a dialog titled **Uninstall plugin?**: "Uninstall {{name}} from Kucedr? The settings and sign-ins Kucedr saved for it are removed. What it keeps outside Kucedr’s folder stays on this computer. You can install it again later." The first-run step does not ask.
 
 `removePlugin(id)` (`plugins_remove.ts`) switches the plugin off, ends the channels and local MCP servers that run in its folder and deletes the folder. It also drops:
 
