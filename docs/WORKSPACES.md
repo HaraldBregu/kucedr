@@ -383,8 +383,8 @@ the whole log up to that entry in time.
 
 1. Enter the **Timestamp service address**. It is kept per case, starts with `http://` or
    `https://` and has at most 2,048 characters. No service is preset.
-2. Choose **Timestamp the log**. Kucedr sends the SHA-256 of the last entry's hash to that service
-   and nothing else, and waits up to 30 seconds.
+2. Choose **Timestamp the log**. Kucedr sends only a hash (the SHA-256 of the last entry's hash) to
+   that service, and waits up to 30 seconds.
 3. The token is saved in the case as `timestamps/log-<entry>-<time>.tsr`, and the request is
    written to the log as a `timestamp` entry.
 
