@@ -130,6 +130,8 @@ Protected locations are built in. No setting, rule or approval opens them for Ku
 
 Two kinds of folder stay readable inside a closed place: a skill folder, and the MCP servers folder. Every write there asks or is refused.
 
+The list binds the tools and the sandbox. A command you allow to run outside the sandbox is not confined by it, which is why that card warns: "It can access other locations and reach this computer, your local network and any site."
+
 ### Credential files
 
 Reading a file that may hold a password or a key asks every time, with the badge **Credential file**, and offers only **Deny** and **Allow once**. The card says what follows: "If you allow it, its contents go to the model, apart from values Kucedr recognises as secrets." A command that names such a file gets the same card.
