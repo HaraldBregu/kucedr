@@ -208,7 +208,12 @@ Rows fully built that day have left the list: 3.41-3.44, 16.9-16.12, 18.7-18.9, 
 
 | # | Item | Left | Size |
 | --- | --- | --- | --- |
+| 3.2 | [Search across chats](EXPERIENCE.md) | Removed 2026-12-28 with the sidebar's filter: nothing in the interface searches chat text, and the marking of matches in the open chat went with it (2026-12-31, read in code) | — |
 | 3.10 | [Chat export, import and sharing](EXPERIENCE.md) | Import from other assistants, a share link (export as Markdown, HTML or PDF built 2026-11-30) | S–M |
+| 3.13 | [Confirmations in the app's style](EXPERIENCE.md) | Holds in part (2026-12-31, read in code): deleting a file on the Workspace page, moving files or chats to another workspace, signing out, the clearing actions of Settings › Browser and **Purge** in Settings › Memory, Knowledge and Privacy ask in a native system dialog again | S |
+| 3.20, 3.27 | [Tray click and tray menu](EXPERIENCE.md) | Changed 2026-12-15: a left click shows the chat, or hides it when it is showing, and only a right click opens the menu (2026-12-31, read in code) | — |
+| 3.21 | [Simpler tray menu names](EXPERIENCE.md) | Gone: the tray menu holds **Bots**, **Microphone** and **Quit** (2026-12-31, read in code) | — |
+| 3.29 | [Composer with a background](EXPERIENCE.md) | Undone on 2026-12-27: the prompt field has the page's own background and no colour of its own (2026-12-31, read in code) | — |
 | 3.30 | [Chat sources card](EXPERIENCE.md) | The check in the running app with a real Tor: the agent opens a page in a Tor tab, a click on it in the Sources card opens a Tor tab, and "Load previews" sends no direct request to it; the same for a page that tab opened as a popup. The code was built 2026-12-03, not run in the app: a source opens on the route of the tab the agent saw it in, popups and tabs the user opened included (the browser tool's `focus`, `snapshot`, `console` and `act` results now name the tab's route), and a link seen in a Tor or proxy tab gets no preview | S |
 | 3.37 | [One model per chat](EXPERIENCE.md) | The rest of the check in the app: a real provider, a real chat app, voice, an attachment the picked model cannot read (changed 2026-12-22, the rest checked). A Settings → Agent page left open in another window does not follow a pick | S |
 | 4.5 | [Accessibility checks](ACCESSIBILITY.md) | All; needs two development dependencies added (nothing blocks it) | S |
