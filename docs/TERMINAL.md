@@ -208,7 +208,7 @@ Terminals follow the app's theme. **Larger text**, **Smaller text** and **Reset 
 | The computer restarts | Ends. The drawer lists its terminals again and starts each anew, on its shell and in the folder it was in | Ends. Opening the chat resumes the agent's session |
 | The workspace is deleted | Ends | Ends |
 
-- **Quitting does not end the drawer's shells on macOS and Linux.** They, and what runs in them, go on
+- **Quitting does not end these shells on macOS and Linux.** They, and what runs in them, go on
   in the background until the terminal is killed, the shell exits or the computer restarts.
 - The shell that takes over from a bot's exited program belongs to its pane: it ends when the window
   stops showing the chat, reloads or closes, and when the app quits.
