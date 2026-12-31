@@ -1,6 +1,6 @@
 # 26. Fixes from the code audit
 
-Part of the [Roadmap](README.md). Status: 151 rows (154 written 2026-12-02, 26.155 added 2026-12-07, and 26.6, 26.38, 26.66 and 26.69 taken out 2026-12-10 with the case captures, screening and link scanning); the fixed and closed rows are listed in [Open items](OPEN.md#26-fixes-from-the-code-audit). On 2026-12-31 the open and partly fixed rows were read against the code: 26.5, 26.15, 26.29, 26.44, 26.55, 26.58, 26.92, 26.93, 26.99, 26.101, 26.106, 26.115, 26.142, 26.143, 26.149 and 26.151 are fixed, 26.72, 26.131 and 26.153 in part, 26.78 and 26.121 changed; each row says so in its first cell.
+Part of the [Roadmap](README.md). Status: 151 rows (154 written 2026-12-02, 26.155 added 2026-12-07, and 26.6, 26.38, 26.66 and 26.69 taken out 2026-12-10 with the case captures, screening and link scanning); the fixed and closed rows are listed in [Open items](OPEN.md#26-fixes-from-the-code-audit). On 2026-12-31 the open and partly fixed rows were read against the code: 26.5, 26.15, 26.29, 26.34, 26.44, 26.55, 26.58, 26.92, 26.93, 26.99, 26.101, 26.106, 26.115, 26.120, 26.125, 26.142, 26.143, 26.149 and 26.151 are fixed, 26.126 and 26.152 fixed in another way, 26.72, 26.131 and 26.153 in part, 26.78 and 26.121 changed; each row says so in its first cell.
 
 A code audit read `dev` at `5ac9e275c5` (2026-12-02 00:54) in 22 scopes covering the main process,
 the preload scripts, the window, the shared code, the bundled plugins, the SDK and CLI, the build
