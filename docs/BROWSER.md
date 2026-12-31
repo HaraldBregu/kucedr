@@ -283,7 +283,7 @@ Otherwise the call fails and lists the tabs. Only tabs of the chat's workspace c
 
 **Stop.** **Stop the assistant** shows in the toolbar while the assistant of the chat on screen acts in the tab shown. It is the chat's own Stop: the reply ends and the page stays as it is. The assistant of another chat is stopped from that chat.
 
-**Sign-in with a saved password.** On a sign-in page the assistant can ask to fill a login you saved. The call always asks you, and the request shows the page address and the user name. Kucedr then puts the password straight into the page; the assistant learns the user name only.
+**Sign-in with a saved password.** On a sign-in page the assistant can ask to fill a login you saved. The call always asks you, and the request shows the site and the user name. Kucedr then puts the password straight into the page; the assistant learns the user name only.
 
 - Direct tabs only, and the address in the call must be the page the tab shows.
 - After a saved password was filled on a page, by this call or by you, the assistant is held back on that page until the tab loads another page or reloads: no screenshot, PDF or archive, no script, no double click, no key combination, no waiting for a selector. Field values are left out of what it reads, and console messages are not collected.
