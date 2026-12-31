@@ -29,7 +29,7 @@ Reference for how a tab of Kucedr's browser connects and for what the shield che
 - New tabs take the workspace's route: **Connection for new tabs** under **Settings › Workspaces**, a workspace, **Browser**. The default is **Direct**. It is kept by workspace id in `routes.json` in the settings folder (`src/main/workspaces/route.ts`). A tab of an anonymous chat is `private` when that setting is direct. The mask button of the tab strip opens a tab on any route.
 - The Tor and proxy addresses are app-wide, in `connections.json` in the browser folder of the data folder (`src/main/browser/connections.ts`).
 - Tor comes from the machine: the address in Settings, else the first of `127.0.0.1:9150` (Tor Browser) and `127.0.0.1:9050` (Tor service) that answers a SOCKS5 greeting within 1.5 s (`src/main/browser/tor.ts`).
-- A routed session blocks every request until its proxy is applied, and stays blocked if Tor or the proxy cannot be set. Chromium with `fixed_servers` does not fall back to direct.
+- A routed session blocks every request until its proxy is applied, and stays blocked if Tor or the proxy cannot be set. Chromium with `fixed_servers` does not fall back to direct. Addresses of this computer go through the proxy too (`<-loopback>`), on all three routes.
 - A VPN tab sends only while the provider reports the proxy the tab was set to. When the connection drops or changes, the tab is blocked.
 - `socks5://` sends host names to the proxy, so names (including `.onion`) are not looked up on the user's connection.
 - Proxy addresses: only `socks5://`, `http://` and `https://` (`src/main/browser/proxy.ts`). `socks4://` and `socks4a://` are refused on save, and a saved one reads back as no proxy, since SOCKS4 resolves names locally.
