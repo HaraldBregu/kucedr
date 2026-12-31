@@ -132,7 +132,7 @@ Switching a plugin off without removing it is described in [loading.md](loading.
 - Paths in contribution manifests (app entries, script entries and instructions, the channel entry) must be relative, without `..`, `.`, empty parts or backslashes.
 - Icons are capped at 256 KB.
 - A plugin cannot take the id of a bundled plugin, and only a bundled plugin can use the Kucedr account as its sign-in.
-- A plugin's MCP servers are saved switched on at install. The tools of a local server ask before each call until the user allows them.
+- A plugin's MCP servers are saved switched on at install, and its local servers are started once right away to list their tools. The tools of a local server ask before each call until the user allows them.
 - What a `UI` script prints is shown in a sandboxed frame without network access (see [scripts.md](scripts.md#display)).
 
 These checks confirm that a package is the one the catalogue lists and that the app can read it. They do not review what its code does: a plugin's scripts, channel and local MCP servers are programs that run on this computer with the user's rights. Install plugins from authors you trust.
