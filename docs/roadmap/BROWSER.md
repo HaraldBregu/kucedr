@@ -19,7 +19,9 @@ it says otherwise or gives a later date. Windows and Linux paths are written but
   strip with an "All tabs" menu, and a toolbar and tab strip that drag the window. One browser is
   shared by every chat of a workspace (of all workspaces until 2026-11-26): switching chats keeps it open with all tabs, "Hide browser" hides it for
   all chats, and it is hidden only while Settings is open, and since 2026-12-19 while the Library is. The "assistant is using this page"
-  outline shows only when the acting agent owns the tab on screen.
+  outline shows only when the acting agent owns the tab on screen. 2026-12-31, read in code: the
+  same tabs also show beside files on the Workspace page, and **Open in a new window** moves the
+  browser into a window of its own, one per workspace (`src/main/browser_window.ts`).
 - **23.1 Import screen** (Settings → Browser). Finds every browser profile on the machine by the
   files its engine writes, with no list of products; imports bookmarks, history and the search
   engine; a second button takes any file or folder. Running it again adds no duplicates.
