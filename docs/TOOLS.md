@@ -54,7 +54,7 @@ Three more sets exist outside the assistant's chats: `caller`, `notify`, `setup`
 
 | Tool | Exists when |
 |---|---|
-| `ask` | Someone can answer: the run was sent from a window and is not a background run. Only the chat profile has it. |
+| `ask` | Someone can answer: the run is not a background run and was sent from a window, or it is a bot's chat with the user. Only the chat profile has it. |
 | `search_web` | A search service is selected and configured (**Settings › Services**). |
 | `knowledge` | The knowledge index is switched on and the consent check for its embedding model passes. |
 | `skill` | At least one skill is available to the run. |
@@ -74,7 +74,7 @@ Every run on a model builds its tool list the same way, in `src/main/agent/runne
 5. **The filter.** One function, `filterEligibleTools`, applies three checks in this order: the run's own allow and deny lists (`toolsAllow`, `toolsDeny`: what a task or a bot was given); the permission in Settings, where **Deny** removes a tool, and where nobody can answer a tool set to **Ask** or one that needs approval on every call is removed too; and the fixed list of the profile (chat, voice or tasks).
 6. **Loaded or waiting.** What is left is the run's eligible set. Part of it is loaded at once, the rest waits for `tool_search`.
 
-`skill` and `tool_search` are built outside this list, so the same three checks are applied to their ids. When MCP tools are read again during a run, the new list goes through the same filter. MCP tools are read at the start of a run, after a sign-in to a server made in the run, when a message sent during the run is delivered, and after a `plugin_tool` call.
+`tool_search` is built outside this list, so the allow and deny lists, a **Deny** in Settings and the profile's list are checked on its id instead. When MCP tools are read again during a run, the new list goes through the same filter. MCP tools are read at the start of a run, after a sign-in to a server made in the run, when a message sent during the run is delivered, and after a `plugin_tool` call.
 
 ### What starts loaded
 
@@ -96,7 +96,7 @@ No words in a message load a tool. When a run has no `tool_search` (it was left 
 
 A run loads at most 16 tools through `tool_search`. After that only a query with exact ids still loads. A loaded tool can be called from the next model turn and stays loaded for the chat.
 
-The model learns what waits from the system prompt: `## Tools` lists each waiting tool with the first sentence of its description (MCP tools grouped per server as `mcp__<server>__*`), `## Tools to load` in the run context names the waiting built-in ids, and `## MCP servers` says per server how many of its tools are in the list. `media` and `task` carry the mark "Explicit user request only."
+The model learns what waits from the system prompt: `## Tools` lists every tool outside the start set with the first sentence of its description (MCP tools grouped per server as `mcp__<server>__*`), `## Tools to load` in the run context names the waiting built-in ids, and `## MCP servers` says per server how many of its tools are in the list. `media` and `task` carry the mark "Explicit user request only."
 
 A call to a tool that is not loaded never runs. The model gets `tool '<id>' is not loaded. Call tool_search with query "<id>", then call it on the next turn.` A call to a tool the run does not have gets `tool '<id>' does not exist or is not available for this agent.` Both count as a tool call of the run.
 
@@ -104,7 +104,7 @@ For a model whose plugin data sets `cache.deferTools` on the `messages` protocol
 
 ## How a call runs
 
-Each call passes the same steps: the run's limits, whether the tool exists and is loaded, whether the arguments are valid, the permission (Settings, folder rules and, where needed, the approval card), the plugin hook `PRE_TOOL_USE`, a lock on the files and folders the call names, the time limit, the run itself, the output cap, and the hook `POST_TOOL_USE`. The hooks are described in [PLUGIN_SCRIPT_HOOKS.md](PLUGIN_SCRIPT_HOOKS.md), the approval card and the rules behind it in [PERMISSIONS.md](PERMISSIONS.md).
+Each call passes the same steps: whether the tool exists and is loaded, whether the arguments are valid, the permission (Settings, folder rules and, where needed, the approval card), the run's limits, the plugin hook `PRE_TOOL_USE`, a lock on the files and folders the call names, the time limit, the run itself, the output cap, and the hook `POST_TOOL_USE`. The hooks are described in [PLUGIN_SCRIPT_HOOKS.md](PLUGIN_SCRIPT_HOOKS.md), the approval card and the rules behind it in [PERMISSIONS.md](PERMISSIONS.md).
 
 | Limit | Value |
 |---|---|
@@ -135,7 +135,7 @@ Each of the three agents has its own tool settings: the chat, voice, and backgro
 | **Settings › Background tasks › Tools** | `/settings/tasks/tools` | Built-in tools for background tasks |
 | **Settings › Chat › MCP tools** | `/settings/agent/mcp-tools` | Single MCP tools, for the chat |
 
-A row has four choices. **Always Allow** runs the tool without asking. **Allow for 1 hour** does the same for 60 minutes. **Ask** shows the approval card before each call; where nobody can answer, as in a background task, the tool is left out. **Deny** removes the tool from runs. The layout of these pages is in [ui/SETTINGS.md](ui/SETTINGS.md).
+A row has four choices. **Always Allow** runs the tool without asking. **Allow for 1 hour** does the same for 60 minutes; chosen on the approval card, it holds in the current workspace only. **Ask** shows the approval card before each call; where nobody can answer, as in a background task, the tool is left out. **Deny** removes the tool from runs. The layout of these pages is in [ui/SETTINGS.md](ui/SETTINGS.md).
 
 | Tool | Before you change anything |
 |---|---|
@@ -214,18 +214,18 @@ A `mdl__` tool posts its input to the endpoint that the model's plugin declares,
 
 ### `task`
 
-`create` needs a name and a prompt in `request`; everything else is optional: what starts the task (one trigger or up to 10), model, tools, skills, MCP tools, folder, ceilings. A task the assistant creates waits for the user's approval on the task's page and does not run before; changing its prompt, start, tools, skills, MCP tools, folder, model, ceilings or `propose` makes it wait again. `delete` and `run` ask each time. `list` returns each task with its last 5 runs. Inside a background task the tool can only list. See [TASKS.md](TASKS.md).
+`create` needs a name and a prompt in `request`; everything else is optional: what starts the task (one trigger or up to 10), model, tools, skills, MCP tools, folder, ceilings. Tools, skills or MCP tools left out on `create` give the task none of them. A task the assistant creates waits for the user's approval on the task's page and does not run before; changing its prompt, start, tools, skills, MCP tools, folder, model, ceilings or `propose` makes it wait again. `delete` and `run` ask each time. `list` returns each task with its last 5 runs. Inside a background task the tool can only list. See [TASKS.md](TASKS.md).
 
 ### `plugin_tool`
 
-`list` shows the installed plugins, `catalog` the registry, `info` both for the ids given. `install`, `update` and `uninstall` take a list of ids, change one plugin after the other, and ask first each time. The MCP tools a new plugin brings can be loaded in the same run. See [PLUGINS.md](PLUGINS.md).
+`list` shows the installed plugins, `catalog` the registry, `info` both for the ids given. `install`, `update` and `uninstall` take a list of ids, change one plugin after the other, and ask first each time. Built-in plugins cannot be removed. The MCP tools a new plugin brings can be loaded in the same run. See [PLUGINS.md](PLUGINS.md).
 
 ### `application`
 
 - `settings` returns theme, language, font, chat text size, zoom, tray, keep awake, notifications, sound feedback, agent messaging and update channel. It changes nothing.
 - `map` opens OpenStreetMap in the browser pane at `latitude` and `longitude` (`zoom` 0 to 19, default 13, with an optional marker). In a chat from a chat app it returns the address instead.
 - `script_list`, `script_load` and `script_run` run plugin scripts that draw in the chat ([PLUGIN_SCRIPTS.md](PLUGIN_SCRIPTS.md)). `script_load` returns a script's instructions and comes before `script_run`.
-- `record_start` records the microphone, the camera or the screen into a WebM file in the background. It asks every time and returns a recording id and a path at once. `duration` is 1 to 600 seconds. `record_status` with `wait` waits up to 9 minutes; `record_stop` ends the recording. For the screen, `target` is `full_screen`, `workspace` or `application`; without it the user picks the display or window (`record_select_source`). The default folder is the workspace's library.
+- `record_start` records the microphone, the camera or the screen into a WebM file in the background. It asks every time and returns a recording id and a path at once. `duration` is 1 to 600 seconds. `record_status` with `wait` waits up to 9 minutes; `record_stop` ends the recording. For the screen, `target` is `full_screen`, `workspace` or `application`; without it the user picks the display or window (`record_select_source`). The default folder is the workspace's library. A recording needs an open app window, and each source records one thing at a time.
 
 ### `ask`
 
@@ -247,7 +247,7 @@ One to three questions, each with an id, a `header` (up to 12 characters), the `
 
 `bot` is the assistant's one tool for the user's bots: `list`, `show` and `read` look, `create`, `update`, `delete` and `task` change bots and their background tasks, `send` hands a bot a task, `run` starts one of its background tasks, `status` and `stop` follow and stop jobs, `answer` replies to a bot's coding agent, and `type` types into the terminal of a bot's coding agent. One call takes up to 20 bots for `create`, `update` or `delete`, up to 10 answers, and up to 20 keys. `type` asks before a program command, before a key that picks something, and whenever the terminal waits for the user. See [BOTS.md](BOTS.md).
 
-`board_post` writes a note of up to 2,000 characters on the workspace's white board; a bot mentioned with `@` and its name (up to 10 per note) is shown the note once. `board_read` returns the 20 newest notes with what each mentioned bot did, and the first 500 characters of its report. With **Bot** set to **Deny**, the assistant has neither `bot` nor the board, and bots cannot send each other work.
+`board_post` writes a note of up to 2,000 characters on the workspace's white board; a bot mentioned with `@` and its name (up to 10 per note) is shown the note once. A note with an `@` before a word that is no bot's name is refused, and a bot whose own work led to the note is not shown it. `board_read` returns the 20 newest notes with what each mentioned bot did, and the first 500 characters of its report. With **Bot** set to **Deny**, the assistant has neither `bot` nor the board, and bots cannot send each other work.
 
 ### MCP tools
 
@@ -263,7 +263,7 @@ Each tool of an enabled server becomes `mcp__<server>__<tool>`, with ids kept to
 - A subagent sees nothing of the chat, starts with the core tools and loads others with `tool_search`, and cannot start subagents.
 - **Budget.** A tenth of the run's tool calls and output is kept for the parent; the rest of what is left is split evenly between the tasks.
 - **Reports.** Each report is cut to 12,000 characters, or to 36,000 divided by the number of tasks when that is less. Results come back in the order of the tasks, each as completed, cancelled, failed or exhausted. One failed subagent does not cancel the others.
-- **Time and slots.** One call may take 60 minutes. At most 9 subagents run at the same time.
+- **Time and slots.** One call may take 60 minutes. At most 9 subagents run at the same time across the assistant's chats and background tasks, and another 9 across the bots; the others wait for a free slot.
 - **Model.** A main chat uses the model picked under **Settings › Chat**, row **Subagent model**; without one, the chat's own. The pick is ignored when its provider is gone, when it is the chat's model anyway, or when the chat runs on a local model and the pick is hosted. Bots and tasks always use their own model.
 
 The chat shows the progress of each task while it runs.
@@ -271,7 +271,7 @@ The chat shows the progress of each task while it runs.
 ## Other kinds of run
 
 - **Voice.** A voice session on a realtime model that supports tools gets a fixed list, all loaded, with no `tool_search`: `read`, `write`, `edit`, `patch`, `bash`, `process`, `search_web`, `fetch_web_page`, `use_web_browser`, `application`, `channels`, `profile` and `task`, each under its voice setting. It has no MCP tools and no `mdl__` tools. It adds `confirm_action`, with which the model answers a waiting approval after the user said yes or no aloud; approvals it cannot settle need a click on the approval card. A page action other than `hover`, `wait` and `scroll` always waits for a click.
-- **Background tasks.** The tasks profile allows only `read`, `write`, `edit`, `patch`, `bash`, `process`, `search_web`, `fetch_web_page`, `use_web_browser`, `application`, `channels`, `knowledge`, `skill`, `subagent`, `task` and `tool_search`, plus the MCP tools picked for the task. A task with a tool list has exactly the tools picked under **Allowed tools**. `tool_search` is not among them, so all of them are loaded at the start. Nobody can answer, so tools set to **Ask** and calls that need approval are left out, and the browser is the headless one. See [TASKS.md](TASKS.md).
+- **Background tasks.** The tasks profile allows only `read`, `write`, `edit`, `patch`, `bash`, `process`, `search_web`, `fetch_web_page`, `use_web_browser`, `application`, `channels`, `knowledge`, `skill`, `subagent`, `task` and `tool_search`, plus the MCP tools picked for the task. A task with a tool list has exactly the tools picked under **Allowed tools**. `tool_search` is not among them, so all of them are loaded at the start. Nobody can answer, so tools set to **Ask** are left out and a call that needs approval is refused, and the browser is the headless one. See [TASKS.md](TASKS.md).
 - **Chats from chat apps.** The run counts as a background run: no `ask`, the headless browser, and `workspace` gains `switch`. For a linked person, a call that would ask runs at once; what is denied stays denied. The channel's own picks can remove tools, skills and MCP tools. See [CHANNELS.md](CHANNELS.md).
 - **Chats on a coding agent.** The coding agent brings its own tools for files, commands and the web. The app offers it only `plugin_tool`, `bot`, `board_post`, `board_read`, `workspace` and `channels`, as an MCP server named `kucedr`, under the chat's tool settings. Tool search, limits and hooks of this page do not apply to the agent's own tools. A background task on a coding agent gets none of the app's tools. See [CODING.md](CODING.md).
 - **Anonymous chats.** No `profile`, no `memory`, no `bot` and no board.
@@ -310,6 +310,7 @@ Which tools a bot has, **Ask first**, and what a bot may do alone are in [BOTS.m
 - **Nothing is preloaded from the text of a message.** The start set depends only on the run, which keeps the tool list stable from call to call.
 - **The start set is a list in code,** `CORE_TOOL_IDS`, not a flag on each tool. Only MCP tools carry a flag (`upfront`).
 - **Voice has a fixed list** and no `tool_search`.
+
 ## Implementation reference
 
 | Path | What it holds |
