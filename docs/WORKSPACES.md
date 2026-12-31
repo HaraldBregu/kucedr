@@ -37,7 +37,8 @@ workspace are the folder itself; Kucedr does not copy them.
 **Personal** always exists and comes first in every list. Its id is `default` and its folder is
 `~/.kucedr/workspace`, which is created again when it is missing. Personal cannot be renamed,
 deleted or sealed and cannot exclude folders; it can have a picture, a colour and a shape. No other
-workspace can take the name "Personal". The starter file `BOOTSTRAP.md` is put only into Personal.
+workspace can take the name "Personal". The starter file `BOOTSTRAP.md` is put only into Personal,
+and only while the profile file `USER.md` does not exist yet.
 
 ## Creating a workspace
 
@@ -84,7 +85,8 @@ window's workspace is marked **This window**.
 | **Window**  | **Switch to this workspace**, **Open in new window**                                       |
 | **Delete**  | **Delete workspace**                                                                       |
 
-Personal's page has no name field, no excluded folders, no **Case** and no **Delete**.
+Personal's page has no name field, no **Locate folder…**, no excluded folders, no **Case** and no
+**Delete**.
 
 | Field              | Rules                                                                                 |
 | ------------------ | ------------------------------------------------------------------------------------- |
@@ -123,14 +125,14 @@ folders…** (several at once), and taken back with **Remove**. Personal cannot 
 | Assistant, bots and tasks on a model | Reading, writing and commands are refused there. The rule is derived from the list each time and shown under **Protected locations** in **Settings › Permissions**. The system prompt names the folders and leaves them out of the folder listing |
 | Coding agents                  | The agent is told to stay out, and Kucedr closes the folders through the agent's own controls where it has them. Commands the agent runs are held back only by that agent's own sandbox or rules ([CODING.md](CODING.md)) |
 | Bots, tasks and worktrees      | A bot's or a task's own folder cannot lie in an excluded folder. A chat gets no git worktree when the repository holds one. File-change triggers skip them. A task that proposes its changes works on a copy made without them |
-| File actions                   | Deleting a folder, copying or moving it to another workspace, or replacing one there is refused when an excluded folder would go along. The message says to change the excluded folders first |
+| File actions                   | Deleting a folder, copying or moving it to another workspace, packing it as a ZIP into a workspace folder, or replacing a folder of the same name in the other workspace is refused when an excluded folder would go along. The message says to change the excluded folders first |
 | Renaming and moving            | Renaming or moving an excluded folder, or a folder above it, on the Workspace page keeps it excluded |
 | Backup                         | **Include workspaces** backs up the whole folder, its excluded folders too ([BACKUP.md](BACKUP.md)) |
 
 ## Deleting a workspace
 
-**Delete workspace** on the workspace's page opens "Delete {{name}}?", which lists what happens to
-the data before anything is deleted. Typing the name confirms.
+**Delete** in the row **Delete workspace** on the workspace's page opens "Delete {{name}}?", which
+lists what happens to the data before anything is deleted. Typing the name confirms.
 
 - **Chats** are listed, archived ones marked. They move to Personal unless **Also delete these
   {{count}} chats permanently** is ticked. Chats that move out of a sealed case leave the case.
@@ -143,10 +145,10 @@ the data before anything is deleted. Typing the name confirms.
 - **Kept:** the folder and every file in it, and the shared memory, knowledge and Library.
 
 Deleting is refused while a chat of the workspace runs or waits or one of its bots is at work
-("Stop the chats running in this workspace first."), and while knowledge indexing runs. A window
-that showed the workspace goes back to Personal, and every window forgets what it stored for it.
-When the text of the workspace's documents could not be deleted from a remote vector index, the
-list page names the index and the namespace to delete there.
+("Stop the chats running in this workspace first."), and, for a sealed case, while its own
+knowledge indexing runs. A window that showed the workspace goes back to Personal, and every window
+forgets what it stored for it. When the text of the documents a sealed case indexed could not be
+deleted from a remote vector index, the list page names the index and the namespace to delete there.
 
 ## What a workspace owns and what all share
 
@@ -245,8 +247,8 @@ indexing or other windows. A voice call in the window ends, because it runs in t
 closes.
 
 - **New windows:** File › **New Window** (`CmdOrCtrl+Shift+N`) opens Personal. **Open in new
-  window** opens a chosen workspace; it is disabled on the workspace's page while the folder is
-  missing.
+  window** opens a chosen workspace. On the workspace's page, it and **Switch to this workspace**
+  are disabled while the folder is missing.
 - **The same workspace in two windows** is allowed. Both get its chat list, file and tab events. A
   reply streams in the window that started it, and a browser tab is drawn in one window at a time.
 - **Events:** chat list, file tree and browser tab events go only to windows showing that
@@ -343,7 +345,7 @@ programs of the workspace's bots are stopped.
 | Git              | Pull and push are off: "This workspace does not go online, so it cannot pull or push." |
 | Web pages        | The text the assistant reads from a page, and the bytes `fetch_web_page` receives, are kept as captures |
 | Chat apps        | A channel gets a separate chat per sealed case, and nothing goes along when the `workspace` tool moves a chat into or out of a case |
-| Moving chats     | The memory of the target disregards a chat moved out of a case                      |
+| Moving chats     | The memory of the target disregards a chat moved out of a case. A chat moved into a case is taken off the event log and the Activity bell |
 
 Bots of a sealed case can still run on a coding agent or in a terminal. What they do there is not
 in the case log, and the coding agent's own session files stay outside the case, in
@@ -394,8 +396,9 @@ was sent. It does not check who signed the token; the OpenSSL command in the bun
 
 ### Evidence bundle
 
-**Export evidence…** writes a folder named `<workspace name> evidence <YYYY-MM-DD-HH-MM>` into a
-folder the user picks. It is refused when a folder of that name is already there.
+**Export evidence…** writes a folder named `<workspace name> evidence <YYYY-MM-DD-HH-MM>` (the
+time in UTC) into a folder the user picks. It is refused when a folder of that name is already
+there.
 
 | In the bundle     | Content                                                                             |
 | ----------------- | ----------------------------------------------------------------------------------- |
@@ -421,18 +424,19 @@ this computer or another, without the case itself. It checks:
 
 The result is "Checked: … files match manifest.json, every capture and its record match what the
 case log recorded, and the log's entries (…) chain together." or "The bundle does not match:" with
-the list of problems. It also says up to which entry a timestamp token covers the log, or "No
-trusted timestamp covers the log, so nothing here fixes when it was written." The signature of a
-token is not checked here. A bundle records what was captured and how; it does not say that
-anything is admissible or complete. Open proposals for evidence are in
+the list of problems. When the bundle matches, the result also says up to which entry a timestamp
+token covers the log, or "No trusted timestamp covers the log, so nothing here fixes when it was
+written." The signature of a token is not checked here. A bundle records what was captured and
+how; it does not say that anything is admissible or complete. Open proposals for evidence are in
 [roadmap/EVIDENCE.md](roadmap/EVIDENCE.md).
 
 ## Backups and encryption
 
 - A backup holds only the folders chosen for it. `~/.kucedr/sessions` holds the chats of every
   workspace, `library`, `memory` and `rag` what they share, and `sealed` what the sealed cases
-  keep. **Include workspaces** adds the folder of every workspace. A backup never holds `settings`
-  and `browser`, so the list of workspaces and the browser sign-ins are not in it
+  keep. **Include workspaces** adds the folder of every workspace except Personal, whose folder
+  lies in the data folder, also of workspaces added later. A backup never holds `settings` and
+  `browser`, so the list of workspaces and the browser sign-ins are not in it
   ([BACKUP.md](BACKUP.md)).
 - Switching encryption on or off converts the chats of every workspace, the shared memory, and the
   memory and log of every sealed case. Kucedr never encrypts the picked folders themselves
