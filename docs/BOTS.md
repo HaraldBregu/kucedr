@@ -76,7 +76,7 @@ For the assistant a conversation keeps what it started on: `harness` starts a ne
 
 ## Terminals of a bot
 
-**Terminals you start.** **Start terminal** in the bot panel offers **Terminal**, your own shell, and under **Harness** the installed programs of Claude Code, Codex, Pi, Cline and OpenCode. The program runs as the bot, in the bot's folder, with the bot's description and notes. A terminal chat is not written in from the prompt: its program answers in the terminal. A shell takes no messages from the assistant or from bots.
+**Terminals you start.** **Start terminal** in the bot panel offers **Terminal**, your own shell, and under **Harness** the installed programs of Claude Code, Codex, Pi, Cline and OpenCode. The program runs as the bot, in the bot's folder or else the workspace files, with the bot's description and notes. A terminal chat is not written in from the prompt: its program answers in the terminal. A shell takes no messages from the assistant or from bots.
 
 **Terminals a bot opens.** A bot with `terminal_open` opens a terminal by itself and gives a coding agent's program a piece of work there. It is told when the work ends, and stops it with `terminal_stop`.
 
