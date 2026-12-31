@@ -127,14 +127,14 @@ A loaded skill belongs to the chat, not to one reply.
 - When the history is trimmed or compacted, the skill message stays. If the loaded skills, the newest turn and the fixed parts of the request do not fit the model together, the run fails with an error that names the loaded skill instructions.
 - The saved chat holds no skill text. A `load` call is saved with its short result only.
 - A skill whose body is larger than a quarter of the model's context window is refused: "Skill "…" is about … tokens, more than a quarter of this model's context window, so it was not loaded." The reply goes on without it.
-- The run log records which skills a run started with, each with id, name, hash and version.
+- The run log records the skills a run starts with (id, name, hash and version) and each skill loaded during it (id and hash).
 
 ## The `/` commands
 
 | You type | Effect | What the model is sent |
 |---|---|---|
-| `/skill <name> <text>` | Loads the skill for the chat before the model answers | `<text>`, or "Use the explicitly selected skill." when no text follows |
-| `/skill off <name> <text>` | Unloads the skill | `<text>`, or "Stop using the "`<name>`" skill." when no text follows |
+| `/skill <name> <text>` | Loads the skill for the chat before the model answers | `<text>`, or `Use the explicitly selected skill.` when no text follows |
+| `/skill off <name> <text>` | Unloads the skill | `<text>`, or `Stop using the "<name>" skill.` when no text follows |
 
 `<name>` is a skill's name or its id. Either way the model answers. A skill that cannot be loaded (an unknown name, a skill that is too large, skill loading switched off) does not stop the reply: the model is told why, gets the names that exist, and is asked to tell you and answer without the skill.
 
