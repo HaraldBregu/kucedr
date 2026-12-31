@@ -222,7 +222,7 @@ The tables below say what each id calls. Paths are relative to the base URL unle
 | `embeddings-task` | `embeddings_task.ts` | `input`, with `task` set to `retrieval.query` or `retrieval.passage`. |
 | `embeddings-input-type` | `embeddings_input_type.ts` | `input`, with `input_type`. |
 | `embed-types` | `embed_types.ts` | The texts in `texts`, with `input_type` set to `search_query` or `search_document` and `embedding_types: ["float"]`. |
-| `embed-text` | `embed_text.ts` | The texts in `texts`. |
+| `embed-text` | `embed_text.ts` | The texts in `texts`, with `task_type` set to `search_query` or `search_document`. |
 | `batch-embed-contents` | `batch_embed_contents.ts` | One entry per text in `requests`, posted to `models/<model>:batchEmbedContents`, key in `x-goog-api-key`. |
 
 A request carries 64 texts, or the `maxItems` of the input that holds them. A request that answers 429, 500, 502, 503 or 504 is repeated up to three times.
