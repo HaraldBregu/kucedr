@@ -177,7 +177,7 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 
 	constructor(
 		readonly sandbox: ExecSandbox,
-		protected readonly memories?: (workspace: Workspace) => MemoryService,
+		protected readonly memories?: (workspace: Workspace, lead?: Workspace) => MemoryService,
 		protected readonly coding?: CodingSessions,
 		readonly resources = new KeyedMutex(),
 		readonly sessions = new SessionCoordinator(),

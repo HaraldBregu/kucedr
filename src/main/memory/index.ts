@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { openStore } from '../shared/open_store';
-import type { MemoryService } from '../../shared/memory_types';
+import type { MemoryConfig, MemoryService } from '../../shared/memory_types';
 import type { Workspace } from '../workspaces/types';
 import { LlmModel } from '../models/adapters/llm';
 import { getResolvedProvider } from '../settings_store';
@@ -24,7 +24,7 @@ import { phrase } from '../phrase';
 
 export { memoryPath } from './path';
 
-export function createMemory(workspace: Workspace): MemoryService {
+export function createMemory(workspace: Workspace, config?: () => MemoryConfig): MemoryService {
 	const file = memoryPath(workspace);
 	const copy = path.join(workspace.memory, MEMORY_COPY_FILE);
 	const read = (from: string): Promise<string> =>
@@ -49,6 +49,7 @@ export function createMemory(workspace: Workspace): MemoryService {
 				store.store = state;
 			},
 		},
+		...(config ? { config } : {}),
 		local: localProvider,
 		validate: validateConfiguration,
 		prepare: () => migrateWorkspaceMemory(workspace),

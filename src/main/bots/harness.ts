@@ -224,7 +224,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 	readonly terminals = new TerminalChats({
 		sessions: this.sessions,
 		leaving: () => this.leaving,
-		memory: (botId) => this.memories?.(botMemory(currentWorkspace(), botId)),
+		memory: (botId) => this.memories?.(botMemory(currentWorkspace(), botId), currentWorkspace()),
 		role: (bot, session, working) => {
 			const starter = sessionStarter(currentWorkspace().sessions, session);
 			return this.role(
@@ -263,7 +263,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 
 	constructor(
 		{ sandbox, resources, sessions }: Pick<Chats, 'sandbox' | 'resources' | 'sessions'>,
-		memories?: (workspace: Workspace) => MemoryService,
+		memories?: (workspace: Workspace, lead?: Workspace) => MemoryService,
 		coding?: CodingSessions
 	) {
 		super(sandbox, memories, coding, resources, sessions, AT_ONCE);
@@ -316,7 +316,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 
 	protected override memoryOf(sessionId: string): MemoryService | undefined {
 		const bot = sessionBot(currentWorkspace().sessions, sessionId);
-		return bot && this.memories?.(botMemory(currentWorkspace(), bot.id));
+		return bot && this.memories?.(botMemory(currentWorkspace(), bot.id), currentWorkspace());
 	}
 
 	protected override model(sessionId: string): MemoryRoute | undefined {
@@ -427,7 +427,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 				this.rested(bot.id, workspace.id, sessionId, startedAt, reply, failed ?? (stop === 'error' ? phrase('runFailed') : stop === 'timeout' ? phrase('runTimedOut') : undefined), undefined, record);
 		};
 		// What another user's bot sent is not kept: it could plant facts for every later run.
-		const memory = remote ? undefined : this.memories?.(botMemory(workspace, bot.id));
+		const memory = remote ? undefined : this.memories?.(botMemory(workspace, bot.id), workspace);
 		const windowed = options.windowId !== undefined && options.streamEvent !== undefined;
 		const role = this.role(bot, sessionId, chain, trigger, windowed, linked);
 		const harness = this.harness(sessionId);
@@ -988,7 +988,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 				readBot(bot, session, {
 					chats: this.listSessions(bot.id),
 					screen: async (item) => (this.terminals.has(item) ? this.terminals.screen(item) : undefined),
-					memory: this.memories?.(botMemory(currentWorkspace(), bot.id)),
+					memory: this.memories?.(botMemory(currentWorkspace(), bot.id), currentWorkspace()),
 				}),
 			type: async (botId, session, text, keys) => {
 				if (sessionBot(currentWorkspace().sessions, session)?.id !== botId || !this.terminals.has(session))

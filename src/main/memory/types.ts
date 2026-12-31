@@ -27,6 +27,8 @@ export interface MemoryState {
 }
 export interface MemoryDependencies {
 	store: { load(): MemoryState; save(state: MemoryState): void };
+	// The switches, the model and the type of the memory this one follows, in place of its own.
+	config?(): MemoryConfig;
 	prepare?(): Promise<void>;
 	sweep?(): Promise<void>;
 	sources(sessionId?: string): Promise<SourceSession[]>;

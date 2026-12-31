@@ -187,7 +187,7 @@ export class BotsIpc {
 		});
 		const memory = (id: string): MemoryService => {
 			if (!workspaceBots(currentWorkspace().id).some((bot) => bot.id === id)) throw new Error(phrase('botNotFound'));
-			return memoryFor(botMemory(currentWorkspace(), id));
+			return memoryFor(botMemory(currentWorkspace(), id), currentWorkspace());
 		};
 		registerCommandWithEvent(BotChannels.openMemory, async (event, id: string) => {
 			trusted.assert(event);
