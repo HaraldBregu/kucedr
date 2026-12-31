@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { Check, Mic, X } from '@kucedr/icons';
+import { Mic, Square, X } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import { getShortcutLabel } from '@shared/app_types';
 import { Button } from '@/components/ui/button';
@@ -8,45 +8,57 @@ import { platform } from '@/lib/platform';
 import { cn } from '@/lib/utils';
 import type { useDictate } from './useDictate';
 
-// The strip under a terminal that dictates into it: the microphone, and while it listens how long, with what drops or writes it.
-export function Dictate({ speech }: { readonly speech: ReturnType<typeof useDictate> }): ReactElement {
+// What dictates into a terminal, over its bottom corner: a button that starts it and, while it listens, stops it and writes what
+// was said, with how long it listens and what drops it. hover: it shows only with the pointer over its pane, as one of several
+// has it, or while it is at work or has something to say.
+export function Dictate({ speech, hover }: { readonly speech: ReturnType<typeof useDictate>; readonly hover: boolean }): ReactElement {
 	const { t } = useTranslation();
-	const { mode, listening, busy, elapsedMs, error, cancel, confirm, toggle } = speech;
+	const { mode, listening, busy, elapsedMs, error, cancel, toggle } = speech;
 	const seconds = Math.floor(elapsedMs / 1000);
+	const failed = !listening && !busy && Boolean(error);
 	const status = listening
 		? `${mode === 'record' ? t('composer.dictation.recording', 'Recording') : t('voice.status.listening', 'Listening')} ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 		: busy
 			? t('settings.modelServices.testTranscribeTranscribing', 'Transcribing…')
 			: error;
-	const reason = mode === 'disabled' ? t('composer.dictation.choose', 'Choose a speech-to-text provider and model in Settings.') : undefined;
-	const keys = getShortcutLabel('terminalDictate', platform);
-	const actions: readonly { readonly label: string; readonly icon: ReactElement; readonly off?: boolean; readonly run: () => void }[] = listening
-		? [
-				{ label: t('composer.cancelDictation', 'Cancel dictation'), icon: <X />, run: () => void cancel() },
-				{ label: `${t('composer.confirmDictation', 'Confirm dictation')} (${keys})`, icon: <Check />, run: () => void confirm() },
-			]
-		: [{ label: `${t('composer.dictation.dictate', 'Dictate')} (${keys})`, icon: <Mic />, off: busy || mode === 'disabled', run: toggle }];
+	const off = busy || mode === 'disabled';
+	const label = listening ? t('composer.confirmDictation', 'Confirm dictation') : t('composer.dictation.dictate', 'Dictate');
+	const button = (
+		<Button type="button" variant={listening ? 'default' : 'outline'} size="xs" disabled={off} aria-pressed={listening} onMouseDown={(event) => event.preventDefault()} onClick={toggle}>
+			{listening ? <Square /> : <Mic />}
+			{listening ? t('activity.stop', 'Stop') : t('composer.dictation.dictate', 'Dictate')}
+		</Button>
+	);
 	return (
-		<div className="flex h-7 shrink-0 items-center gap-1 border-t pr-1 pl-3 text-xs text-muted-foreground">
-			<span role={!listening && !busy && error ? 'alert' : 'status'} className={cn('min-w-0 flex-1 truncate tabular-nums', !listening && !busy && error && 'text-destructive')}>
+		<div
+			className={cn(
+				'absolute right-3 bottom-2 z-10 items-center gap-1 rounded-md border bg-popover p-1 text-xs text-muted-foreground shadow-sm',
+				!hover || listening || busy || failed ? 'flex' : 'hidden group-hover/pane:flex'
+			)}
+		>
+			<span role={failed ? 'alert' : 'status'} className={cn('max-w-64 truncate px-1.5 tabular-nums empty:hidden', failed && 'text-destructive')}>
 				{status}
 			</span>
-			{actions.map(({ label, icon, off, run }) => {
-				const button = (
-					<Button type="button" variant="ghost" size="icon-xs" aria-label={label} disabled={off} className="size-5 text-muted-foreground" onMouseDown={(event) => event.preventDefault()} onClick={run}>
-						{icon}
-					</Button>
-				);
-				return (
-					<Tooltip key={label}>
-						<TooltipTrigger render={off ? <span className="inline-flex">{button}</span> : button} />
-						<TooltipContent side="top" className="flex-col items-start gap-1">
-							<span>{label}</span>
-							{reason ? <span className="opacity-70">{reason}</span> : null}
-						</TooltipContent>
-					</Tooltip>
-				);
-			})}
+			{listening && (
+				<Button
+					type="button"
+					variant="ghost"
+					size="icon-xs"
+					aria-label={t('composer.cancelDictation', 'Cancel dictation')}
+					title={t('composer.cancelDictation', 'Cancel dictation')}
+					onMouseDown={(event) => event.preventDefault()}
+					onClick={() => void cancel()}
+				>
+					<X />
+				</Button>
+			)}
+			<Tooltip>
+				<TooltipTrigger render={off ? <span className="inline-flex">{button}</span> : button} />
+				<TooltipContent side="top" className="flex-col items-start gap-1">
+					<span>{`${label} (${getShortcutLabel('terminalDictate', platform)})`}</span>
+					{mode === 'disabled' ? <span className="opacity-70">{t('composer.dictation.choose', 'Choose a speech-to-text provider and model in Settings.')}</span> : null}
+				</TooltipContent>
+			</Tooltip>
 		</div>
 	);
 }
