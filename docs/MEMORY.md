@@ -48,7 +48,7 @@ A provider counts as being on this computer when its address is `localhost` or a
 Rules of a run:
 
 - The model is asked to put records under **Profile**, **Preferences**, **Projects**, **Plans**, **Commitments**, **Facts** or **Summaries**, and to write dates as `YYYY-MM-DD`, counted from the day of the conversation.
-- Only something the user wrote can make a record go. An assistant message cannot.
+- The model is told that only something the user wrote can make a record go, never an assistant message or quoted text. A batch without a message of the user is not sent at all.
 - A removed record is kept as retired when the same answer adds something and the record is not a summary. Otherwise it is deleted, and it is not learned again.
 - An addition is skipped when the same text is already there, when it was deleted before, or when it is private (next section).
 - An answer that is not a valid change list is discarded and the messages are read again in a later run.
