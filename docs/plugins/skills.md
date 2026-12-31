@@ -7,7 +7,7 @@ Each `skills/<skill-id>/` folder is an agent skill in the standard format: a `SK
 `createSkillRegistrySnapshot()` (`src/main/agent/skills/skills_registry.ts`) reads skills from, in order:
 
 1. `~/.kucedr/skills` — source `user`
-2. `<plugin>/skills` for each enabled plugin — source `plugin`
+2. `<plugin>/skills` for each enabled plugin, bundled plugins first — source `plugin`
 3. the folders of other harnesses, such as `~/.claude/skills`, and folders the user added, when switched on (`skills_sources.ts`)
 
 Each folder goes through `validateSkill()`; invalid skills become `error` diagnostics. Names are compared case-insensitively, and a later user or plugin skill with the same name is shadowed by an earlier one with a `duplicate-name` warning. So user skills override plugin skills. A skill from the third source gets an id of its own, `<source>:<folder>`, and is never shadowed.
