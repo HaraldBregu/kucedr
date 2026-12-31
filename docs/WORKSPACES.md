@@ -24,9 +24,9 @@ described in [ui/WORKSPACE.md](ui/WORKSPACE.md).
   approval goes on in the workspace it started in when its window switches away.
 - **A chat model per workspace.** A workspace follows the model chosen in Personal until another
   one is picked there.
-- **Sealed cases.** A sealed case shares nothing with the other workspaces, keeps a chained log of
-  every tool call, and exports its captures and log as an evidence bundle that can be checked on
-  any computer.
+- **Sealed cases.** A sealed case keeps its own memory, knowledge and Library, keeps a chained log
+  of every tool call, and exports its captures and log as an evidence bundle that can be checked
+  on any computer.
 
 ## What a workspace is
 
