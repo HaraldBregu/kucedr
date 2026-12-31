@@ -128,8 +128,8 @@ After the signed release and one passed test. All in [Payments](PAYMENTS.md) alr
 
 | # | Item | Note | Size |
 | --- | --- | --- | --- |
-| 9.2 | Plans and checkout | The provider's hosted checkout, opened from Settings | M |
-| 9.3 | Entitlements | One server table, written only by the provider's webhook | M |
+| 9.2 | Plans and checkout | The provider's hosted checkout, opened from Settings. 2026-12-31, read in code: built for one-time credit packs (2026-12-30, Stripe Checkout); no plans | M |
+| 9.3 | Entitlements | One server table, written only by the provider's webhook. 2026-12-31, read in code: built for credits only (`purchases`, written by `stripe-webhook`) | M |
 | 9.4 | Manage subscription | The provider's portal | S |
 | 9.6 | Desk licence | The same entitlement carries a studio's support plan. No feature is locked | M |
 
