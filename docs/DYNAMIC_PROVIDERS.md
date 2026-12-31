@@ -19,6 +19,7 @@ Exceptions that stay as literals:
 - Wire field names and values a protocol defines (`prompt_tokens_details`, a header's name, the `type` a socket protocol expects).
 - The format tags on `reasoning_item` and `provider_item` (`'openai' | 'anthropic' | 'deepseek' | 'google'`), which are stored in users' session files. Code emits and reads them as format tags and chooses one by protocol or flag, never by provider id.
 - Features that belong to one product: the built-in coding agents (`src/main/coding`), Google Drive, which uses the OAuth client of the `google` plugin, the tenant of the Microsoft MCP servers, which is a setting of the `microsoft` plugin, the remote Knowledge index, which falls back to the key of the `pinecone` plugin, the opt-out note in **Settings › Privacy**, which shows for the `deepgram` plugin, and realtime voice with a Kucedr account, which connects to OpenAI's address.
+- The search engines the browser pane offers for its address bar (`src/shared/engines.ts`). They are not providers.
 
 ## Fields
 
