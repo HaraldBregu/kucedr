@@ -181,7 +181,7 @@ How they combine:
 ### Checks on every call
 
 - The arguments are checked against the tool's input schema before the call.
-- A server runs outside the sandbox. Kucedr therefore looks for paths of this computer in the arguments. A call that names a place closed for reading (key files, Kucedr's own stores, the read deny rules of **Settings › Permissions**) is refused for every tool. For a tool the server did not mark as read-only, a place closed for writing is refused too: the servers folder, the plugins folder, the profile folder, shell start-up files, and the write deny rules. The check covers the paths Kucedr recognises in the arguments. It does not confine what the server's own program reads, writes or sends.
+- A server runs outside the sandbox. Kucedr therefore looks for paths of this computer in the arguments and refuses a call that names a place closed to the assistant: the places closed for reading, such as key folders, browser profiles and your read deny rules, and for a tool that changes things also the places closed for writing, such as the servers folder, the plugins folder, shell start-up files and your write deny rules. [PERMISSIONS.md](PERMISSIONS.md) describes these places. The check covers the paths Kucedr recognises in the arguments. It does not confine what the server's own program reads, writes or sends.
 - A call whose arguments carry a key or password that Kucedr hides from the model is blocked, because an MCP tool can send it off this computer.
 - Everything a tool returns reaches the model inside an untrusted-content tag that names the tool. The model is told to treat it as data.
 
