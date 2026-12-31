@@ -78,7 +78,7 @@ A chat app can have several channels, each for another account. An added channel
 - The **Bot** row lists the bots of every workspace whose folder is found, grouped by workspace, with **None**. A bot has at most one channel of each chat app: a bot that another channel of the same chat app talks to cannot be picked.
 - The chat is a chat of that bot in the bot's workspace, answered with the bot's own model, tools, skills, MCP tools and memory. It stays in that workspace: a bot's channel has no workspace switch.
 - Picking another bot, or **None**, cancels what runs in the earlier chats and starts a new chat. What other bots still do for the earlier chats reports to nobody, and the chat app hears only from chats with the bot picked now.
-- With no bot picked, the bot deleted or its workspace folder missing, a message is answered "Could not answer: no bot is picked for this channel yet. Pick one in Kucedr, in Settings › Channels." A disabled bot answers that it is disabled.
+- With no bot picked, the bot deleted or its workspace folder missing, a message is answered "Could not answer: no bot is picked for this channel yet. Pick one in Kucedr, in Settings › Channels." A disabled bot does not run: the message is answered "Could not answer: This bot is disabled. Enable it in its settings first."
 - Such a chat is left out of the bot's own chat list unless it waits for you, and neither the assistant nor another bot can send work into it.
 
 How bots run is in [BOTS.md](BOTS.md).
