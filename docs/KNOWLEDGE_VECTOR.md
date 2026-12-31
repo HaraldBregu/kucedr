@@ -51,9 +51,11 @@ The script replies with one message and exits:
 |---|---|
 | `fork.ts` | `forkVectorScript`: runs a VECTOR script in a `utilityProcess` with the short environment that commands get, not the app's. An aborted signal kills the child. |
 | `vector_script.ts` | `vectorScriptAdapter`: wraps a script as a `VectorDatabaseAdapter` with its API key, consent recipient `['script', name, indexName, apiKey]`, and upload/discard/purge. |
-| `vector_keys.ts` | Encrypted API keys per VECTOR script (`vectorScriptKey`, `saveVectorScriptKey`). |
+| `vector_keys.ts` | Encrypted API keys per VECTOR script (`vectorScriptKey`, `saveVectorScriptKey`). `deleteVectorScriptKeys` removes the saved keys of a removed plugin's scripts, unless another plugin brings a script of the same name; `src/main/plugins/plugins_remove.ts` calls it. |
 | `vector_adapters.ts` | Lists `pluginScripts('VECTOR')` as vector databases. |
 | `vector_connection.ts` | Resolves the selected script and its API key. |
+| `vector_types.ts` | The types of this folder: `VectorDatabaseAdapter` (service, API key, consent recipient, upload, discard, purge), `VectorDatabaseRecord` and `VectorDatabaseUpload`. |
+| `database_store.ts` | `getDatabaseConfiguration` and `saveDatabaseConfiguration`: the selected database as read from and written to the Knowledge configuration. A selection whose script is gone reads as none; saving another database clears the mirror consent. Behind the `database:getConfiguration` and `database:saveConfiguration` IPC; Settings → Privacy reads the selection through it. |
 
 `agent/knowledge/rag/mirror.ts`, `agent/knowledge/rag/recipient.ts` and
 `data/data_purge_remote.ts` call these through the adapter interface. `assertCurrent()` runs
