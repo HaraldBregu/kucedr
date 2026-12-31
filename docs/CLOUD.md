@@ -83,8 +83,9 @@ cannot be reached. The app goes on working on this device without showing the St
 
 ## How the session is kept and restored at start
 
-The session is saved in `settings/account.json` in the app data folder (`~/.kucedr`). Every value
-is encrypted with Electron `safeStorage`, which uses the keychain of the operating system, and the
+The session is saved in `settings/account.json` in the app data folder (`~/.kucedr`). Every session
+value is encrypted with Electron `safeStorage`, which uses the keychain of the operating system; the
+same file keeps, unencrypted, the ID of the account the profile belongs to. On macOS and Linux the
 file is readable only by the user. When the system offers no secure storage (on Linux this
 includes the `basic_text` backend), the session is kept in memory only, the form warns "Your
 session will not persist after restart.", and the user signs in again after each start.
