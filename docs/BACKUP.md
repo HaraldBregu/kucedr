@@ -143,7 +143,7 @@ its own, and the app keeps the computer from sleeping until the operation ends.
 For each folder the script lists what is stored and uploads only files that are new or changed. A
 file counts as unchanged when its stored object has the expected size and is not older than the
 file's modification and status-change times. A file that changes while it is uploaded is uploaded
-again, at most three times.
+again; one run uploads a file at most three times.
 
 **Stop** ends a running backup. The files already uploaded stay in the bucket, and the next run
 uploads what is still missing.
