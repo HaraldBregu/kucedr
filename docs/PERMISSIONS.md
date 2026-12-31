@@ -90,11 +90,11 @@ The original text is kept in the settings file under `legacyRules`. What was dro
 Every tool declares, for the arguments of a call, the paths it reads, writes and runs in, the sites it names and whether it leaves the sandbox. One resolver turns that into run, ask or refuse, in this order.
 
 1. **Refuse.** The tool is set to **Deny**, a path lies in a protected location, or a blocked folder covers a path.
-2. **Collect what is not trusted yet.** Each remaining path needs a trusted folder of its kind. Four things need none: the output of the media, recording and browser capture tools in the Library, a read inside a skill folder, and the two things a chat remembers (see below).
+2. **Collect what is not trusted yet.** Each remaining path needs a trusted folder of its kind. Four things need none: the output of the media, recording and browser capture tools in the Library, a read inside a skill folder, and the two things a run remembers (see below).
 3. **Collect new sites.** Sites a command names that are not on the allowed list, when **Only allowed sites** is on.
 4. **Is it sensitive?** Yes when the tool is set to **Ask**, when the call is one that always asks, when it writes a settings file, when it runs outside the sandbox, or when it reads a credential file.
 5. **Run.** Nothing was collected and nothing is sensitive.
-6. **Refuse where nobody can answer.** In a run that cannot ask, the call ends here. So does a command folder with wildcard characters in its name, in every run.
+6. **Refuse where nobody can answer.** In a run that cannot ask, the call ends here. In every run, so does a command that needs a folder which is not trusted yet and has wildcard characters in its name.
 7. **Ask.** The approval card names the reason. A choice that lasts is offered only when nothing is sensitive and no path is a broad one: a drive root, the home folder or a folder above it, or Kucedr's data folder outside the workspace files and the Library.
 
 What was approved is what runs. The decision is taken again right before the call runs. The file tools open only the paths that were decided on, and refuse a file that changed in between ("File changed after authorization; request permission again.") or a path that turned into a link.
