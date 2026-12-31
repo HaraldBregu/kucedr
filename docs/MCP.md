@@ -73,7 +73,7 @@ Rules for a remote address:
 - A redirect from the server is an error. Kucedr does not follow it.
 - A response larger than 21,000,000 bytes is cut off: "MCP response exceeded the 21 MB wire limit."
 - A saved access token is sent as `Authorization: Bearer <token>`.
-- A plugin can declare request headers for its service whose `{name}` parts are filled from the fields you fill in on the server's form. When one of those fields is empty, none of the declared headers is sent.
+- A plugin can declare request headers for its service whose `{name}` parts are filled from the fields you fill in on the server's form. When one of those fields is empty and has no default, none of the declared headers is sent.
 
 ## Sign-in and stored secrets
 
