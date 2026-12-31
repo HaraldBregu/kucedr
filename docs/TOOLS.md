@@ -193,7 +193,7 @@ All four work on UTF-8 text files. A relative path starts at the workspace's fil
 - `console` returns the last 50 messages by default, out of 100 kept per tab.
 - An action has 15 seconds, 60 over Tor.
 - `sign_in` fills a login the user saved, after the user approved the call; the card shows the site and the username. The model gets the username only. Afterwards screenshots, PDFs and archives are refused on that page. Saved logins work in direct tabs only.
-- Text typed into a page is checked for stored keys and tokens.
+- An action that carries a stored key or token is blocked.
 
 **In a background run** (a background task, a chat from a chat app) the tool drives its own headless Google Chrome instead, which must be installed. It connects directly only: another `route` is refused, and in a workspace set to Tor, proxy or VPN the call needs an explicit `route: "direct"`. `sign_in` is refused there. Requests pass the same network shield checks as the pane, and the browser closes when the run ends.
 
