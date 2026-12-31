@@ -20,6 +20,8 @@ import { ActivityRun } from './ActivityRun';
 import { ActivityTask } from './ActivityTask';
 import { APP_EVENTS } from '@/lib/events';
 import { cn } from '@/lib/utils';
+import { openWebLink } from '@/lib/weblink';
+import type { ChatLink } from '@/pages/home/components/links';
 
 // When the list was last closed: bot outcomes after it are new.
 const SEEN_KEY = 'activity-seen-at';
@@ -49,6 +51,12 @@ export function ActivityButton(): React.JSX.Element {
 	const bots = board.filter((entry) => entry.kind === 'bot' && visible(entry.workspaceId));
 	const unseen = bots.some((entry) => (entry.endedAt ?? '') > seenAt);
 	const title = t('activity.title');
+	const openLink = (link: ChatLink): void => {
+		setOpen(false);
+		if (link.kind === 'web') openWebLink(link.url);
+		else if (link.kind === 'folder') void window.agent.revealWorkspaceEntry(link.path).catch(() => undefined);
+		else if (link.kind === 'file') navigate({ pathname: '/workspace', search: `?${new URLSearchParams({ file: link.path })}` });
+	};
 	const live = (session: CodingActivitySession): boolean =>
 		session.status === 'running' || session.status === 'waiting';
 	// Queued sessions first: ending a running one would start the next in its queue.
@@ -74,6 +82,7 @@ export function ActivityButton(): React.JSX.Element {
 						setOpen(false);
 						setShown(item.id);
 					}}
+					onOpenLink={session.workspaceId === current ? openLink : undefined}
 				/>
 			),
 		})),
@@ -88,7 +97,13 @@ export function ActivityButton(): React.JSX.Element {
 					key={`bot:${entry.endedAt}:${entry.id}:${entry.notice ? 'notice' : entry.state}`}
 					entry={entry}
 					unseen={(entry.endedAt ?? '') > seenAt}
+					foreign={
+						entry.workspaceId === current
+							? undefined
+							: (workspaces.find((item) => item.id === entry.workspaceId)?.name ?? entry.workspaceId)
+					}
 					onOpenChat={(item) => void openChat(item)}
+					onOpenLink={openLink}
 				/>
 			),
 		})),
@@ -107,6 +122,7 @@ export function ActivityButton(): React.JSX.Element {
 						setOpen(false);
 						navigate(`/tasks/${encodeURIComponent(taskId)}/${encodeURIComponent(sessionId)}`);
 					}}
+					onOpenLink={openLink}
 				/>
 			),
 		})),
@@ -129,8 +145,13 @@ export function ActivityButton(): React.JSX.Element {
 
 	useEffect(() => {
 		const show = (): void => setOpen(true);
+		const hide = (): void => setOpen(false);
 		window.addEventListener(APP_EVENTS.openActivity, show);
-		return () => window.removeEventListener(APP_EVENTS.openActivity, show);
+		window.addEventListener(APP_EVENTS.openLink, hide);
+		return () => {
+			window.removeEventListener(APP_EVENTS.openActivity, show);
+			window.removeEventListener(APP_EVENTS.openLink, hide);
+		};
 	}, []);
 
 	const openChat = async (

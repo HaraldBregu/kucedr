@@ -103,4 +103,6 @@ export interface BoardEntry {
 	readonly task?: string;
 	readonly text?: string;
 	readonly notice?: boolean;
+	readonly detail?: string;
+	readonly durationMs?: number;
 }

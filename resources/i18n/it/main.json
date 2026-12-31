@@ -4697,6 +4697,7 @@
 		"openChat": "Apri chat",
 		"switchTitle": "Passare a {{name}}?",
 		"switchDetail": "Questa chat appartiene a un altro workspace. Kucedr passerà a quel workspace e aprirà la chat.",
+		"switch": "Apri in {{name}}",
 		"runs": {
 			"took": "Durata {{duration}}",
 			"exit": "Codice di uscita {{code}}",

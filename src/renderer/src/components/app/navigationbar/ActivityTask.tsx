@@ -9,7 +9,9 @@ import { describeTriggers } from '@/pages/home/bots/triggers/summary';
 import { useTaskBots } from '@/pages/settings/pages/tasks/bots';
 import { describeSpend } from '@/pages/settings/pages/tasks/spend';
 import { taskStarts } from '@/pages/tasks/starts';
+import type { ChatLink } from '@/pages/home/components/links';
 import { ActivityRow } from './ActivityRow';
+import { Outcome } from './outcome';
 
 type Report = Awaited<ReturnType<typeof window.tasks.inbox>>[number];
 
@@ -20,11 +22,13 @@ export function ActivityTask({
 	report,
 	onOpen,
 	onOpenRun,
+	onOpenLink,
 }: {
 	readonly task: Task;
 	readonly report?: Report;
 	readonly onOpen: (taskId: string) => void;
 	readonly onOpenRun: (taskId: string, sessionId: string) => void;
+	readonly onOpenLink: (link: ChatLink) => void;
 }): React.JSX.Element {
 	const { t, i18n } = useTranslation();
 	const bots = useTaskBots([task]);
@@ -67,6 +71,42 @@ export function ActivityTask({
 					)}
 				</>
 			}
+			brief={
+				<>
+					{task.lastRun?.error && <p className="line-clamp-2 text-xs break-words text-destructive">{task.lastRun.error}</p>}
+					{run && report?.report && (
+						<p className="line-clamp-4 text-xs leading-5 whitespace-pre-wrap break-words text-foreground/90">
+							{report.report
+								.replace(/\[([^\][]+)\]\([^()\s]+\)/g, '$1')
+								.replace(/\*\*/g, '')
+								.replace(/\n{2,}/g, '\n')}
+						</p>
+					)}
+					{run && links.length > 0 && (
+						<ul className="mt-0.5 flex min-w-0 flex-col gap-0.5">
+							{links.slice(0, SHOWN_LINKS).map((link) => (
+								<li key={link.url} className="min-w-0">
+									<a
+										href={link.url}
+										title={link.url}
+										className="flex min-w-0 items-center gap-1.5 rounded-sm text-xs text-foreground outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
+										onClick={handleExternalLinkClick}
+									>
+										<Link2 aria-hidden="true" className="size-3 shrink-0 text-muted-foreground" />
+										<span className="truncate">{link.title ?? link.url.replace(/^https?:\/\//, '')}</span>
+									</a>
+								</li>
+							))}
+							{links.length > SHOWN_LINKS && (
+								<li className="text-xs text-muted-foreground">
+									{t('activity.tasks.moreLinks', { count: links.length - SHOWN_LINKS })}
+								</li>
+							)}
+						</ul>
+					)}
+				</>
+			}
+			details={run?.sessionId && <Outcome session={run.sessionId} note={run.error} failed onOpen={onOpenLink} />}
 		>
 			{(task.pending || held) && (
 				<div className="mt-1 flex flex-wrap gap-1">
@@ -74,7 +114,6 @@ export function ActivityTask({
 					{held && <Badge variant="outline">{held}</Badge>}
 				</div>
 			)}
-			{task.lastRun?.error && <p className="line-clamp-2 text-xs break-words text-destructive">{task.lastRun.error}</p>}
 			{run && (
 				<p className="text-xs text-muted-foreground">
 					{[
@@ -89,36 +128,6 @@ export function ActivityTask({
 						.filter(Boolean)
 						.join(' · ')}
 				</p>
-			)}
-			{run && report?.report && (
-				<p className="line-clamp-4 text-xs leading-5 whitespace-pre-wrap break-words text-foreground/90">
-					{report.report
-						.replace(/\[([^\][]+)\]\([^()\s]+\)/g, '$1')
-						.replace(/\*\*/g, '')
-						.replace(/\n{2,}/g, '\n')}
-				</p>
-			)}
-			{run && links.length > 0 && (
-				<ul className="mt-0.5 flex min-w-0 flex-col gap-0.5">
-					{links.slice(0, SHOWN_LINKS).map((link) => (
-						<li key={link.url} className="min-w-0">
-							<a
-								href={link.url}
-								title={link.url}
-								className="flex min-w-0 items-center gap-1.5 rounded-sm text-xs text-foreground outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
-								onClick={handleExternalLinkClick}
-							>
-								<Link2 aria-hidden="true" className="size-3 shrink-0 text-muted-foreground" />
-								<span className="truncate">{link.title ?? link.url.replace(/^https?:\/\//, '')}</span>
-							</a>
-						</li>
-					))}
-					{links.length > SHOWN_LINKS && (
-						<li className="text-xs text-muted-foreground">
-							{t('activity.tasks.moreLinks', { count: links.length - SHOWN_LINKS })}
-						</li>
-					)}
-				</ul>
 			)}
 		</ActivityRow>
 	);

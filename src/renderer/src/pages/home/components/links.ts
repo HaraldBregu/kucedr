@@ -63,7 +63,7 @@ function web(match: RegExpMatchArray, description: string, tool = false, route?:
 	return { kind: 'web', key: same(url), url, site, title, ...(description && description !== title ? { description } : {}), ...(tool ? { tool } : {}), ...(route ? { route } : {}) };
 }
 
-function item(value: unknown, workspace: WorkspaceIndex | undefined): ChatLink | undefined {
+export function item(value: unknown, workspace: WorkspaceIndex | undefined): ChatLink | undefined {
 	if (!workspace || typeof value !== 'string') return undefined;
 	const root = workspace.root.replace(/\\/g, '/').replace(/\/$/, '');
 	let path = value.trim().replace(/\\/g, '/');

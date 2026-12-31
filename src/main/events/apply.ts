@@ -3,6 +3,7 @@ import type { BoardEntry, WorkEvent } from '../../shared/event_types';
 const MAX_ENTRIES = 200;
 // ponytail: the newest bot outcomes only; read further back in the event log if more is wanted.
 const MAX_BOT_ENTRIES = 100;
+const MAX_DETAIL = 2000;
 
 // The first line that says something, without Markdown marks, past a heading when more follows.
 const line = (text: string): string | undefined => {
@@ -35,6 +36,7 @@ export function applyEvent(board: Map<string, BoardEntry>, event: WorkEvent): vo
 	}
 	if (event.type === 'bot.finished' || event.type === 'bot.failed' || event.type === 'bot.notified') {
 		const { payload } = event;
+		const said = (event.type === 'bot.notified' ? event.payload.message : event.payload.error)?.trim().slice(0, MAX_DETAIL);
 		const text = line((event.type === 'bot.notified' ? event.payload.message : (event.payload.error ?? event.payload.report)) ?? '');
 		const task = event.type === 'bot.notified' ? undefined : event.payload.taskName;
 		board.set(event.id, {
@@ -48,7 +50,8 @@ export function applyEvent(board: Map<string, BoardEntry>, event: WorkEvent): vo
 			...(payload.name ? { name: payload.name } : {}),
 			...(task ? { task } : {}),
 			...(text ? { text } : {}),
-			...(event.type === 'bot.notified' ? { notice: true } : {}),
+			...(event.type === 'bot.notified' ? { notice: true } : { durationMs: event.payload.durationMs }),
+			...(said && said !== text ? { detail: said } : {}),
 		});
 		const bots = [...board.entries()].filter(([, item]) => item.kind === 'bot');
 		for (const [key] of bots.slice(0, -MAX_BOT_ENTRIES)) board.delete(key);
