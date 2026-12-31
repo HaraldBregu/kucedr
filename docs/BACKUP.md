@@ -76,11 +76,13 @@ passphrase for each run. Choose a script from another plugin only if you trust t
 
 While the chosen connection has no passphrase the page warns: "Without a backup passphrase, files
 are stored readable for anyone who can open the bucket, and files encrypted by Kucedr can only be
-restored with this device's keychain. Save a backup passphrase in the storage configuration
+restored with this device’s keychain. Save a backup passphrase in the storage configuration
 before uploading."
 
-Personal's files are in the app data folder (`~/.kucedr/workspace`), not in a workspace folder of
-their own. To back them up, add that folder or the whole app data folder.
+The folder of a workspace holds its files only. Personal's files are in the app data folder
+(`~/.kucedr/workspace`), and the chats, memory and Library of every workspace are in the app data
+folder too. To back them up, add the whole app data folder, or `~/.kucedr/workspace` for Personal's
+files alone.
 
 ## What is backed up and what never is
 
