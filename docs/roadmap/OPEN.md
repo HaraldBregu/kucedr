@@ -140,7 +140,7 @@ Rows fully built that day have left the list: 3.41-3.44, 16.9-16.12, 18.7-18.9, 
 | --- | --- | --- | --- |
 | 1.21 | [Backup that says what happened](PRIVACY.md) | The owner's steps: rebuild the script bundle, an exclude pattern that matches nested `node_modules`, a passphrase | S |
 | 2.24 | [Spend that matches the invoice](PERFORMANCE.md) | Currencies other than USD; the run in the app of the price override (the plugins branch `model-pricing` was merged on 2026-12-11) | S |
-| 3.39 | [Drafts and dictation, the parts left](EXPERIENCE.md) | The silence thresholds of dictation, not checked with real audio | S |
+| 3.39 | [Drafts and dictation, the parts left](EXPERIENCE.md) | Holding a key to talk; the silence thresholds of dictation (2.5 s and 10 s), not checked with real audio | S |
 | 3.40 | [Background work shown in the chat](EXPERIENCE.md) | A run in the app (output is kept after a crash or force quit since 2026-12-10) | S |
 | 10.18 | [Workspace personas, the layers left](WORKSPACES.md) | Nothing to build on: personas were removed with the agent modes on 2026-12-10, and the row waits for a decision on whether they come back | M |
 | 12.7 | [VPN with a chosen location](VPN.md) | A real vendor; only the vendor-neutral side and a fake provider exist | L |
