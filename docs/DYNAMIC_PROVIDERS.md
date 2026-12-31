@@ -235,7 +235,7 @@ A request carries 64 texts, or the `maxItems` of the input that holds them. A re
 | `realtime-flat` | `flat.ts` | Yes | The same socket with another session format. |
 | `realtime-beta` | `beta.ts` | Yes | A socket at `metadata.socketUrl` with the model in the query. |
 | `live` | `live.ts` | No | A socket at `metadata.socketUrl`. |
-| `bidi` | `bidi.ts` | Yes | A socket at `metadata.socketUrl`. |
+| `bidi` | `bidi.ts` | Yes | A socket at `metadata.socketUrl`, the key in the query (`key`). |
 | `agent` | `agent.ts` | Yes | A socket at `metadata.socketUrl`, `Token` authorization. |
 
 A connection that does not open within 15 seconds fails.
