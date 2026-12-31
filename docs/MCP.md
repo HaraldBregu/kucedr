@@ -240,7 +240,7 @@ Subagents of the main chat share the run's MCP tools, behind their own `tool_sea
 
 A bot has no MCP tools unless they are picked: the row **MCP tools** of the bot editor, or the `mcp` field when the assistant creates or updates a bot. The picker lists the saved tools of every switched-on server. With none picked, a bot's run touches no server. The assistant must give ids from its own tool list; an unknown id is refused with "No MCP tool has the id …".
 
-A bot of your own runs a picked tool that is only set to **Ask** without asking. A tool on the bot's ask-first list, and a server set to **Always require approval**, still ask in the bot's chat and are refused in background work. A denied tool stays out. See [BOTS.md](BOTS.md).
+A bot of your own runs a picked tool that is only set to **Ask** without asking. In a chat with you, a tool on the bot's ask-first list asks first. A server set to **Always require approval** asks in the bot's chat and is refused in the bot's background work, where nobody can answer. A denied tool stays out. See [BOTS.md](BOTS.md).
 
 ### Background tasks
 
