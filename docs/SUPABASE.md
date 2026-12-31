@@ -159,7 +159,7 @@ Set these as Edge Function secrets. None of them belongs in the app's build or i
 | `SUPABASE_SERVICE_ROLE_KEY` | All | The older server key, used when the first is not set |
 | `OPENROUTER_API_KEY` | `kucedr-ai` | Chat calls |
 | `OPENAI_API_KEY` | `kucedr-ai` | Speech, transcription, images, realtime voice |
-| `STRIPE_SECRET_KEY` | `credits`, `stripe-webhook` | Payment pages, reading payments. Without it no packs are offered |
+| `STRIPE_SECRET_KEY` | `credits`, `stripe-webhook`, `kucedr-ai` | Payment pages, reading payments. Without it no packs are offered, and `kucedr-ai` leaves the advice to buy credits out of its out-of-tokens answer |
 | `STRIPE_WEBHOOK_SECRET` | `stripe-webhook` | Signing secret of the webhook endpoint |
 | `STORAGE_PROVIDER_ENCRYPTION_KEY` | `storage-*` | File version sync only |
 | `S3_BUCKET`, `S3_REGION`, `S3_PREFIX`, `S3_ENDPOINT`, `S3_FORCE_PATH_STYLE`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `S3_PROVIDER_ID` | `storage-*` | File version sync only, for versions stored without a provider ID |
