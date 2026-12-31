@@ -139,7 +139,7 @@ A loaded skill belongs to the chat, not to one reply.
 `<name>` is a skill's name or its id. Either way the model answers. A skill that cannot be loaded (an unknown name, a skill that is too large, skill loading switched off) does not stop the reply: the model is told why, gets the names that exist, and is asked to tell you and answer without the skill.
 
 - **The `/` menu.** A prompt that holds only `/` and a word opens a menu. Its **Skills** group lists the valid skills that load in Kucedr's own agent, each with its source above the name. Picking one writes `/skill <id> ` for you. A loaded skill shows checked, and picking it writes `/skill off <id> `. In a bot's chat the group holds the bot's skills only. The other groups of the menu are described in [ui/HOME.md](ui/HOME.md).
-- **Badges.** The loaded skills show above the message box as **Active skills**, one badge per skill with its id. The × on a badge sends `/skill off <id>` as a message, so the model answers. It is disabled while a reply is running.
+- **Badges.** The loaded skills show as badges above the message box, one per skill with its id. The × on a badge sends `/skill off <id>` as a message, so the model answers. It is disabled while a reply is running.
 - **On a coding agent.** In a chat answered by a coding agent the `/` menu lists that agent's own commands in place of **Skills**, and there are no badges. `/skill <name> <text>` typed there reaches the agent as the line `Use the "<name>" skill.` followed by the text.
 
 ## Skills for bots, tasks and channels
