@@ -281,7 +281,7 @@ The browser itself is described in [Browser](../BROWSER.md).
 | **Voice model** | A model that turns text into speech | None |
 | **Default voice** | The voice for new audio | The model's default, or its first choice |
 
-**Default aspect ratio** and **Default voice** show only for a model whose plugin declares such choices and marks its description as verified; they are kept per model. Model types are in [Providers](../PROVIDERS.md), and the other Settings pages in [Settings](SETTINGS.md).
+The **Default aspect ratio** and **Default voice** rows offer a choice only for a model whose plugin declares such choices and marks its description as verified; the choice is kept per model. Model types are in [Providers](../PROVIDERS.md), and the other Settings pages in [Settings](SETTINGS.md).
 
 ## Shortcuts
 
