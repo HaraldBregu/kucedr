@@ -52,7 +52,7 @@ Other files and folders whose name starts with a dot are shown.
 | **Reveal in Finder** (macOS), **Show in file manager** (Windows, Linux) | Context menu | Shows the entry in the system's file manager. |
 | **Import from…** | **Create** menu, or drop files from the system's file manager onto the tree or a folder | Copies files and folders from the computer into the workspace. |
 | **Move to**, **Copy to** | Context menu | Sends the entry or the selection to another workspace. |
-| **Export ZIP to Downloads**, **Export ZIP to…** | Context menu of a folder | Packs the folder into a ZIP file outside the workspace. |
+| **Export ZIP to Downloads**, **Export ZIP to…** | Context menu of a folder | Packs the folder into a ZIP file in the Downloads folder or in a folder you pick. |
 | **Move unused assets to Trash** | Context menu of a Markdown file | Clears the pictures and other files beside the document that nothing uses. See [Unused assets](#unused-assets). |
 
 A name cannot be empty, cannot be `.` or `..`, and cannot contain `/`, `\` or a NUL character ("Enter a valid name without path separators."). When the name is taken, the action stops with "An item named "…" already exists." This holds for a new item, a rename and a move inside the workspace. A folder cannot be moved into itself.
