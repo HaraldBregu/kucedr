@@ -283,7 +283,7 @@ Rows fully built that day have left the list: 3.41-3.44, 16.9-16.12, 18.7-18.9, 
 | 16.7 | [Run while closed](AUTOMATION.md) | Start at login, tray task controls (close-to-tray and background timers exist) | M |
 | 17.1 | [One-click sign-in](INTEGRATIONS.md) | All; needs provider verification | L |
 | 17.2 | [Complete mail tools](INTEGRATIONS.md) | All | M |
-| 17.3 | [Connector management](INTEGRATIONS.md) | All | M |
+| 17.3 | [Connector management](INTEGRATIONS.md) | A list of connected accounts with what each may access, its last use and a disconnect; Settings › MCP servers has each server's switch, sign-in state and a permission per tool (2026-12-31, read in code) | M |
 | 17.4 | [Per-workspace accounts](INTEGRATIONS.md) | All | M |
 | 17.5 | [Messaging channels](INTEGRATIONS.md) | Telegram is built as a plugin (2026-12-18), then Discord and WhatsApp (2026-12-28 and 2026-12-29). Left in [Channels](../CHANNELS.md#not-built): opening these chats from Settings, approvals in the chat app, voice notes and files, and other chat apps | M |
 | 18.5 | [Refresh while closed](MEMORY.md) | After quitting (with 16.7), other workspaces, reindex on file change (scheduled indexing exists) | M |
