@@ -401,7 +401,7 @@ folder the user picks. It is refused when a folder of that name is already there
 | ----------------- | ----------------------------------------------------------------------------------- |
 | `captures/`       | Every capture with its record                                                       |
 | `evidence.csv`    | The records as one table: `id,file,kind,url,title,time,route,proxy,by,chat,sha256`. A value a spreadsheet would run as a formula has an apostrophe in front |
-| `case-log.jsonl`  | The case log, decrypted                                                             |
+| `case-log.jsonl`  | The case log as plain JSON lines                                                    |
 | `case-log.txt`    | The same log to read                                                                |
 | `timestamps/`     | The timestamp tokens, when the case has any                                         |
 | `integrity.md`    | How the bundle was made and how to check it by hand, with the OpenSSL command for a token |
