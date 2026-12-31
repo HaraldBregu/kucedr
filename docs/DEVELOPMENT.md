@@ -7,9 +7,9 @@ installers are built, what the pipeline does and how a release is cut.
 This repository builds one product, the Electron desktop app, released on GitHub Releases. Two
 related projects have their own repositories on GitHub:
 
-| Project | Repository | Released as |
-| --- | --- | --- |
-| Website | `HaraldBregu/kucedr-web` | www.kucedr.com |
+| Project          | Repository                | Released as                                                       |
+| ---------------- | ------------------------- | ----------------------------------------------------------------- |
+| Website          | `HaraldBregu/kucedr-web`  | www.kucedr.com                                                    |
 | Plugin catalogue | `Kucedr/plugins-registry` | One GitHub Release per plugin version, listed in its `index.json` |
 
 [Architecture](ARCHITECTURE.md) explains the processes and the source tree. The rules for a
@@ -56,14 +56,14 @@ inside the workspaces.
 
 The tools write into these folders, all ignored by Git:
 
-| Folder | Written by |
-| --- | --- |
-| `out/` | `npm run dev` and every build: the compiled app |
-| `dist/` | The `dist:*` scripts (installers, update feed files) and the network check (its report) |
-| `dist-check/` | The separate build of the clean-install network check |
-| `packages/icons/dist/`, `resources/plugins/bootstrap/**/dist/` | The workspace builds |
-| `resources/bin/owner` | `scripts/owner.mjs` on macOS |
-| `coverage/`, `playwright-report/`, `test-results/` | The test runs |
+| Folder                                                         | Written by                                                                              |
+| -------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `out/`                                                         | `npm run dev` and every build: the compiled app                                         |
+| `dist/`                                                        | The `dist:*` scripts (installers, update feed files) and the network check (its report) |
+| `dist-check/`                                                  | The separate build of the clean-install network check                                   |
+| `packages/icons/dist/`, `resources/plugins/bootstrap/**/dist/` | The workspace builds                                                                    |
+| `resources/bin/owner`                                          | `scripts/owner.mjs` on macOS                                                            |
+| `coverage/`, `playwright-report/`, `test-results/`             | The test runs                                                                           |
 
 Vite keeps the renderer's dependency cache outside the repository, in `kucedr-vite-cache` under the
 system's temporary folder.
@@ -72,13 +72,13 @@ system's temporary folder.
 
 The root package is private and manages five workspaces. They share the root lockfile.
 
-| Workspace | Package | What it is |
-| --- | --- | --- |
-| `resources/plugins/bootstrap/apps/notes` | `@kucedr-plugins/bootstrap-notes` | The Notes app |
-| `resources/plugins/bootstrap/scripts/chart` | `@kucedr-plugins/bootstrap-chart` | The script that draws charts in chats |
-| `resources/plugins/bootstrap/scripts/backup-s3` | `@kucedr-plugins/bootstrap-backup-s3` | Folder backup to S3-compatible storage |
+| Workspace                                       | Package                               | What it is                                                |
+| ----------------------------------------------- | ------------------------------------- | --------------------------------------------------------- |
+| `resources/plugins/bootstrap/apps/notes`        | `@kucedr-plugins/bootstrap-notes`     | The Notes app                                             |
+| `resources/plugins/bootstrap/scripts/chart`     | `@kucedr-plugins/bootstrap-chart`     | The script that draws charts in chats                     |
+| `resources/plugins/bootstrap/scripts/backup-s3` | `@kucedr-plugins/bootstrap-backup-s3` | Folder backup to S3-compatible storage                    |
 | `resources/plugins/bootstrap/scripts/vector-db` | `@kucedr-plugins/bootstrap-vector-db` | Mirror of the Knowledge index in a remote vector database |
-| `packages/icons` | `@kucedr/icons` | The app's icon set |
+| `packages/icons`                                | `@kucedr/icons`                       | The app's icon set                                        |
 
 The first four are the parts of the bundled Bootstrap plugin that need a build. Each keeps its
 build-time libraries (Tiptap, Recharts, the AWS S3 client, the Pinecone client) as its own
@@ -103,14 +103,14 @@ How the root scripts treat the workspaces:
 and 20 icons drawn for Kucedr, in a category named "Bots" that also lists nine Lucide icons. The
 renderer imports them from `@kucedr/icons`.
 
-| File | Purpose |
-| --- | --- |
-| `lucide.json` | The Lucide icons with their categories, tags and aliases |
-| `custom-icons.js` | Kucedr's own icons and the "Bots" category |
-| `build.js` | Merges both sets, checks every icon and writes `dist/` |
+| File               | Purpose                                                                          |
+| ------------------ | -------------------------------------------------------------------------------- |
+| `lucide.json`      | The Lucide icons with their categories, tags and aliases                         |
+| `custom-icons.js`  | Kucedr's own icons and the "Bots" category                                       |
+| `build.js`         | Merges both sets, checks every icon and writes `dist/`                           |
 | `import-lucide.js` | Regenerates `lucide.json` and `LICENSE` from Lucide; the steps are in its header |
-| `index.html` | A searchable catalogue of the built icons |
-| `LICENSE` | ISC, as for Lucide |
+| `index.html`       | A searchable catalogue of the built icons                                        |
+| `LICENSE`          | ISC, as for Lucide                                                               |
 
 `node build.js` accepts only the tags `path`, `circle`, `rect`, `line`, `polyline`, `polygon` and
 `ellipse`, a fixed list of attributes, and names that are unique. It writes `dist/index.js`,
@@ -142,14 +142,14 @@ It runs `npm run dev` and attaches to the processes it starts.
 
 ### Run modes
 
-| Script | Vite mode | Electron sandbox | Inspector and source maps | Builds the owner helper |
-| --- | --- | --- | --- | --- |
-| `npm run dev` | `development` | on | yes | yes |
-| `npm run dev:staging` | `staging` | on | yes | no |
-| `npm run dev:prod` | `production` | on | yes | no |
-| `npm run dev-linux` | `development` | off | no | no |
-| `npm run dev-linux:staging` | `staging` | off | no | no |
-| `npm run dev-linux:prod` | `production` | off | no | no |
+| Script                      | Vite mode     | Electron sandbox | Inspector and source maps | Builds the owner helper |
+| --------------------------- | ------------- | ---------------- | ------------------------- | ----------------------- |
+| `npm run dev`               | `development` | on               | yes                       | yes                     |
+| `npm run dev:staging`       | `staging`     | on               | yes                       | no                      |
+| `npm run dev:prod`          | `production`  | on               | yes                       | no                      |
+| `npm run dev-linux`         | `development` | off              | no                        | no                      |
+| `npm run dev-linux:staging` | `staging`     | off              | no                        | no                      |
+| `npm run dev-linux:prod`    | `production`  | off              | no                        | no                      |
 
 The names promise more than the code does. What really differs:
 
@@ -168,18 +168,18 @@ The names promise more than the code does. What really differs:
 
 What changes the app's behaviour is whether it is packaged, not the mode:
 
-| In a run from source | In a packaged app |
-| --- | --- |
-| The native menu has **Developer**, with **Language**, **Show Console** (`CmdOrCtrl+Shift+I`) and **Reload** (`CmdOrCtrl+R`) | The menu is hidden |
-| DevTools can open in the app's own windows | DevTools are off in the app's own windows |
-| Windows load from the development server when `ELECTRON_RENDERER_URL` is set | Windows load the built pages in `out/renderer` |
-| A root `.env` file is read at start, for names not already set | `.env` is never read |
-| The log level is DEBUG and the log also goes to the console | The level is INFO and the log goes to the file only |
-| No update checks | Update checks run |
-| A provider named **Fake VPN (development only)** is offered for browser tabs; it opens no connection | It is offered only with `KUCEDR_FAKE_VPN=1` |
-| The pages of the development server allow inline scripts, which React Refresh needs | The pages keep the strict script policy |
-| The app accepts a remote debugging port | The app exits at once when started with one |
-| Screen sharing picks the screen or window with the app's own dialog | On macOS 15 or newer, screen sharing uses the macOS system picker |
+| In a run from source                                                                                                        | In a packaged app                                                 |
+| --------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| The native menu has **Developer**, with **Language**, **Show Console** (`CmdOrCtrl+Shift+I`) and **Reload** (`CmdOrCtrl+R`) | The menu is hidden                                                |
+| DevTools can open in the app's own windows                                                                                  | DevTools are off in the app's own windows                         |
+| Windows load from the development server when `ELECTRON_RENDERER_URL` is set                                                | Windows load the built pages in `out/renderer`                    |
+| A root `.env` file is read at start, for names not already set                                                              | `.env` is never read                                              |
+| The log level is DEBUG and the log also goes to the console                                                                 | The level is INFO and the log goes to the file only               |
+| No update checks                                                                                                            | Update checks run                                                 |
+| A provider named **Fake VPN (development only)** is offered for browser tabs; it opens no connection                        | It is offered only with `KUCEDR_FAKE_VPN=1`                       |
+| The pages of the development server allow inline scripts, which React Refresh needs                                         | The pages keep the strict script policy                           |
+| The app accepts a remote debugging port                                                                                     | The app exits at once when started with one                       |
+| Screen sharing picks the screen or window with the app's own dialog                                                         | On macOS 15 or newer, screen sharing uses the macOS system picker |
 
 The built app can also be started without an installer. It is still an unpackaged app in the sense
 of the table above:
@@ -194,9 +194,9 @@ npx --no-install electron .
 An app started from source keeps everything apart from an installed Kucedr, so a developer's runs
 never touch real chats, keys or settings, and the two can be open at the same time.
 
-| What | Run from source | Installed app |
-| --- | --- | --- |
-| Data folder (chats, settings, plugins, logs) | `~/.kucedr_debug` | `~/.kucedr` |
+| What                                                        | Run from source                                                               | Installed app                 |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------------- | ----------------------------- |
+| Data folder (chats, settings, plugins, logs)                | `~/.kucedr_debug`                                                             | `~/.kucedr`                   |
 | Electron profile (cookies, browser partitions, crash dumps) | Electron's folder for the app with `_debug` added, for example `Kucedr_debug` | Electron's folder for the app |
 
 The rule is in `src/main/shared/user_data_location.ts`: `KUCEDR_E2E_DATA_ROOT` wins when it is set;
@@ -227,20 +227,20 @@ build takes only its `SUPABASE_*` values and writes them into the bundle, and a 
 reads it. `.env.example` names one variable, `CLIENT_REDIRECT_URL`. Provider keys are not
 environment variables: they are set in the app's settings.
 
-| Variable | Read | Effect |
-| --- | --- | --- |
-| `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | At build time, inlined into the main bundle | Switch the Kucedr account on. Taken from the build environment, else from the root `.env` (also `.env.local`, `.env.production`, `.env.production.local`), whatever the Vite mode. When one is missing or not accepted, the app has no account features |
-| `KUCEDR_NETWORK_CHECK=1` | At build time, inlined | Only for the build of the clean-install network check: lets that packaged app accept a debugging port. Never set it for a build that ships |
-| `KUCEDR_E2E_DATA_ROOT` | At run time, also by a packaged app | Moves the data folder. The tests and the check scripts set it to a temporary folder |
-| `CLIENT_REDIRECT_URL` | At run time | Replaces the callback address of MCP sign-ins (see below) |
-| `KUCEDR_FAKE_VPN=1` | At run time | Offers the fake VPN provider in a packaged app |
-| `ELECTRON_RENDERER_URL` | At run time | Set by electron-vite in a dev run; the unpackaged app loads its windows from it |
-| `ELECTRON_DISABLE_SANDBOX=1` | By Electron | Set by the `dev-linux*` scripts |
-| `NODE_ENV` | At run time | Set by electron-vite. The app reads it in one place: an IPC error carries its stack only with `development` |
-| `APPIMAGE` | At run time | Set by the AppImage itself. When present, coding-agent turns do not run in the agents daemon ([Terminal](TERMINAL.md)) |
-| `CI` | By Playwright | One retry and no `test.only` |
-| `CSC_IDENTITY_AUTO_DISCOVERY=false` | By electron-builder | Set in the pipeline, so no signing identity is looked for |
-| `KUCEDR_LIVE_MEMORY_KEY`, `KUCEDR_LIVE_MEMORY_PROVIDER`, `KUCEDR_LIVE_MEMORY_MODEL`, `KUCEDR_LIVE_MEMORY_BASE_URL` | By `scripts/memory-live.mjs` | The model for the live memory check; the last one is optional |
+| Variable                                                                                                           | Read                                        | Effect                                                                                                                                                                                                                                                  |
+| ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`                                                                         | At build time, inlined into the main bundle | Switch the Kucedr account on. Taken from the build environment, else from the root `.env` (also `.env.local`, `.env.production`, `.env.production.local`), whatever the Vite mode. When one is missing or not accepted, the app has no account features |
+| `KUCEDR_NETWORK_CHECK=1`                                                                                           | At build time, inlined                      | Only for the build of the clean-install network check: lets that packaged app accept a debugging port. Never set it for a build that ships                                                                                                              |
+| `KUCEDR_E2E_DATA_ROOT`                                                                                             | At run time, also by a packaged app         | Moves the data folder. The tests and the check scripts set it to a temporary folder                                                                                                                                                                     |
+| `CLIENT_REDIRECT_URL`                                                                                              | At run time                                 | Replaces the callback address of MCP sign-ins (see below)                                                                                                                                                                                               |
+| `KUCEDR_FAKE_VPN=1`                                                                                                | At run time                                 | Offers the fake VPN provider in a packaged app                                                                                                                                                                                                          |
+| `ELECTRON_RENDERER_URL`                                                                                            | At run time                                 | Set by electron-vite in a dev run; the unpackaged app loads its windows from it                                                                                                                                                                         |
+| `ELECTRON_DISABLE_SANDBOX=1`                                                                                       | By Electron                                 | Set by the `dev-linux*` scripts                                                                                                                                                                                                                         |
+| `NODE_ENV`                                                                                                         | At run time                                 | Set by electron-vite. The app reads it in one place: an IPC error carries its stack only with `development`                                                                                                                                             |
+| `APPIMAGE`                                                                                                         | At run time                                 | Set by the AppImage itself. When present, coding-agent turns do not run in the agents daemon ([Terminal](TERMINAL.md))                                                                                                                                  |
+| `CI`                                                                                                               | By Playwright                               | One retry and no `test.only`                                                                                                                                                                                                                            |
+| `CSC_IDENTITY_AUTO_DISCOVERY=false`                                                                                | By electron-builder                         | Set in the pipeline, so no signing identity is looked for                                                                                                                                                                                               |
+| `KUCEDR_LIVE_MEMORY_KEY`, `KUCEDR_LIVE_MEMORY_PROVIDER`, `KUCEDR_LIVE_MEMORY_MODEL`, `KUCEDR_LIVE_MEMORY_BASE_URL` | By `scripts/memory-live.mjs`                | The model for the live memory check; the last one is optional                                                                                                                                                                                           |
 
 The app accepts as `SUPABASE_PUBLISHABLE_KEY` only a key that starts with `sb_publishable_` or an
 `anon` token, and as `SUPABASE_URL` only an HTTPS address without a path (HTTP on loopback).
@@ -284,57 +284,57 @@ The tables list every script of the root `package.json`. Later sections give the
 
 ### Run and build
 
-| Script | What it does |
-| --- | --- |
-| `postinstall` | Runs after an install: fetches the Electron binary if missing, makes the macOS `spawn-helper` of `node-pty` executable |
-| `predev` | npm runs it before `dev` only: builds the macOS owner helper; does nothing on other systems |
-| `dev`, `dev:staging`, `dev:prod` | Development server and debug app; see [Run modes](#run-modes) |
-| `dev-linux`, `dev-linux:staging`, `dev-linux:prod` | The same with Electron's sandbox off, without inspector and source maps |
-| `build` | `typecheck`, then `electron-vite build` into `out/` |
-| `build:dev`, `build:staging` | The same with the Vite mode `development` or `staging`; electron-vite still builds for production, so the result is like that of `build` |
-| `build:packages` | `build` in every workspace: the four plugin parts and the icon package |
-| `build:all` | `build`, then `build:packages` |
-| `build:icons` | Not the icon package: renders the app and tray icons from `resources/icons/icon.svg` and `tray.svg` |
-| `build:icons:win` | Renders `resources/icons/win/icon.ico` from `icon-win.svg` |
-| `clean` | Deletes `dist`, `out` and the Electron and electron-builder caches under `node_modules/.cache` |
-| `shadcn` | Runs the old `shadcn-ui` tool, which only prints that it is replaced by `shadcn`. The newer `shadcn` tool is installed too and reads `components.json` |
+| Script                                             | What it does                                                                                                                                           |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `postinstall`                                      | Runs after an install: fetches the Electron binary if missing, makes the macOS `spawn-helper` of `node-pty` executable                                 |
+| `predev`                                           | npm runs it before `dev` only: builds the macOS owner helper; does nothing on other systems                                                            |
+| `dev`, `dev:staging`, `dev:prod`                   | Development server and debug app; see [Run modes](#run-modes)                                                                                          |
+| `dev-linux`, `dev-linux:staging`, `dev-linux:prod` | The same with Electron's sandbox off, without inspector and source maps                                                                                |
+| `build`                                            | `typecheck`, then `electron-vite build` into `out/`                                                                                                    |
+| `build:dev`, `build:staging`                       | The same with the Vite mode `development` or `staging`; electron-vite still builds for production, so the result is like that of `build`               |
+| `build:packages`                                   | `build` in every workspace: the four plugin parts and the icon package                                                                                 |
+| `build:all`                                        | `build`, then `build:packages`                                                                                                                         |
+| `build:icons`                                      | Not the icon package: renders the app and tray icons from `resources/icons/icon.svg` and `tray.svg`                                                    |
+| `build:icons:win`                                  | Renders `resources/icons/win/icon.ico` from `icon-win.svg`                                                                                             |
+| `clean`                                            | Deletes `dist`, `out` and the Electron and electron-builder caches under `node_modules/.cache`                                                         |
+| `shadcn`                                           | Runs the old `shadcn-ui` tool, which only prints that it is replaced by `shadcn`. The newer `shadcn` tool is installed too and reads `components.json` |
 
 ### Checks and tests
 
-| Script | What it does |
-| --- | --- |
-| `typecheck:node` | TypeScript check of the main process, the preload script and `src/shared` |
-| `typecheck:web` | TypeScript check of the renderer and `src/shared` |
-| `typecheck:app` | Both of the above |
-| `typecheck:packages` | Nothing today: no workspace has a `typecheck` script |
-| `typecheck` | `typecheck:app`, then `typecheck:packages` |
-| `lint` | `eslint .`: prints every error and warning; no limit on warnings |
-| `quality:lint` | The lint gate: fails on an error or on more warnings than recorded |
-| `lint:skills` | Not ESLint: one Jest file that checks every skill folder of the bundled plugins |
-| `quality:audit` | The dependency audit gate, for what the app ships |
-| `quality:audit:report` | The audit of every dependency; never fails on what it finds |
-| `quality:check` | The local gate: audit, typecheck, lint gate, both Jest projects, workspace tests |
-| `format`, `format:check` | Prettier over the repository: rewrite, or only report |
-| `test` | Jest, both projects |
-| `test:main` | Jest, project `main` |
-| `test:main:agent` | Jest, project `main`, only `tests/unit/main/agent` |
-| `test:renderer` | Jest, project `renderer` |
-| `test:coverage` | Jest with coverage |
-| `test:packages` | The smoke tests of the four built plugin parts |
-| `test:e2e` | Playwright against the built app |
-| `test:terminal` | Not Jest: starts a real shell through `node-pty` under Electron's Node |
-| `perf` | Performance check of a built app |
-| `perf:startup` | Start-up check of a built app |
-| `mask` | Masking check of a built app |
-| `notices` | Regenerates `THIRD_PARTY_NOTICES.md` |
+| Script                   | What it does                                                                     |
+| ------------------------ | -------------------------------------------------------------------------------- |
+| `typecheck:node`         | TypeScript check of the main process, the preload script and `src/shared`        |
+| `typecheck:web`          | TypeScript check of the renderer and `src/shared`                                |
+| `typecheck:app`          | Both of the above                                                                |
+| `typecheck:packages`     | Nothing today: no workspace has a `typecheck` script                             |
+| `typecheck`              | `typecheck:app`, then `typecheck:packages`                                       |
+| `lint`                   | `eslint .`: prints every error and warning; no limit on warnings                 |
+| `quality:lint`           | The lint gate: fails on an error or on more warnings than recorded               |
+| `lint:skills`            | Not ESLint: one Jest file that checks every skill folder of the bundled plugins  |
+| `quality:audit`          | The dependency audit gate, for what the app ships                                |
+| `quality:audit:report`   | The audit of every dependency; never fails on what it finds                      |
+| `quality:check`          | The local gate: audit, typecheck, lint gate, both Jest projects, workspace tests |
+| `format`, `format:check` | Prettier over the repository: rewrite, or only report                            |
+| `test`                   | Jest, both projects                                                              |
+| `test:main`              | Jest, project `main`                                                             |
+| `test:main:agent`        | Jest, project `main`, only `tests/unit/main/agent`                               |
+| `test:renderer`          | Jest, project `renderer`                                                         |
+| `test:coverage`          | Jest with coverage                                                               |
+| `test:packages`          | The smoke tests of the four built plugin parts                                   |
+| `test:e2e`               | Playwright against the built app                                                 |
+| `test:terminal`          | Not Jest: starts a real shell through `node-pty` under Electron's Node           |
+| `perf`                   | Performance check of a built app                                                 |
+| `perf:startup`           | Start-up check of a built app                                                    |
+| `mask`                   | Masking check of a built app                                                     |
+| `notices`                | Regenerates `THIRD_PARTY_NOTICES.md`                                             |
 
 ### Packaging and back end
 
-| Script | What it does |
-| --- | --- |
-| `dist:win`, `dist:win:portable` | Windows installers; see [Build installers](#build-installers) |
-| `dist:mac`, `dist:mac:dmg`, `dist:mac:portable` | macOS installers |
-| `dist:linux`, `dist:linux:appimage`, `dist:linux:portable` | Linux packages |
+| Script                                                                                  | What it does                                                                                                                                                                 |
+| --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dist:win`, `dist:win:portable`                                                         | Windows installers; see [Build installers](#build-installers)                                                                                                                |
+| `dist:mac`, `dist:mac:dmg`, `dist:mac:portable`                                         | macOS installers                                                                                                                                                             |
+| `dist:linux`, `dist:linux:appimage`, `dist:linux:portable`                              | Linux packages                                                                                                                                                               |
 | `supabase:start`, `supabase:stop`, `supabase:status`, `supabase:reset`, `supabase:test` | The Supabase command line tool for a local back end. The repository has no `supabase/config.toml`, so they need a project configured separately; see [Supabase](SUPABASE.md) |
 
 ## Checks
@@ -416,10 +416,10 @@ When an advisory is accepted for now, add it to `scripts/advisories.json` with i
 
 Jest has two projects, configured in `jest.config.cjs`:
 
-| Project | Environment | Tests | Run |
-| --- | --- | --- | --- |
-| `main` | Node | `tests/unit/main`, mostly one folder per area of the main process, `*.test.ts` | `npm run test:main` |
-| `renderer` | jsdom | `tests/unit/renderer`, one flat folder, `*.test.ts` and `*.test.tsx` | `npm run test:renderer` |
+| Project    | Environment | Tests                                                                          | Run                     |
+| ---------- | ----------- | ------------------------------------------------------------------------------ | ----------------------- |
+| `main`     | Node        | `tests/unit/main`, mostly one folder per area of the main process, `*.test.ts` | `npm run test:main`     |
+| `renderer` | jsdom       | `tests/unit/renderer`, one flat folder, `*.test.ts` and `*.test.tsx`           | `npm run test:renderer` |
 
 Run one file by passing its path:
 
@@ -430,13 +430,13 @@ npm run test:renderer -- tests/unit/renderer/<file>.test.tsx
 
 The other folders under `tests`:
 
-| Folder | Purpose |
-| --- | --- |
-| `tests/mocks` | Stand-ins for `electron`, `electron-store`, `node-pty`, `chokidar`, `archiver` and others that the `main` project cannot load for real |
-| `tests/setup` | Start files: a temporary data folder and the build-time constants for `main`; `jest-dom`, an i18next without texts and browser polyfills for `renderer` |
-| `tests/transforms` | Rewrites Vite-only syntax (`import.meta.env`, `import.meta.glob`) and compiles packages that ship ES modules only |
-| `tests/fixtures` | Shared test data and helper servers |
-| `tests/e2e` | The Playwright specs and their launch helpers |
+| Folder             | Purpose                                                                                                                                                 |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tests/mocks`      | Stand-ins for `electron`, `electron-store`, `node-pty`, `chokidar`, `archiver` and others that the `main` project cannot load for real                  |
+| `tests/setup`      | Start files: a temporary data folder and the build-time constants for `main`; `jest-dom`, an i18next without texts and browser polyfills for `renderer` |
+| `tests/transforms` | Rewrites Vite-only syntax (`import.meta.env`, `import.meta.glob`) and compiles packages that ship ES modules only                                       |
+| `tests/fixtures`   | Shared test data and helper servers                                                                                                                     |
+| `tests/e2e`        | The Playwright specs and their launch helpers                                                                                                           |
 
 In the `renderer` project no label file is loaded: a label is its default text, or its key.
 
@@ -463,12 +463,12 @@ These scripts are run by hand; no gate and no pipeline step runs them. The first
 `npm run build` first, and use a throwaway data folder and a local stand-in model. Quit
 `npm run dev` before, because the build rewrites `out/`.
 
-| Command | What it measures or proves | Fails? |
-| --- | --- | --- |
-| `npm run perf` | Bundle sizes; the median time to the first window and the first render over 3 launches; the time to open a seeded chat of 100 turns; frame rate, long frames, long tasks and memory while a reply of 600 chunks streams into it | Never: it prints a table and one JSON line |
-| `npm run perf:startup` | The time from launch to a chat that can be typed in, the JavaScript compiled by then, and the first and second open of a note and of a sheet; median, minimum and maximum over 5 counted launches | Never |
-| `npm run mask` | That secrets typed into a chat reach the model only as placeholders and come back restored in the reply | Exits with 1 when a check fails |
-| `npm run test:terminal` | That `node-pty` works under Electron's Node: a shell must print a marker within 10 seconds | Exits with 1 on a timeout |
+| Command                 | What it measures or proves                                                                                                                                                                                                      | Fails?                                     |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| `npm run perf`          | Bundle sizes; the median time to the first window and the first render over 3 launches; the time to open a seeded chat of 100 turns; frame rate, long frames, long tasks and memory while a reply of 600 chunks streams into it | Never: it prints a table and one JSON line |
+| `npm run perf:startup`  | The time from launch to a chat that can be typed in, the JavaScript compiled by then, and the first and second open of a note and of a sheet; median, minimum and maximum over 5 counted launches                               | Never                                      |
+| `npm run mask`          | That secrets typed into a chat reach the model only as placeholders and come back restored in the reply                                                                                                                         | Exits with 1 when a check fails            |
+| `npm run test:terminal` | That `node-pty` works under Electron's Node: a shell must print a marker within 10 seconds                                                                                                                                      | Exits with 1 on a timeout                  |
 
 `perf` and `mask` take an app folder as an optional argument (`npm run perf -- <folder>`);
 `perf:startup` takes an app folder or a built `main/index.js`, and then the number of launches. Keep
@@ -486,11 +486,11 @@ Renaming such a label can break them.
 
 All texts of the interface live in JSON files, one set per language (`en` and `it`):
 
-| File | Texts for |
-| --- | --- |
+| File                                  | Texts for                                                                                  |
+| ------------------------------------- | ------------------------------------------------------------------------------------------ |
 | `resources/i18n/<language>/main.json` | The windows, and the texts the main process writes (notifications, dialogs, tool messages) |
-| `resources/i18n/<language>/menu.json` | The native menus |
-| `resources/i18n/<language>/tray.json` | The tray menu |
+| `resources/i18n/<language>/menu.json` | The native menus                                                                           |
+| `resources/i18n/<language>/tray.json` | The tray menu                                                                              |
 
 `main.json` has 78 top-level groups and about 5,900 texts per language.
 
@@ -529,10 +529,10 @@ npm run build
 The build type-checks the code and compiles three bundles into `out/`, which is what the packaged
 app and all test launches run:
 
-| Bundle | Output | Content |
-| --- | --- | --- |
-| Main | `out/main/index.js`, `coder.js`, `agents.js` (ES modules) | The main process; the worker that runs a coding agent's turn; the agents daemon |
-| Preload | `out/preload/index.js` (CommonJS) | One preload script, shared by all windows |
+| Bundle   | Output                                                                                                 | Content                                                                                                              |
+| -------- | ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| Main     | `out/main/index.js`, `coder.js`, `agents.js` (ES modules)                                              | The main process; the worker that runs a coding agent's turn; the agents daemon                                      |
+| Preload  | `out/preload/index.js` (CommonJS)                                                                      | One preload script, shared by all windows                                                                            |
 | Renderer | `out/renderer/index.html`, `app.html`, `bots.html`, `browser.html`, `channels.html` with their scripts | The main and start windows; windows of installed apps; the bots window; the browser-only window; the channels window |
 
 The main and preload bundles leave the `dependencies` outside, so the packaged app carries
@@ -543,16 +543,16 @@ The main and preload bundles leave the `dependencies` outside, so the packaged a
 
 Build on the operating system the installer is for. The files go to `dist/`.
 
-| System | Script | Output |
-| --- | --- | --- |
-| macOS | `npm run dist:mac` | For x64 and for arm64: `Kucedr-<version>-<arch>.dmg`, `Kucedr-installer-<version>-<arch>.pkg`, `Kucedr-<version>-<arch>.zip` |
-| macOS | `npm run dist:mac:dmg` | The two `.dmg` files only |
-| macOS | `npm run dist:mac:portable` | The two `.zip` files only |
-| Windows | `npm run dist:win` | x64: the installer `Kucedr-<version>.exe` and `Kucedr-Portable-<version>-x64.exe` |
-| Windows | `npm run dist:win:portable` | The portable `.exe` only |
-| Linux | `npm run dist:linux` | x64: `Kucedr-<version>.deb`, `.rpm`, `.AppImage` and `.tar.gz` |
-| Linux | `npm run dist:linux:appimage` | The `.AppImage` only |
-| Linux | `npm run dist:linux:portable` | The `.AppImage` and the `.tar.gz` |
+| System  | Script                        | Output                                                                                                                       |
+| ------- | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| macOS   | `npm run dist:mac`            | For x64 and for arm64: `Kucedr-<version>-<arch>.dmg`, `Kucedr-installer-<version>-<arch>.pkg`, `Kucedr-<version>-<arch>.zip` |
+| macOS   | `npm run dist:mac:dmg`        | The two `.dmg` files only                                                                                                    |
+| macOS   | `npm run dist:mac:portable`   | The two `.zip` files only                                                                                                    |
+| Windows | `npm run dist:win`            | x64: the installer `Kucedr-<version>.exe` and `Kucedr-Portable-<version>-x64.exe`                                            |
+| Windows | `npm run dist:win:portable`   | The portable `.exe` only                                                                                                     |
+| Linux   | `npm run dist:linux`          | x64: `Kucedr-<version>.deb`, `.rpm`, `.AppImage` and `.tar.gz`                                                               |
+| Linux   | `npm run dist:linux:appimage` | The `.AppImage` only                                                                                                         |
+| Linux   | `npm run dist:linux:portable` | The `.AppImage` and the `.tar.gz`                                                                                            |
 
 There is no universal macOS build and no arm64 build for Windows or Linux.
 
@@ -660,13 +660,13 @@ side.
 One GitHub Actions workflow, **Pipeline** (`.github/workflows/pipeline.yml`), checks, builds and
 releases.
 
-| Event | Jobs that run |
-| --- | --- |
-| Pull request to `main` | `verify`, `links` |
-| Push to `main` | `verify`, `links`, `prepare`, `build` |
-| Push of a tag `v*.*.*` | All five, ending with `release` |
-| Manual run, on any branch | `verify`, `links`, `prepare`, `build` |
-| Push to `dev` or another branch, without a pull request | Nothing |
+| Event                                                   | Jobs that run                         |
+| ------------------------------------------------------- | ------------------------------------- |
+| Pull request to `main`                                  | `verify`, `links`                     |
+| Push to `main`                                          | `verify`, `links`, `prepare`, `build` |
+| Push of a tag `v*.*.*`                                  | All five, ending with `release`       |
+| Manual run, on any branch                               | `verify`, `links`, `prepare`, `build` |
+| Push to `dev` or another branch, without a pull request | Nothing                               |
 
 - A newer run cancels an older one for the same branch and event, so a cancelled run is not a
   failed test: look at the newest run. A tag run always finishes.
@@ -676,13 +676,13 @@ releases.
 - A manual run takes one input, `network_idle`: the idle minutes of the network check, 30 by
   default.
 
-| Job | Runs on | Needs | What it does |
-| --- | --- | --- | --- |
-| `verify` | Linux | — | The quality gate, a build and the end-to-end tests |
-| `links` | macOS, Windows, Linux | — | Proves that a `kucedr://plugins/<id>` link opens the app |
-| `prepare` | Linux | `verify`, `links` | Reads the version and checks the tag against it |
-| `build` | macOS, Linux, Windows | `prepare` | Builds the installers, checks them and runs the network check |
-| `release` | Linux | `prepare`, `build` | Publishes the GitHub release; tags only |
+| Job       | Runs on               | Needs              | What it does                                                  |
+| --------- | --------------------- | ------------------ | ------------------------------------------------------------- |
+| `verify`  | Linux                 | —                  | The quality gate, a build and the end-to-end tests            |
+| `links`   | macOS, Windows, Linux | —                  | Proves that a `kucedr://plugins/<id>` link opens the app      |
+| `prepare` | Linux                 | `verify`, `links`  | Reads the version and checks the tag against it               |
+| `build`   | macOS, Linux, Windows | `prepare`          | Builds the installers, checks them and runs the network check |
+| `release` | Linux                 | `prepare`, `build` | Publishes the GitHub release; tags only                       |
 
 ### `verify`
 
@@ -778,9 +778,9 @@ as a GitHub pre-release. Nothing automates the version change, and there is no r
 
 The build reads two repository variables and inlines them into the packaged main process:
 
-| Variable | Purpose |
-| --- | --- |
-| `SUPABASE_URL` | Address of the account back end |
+| Variable                   | Purpose                             |
+| -------------------------- | ----------------------------------- |
+| `SUPABASE_URL`             | Address of the account back end     |
 | `SUPABASE_PUBLISHABLE_KEY` | Public client key for that back end |
 
 They are Actions variables, not secrets, because both are public client values. Without them the
@@ -825,12 +825,12 @@ On Windows the executable is `dist-check/win-unpacked/Kucedr.exe`, on Linux
 
 The check has four parts:
 
-| Part | What happens | Hosts allowed besides loopback |
-| --- | --- | --- |
-| Idle | First launch, then the idle minutes at the welcome screen with no input | None |
-| Setup | It goes through setup, installs the Ollama plugin from the catalogue and picks the local model | `raw.githubusercontent.com`, `github.com`, `api.github.com`, `release-assets.githubusercontent.com`, `objects.githubusercontent.com` |
-| Chat | One message to the local model, its reply, then 10 seconds | The last four of those |
-| Control | One request to the local server, to prove that the recording works | — |
+| Part    | What happens                                                                                   | Hosts allowed besides loopback                                                                                                       |
+| ------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Idle    | First launch, then the idle minutes at the welcome screen with no input                        | None                                                                                                                                 |
+| Setup   | It goes through setup, installs the Ollama plugin from the catalogue and picks the local model | `raw.githubusercontent.com`, `github.com`, `api.github.com`, `release-assets.githubusercontent.com`, `objects.githubusercontent.com` |
+| Chat    | One message to the local model, its reply, then 10 seconds                                     | The last four of those                                                                                                               |
+| Control | One request to the local server, to prove that the recording works                             | —                                                                                                                                    |
 
 It records hosts from Chromium's net log and from the Node sockets of the main process, and writes
 `dist/network-<platform>.json` (`darwin`, `win32` or `linux`). It exits with 1 when a host is not
@@ -924,11 +924,11 @@ Promote the release when it is ready for Stable users (see
 portable build for the current system and puts it in a per-user place, without an installer. It
 needs Node.js 22 or newer and `curl`, and supports x64 everywhere and arm64 on macOS only.
 
-| System | File it takes | Where it puts the app |
-| --- | --- | --- |
-| macOS | `Kucedr-<version>-<arch>.dmg` | `~/Applications/Kucedr.app` |
+| System  | File it takes                       | Where it puts the app                       |
+| ------- | ----------------------------------- | ------------------------------------------- |
+| macOS   | `Kucedr-<version>-<arch>.dmg`       | `~/Applications/Kucedr.app`                 |
 | Windows | `Kucedr-Portable-<version>-x64.exe` | `%LOCALAPPDATA%/Programs/Kucedr/Kucedr.exe` |
-| Linux | `Kucedr-<version>.AppImage` | `~/.local/bin/Kucedr.AppImage` |
+| Linux   | `Kucedr-<version>.AppImage`         | `~/.local/bin/Kucedr.AppImage`              |
 
 ## Logs and diagnostics
 
@@ -991,27 +991,27 @@ release tag at another commit.
 
 ## Implementation reference
 
-| Path | Content |
-| --- | --- |
-| `package.json` | Scripts, workspaces, engine versions, `links` |
-| `electron.vite.config.ts` | The three bundles, aliases, build-time values, the plugin workspace builds |
-| `electron-builder.json` | Packaging per platform, fuses, signing switches, publish target |
-| `.github/workflows/pipeline.yml`, `.github/dependabot.yml` | The pipeline and the dependency updates |
-| `tsconfig.json`, `tsconfig.node.json`, `tsconfig.web.json` | TypeScript projects |
-| `eslint.config.mjs`, `.prettierrc`, `.prettierignore` | Lint and format rules |
-| `jest.config.cjs`, `playwright.config.ts`, `tests/` | Test configuration and tests |
-| `scripts/audit.mjs`, `scripts/advisories.json`, `scripts/bundled.mjs` | Dependency audit gate |
-| `scripts/warnings.mjs`, `scripts/warnings.json` | Lint gate |
-| `scripts/perf.mjs`, `scripts/startup.mjs`, `scripts/mask.mjs`, `scripts/terminal-smoke.cjs`, `scripts/memory-live.mjs` | Checks run by hand |
-| `scripts/network.mjs` | Clean-install network check |
-| `scripts/notices.mjs` | Third-party notices |
-| `scripts/owner.mjs`, `scripts/owner.swift`, `scripts/uuid.cjs` | macOS owner helper and build ID |
-| `scripts/icons.mjs`, `scripts/icons-win.mjs` | App, tray and Windows icons |
-| `scripts/install.sh` | Portable install script |
-| `packages/icons` | The icon package |
-| `resources/i18n` | Label files |
-| `src/main/shared/user_data_location.ts`, `src/main/index.ts` | Data folder and profile of a debug run |
-| `src/main/cloud/environment.ts`, `src/main/cloud/config.ts` | `.env` reading and the account settings |
-| `src/main/mcp/redirect.ts` | The MCP callback address |
-| `src/main/updater.ts` | Update checks |
-| `src/main/shared/logger.ts`, `src/main/shared/error_reporter.ts` | Logs and the process safety net |
+| Path                                                                                                                   | Content                                                                    |
+| ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `package.json`                                                                                                         | Scripts, workspaces, engine versions, `links`                              |
+| `electron.vite.config.ts`                                                                                              | The three bundles, aliases, build-time values, the plugin workspace builds |
+| `electron-builder.json`                                                                                                | Packaging per platform, fuses, signing switches, publish target            |
+| `.github/workflows/pipeline.yml`, `.github/dependabot.yml`                                                             | The pipeline and the dependency updates                                    |
+| `tsconfig.json`, `tsconfig.node.json`, `tsconfig.web.json`                                                             | TypeScript projects                                                        |
+| `eslint.config.mjs`, `.prettierrc`, `.prettierignore`                                                                  | Lint and format rules                                                      |
+| `jest.config.cjs`, `playwright.config.ts`, `tests/`                                                                    | Test configuration and tests                                               |
+| `scripts/audit.mjs`, `scripts/advisories.json`, `scripts/bundled.mjs`                                                  | Dependency audit gate                                                      |
+| `scripts/warnings.mjs`, `scripts/warnings.json`                                                                        | Lint gate                                                                  |
+| `scripts/perf.mjs`, `scripts/startup.mjs`, `scripts/mask.mjs`, `scripts/terminal-smoke.cjs`, `scripts/memory-live.mjs` | Checks run by hand                                                         |
+| `scripts/network.mjs`                                                                                                  | Clean-install network check                                                |
+| `scripts/notices.mjs`                                                                                                  | Third-party notices                                                        |
+| `scripts/owner.mjs`, `scripts/owner.swift`, `scripts/uuid.cjs`                                                         | macOS owner helper and build ID                                            |
+| `scripts/icons.mjs`, `scripts/icons-win.mjs`                                                                           | App, tray and Windows icons                                                |
+| `scripts/install.sh`                                                                                                   | Portable install script                                                    |
+| `packages/icons`                                                                                                       | The icon package                                                           |
+| `resources/i18n`                                                                                                       | Label files                                                                |
+| `src/main/shared/user_data_location.ts`, `src/main/index.ts`                                                           | Data folder and profile of a debug run                                     |
+| `src/main/cloud/environment.ts`, `src/main/cloud/config.ts`                                                            | `.env` reading and the account settings                                    |
+| `src/main/mcp/redirect.ts`                                                                                             | The MCP callback address                                                   |
+| `src/main/updater.ts`                                                                                                  | Update checks                                                              |
+| `src/main/shared/logger.ts`, `src/main/shared/error_reporter.ts`                                                       | Logs and the process safety net                                            |

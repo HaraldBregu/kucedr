@@ -148,14 +148,14 @@ connection works; successful OAuth, tool discovery, and a live tool call verify 
 
 ## Troubleshooting
 
-| Symptom                                                | What to check                                                                                                 |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
-| Missing Tenant ID or Client ID                         | Fill in **Configuration** on the Microsoft plugin's page in **Settings › Plugins**.                           |
-| Invalid tenant ID                                      | Use the nonzero Directory (tenant) UUID, rather than `common`, a domain name, or the Object ID.               |
-| `AADSTS50011` redirect mismatch                        | Compare the exact callback host, path, and port with the app registration and `CLIENT_REDIRECT_URL`.          |
-| Permission or administrator-consent error              | Check the selected server API's delegated permissions and ask the tenant administrator to grant consent.      |
-| Server API missing from the permission picker          | Have the administrator check Work IQ resource/service principal provisioning.                                 |
-| OAuth succeeds but tool discovery or calls fail        | Check the account's Copilot license, server availability, tenant policies, and access to the underlying data. |
-| Callback port is occupied                              | Stop the process using port 3001, or register another fixed callback and update `CLIENT_REDIRECT_URL`.        |
+| Symptom                                         | What to check                                                                                                 |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Missing Tenant ID or Client ID                  | Fill in **Configuration** on the Microsoft plugin's page in **Settings › Plugins**.                           |
+| Invalid tenant ID                               | Use the nonzero Directory (tenant) UUID, rather than `common`, a domain name, or the Object ID.               |
+| `AADSTS50011` redirect mismatch                 | Compare the exact callback host, path, and port with the app registration and `CLIENT_REDIRECT_URL`.          |
+| Permission or administrator-consent error       | Check the selected server API's delegated permissions and ask the tenant administrator to grant consent.      |
+| Server API missing from the permission picker   | Have the administrator check Work IQ resource/service principal provisioning.                                 |
+| OAuth succeeds but tool discovery or calls fail | Check the account's Copilot license, server availability, tenant policies, and access to the underlying data. |
+| Callback port is occupied                       | Stop the process using port 3001, or register another fixed callback and update `CLIENT_REDIRECT_URL`.        |
 
 For the shared callback behavior, see [MCP OAuth callback setup](DEVELOPMENT.md#mcp-oauth-callback-setup).

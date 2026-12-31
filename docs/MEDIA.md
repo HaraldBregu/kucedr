@@ -16,15 +16,15 @@ Kucedr can listen, speak and make media. You dictate into the prompt or into a t
 
 ## Models and where they are chosen
 
-| Used for | Setting | Route | Model type |
-| --- | --- | --- | --- |
-| Dictation, live and recorded | **Settings › Chat**, row **Transcription** | `/settings/agent` | `speech-to-text` |
-| Voice conversations | **Settings › Voice**, row **Voice** | `/settings/voice/model` | `realtime-voice` |
-| Read aloud | **Settings › Chat**, row **Speech synthesis** | `/settings/agent/voice` | `text-to-speech` |
-| Images from the `media` tool | **Settings › Chat**, section **Models**, row **Image** | `/settings/agent/image` | `text-to-image` |
-| Videos | **Settings › Chat**, section **Models**, row **Video** | `/settings/agent/video` | `text-to-video` |
-| Music and sound effects | **Settings › Chat**, section **Models**, row **Music** | `/settings/agent/music` | `text-to-audio` |
-| Images and spoken files in the editor | **Settings › Editor**, rows **Image model** and **Voice model** | `/settings/editor` | `text-to-image`, `text-to-speech` |
+| Used for                              | Setting                                                         | Route                   | Model type                        |
+| ------------------------------------- | --------------------------------------------------------------- | ----------------------- | --------------------------------- |
+| Dictation, live and recorded          | **Settings › Chat**, row **Transcription**                      | `/settings/agent`       | `speech-to-text`                  |
+| Voice conversations                   | **Settings › Voice**, row **Voice**                             | `/settings/voice/model` | `realtime-voice`                  |
+| Read aloud                            | **Settings › Chat**, row **Speech synthesis**                   | `/settings/agent/voice` | `text-to-speech`                  |
+| Images from the `media` tool          | **Settings › Chat**, section **Models**, row **Image**          | `/settings/agent/image` | `text-to-image`                   |
+| Videos                                | **Settings › Chat**, section **Models**, row **Video**          | `/settings/agent/video` | `text-to-video`                   |
+| Music and sound effects               | **Settings › Chat**, section **Models**, row **Music**          | `/settings/agent/music` | `text-to-audio`                   |
+| Images and spoken files in the editor | **Settings › Editor**, rows **Image model** and **Voice model** | `/settings/editor`      | `text-to-image`, `text-to-speech` |
 
 The models come from provider plugins; [PROVIDERS.md](PROVIDERS.md) lists the model types and [DYNAMIC_PROVIDERS.md](DYNAMIC_PROVIDERS.md) the protocol ids a plugin can declare for each. A model's own options (voice, size, length and so on) are shown only when the plugin marks the model's documentation as verified. Choosing another model clears the options of the one before. Inputs that carry content, such as the prompt, a reference image or lyrics, are not offered as options.
 
@@ -36,11 +36,11 @@ Two labels are easy to confuse. **Settings › Voice** is the page for voice con
 
 The button **Dictate** (microphone) sits in the prompt of the home chat and of the Bots window. One model serves it: the **Transcription** row on **Settings › Chat** ("Speech-to-text transcription"). What the chosen model can do decides the mode.
 
-| The model declares | Mode | What you see |
-| --- | --- | --- |
-| `stream` | Live: the words are written at the cursor while you speak | "Connecting…", then "Listening", at the end "Finishing…" |
-| `batch` only | Recorded: the app records first and writes the text after you confirm | "Recording", then "Transcribing…" |
-| neither, or no model | None: the button is disabled | "Choose a speech-to-text provider and model in Settings." |
+| The model declares   | Mode                                                                  | What you see                                              |
+| -------------------- | --------------------------------------------------------------------- | --------------------------------------------------------- |
+| `stream`             | Live: the words are written at the cursor while you speak             | "Connecting…", then "Listening", at the end "Finishing…"  |
+| `batch` only         | Recorded: the app records first and writes the text after you confirm | "Recording", then "Transcribing…"                         |
+| neither, or no model | None: the button is disabled                                          | "Choose a speech-to-text provider and model in Settings." |
 
 While dictating the prompt shows a red dot, the status, a moving waveform, the elapsed time and two round buttons, **Cancel dictation** (X) and **Confirm dictation** (check). In a bot's chat the bot's own **Transcription model** (set in the bot editor) is used when the bot has one, otherwise the model from Settings. A recorded dictation is held in memory as one sound file, sent once to the model and not kept. Dictation cannot start while the assistant is answering ("Wait for the current response to finish.").
 
@@ -55,9 +55,9 @@ While dictating the prompt shows a red dot, the status, a moving waveform, the e
 ### Shortcuts
 
 | Label in **Settings › Shortcuts** | macOS | Windows and Linux |
-| --- | --- | --- |
-| **Start or stop dictation** | ⌘⇧D | Ctrl+Shift+D |
-| **Dictate into the terminal** | ⌘⇧M | Ctrl+Shift+M |
+| --------------------------------- | ----- | ----------------- |
+| **Start or stop dictation**       | ⌘⇧D   | Ctrl+Shift+D      |
+| **Dictate into the terminal**     | ⌘⇧M   | Ctrl+Shift+M      |
 
 **Start or stop dictation** first brings the prompt back: it closes an open app page and the terminal, and from a page that is not a chat it opens the chat. Pressed again, it confirms. While a terminal has the focus the terminal's own keys win: on macOS ⌘⇧D splits the terminal down, and on Windows and Linux every app shortcut goes to the program in the terminal.
 
@@ -82,12 +82,12 @@ What was said is pasted where one types once the dictation ends, followed by a s
 
 The button **Voice** (wave icon) at the right of the prompt on the home chat page starts a spoken conversation in the open chat. The Bots window has no such button. The prompt is replaced by a bar with an animated orb, a status and a timer.
 
-| Part of the bar | Labels |
-| --- | --- |
-| Status | "Starting…", "Checking microphone…", "Connecting…", "Listening", "Thinking…", "Speaking", "Ending…", "Voice stopped" |
-| Microphone button | **Disable microphone** and **Enable microphone**; the status then reads "Microphone off" |
-| Other buttons | **Continue as text**, **End**; after an error **Close** |
-| After an error | The message, and the links **Open voice settings** or **Open microphone settings** |
+| Part of the bar   | Labels                                                                                                               |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Status            | "Starting…", "Checking microphone…", "Connecting…", "Listening", "Thinking…", "Speaking", "Ending…", "Voice stopped" |
+| Microphone button | **Disable microphone** and **Enable microphone**; the status then reads "Microphone off"                             |
+| Other buttons     | **Continue as text**, **End**; after an error **Close**                                                              |
+| After an error    | The message, and the links **Open voice settings** or **Open microphone settings**                                   |
 
 What you say and what the assistant answers appear in the chat as messages while the conversation runs. Speak while the assistant talks or thinks and it stops; the part it had already said is kept. One conversation runs per window. It ends with **End**, and also when the chat or the page changes, when its window closes, when the app quits, and when the app goes on in the background without windows.
 
@@ -108,11 +108,11 @@ The text the app sends into a conversation (instructions, history, remembered co
 
 The assistant can use tools while you talk, one at a time. It gets fewer than in a written chat.
 
-| | Tools |
-| --- | --- |
+|                                                                                                         | Tools                                                                                                                                                |
+| ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Given (each can be set to **Deny** except `profile`; `search_web` only when a search service is set up) | `read`, `write`, `edit`, `patch`, `bash`, `process`, `search_web`, `fetch_web_page`, `use_web_browser`, `application`, `channels`, `profile`, `task` |
-| Added by the app | `confirm_action`, which carries a spoken yes or no to a waiting approval |
-| Never given | `media`, `knowledge`, `memory`, `skill`, `subagent`, `bot` and every bot function, `plugin_tool`, `ask`, model tools (`mdl__…`), MCP tools |
+| Added by the app                                                                                        | `confirm_action`, which carries a spoken yes or no to a waiting approval                                                                             |
+| Never given                                                                                             | `media`, `knowledge`, `memory`, `skill`, `subagent`, `bot` and every bot function, `plugin_tool`, `ask`, model tools (`mdl__…`), MCP tools           |
 
 **Settings › Voice › Tools** (`/settings/voice/tools`) is the same page as the chat's tools page, filtered for voice, with **Allow**, **Ask** or **Deny** per tool. Until you change them, a tool that only reads is allowed and a tool that writes, runs a command or reaches an outside service asks first. A voice model on the `live` protocol gets no tools at all. `use_web_browser` makes the browser pane show. [TOOLS.md](TOOLS.md) describes each tool.
 
@@ -150,12 +150,12 @@ The speaker button under an assistant message, **Read message aloud**, plays the
 
 The assistant makes media with the tool `media`, shown as **Create media** ("Images, videos, music and sound effects generated from prompts.") on **Settings › Chat › Tools**, with its own **Allow**, **Ask** or **Deny**. Until you change it, it is allowed.
 
-| Input | Meaning |
-| --- | --- |
-| `kind` | `image`, `video` or `sound` (music or a sound effect) |
-| `prompt` | What to make |
-| `count` | Images only: 1 to 3, default 1 |
-| `directory` | Optional folder: relative to the workspace folder, absolute, or starting with `~` |
+| Input                     | Meaning                                                                           |
+| ------------------------- | --------------------------------------------------------------------------------- |
+| `kind`                    | `image`, `video` or `sound` (music or a sound effect)                             |
+| `prompt`                  | What to make                                                                      |
+| `count`                   | Images only: 1 to 3, default 1                                                    |
+| `directory`               | Optional folder: relative to the workspace folder, absolute, or starting with `~` |
 | `image`, `video`, `sound` | The options of the chosen model for that kind, when its documentation is verified |
 
 - Files go to the Library unless a `directory` is given. Writing to another folder asks for write access like any other write.
@@ -185,12 +185,12 @@ After each call the `media` tool records the model and a cost computed from the 
 
 There is no record button. A recording starts when you ask the assistant, through the `application` tool.
 
-| Action | What it does |
-| --- | --- |
-| `record_start` | Starts a recording of `source` `microphone`, `camera` or `screen` and returns at once with an id and the file path |
-| `record_status` | Reports the state; with `wait` it waits for the end, up to 9 minutes |
-| `record_stop` | Stops and saves |
-| `record_select_source` | Shows a card ("Choose a screen to record") with up to 64 screens and windows to pick from |
+| Action                 | What it does                                                                                                       |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `record_start`         | Starts a recording of `source` `microphone`, `camera` or `screen` and returns at once with an id and the file path |
+| `record_status`        | Reports the state; with `wait` it waits for the end, up to 9 minutes                                               |
+| `record_stop`          | Stops and saves                                                                                                    |
+| `record_select_source` | Shows a card ("Choose a screen to record") with up to 64 screens and windows to pick from                          |
 
 - Every start asks for approval. An app window must be open, because the capture happens there.
 - `duration` is in seconds, at most 600. Without it the recording runs until it is stopped.
@@ -199,16 +199,16 @@ There is no record button. A recording starts when you ask the assistant, throug
 - A recording belongs to the chat that started it. Another chat cannot read or stop it.
 - A recording without a duration that was started in a voice conversation is stopped and saved when the conversation ends.
 
-| Rule | Value |
-| --- | --- |
-| Format | WebM only: Opus sound, VP9 or VP8 video |
-| Microphone | Sound only |
-| Camera | Video, with microphone sound when the microphone can be opened |
-| Screen | Video of the chosen screen or window, aimed at 1920×1080 and 30 frames per second, with microphone sound when the app may use the microphone |
-| At the same time | One recording per kind |
-| Largest file | 256 MiB; the recording then stops with "Stopped at the 256 MB limit. Everything recorded before it is saved." |
-| At quit | The app waits up to 1.5 seconds to save what was recorded |
-| States | selecting, recording, stopping, saving, completed, cancelled, error |
+| Rule             | Value                                                                                                                                        |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Format           | WebM only: Opus sound, VP9 or VP8 video                                                                                                      |
+| Microphone       | Sound only                                                                                                                                   |
+| Camera           | Video, with microphone sound when the microphone can be opened                                                                               |
+| Screen           | Video of the chosen screen or window, aimed at 1920×1080 and 30 frames per second, with microphone sound when the app may use the microphone |
+| At the same time | One recording per kind                                                                                                                       |
+| Largest file     | 256 MiB; the recording then stops with "Stopped at the 256 MB limit. Everything recorded before it is saved."                                |
+| At quit          | The app waits up to 1.5 seconds to save what was recorded                                                                                    |
+| States           | selecting, recording, stopping, saving, completed, cancelled, error                                                                          |
 
 macOS asks for the microphone and the camera, and the screen needs the Screen Recording permission. On Windows a blocked microphone or camera gives a message that says where to allow it. On Linux with Wayland the system's own picker chooses the screen. See [PERMISSIONS.md](PERMISSIONS.md).
 
@@ -216,10 +216,10 @@ macOS asks for the microphone and the camera, and the screen needs the Screen Re
 
 ### Where it is and what is shared
 
-| Workspace | Library folder |
-| --- | --- |
-| Every workspace that is not a sealed case | `~/.kucedr/library` |
-| A sealed case | `~/.kucedr/sealed/<id>/library` |
+| Workspace                                 | Library folder                  |
+| ----------------------------------------- | ------------------------------- |
+| Every workspace that is not a sealed case | `~/.kucedr/library`             |
+| A sealed case                             | `~/.kucedr/sealed/<id>/library` |
 
 The Library is not per workspace: all workspaces that are not sealed cases show the same folder. A sealed case starts with an empty Library of its own, and deleting the case deletes it; see [WORKSPACES.md](WORKSPACES.md). The development build keeps its data under `~/.kucedr_debug`. The page lists the folder with all its sub-folders and leaves out system litter such as `.DS_Store` and names that start with `._`. Files put into the folder with the file manager show up too, the next time the page is opened.
 
@@ -227,17 +227,17 @@ The Library is not per workspace: all workspaces that are not sealed cases show 
 
 **Library** in the left sidebar, or the command menu, opens `/library` ("Browse every file stored in Kucedr's local library."). The page is drawn in the place of the chat ([ui/HOME.md](ui/HOME.md)).
 
-| Control | What it does |
-| --- | --- |
+| Control                      | What it does                                                                                                                                                               |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Collections** and **List** | The two views. **Collections** shows cards, folders under **Collections** and files under **Items**. **List** is a table that sorts by **Name**, **Size** and **Modified** |
-| A collection card | Up to 4 pictures or videos from inside it as a cover, and "N items" |
-| **Search files** | Narrows the open collection by file name |
-| **Filter** | "Type is" **Images**, **Documents** or **Media**, judged by the file extension; **Remove filter** clears it |
-| **New collection** | Creates a folder in the open collection |
-| **Upload file** | Opens a file dialog; several files can be chosen |
-| **Open Folder** | Opens the Library folder in the file manager |
-| **Edit** and **Done** | In **List** only: show and hide the checkboxes |
-| **Load more files** | Files are shown 48 at a time; more load as you scroll down, or with this button |
+| A collection card            | Up to 4 pictures or videos from inside it as a cover, and "N items"                                                                                                        |
+| **Search files**             | Narrows the open collection by file name                                                                                                                                   |
+| **Filter**                   | "Type is" **Images**, **Documents** or **Media**, judged by the file extension; **Remove filter** clears it                                                                |
+| **New collection**           | Creates a folder in the open collection                                                                                                                                    |
+| **Upload file**              | Opens a file dialog; several files can be chosen                                                                                                                           |
+| **Open Folder**              | Opens the Library folder in the file manager                                                                                                                               |
+| **Edit** and **Done**        | In **List** only: show and hide the checkboxes                                                                                                                             |
+| **Load more files**          | Files are shown 48 at a time; more load as you scroll down, or with this button                                                                                            |
 
 A collection is a folder, and collections can lie inside collections. A breadcrumb shows the path of the open one. A collection name may not be empty, `.` or `..`, and may not contain `/`, `\` or `:`.
 
@@ -269,23 +269,23 @@ A collection is a folder, and collections can lie inside collections. A breadcru
 
 **Settings › General**, row **Sound feedback** ("Play subtle sounds for messages, assistant activity and navigation."), also a checkbox **Sound feedback** in the application menu. It is off until you turn it on.
 
-| Sound | When |
-| --- | --- |
-| Click | Navigation, sending a message, the end of an answer, a theme change |
-| Thinking | The assistant starts to work |
-| Tool | Each tool call |
+| Sound    | When                                                                |
+| -------- | ------------------------------------------------------------------- |
+| Click    | Navigation, sending a message, the end of an answer, a theme change |
+| Thinking | The assistant starts to work                                        |
+| Tool     | Each tool call                                                      |
 
 The three sounds are short files bundled with the app in `resources/sounds`. The same sound is not played twice within 80 milliseconds.
 
 ## Settings and tests
 
-| Where | What |
-| --- | --- |
-| **Settings › Chat** (`/settings/agent`) | **Speech synthesis**, **Transcription**; section **Models** with **Music**, **Image**, **Video**; **Tools** with **Create media** |
-| **Settings › Voice** (`/settings/voice`) | **Voice** (model and voice), **Tools**, **Voice history** |
-| **Settings › Editor** | **Image model**, **Default aspect ratio**, **Voice model**, **Default voice** |
-| **Settings › General** | **Sound feedback**; section **Microphone, camera and screen** with **Microphone**, **Camera**, **Screen** |
-| **Settings › Shortcuts** | **Start or stop dictation**, **Dictate into the terminal** |
+| Where                                    | What                                                                                                                              |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| **Settings › Chat** (`/settings/agent`)  | **Speech synthesis**, **Transcription**; section **Models** with **Music**, **Image**, **Video**; **Tools** with **Create media** |
+| **Settings › Voice** (`/settings/voice`) | **Voice** (model and voice), **Tools**, **Voice history**                                                                         |
+| **Settings › Editor**                    | **Image model**, **Default aspect ratio**, **Voice model**, **Default voice**                                                     |
+| **Settings › General**                   | **Sound feedback**; section **Microphone, camera and screen** with **Microphone**, **Camera**, **Screen**                         |
+| **Settings › Shortcuts**                 | **Start or stop dictation**, **Dictate into the terminal**                                                                        |
 
 Each of the three pages `/settings/general/media/microphone`, `/camera` and `/screen` has a **Recording test** ("Record a short sample and play it back to confirm it works."): **Start test**, **Stop**, **Record again**, then **Recorded sample** with a player. On macOS each page also shows the **System permissions** block for its permission; on Windows only the microphone and camera pages show it, and on Linux none does. Camera and screen show a live preview. The screen test adds microphone sound when the app may use the microphone, and otherwise says "Screen recording will continue without microphone audio. Allow microphone access to include it." A test sample stays in memory; it is not saved and does not reach the Library.
 
@@ -293,43 +293,43 @@ The tests cover the devices, not the models. Settings has no test button for the
 
 ## Limits
 
-| Limit | Value |
-| --- | --- |
-| Silence that confirms a dictation | 2.5 seconds after speech |
-| Dictation with nothing said | Cancelled after 10 seconds |
-| Wait for the speech service after a live dictation | 30 seconds |
-| Sound of one recorded dictation | 64 MiB as base64, about 48 MiB of sound |
-| Dictation languages that can be fixed | English, Italian |
-| Voice conversations | One per window; on the home chat page only |
-| Connecting a voice conversation | 15 seconds |
-| Chat context given to a voice conversation | 64 messages, 48,000 characters |
-| Tools in a voice conversation | 8 web calls per spoken turn, 100 tool calls and 2,000,000 bytes of tool output per conversation |
-| Read aloud | 4,096 characters, no stop |
-| Images per `media` call | 3 |
-| A `media` call | 10 minutes |
-| Paid tool calls in a chat run | 3, images not counted |
-| Generated video | 256 MiB |
-| Local file sent with a media request | 20 MiB |
-| Timed recording | 600 seconds |
-| Recording file | 256 MiB, WebM only |
-| Library files shown at once | 48, then 48 more on scrolling or with **Load more files** |
+| Limit                                              | Value                                                                                           |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Silence that confirms a dictation                  | 2.5 seconds after speech                                                                        |
+| Dictation with nothing said                        | Cancelled after 10 seconds                                                                      |
+| Wait for the speech service after a live dictation | 30 seconds                                                                                      |
+| Sound of one recorded dictation                    | 64 MiB as base64, about 48 MiB of sound                                                         |
+| Dictation languages that can be fixed              | English, Italian                                                                                |
+| Voice conversations                                | One per window; on the home chat page only                                                      |
+| Connecting a voice conversation                    | 15 seconds                                                                                      |
+| Chat context given to a voice conversation         | 64 messages, 48,000 characters                                                                  |
+| Tools in a voice conversation                      | 8 web calls per spoken turn, 100 tool calls and 2,000,000 bytes of tool output per conversation |
+| Read aloud                                         | 4,096 characters, no stop                                                                       |
+| Images per `media` call                            | 3                                                                                               |
+| A `media` call                                     | 10 minutes                                                                                      |
+| Paid tool calls in a chat run                      | 3, images not counted                                                                           |
+| Generated video                                    | 256 MiB                                                                                         |
+| Local file sent with a media request               | 20 MiB                                                                                          |
+| Timed recording                                    | 600 seconds                                                                                     |
+| Recording file                                     | 256 MiB, WebM only                                                                              |
+| Library files shown at once                        | 48, then 48 more on scrolling or with **Load more files**                                       |
 
 Not there: a voice conversation in the Bots window, the `media` tool in voice conversations and background tasks, a speech kind in the `media` tool, a record button, and renaming in the Library. Proposals for this area are kept in [roadmap/VOICE.md](roadmap/VOICE.md).
 
 ## Implementation reference
 
-| Subject | Files |
-| --- | --- |
-| Dictation in the prompt | `src/renderer/src/pages/home/hooks/` (`useVoiceInput.ts`, `useRealtimeDictation.ts`, `useAudioRecorder.ts`, `useSilence.ts`, `mode.ts`, `language.ts`), `src/renderer/src/pages/home/components/VoiceButton.tsx`, `src/shared/stt_transcription.ts`, `src/main/models/adapters/stt/` |
-| Dictation in a terminal | `src/renderer/src/pages/home/terminal/Dictate.tsx`, `useDictate.ts` |
-| Shortcuts | `src/shared/app_types.ts`, `src/main/shortcuts.ts` |
-| Voice conversations | `src/renderer/src/pages/home/Voice.tsx`, `src/renderer/src/pages/home/hooks/useRealtimeVoice.ts`, `src/main/agent/realtime_voice/`, `src/main/models/adapters/realtime_voice/`, `src/main/ipc/realtime_voice.ts`, `src/shared/realtime_voice.ts`, `src/main/mask/voice.ts` |
-| Tool profile and approvals in voice | `src/shared/agent_tools.ts`, `src/main/agent/permissions/decide.ts`, `src/main/agent/runner/run_tool_call.ts` |
-| Read aloud | `src/renderer/src/pages/home/hooks/useReadMessageAloud.ts`, `src/main/mask/spoken.ts`, `src/shared/speech_types.ts`, `src/main/models/adapters/tts/` |
-| Media tool | `src/main/agent/tools/media/`, `src/main/shared/media.ts`, `src/main/shared/media_directory.ts`, `src/main/agent/permissions/media_access.ts`, `src/main/agent/execution/budget.ts` |
-| Media models | `src/main/models/selection.ts`, `src/main/models/adapters/tti/`, `ttv/`, `tta/`, `src/renderer/src/pages/settings/pages/assistant/` |
-| Media from the editor and other windows | `src/main/ipc/models.ts`, `src/renderer/src/pages/workspace/Toolbar.tsx`, `src/renderer/src/pages/home/bots/Edit.tsx` |
-| Recordings | `src/main/agent/tools/application/`, `src/main/recorder/`, `src/main/agent/recordings/`, `src/renderer/src/lib/recorder.ts`, `src/shared/recorder_types.ts` |
-| Library | `src/main/library/`, `src/main/ipc/library.ts`, `src/main/workspaces/build.ts`, `src/renderer/src/pages/library/` |
-| Sound feedback | `src/renderer/src/lib/sounds/`, `resources/sounds/` |
-| Settings pages | `src/renderer/src/pages/settings/pages/voice/`, `src/renderer/src/pages/settings/pages/general/media/`, `src/renderer/src/lib/microphone/` |
+| Subject                                 | Files                                                                                                                                                                                                                                                                                |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Dictation in the prompt                 | `src/renderer/src/pages/home/hooks/` (`useVoiceInput.ts`, `useRealtimeDictation.ts`, `useAudioRecorder.ts`, `useSilence.ts`, `mode.ts`, `language.ts`), `src/renderer/src/pages/home/components/VoiceButton.tsx`, `src/shared/stt_transcription.ts`, `src/main/models/adapters/stt/` |
+| Dictation in a terminal                 | `src/renderer/src/pages/home/terminal/Dictate.tsx`, `useDictate.ts`                                                                                                                                                                                                                  |
+| Shortcuts                               | `src/shared/app_types.ts`, `src/main/shortcuts.ts`                                                                                                                                                                                                                                   |
+| Voice conversations                     | `src/renderer/src/pages/home/Voice.tsx`, `src/renderer/src/pages/home/hooks/useRealtimeVoice.ts`, `src/main/agent/realtime_voice/`, `src/main/models/adapters/realtime_voice/`, `src/main/ipc/realtime_voice.ts`, `src/shared/realtime_voice.ts`, `src/main/mask/voice.ts`           |
+| Tool profile and approvals in voice     | `src/shared/agent_tools.ts`, `src/main/agent/permissions/decide.ts`, `src/main/agent/runner/run_tool_call.ts`                                                                                                                                                                        |
+| Read aloud                              | `src/renderer/src/pages/home/hooks/useReadMessageAloud.ts`, `src/main/mask/spoken.ts`, `src/shared/speech_types.ts`, `src/main/models/adapters/tts/`                                                                                                                                 |
+| Media tool                              | `src/main/agent/tools/media/`, `src/main/shared/media.ts`, `src/main/shared/media_directory.ts`, `src/main/agent/permissions/media_access.ts`, `src/main/agent/execution/budget.ts`                                                                                                  |
+| Media models                            | `src/main/models/selection.ts`, `src/main/models/adapters/tti/`, `ttv/`, `tta/`, `src/renderer/src/pages/settings/pages/assistant/`                                                                                                                                                  |
+| Media from the editor and other windows | `src/main/ipc/models.ts`, `src/renderer/src/pages/workspace/Toolbar.tsx`, `src/renderer/src/pages/home/bots/Edit.tsx`                                                                                                                                                                |
+| Recordings                              | `src/main/agent/tools/application/`, `src/main/recorder/`, `src/main/agent/recordings/`, `src/renderer/src/lib/recorder.ts`, `src/shared/recorder_types.ts`                                                                                                                          |
+| Library                                 | `src/main/library/`, `src/main/ipc/library.ts`, `src/main/workspaces/build.ts`, `src/renderer/src/pages/library/`                                                                                                                                                                    |
+| Sound feedback                          | `src/renderer/src/lib/sounds/`, `resources/sounds/`                                                                                                                                                                                                                                  |
+| Settings pages                          | `src/renderer/src/pages/settings/pages/voice/`, `src/renderer/src/pages/settings/pages/general/media/`, `src/renderer/src/lib/microphone/`                                                                                                                                           |

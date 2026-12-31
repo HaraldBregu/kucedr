@@ -49,7 +49,9 @@ Model manifests are provider-catalog entries:
 	"url": "https://api.anthropic.com",
 	"location": "remote",
 	"metadata": {
-		"promptAttachments": [ { "kind": "image", "mimeTypes": ["image/png"], "extensions": [".png"], "maxBytes": 7864320 } ],
+		"promptAttachments": [
+			{ "kind": "image", "mimeTypes": ["image/png"], "extensions": [".png"], "maxBytes": 7864320 }
+		],
 		"inputs": { "max_tokens": { "type": "integer", "required": true, "maximum": 128000 } },
 		"contextWindow": 1000000,
 		"documentationUrl": "https://…"

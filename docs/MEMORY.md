@@ -16,10 +16,10 @@ Memory is what the assistant keeps about the user from one chat to the next: sho
 
 ## The two switches
 
-| Switch | Default | On | Off |
-| --- | --- | --- | --- |
-| **Automatic Memory** | On | "Capture important facts and concise summaries from new conversations." A model reads new chat messages and changes the records. | Nothing is learned. What is said meanwhile is set aside and is not read when the switch goes on again. The assistant can still save a fact the user asks it to remember. |
-| **Use Memory** | On | "Add saved memory to the assistant's context in chats and voice." | No records in any system prompt or voice conversation. A search with the tool fails with "The user has switched off memory in chats." |
+| Switch               | Default | On                                                                                                                               | Off                                                                                                                                                                      |
+| -------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Automatic Memory** | On      | "Capture important facts and concise summaries from new conversations." A model reads new chat messages and changes the records. | Nothing is learned. What is said meanwhile is set aside and is not read when the switch goes on again. The assistant can still save a fact the user asks it to remember. |
+| **Use Memory**       | On      | "Add saved memory to the assistant's context in chats and voice."                                                                | No records in any system prompt or voice conversation. A search with the tool fails with "The user has switched off memory in chats."                                    |
 
 The two are independent: the app can learn without using, and use without learning. A change is saved 0.4 seconds after the last edit on the page.
 
@@ -27,10 +27,10 @@ The two are independent: the app can learn without using, and use without learni
 
 **Memory Model** ("Choose a model independently from your chat model.") opens `/settings/memory/model`. Nothing is selected by default.
 
-| Selection | Which model reads a chat |
-| --- | --- |
-| None | The model that answered the chat. A chat whose model is not known is skipped. |
-| A model on this computer | That model, for every chat |
+| Selection                    | Which model reads a chat                                                                                                                         |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| None                         | The model that answered the chat. A chat whose model is not known is skipped.                                                                    |
+| A model on this computer     | That model, for every chat                                                                                                                       |
 | A model at a remote provider | That model, except for chats answered by a model on this computer or by an unknown model. Those are never sent to it and are set aside for good. |
 
 A provider counts as being on this computer when its address is `localhost` or a loopback address. When a memory model is chosen and **Automatic Memory** is on, **Settings › Privacy** lists its provider under **Memory**: "After a chat turn, recent messages and your saved memory go to this model provider to update what the assistant remembers." Changing the model resets its options. The model's reply is limited only by the model's own output limit.
@@ -70,13 +70,13 @@ A request to remember such a thing is refused: "Memory does not store credential
 
 Below the data folder, `~/.kucedr` (`~/.kucedr_debug` when the app is started from source):
 
-| File | Content |
-| --- | --- |
-| `memory/MEMORY.md` | The records |
-| `memory/MEMORY.before-tidy.md` | The records as they were before the last tidy-up |
-| `memory/settings.json` | The switches, the model, the type, and the state of learning: which messages were read, which facts must not come back, when the last tidy-up ran |
-| `memory/<chat id>.md` | The transcript of one chat |
-| `memory/bots/<bot id>/` | The same files for one bot, and its `notes/` folder |
+| File                           | Content                                                                                                                                           |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `memory/MEMORY.md`             | The records                                                                                                                                       |
+| `memory/MEMORY.before-tidy.md` | The records as they were before the last tidy-up                                                                                                  |
+| `memory/settings.json`         | The switches, the model, the type, and the state of learning: which messages were read, which facts must not come back, when the last tidy-up ran |
+| `memory/<chat id>.md`          | The transcript of one chat                                                                                                                        |
+| `memory/bots/<bot id>/`        | The same files for one bot, and its `notes/` folder                                                                                               |
 
 With **Encrypt data on this device** on (**Settings › Privacy**), `MEMORY.md`, its copy and the transcripts are encrypted on disk. Transcripts are written after every turn, also while **Automatic Memory** is off.
 
@@ -128,20 +128,20 @@ New records alone do not renew the copy. When other chats saved records after th
 
 ### Voice, coding agents, tasks
 
-| Where | What it gets |
-| --- | --- |
-| Voice conversation | At the start, up to 6 Profile and Preferences records plus the records that match the last 10 messages, 12 records and 4,000 characters at most, as reference data. Some voice services also get this lookup for each spoken turn; it is dropped when it takes longer than 1.5 seconds. No `memory` tool. See [MEDIA.md](MEDIA.md). |
-| Chat answered by a coding agent | The same selection as a model's chat, plus up to 12 summaries that share words with the user's message, ahead of the chat's first message; later turns get only the lines that are new since the turn before. No `memory` tool. See [CODING.md](CODING.md). |
-| Background task of the assistant, subagent | No memory and no `memory` tool |
-| Anonymous chat | No memory and no `memory` tool |
+| Where                                      | What it gets                                                                                                                                                                                                                                                                                                                        |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Voice conversation                         | At the start, up to 6 Profile and Preferences records plus the records that match the last 10 messages, 12 records and 4,000 characters at most, as reference data. Some voice services also get this lookup for each spoken turn; it is dropped when it takes longer than 1.5 seconds. No `memory` tool. See [MEDIA.md](MEDIA.md). |
+| Chat answered by a coding agent            | The same selection as a model's chat, plus up to 12 summaries that share words with the user's message, ahead of the chat's first message; later turns get only the lines that are new since the turn before. No `memory` tool. See [CODING.md](CODING.md).                                                                         |
+| Background task of the assistant, subagent | No memory and no `memory` tool                                                                                                                                                                                                                                                                                                      |
+| Anonymous chat                             | No memory and no `memory` tool                                                                                                                                                                                                                                                                                                      |
 
 ## The `memory` tool
 
-| Action | Input | Result |
-| --- | --- | --- |
-| `search` | `query`, 3 to 500 characters | `{ "found": [...] }`: up to 12 live records that share words with the query, each with "(saved YYYY-MM-DD)", at most 4,000 characters |
-| `remember` | `fact`, up to 2,000 characters | `{ "remembered": "..." }`. The fact is saved under **Remembered** with the chat as its source. |
-| `forget` | `match`, 3 to 500 characters | `{ "forgotten": [...] }`. Every record that contains the text as whole words is deleted. |
+| Action     | Input                          | Result                                                                                                                                |
+| ---------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `search`   | `query`, 3 to 500 characters   | `{ "found": [...] }`: up to 12 live records that share words with the query, each with "(saved YYYY-MM-DD)", at most 4,000 characters |
+| `remember` | `fact`, up to 2,000 characters | `{ "remembered": "..." }`. The fact is saved under **Remembered** with the chat as its source.                                        |
+| `forget`   | `match`, 3 to 500 characters   | `{ "forgotten": [...] }`. Every record that contains the text as whole words is deleted.                                              |
 
 Search ranks by the number of matching words, then by date. Words shorter than 3 letters and very common words are ignored. A word of 4 or more letters also matches longer words that start with it, and a few groups of related words match each other, such as like, prefer and favourite, or trip, travel and holiday.
 
@@ -194,13 +194,13 @@ After a successful learning run the app tidies the memory when the last tidy-up 
 
 ## Settings › Memory
 
-| Part | Content |
-| --- | --- |
-| Top panel | **Automatic Memory**, **Use Memory**, **Memory Model**, **Memory Type** |
+| Part                             | Content                                                                                                                                                                                                                                                                                          |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Top panel                        | **Automatic Memory**, **Use Memory**, **Memory Model**, **Memory Type**                                                                                                                                                                                                                          |
 | **What the assistant remembers** | Every live record with its section, date and source: a link **From “title”** that opens the chat, or **From an earlier chat**. Edit and delete buttons. "May conflict with: …" when another record of the section states something else about the same subject. Empty: "Nothing remembered yet." |
-| **Retired** | "Older or expired items. They are not shown to the model. Deleting an item also deletes the older ones it replaced in the same section." Each with **Expired**, **Replaced by: …** or **Replaced by a newer statement**. Delete only. |
-| **What <bot> remembers** | One section per bot that has records, retired ones included and marked. Delete only. "A deleted item is gone from the bot's next run." |
-| **Data management** | **Persistent memory** ("Saved facts and summaries.") with **Export** and **Purge** |
+| **Retired**                      | "Older or expired items. They are not shown to the model. Deleting an item also deletes the older ones it replaced in the same section." Each with **Expired**, **Replaced by: …** or **Replaced by a newer statement**. Delete only.                                                            |
+| **What <bot> remembers**         | One section per bot that has records, retired ones included and marked. Delete only. "A deleted item is gone from the bot's next run."                                                                                                                                                           |
+| **Data management**              | **Persistent memory** ("Saved facts and summaries.") with **Export** and **Purge**                                                                                                                                                                                                               |
 
 Editing opens **Edit memory** ("The assistant uses the new text from the next message on."). An edit that produces the text of another record merges the two. **Export** writes `kucedr-memory-export.md`, readable also when the data is encrypted on disk. **Purge** empties the memory of the workspace the window shows, after a system dialog. It also sets every current message aside, so the purged facts are not learned again from the same chats. Bots' memories are not purged with it; delete their records in their sections. **Export all local data** in **Settings › Privacy** includes the memory and each bot's memory and notes (see [PRIVACY.md](PRIVACY.md)).
 
@@ -208,19 +208,19 @@ The page has no editor for the whole file and no field to add a record. To add o
 
 ## Limits
 
-| What | Limit |
-| --- | --- |
-| Records in a model's system prompt | 6,000 characters |
-| Held copy | Renewed after 30 minutes without use |
-| Wait before a chat is read | 120 seconds; none for bots |
-| One learning request | 24 pieces or 12,000 characters; a piece is 4,000 characters |
-| Requests per run | 20 per model |
-| Run time | 5 minutes; tidy-up 15 minutes |
-| Changes per answer | 100 additions, 500 removals |
-| Record text | 2,000 characters; section name 60 |
-| Search results | 12 records, 4,000 characters |
-| Tidy-up | Once in 24 hours, after 10 new records |
-| Bot session lines | 3 chats |
+| What                               | Limit                                                       |
+| ---------------------------------- | ----------------------------------------------------------- |
+| Records in a model's system prompt | 6,000 characters                                            |
+| Held copy                          | Renewed after 30 minutes without use                        |
+| Wait before a chat is read         | 120 seconds; none for bots                                  |
+| One learning request               | 24 pieces or 12,000 characters; a piece is 4,000 characters |
+| Requests per run                   | 20 per model                                                |
+| Run time                           | 5 minutes; tidy-up 15 minutes                               |
+| Changes per answer                 | 100 additions, 500 removals                                 |
+| Record text                        | 2,000 characters; section name 60                           |
+| Search results                     | 12 records, 4,000 characters                                |
+| Tidy-up                            | Once in 24 hours, after 10 new records                      |
+| Bot session lines                  | 3 chats                                                     |
 
 Not there:
 
@@ -234,23 +234,23 @@ Open proposals are in [roadmap/MEMORY.md](roadmap/MEMORY.md).
 
 ## Implementation reference
 
-| Path | Content |
-| --- | --- |
-| `src/main/memory/service.ts` | The service: capture, learning runs, search, remember, forget, clear, tidy-up timing |
-| `src/main/memory/index.ts`, `for.ts` | Building the service for a workspace or a bot; the model call |
-| `src/main/memory/defaults.ts`, `configuration.ts`, `settings.ts` | Settings and their defaults |
-| `src/main/memory/snapshot.ts`, `snapshot_source.ts`, `outside.ts` | Transcripts |
-| `src/main/memory/generate.ts`, `apply.ts` | The learning request and applying its answer |
-| `src/main/memory/parse.ts`, `stamp.ts`, `retire.ts`, `expire.ts` | Record format, dates, retiring, expiry |
-| `src/main/memory/private.ts` | What is never remembered |
-| `src/main/memory/prompt.ts`, `recall.ts` | Selection for a prompt; search and the voice lookup |
-| `src/main/memory/tidy.ts`, `conflicts.ts` | Tidy-up; the conflict hint |
-| `src/main/memory/leave.ts`, `erase.ts`, `local.ts` | Leaving a case, erasing a chat's traces, the local-provider rule |
-| `src/main/agent/runner/run_held_memory.ts`, `run_newer_memory.ts` | The held copy and the note about newer records |
-| `src/main/agent/system/system_add_memory_prompt.ts` | The block in the system prompt |
-| `src/main/agent/runner/coding.ts` | Memory for a coding agent |
-| `src/main/agent/realtime_voice/manager.ts` | Memory in voice conversations |
-| `src/main/agent/tools/memory/memory.ts`, `src/shared/splits/core.ts` | The `memory` tool and the bots' three tools |
-| `src/main/bots/memory.ts`, `log.ts` | A bot's memory folder and its session lines |
-| `src/main/ipc/memory.ts`, `src/shared/memory_types.ts` | IPC and shared types |
-| `src/renderer/src/pages/settings/pages/memory/` | The Settings page |
+| Path                                                                 | Content                                                                              |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `src/main/memory/service.ts`                                         | The service: capture, learning runs, search, remember, forget, clear, tidy-up timing |
+| `src/main/memory/index.ts`, `for.ts`                                 | Building the service for a workspace or a bot; the model call                        |
+| `src/main/memory/defaults.ts`, `configuration.ts`, `settings.ts`     | Settings and their defaults                                                          |
+| `src/main/memory/snapshot.ts`, `snapshot_source.ts`, `outside.ts`    | Transcripts                                                                          |
+| `src/main/memory/generate.ts`, `apply.ts`                            | The learning request and applying its answer                                         |
+| `src/main/memory/parse.ts`, `stamp.ts`, `retire.ts`, `expire.ts`     | Record format, dates, retiring, expiry                                               |
+| `src/main/memory/private.ts`                                         | What is never remembered                                                             |
+| `src/main/memory/prompt.ts`, `recall.ts`                             | Selection for a prompt; search and the voice lookup                                  |
+| `src/main/memory/tidy.ts`, `conflicts.ts`                            | Tidy-up; the conflict hint                                                           |
+| `src/main/memory/leave.ts`, `erase.ts`, `local.ts`                   | Leaving a case, erasing a chat's traces, the local-provider rule                     |
+| `src/main/agent/runner/run_held_memory.ts`, `run_newer_memory.ts`    | The held copy and the note about newer records                                       |
+| `src/main/agent/system/system_add_memory_prompt.ts`                  | The block in the system prompt                                                       |
+| `src/main/agent/runner/coding.ts`                                    | Memory for a coding agent                                                            |
+| `src/main/agent/realtime_voice/manager.ts`                           | Memory in voice conversations                                                        |
+| `src/main/agent/tools/memory/memory.ts`, `src/shared/splits/core.ts` | The `memory` tool and the bots' three tools                                          |
+| `src/main/bots/memory.ts`, `log.ts`                                  | A bot's memory folder and its session lines                                          |
+| `src/main/ipc/memory.ts`, `src/shared/memory_types.ts`               | IPC and shared types                                                                 |
+| `src/renderer/src/pages/settings/pages/memory/`                      | The Settings page                                                                    |

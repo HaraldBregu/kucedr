@@ -8,21 +8,22 @@
 
 ## 1. Fix first: security and data loss
 
-| # | Sev | Finding | Evidence | Fix |
-|---|---|---|---|---|
+| #    | Sev  | Finding                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Evidence                                                                                                           | Fix                                                                                                                    |
+| ---- | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
 | X1 ✔ | High | **The sandbox leaks the app's whole environment into every command** on macOS and Linux. `wrapWithSandboxArgv` returns `env: process.env`, and `Object.assign(env, wrapped.env)` writes it over the allow-list from `commandEnvironment`. Exported API keys, plus the `.env` loaded in dev, reach `env`/`printenv`. The model's own `env` values (e.g. `NODE_ENV`) are overwritten, and `NODE_OPTIONS`/`DYLD_*` come back. Elevated host mode is cleaner than the sandbox. | `agent/sandbox.ts:92`; `agent/tools/core/bash.ts:176`; `@anthropic-ai/sandbox-runtime/.../sandbox-manager.js:1481` | Take only the keys of `wrapped.env` that differ from `process.env` (the proxy variables), then apply the user's `env`. |
-| X2 ✔ | High | **Media `url` inputs read any local file.** Any value that isn't http or data is read with `fs.readFile`, outside the permission system. It has no size or type check, and it is uploaded base64 to the provider. | `agent/tools/media/inline.ts:19-22` | Allow only the listed media extensions, cap the size, and resolve through `authorizeFilePath`/read permission. |
-| X3 ✔ | High | **`edit` corrupts `$` sequences.** `content.replace(oldText, newText)` interprets `$$`, `$&`, `` $` `` and `$'`, so `echo $$` is saved as `echo $`. Shell scripts, regexes and templates are silently corrupted. | `agent/tools/core/edit.ts:31` | `content.slice(0, i) + newText + content.slice(i + oldText.length)` |
-| X4 | High | **`patch` isn't atomic, and history is recorded only on success.** If a later hunk fails, the earlier files stay modified, and undo can't revert them. Two hunks on the same path also fail with "File changed after authorization", because each write invalidates the grant. | `agent/tools/core/patch.ts:27-47`; `agent/files/authorize.ts:17`; `runner/run_tool_call.ts` (history on settle) | Apply all hunks in memory and group them by path, then write. |
-| X5 ✔ | Med | **Writes drop file modes.** The temp file is opened `0600` and renamed over the target, so edited scripts lose `+x` and new files come out `0600`. | `agent/files/write.ts:16,24` | `fchmod` the temp file to the existing mode, or `0666 & ~umask` for new files. |
-| X6 | Med | **The background browser can reach private addresses without approval.** A page that injects instructions can steer an unattended task to `169.254.169.254` or a LAN admin page. | `agent/tools/web/use_web_browser.ts:115-121`; `browser/background.ts:17` | Apply `publicUrl` to navigation in background sessions. |
-| X7 | Med | **`update_health` writes the prompt that runs unattended every 30 min**, and the health run has no deny list. A prompt-injected turn could keep itself running. (Scheduled task runs can't call it: the tasks profile omits it.) | `agent/tools/health/update.ts:15`; `health/run.ts:35`; `agent/agent.ts:97,152` | Deny `update_health` in the health run itself, and give it `approval: true`. |
-| X8 | Med | **Paid calls are retried silently.** The OpenAI SDK's default `maxRetries: 2` applies to `mdl__` POSTs and `images.generate`, so up to 3 charges are counted as 1. `create_image count: 8` is 8 generations counted as 1 paid call, and a failure partway drops the images already saved. | `agent/tools/model/tools.ts:40`; `models/adapters/tti/tti_sdk.ts:8`; `agent/tools/media/create_image.ts:36-47` | Set `maxRetries: 0`, charge `paid` per `count`, and return partial results. |
-| X9 | Med | **`act kind:"evaluate"` runs any JS in the logged-in browser profile** but is classed as `external`, the same as a click. | `agent/execution/capability.ts:61-68` | Class it as `execute`, with `approval: true` in the interactive profile. |
+| X2 ✔ | High | **Media `url` inputs read any local file.** Any value that isn't http or data is read with `fs.readFile`, outside the permission system. It has no size or type check, and it is uploaded base64 to the provider.                                                                                                                                                                                                                                                          | `agent/tools/media/inline.ts:19-22`                                                                                | Allow only the listed media extensions, cap the size, and resolve through `authorizeFilePath`/read permission.         |
+| X3 ✔ | High | **`edit` corrupts `$` sequences.** `content.replace(oldText, newText)` interprets `$$`, `$&`, `` $` `` and `$'`, so `echo $$` is saved as `echo $`. Shell scripts, regexes and templates are silently corrupted.                                                                                                                                                                                                                                                           | `agent/tools/core/edit.ts:31`                                                                                      | `content.slice(0, i) + newText + content.slice(i + oldText.length)`                                                    |
+| X4   | High | **`patch` isn't atomic, and history is recorded only on success.** If a later hunk fails, the earlier files stay modified, and undo can't revert them. Two hunks on the same path also fail with "File changed after authorization", because each write invalidates the grant.                                                                                                                                                                                             | `agent/tools/core/patch.ts:27-47`; `agent/files/authorize.ts:17`; `runner/run_tool_call.ts` (history on settle)    | Apply all hunks in memory and group them by path, then write.                                                          |
+| X5 ✔ | Med  | **Writes drop file modes.** The temp file is opened `0600` and renamed over the target, so edited scripts lose `+x` and new files come out `0600`.                                                                                                                                                                                                                                                                                                                         | `agent/files/write.ts:16,24`                                                                                       | `fchmod` the temp file to the existing mode, or `0666 & ~umask` for new files.                                         |
+| X6   | Med  | **The background browser can reach private addresses without approval.** A page that injects instructions can steer an unattended task to `169.254.169.254` or a LAN admin page.                                                                                                                                                                                                                                                                                           | `agent/tools/web/use_web_browser.ts:115-121`; `browser/background.ts:17`                                           | Apply `publicUrl` to navigation in background sessions.                                                                |
+| X7   | Med  | **`update_health` writes the prompt that runs unattended every 30 min**, and the health run has no deny list. A prompt-injected turn could keep itself running. (Scheduled task runs can't call it: the tasks profile omits it.)                                                                                                                                                                                                                                           | `agent/tools/health/update.ts:15`; `health/run.ts:35`; `agent/agent.ts:97,152`                                     | Deny `update_health` in the health run itself, and give it `approval: true`.                                           |
+| X8   | Med  | **Paid calls are retried silently.** The OpenAI SDK's default `maxRetries: 2` applies to `mdl__` POSTs and `images.generate`, so up to 3 charges are counted as 1. `create_image count: 8` is 8 generations counted as 1 paid call, and a failure partway drops the images already saved.                                                                                                                                                                                  | `agent/tools/model/tools.ts:40`; `models/adapters/tti/tti_sdk.ts:8`; `agent/tools/media/create_image.ts:36-47`     | Set `maxRetries: 0`, charge `paid` per `count`, and return partial results.                                            |
+| X9   | Med  | **`act kind:"evaluate"` runs any JS in the logged-in browser profile** but is classed as `external`, the same as a click.                                                                                                                                                                                                                                                                                                                                                  | `agent/execution/capability.ts:61-68`                                                                              | Class it as `execute`, with `approval: true` in the interactive profile.                                               |
 
 ## 2. Correctness
 
 **File tools**
+
 - **Large files**
   - A successful write over 2 MB is reported as an error with no history, because the after-capture throws (`history/capture.ts:8`).
   - `read` with `offset` on a file over 2 MB throws before the offset applies, even though the description recommends offset for large files (`read.ts:13,22`).
@@ -37,6 +38,7 @@
   - `restore` truncates in place instead of writing a temp file and renaming (`restore.ts:43`).
 
 **Shell**
+
 - **Lifecycle**
   - Elevated and background children aren't tracked or killed on quit or on `deleteSession`.
   - Registry entries are never pruned (`bash.ts:184-243`, `process.ts:20-61`).
@@ -53,6 +55,7 @@
   - `pty:true` fails on Windows (`bash.ts:142`).
 
 **Web**
+
 - **Browser**
   - ✔ Snapshot refs are never cleared, so a second snapshot hands out duplicate `eN` refs and `click e3` hits two elements (`use_web_browser.ts:130-144`). Remove every existing `data-agent-ref` first.
   - ✔ `pdf` always fails in chat: `page.pdf()` is headless-only, and the chat browser is headed (`use_web_browser.ts:374`).
@@ -70,6 +73,7 @@
 - **Untrusted text:** web text, snapshots and search results reach the model unmarked. Wrap them in a delimited untrusted field.
 
 **Media, tasks, recorder**
+
 - **Recorder**
   - `wait:true` ignores abort and has no cap (`tools/system/recorder.ts:115`).
   - A start reports "recording" even when the filename already exists, and the error only shows later (`:84`).
@@ -154,6 +158,7 @@ Ordered by risk. Each step stands alone.
   - Video downloads stream with a 256 MB cap, polling can be aborted, and error bodies are capped.
 
 **Skipped, with reasons**
+
 - **`mdl__` client caching:** keys are read live from settings, so a cached client would need invalidation.
 - **Pruning `recordingOwners`:** it has to be pruned together with the recorder's own map.
 - **Video straight to file:** that would touch every adapter.
@@ -174,6 +179,7 @@ Scope: the per-tool `access` + `resolvePermission` wiring added after §5, the r
 Typecheck and eslint are clean. No tests were written or run. Each fix except the cancel one was checked with a scratch script outside the repo: it bundles the real modules with esbuild (electron stubbed, isolated data root) and runs the same checks on the code before and after.
 
 **Fixed**
+
 - **Glob characters in paths.** A read or write target containing `* ? [ ] { }` now asks once and is never persistable (`permissions/resolve_permission.ts`). Exec grants with such roots stay denied, because approved exec roots go to the sandbox `allowWrite`, which reads globs. This relaxes N1 in `PERMISSIONS_PLAN.md` for file tools only.
 - **Truncated arguments.** `__unparsed` is checked before `parseInput`, so an all-optional tool no longer runs with defaults (`runner/run_tool_call.ts`).
 - **MCP auth detection.** A bare `401` in an error no longer matches; it has to start the message or follow `HTTP`/`status` (`tools/mcp/tool.ts`). "Unauthorized" in a tool result still triggers the prompt, as `mcp-tool.test.ts` requires.
@@ -188,6 +194,7 @@ Typecheck and eslint are clean. No tests were written or run. Each fix except th
 - **Docs.** `FEATURES.md` and `TOOL_SELECTION.md` no longer say skill `allowed-tools` is enforced.
 
 **Reviewed, not bugs**
+
 - **MCP `readOnlyHint` doesn't set `Tool.readOnly`:** deliberate, see the deviations in `AGENT_TOOLS.md`.
 - **Skill `allowed-tools` isn't enforced:** deliberate, see Phase 1 in [SKILLS.md](SKILLS.md).
 - **`bash` locks its working directory across runs:** it did before the access refactor too (C8).
@@ -197,6 +204,7 @@ Typecheck and eslint are clean. No tests were written or run. Each fix except th
 - **A tool set to Ask never offers "always":** intended; change the setting instead.
 
 **Open**
+
 - **Screen capture targets.** `workspace` matches any window whose title contains "workspace", and both `workspace` and `application` fall back to the first window of any app. `recorder-tools.test.ts` pins the title match, so this needs a decision on what `workspace` means. Done 2026-12-17: both record the window that shows the workspace, found by its id, and no longer fall back to the first window of any app.
 - **Run-start MCP authorization** leaves the new server's tools unloaded, so the model spends one `tool_search` turn.
 - **`run_task_now`** (now the `run` action of `task`) returns the task even when no runner is registered (`tasks/tasks_fire.ts`). One that is already running is refused.
@@ -205,6 +213,7 @@ Typecheck and eslint are clean. No tests were written or run. Each fix except th
 - **MCP images** still don't reach the model, because tool results are text-only. Built 2026-12-22, for models that take images (`tools/mcp/images.ts`).
 
 **Lower-priority reports, read afterwards: no change needed**
+
 - **Voice error path** (`realtime_voice/tool_runtime.ts:217`): `runToolCall` only throws on abort. Any other error is shown to the user through `onError`.
 - **MCP collision-hash ids:** the hash comes from the server id, tool name and attempt. Only two tools whose names sanitize to the same string can swap when the server reorders them.
 - **MCP auth reset closing a shared connection:** calls in a run are sequential, and parallel subagents get no MCP tools.

@@ -13,61 +13,61 @@ Several of the 17 name Kucedr's tools by id, for example `search_web` and `fetch
 
 ## Extending Kucedr
 
-| Skill | Coding agents | What it is for |
-|---|---|---|
-| `bot-creator` | No | Creates, changes, tries out or deletes a bot: its instructions, avatar, model, tools, skills, folder and background tasks |
-| `mvp-creator` | No | Plans the first version of an app, service, product, event or market test with the user, writes a brief, sets up the bots that build it and hands them their tasks |
-| `skill-creator` | No | Creates, tests, fixes, improves or removes a skill in `~/.kucedr/skills` |
-| `plugin-creator` | Yes | Writes a Kucedr plugin with scripts, apps and themes, and finds out why a plugin or one of its parts does not show |
-| `mcp-builder` | Yes | Builds a local MCP server that runs over stdio and registers it in Kucedr |
+| Skill            | Coding agents | What it is for                                                                                                                                                     |
+| ---------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `bot-creator`    | No            | Creates, changes, tries out or deletes a bot: its instructions, avatar, model, tools, skills, folder and background tasks                                          |
+| `mvp-creator`    | No            | Plans the first version of an app, service, product, event or market test with the user, writes a brief, sets up the bots that build it and hands them their tasks |
+| `skill-creator`  | No            | Creates, tests, fixes, improves or removes a skill in `~/.kucedr/skills`                                                                                           |
+| `plugin-creator` | Yes           | Writes a Kucedr plugin with scripts, apps and themes, and finds out why a plugin or one of its parts does not show                                                 |
+| `mcp-builder`    | Yes           | Builds a local MCP server that runs over stdio and registers it in Kucedr                                                                                          |
 
 ## Research and documents
 
-| Skill | Coding agents | What it is for |
-|---|---|---|
-| `deep-research` | Yes | Splits a question, searches with parallel subagents, checks the claims against primary sources and saves a cited report |
-| `doc-coauthoring` | Yes | Writes a long document with the user: context, outline, one section at a time, then a test on a cold reader |
-| `docx` | Yes | Creates, reads and edits Word documents |
-| `pdf` | Yes | Reads, creates, merges, splits, encrypts and fills PDF files |
-| `pptx` | Yes | Creates, reads and edits PowerPoint presentations |
-| `xlsx` | Yes | Creates, reads, edits and analyses spreadsheets with live formulas |
-| `google-search` | No | Searches Google with advanced operators in the browser and reports the links it opened and read. From the Kucedr plugin |
+| Skill             | Coding agents | What it is for                                                                                                          |
+| ----------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `deep-research`   | Yes           | Splits a question, searches with parallel subagents, checks the claims against primary sources and saves a cited report |
+| `doc-coauthoring` | Yes           | Writes a long document with the user: context, outline, one section at a time, then a test on a cold reader             |
+| `docx`            | Yes           | Creates, reads and edits Word documents                                                                                 |
+| `pdf`             | Yes           | Reads, creates, merges, splits, encrypts and fills PDF files                                                            |
+| `pptx`            | Yes           | Creates, reads and edits PowerPoint presentations                                                                       |
+| `xlsx`            | Yes           | Creates, reads, edits and analyses spreadsheets with live formulas                                                      |
+| `google-search`   | No            | Searches Google with advanced operators in the browser and reports the links it opened and read. From the Kucedr plugin |
 
 ## Files and media
 
-| Skill | Coding agents | What it is for |
-|---|---|---|
-| `data` | Yes | Explores, cleans and summarises CSV, TSV, JSON and SQLite files, and charts the result |
-| `media` | Yes | Converts, trims, resizes, compresses and inspects video, audio and images with ffmpeg and ImageMagick |
-| `redact` | Yes | Writes a copy of a text, Markdown, Word or PDF file without its personal data, and checks the result |
-| `tidy` | Yes | Sorts one folder and finds duplicates, large and old files. It moves files only after the user confirms, and writes an undo script first |
+| Skill    | Coding agents | What it is for                                                                                                                           |
+| -------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `data`   | Yes           | Explores, cleans and summarises CSV, TSV, JSON and SQLite files, and charts the result                                                   |
+| `media`  | Yes           | Converts, trims, resizes, compresses and inspects video, audio and images with ffmpeg and ImageMagick                                    |
+| `redact` | Yes           | Writes a copy of a text, Markdown, Word or PDF file without its personal data, and checks the result                                     |
+| `tidy`   | Yes           | Sorts one folder and finds duplicates, large and old files. It moves files only after the user confirms, and writes an undo script first |
 
 ## Development
 
-| Skill | Coding agents | What it is for |
-|---|---|---|
-| `code-review` | Yes | Reviews a diff or files for bugs first and simplification second, without changing code unless asked |
-| `debug` | Yes | Reproduces a bug, finds its cause, makes the smallest fix and verifies it |
-| `delegate` | No | Splits development work between subagents and saved tasks, and briefs them |
-| `develop` | No | Builds a feature or change in a project folder with Kucedr's tools and checks it |
-| `explore-code` | No | Maps an unfamiliar repository into a short brief, with up to nine read-only subagents |
-| `frontend-design` | Yes | Designs and builds web UI from one visual direction and a set of tokens, with every state and responsive layout |
-| `kucedr` | Yes | Runs ready-made Node scripts on a project folder: inventory, health check, docs against the source, changelog, release notes, benchmark and planning-folder upkeep |
-| `processes` | No | Starts, watches and stops long-running commands such as dev servers |
-| `refactor` | No | Restructures code without changing what it does, with the tests run before and after |
-| `ship` | No | Commits, branches, pushes and opens a pull request. It never force-pushes |
-| `webapp-testing` | No | Walks through a locally running web app in the browser pane and reports pass or fail for each step |
+| Skill             | Coding agents | What it is for                                                                                                                                                     |
+| ----------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `code-review`     | Yes           | Reviews a diff or files for bugs first and simplification second, without changing code unless asked                                                               |
+| `debug`           | Yes           | Reproduces a bug, finds its cause, makes the smallest fix and verifies it                                                                                          |
+| `delegate`        | No            | Splits development work between subagents and saved tasks, and briefs them                                                                                         |
+| `develop`         | No            | Builds a feature or change in a project folder with Kucedr's tools and checks it                                                                                   |
+| `explore-code`    | No            | Maps an unfamiliar repository into a short brief, with up to nine read-only subagents                                                                              |
+| `frontend-design` | Yes           | Designs and builds web UI from one visual direction and a set of tokens, with every state and responsive layout                                                    |
+| `kucedr`          | Yes           | Runs ready-made Node scripts on a project folder: inventory, health check, docs against the source, changelog, release notes, benchmark and planning-folder upkeep |
+| `processes`       | No            | Starts, watches and stops long-running commands such as dev servers                                                                                                |
+| `refactor`        | No            | Restructures code without changing what it does, with the tests run before and after                                                                               |
+| `ship`            | No            | Commits, branches, pushes and opens a pull request. It never force-pushes                                                                                          |
+| `webapp-testing`  | No            | Walks through a locally running web app in the browser pane and reports pass or fail for each step                                                                 |
 
 ## Routines
 
-| Skill | Coding agents | What it is for |
-|---|---|---|
-| `briefing` | No | A one-minute summary of today's calendar, email, page watches and news. It only reads |
-| `calendar-planning` | No | Finds conflicts and free time in Google Calendar, and changes events only after the user confirms |
-| `inbox-triage` | No | Sorts recent Gmail threads and prepares replies as drafts. It never sends them |
-| `meeting` | Yes | Turns a transcript, notes or a recording into a summary with decisions, action items and open questions |
-| `watch` | No | Watches a web page with a scheduled task and logs real changes |
-| `weekly-review` | No | Reviews the past week with the user and proposes changes to scheduled tasks, applied after the user confirms |
+| Skill               | Coding agents | What it is for                                                                                               |
+| ------------------- | ------------- | ------------------------------------------------------------------------------------------------------------ |
+| `briefing`          | No            | A one-minute summary of today's calendar, email, page watches and news. It only reads                        |
+| `calendar-planning` | No            | Finds conflicts and free time in Google Calendar, and changes events only after the user confirms            |
+| `inbox-triage`      | No            | Sorts recent Gmail threads and prepares replies as drafts. It never sends them                               |
+| `meeting`           | Yes           | Turns a transcript, notes or a recording into a summary with decisions, action items and open questions      |
+| `watch`             | No            | Watches a web page with a scheduled task and logs real changes                                               |
+| `weekly-review`     | No            | Reviews the past week with the user and proposes changes to scheduled tasks, applied after the user confirms |
 
 ## What the skills need
 
@@ -82,9 +82,9 @@ The Bootstrap plugin cannot be switched off. Switching the Kucedr plugin off rem
 
 ## Adding a skill
 
-| Put it in | When |
-|---|---|
-| **Skill** (`skills/`) | A multi-step procedure for one kind of task, driven with tools the agent already has |
+| Put it in               | When                                                                                              |
+| ----------------------- | ------------------------------------------------------------------------------------------------- |
+| **Skill** (`skills/`)   | A multi-step procedure for one kind of task, driven with tools the agent already has              |
 | **Script** (`scripts/`) | A renderer the agent runs, such as `chart`, or a hook; see [PLUGIN_SCRIPTS.md](PLUGIN_SCRIPTS.md) |
 
 Leave out anything that only renders output, which is a script, and thin wrappers around a single tool call.

@@ -18,32 +18,32 @@ Related: [TOOLS.md](TOOLS.md) for the tools and their settings pages, [AGENT.md]
 
 ## Who the rules bind
 
-| Who | What binds it |
-|---|---|
-| Kucedr's own agents: the chat assistant, voice, background tasks, subagents and bots that answer with a model | Everything on this page |
-| Coding agents (Claude, Codex, OpenCode, Pi, Cline) in a chat, a bot or a terminal | Their own tools follow the agent's own rules. Kucedr's trusted, blocked and protected locations and its command sandbox do not apply to them. Kucedr closes its key stores to their file tools, passes on the excluded folders and shows their requests. See [Coding agents](#coding-agents) |
-| MCP servers, a plugin's included | The tool's setting and the approval card. A call whose arguments name a protected location or a blocked folder is refused. The server is a program of its own and does not run in the command sandbox |
+| Who                                                                                                           | What binds it                                                                                                                                                                                                                                                                                |
+| ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kucedr's own agents: the chat assistant, voice, background tasks, subagents and bots that answer with a model | Everything on this page                                                                                                                                                                                                                                                                      |
+| Coding agents (Claude, Codex, OpenCode, Pi, Cline) in a chat, a bot or a terminal                             | Their own tools follow the agent's own rules. Kucedr's trusted, blocked and protected locations and its command sandbox do not apply to them. Kucedr closes its key stores to their file tools, passes on the excluded folders and shows their requests. See [Coding agents](#coding-agents) |
+| MCP servers, a plugin's included                                                                              | The tool's setting and the approval card. A call whose arguments name a protected location or a blocked folder is refused. The server is a program of its own and does not run in the command sandbox                                                                                        |
 
 ## Tool permissions
 
 The chat, voice and background tasks each keep their own settings, on `/settings/agent/tools`, `/settings/voice/tools` and `/settings/tasks/tools`. Single MCP tools are set for the chat on `/settings/agent/mcp-tools`; each server's page under **Settings › MCP Servers** also sets a default for each of its tools ("Default permission for each tool on this server."), which counts for every agent. Bots, chats from chat apps and chats on a coding agent use the chat's settings; a subagent uses those of the run that started it. [TOOLS.md](TOOLS.md) lists the rows, [ui/SETTINGS.md](ui/SETTINGS.md) the pages.
 
-| Setting | Effect |
-|---|---|
-| **Always Allow** | The tool runs without a question. Folder rules, protected locations and the calls that always ask still apply |
+| Setting              | Effect                                                                                                                              |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| **Always Allow**     | The tool runs without a question. Folder rules, protected locations and the calls that always ask still apply                       |
 | **Allow for 1 hour** | As **Always Allow** for 60 minutes; the row shows **Allowed until** with the time. After that the timed permission no longer counts |
-| **Ask** | Each call waits for the approval card. Where nobody can answer, the tool is left out of the run |
-| **Deny** | The tool is left out of every run of that agent |
+| **Ask**              | Each call waits for the approval card. Where nobody can answer, the tool is left out of the run                                     |
+| **Deny**             | The tool is left out of every run of that agent                                                                                     |
 
-| Tool | Before you change anything |
-|---|---|
-| Built-in tools not named below | **Always Allow** for the chat and for background tasks |
-| `memory` | **Ask** for a change; a search is allowed |
-| `bot` actions `create`, `update`, `delete`, `task` | **Ask** |
-| Model operation tools (`mdl__…`) | **Ask** |
-| MCP tools | **Ask**, unless the tool's default on the server's page says otherwise or the server is saved with **Never require approval** |
-| Voice | A call that only reads is allowed; a call that changes, runs, sends or costs something asks |
-| `ask`, `profile` | Cannot be turned off ("Required system tools cannot be disabled.") |
+| Tool                                               | Before you change anything                                                                                                    |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Built-in tools not named below                     | **Always Allow** for the chat and for background tasks                                                                        |
+| `memory`                                           | **Ask** for a change; a search is allowed                                                                                     |
+| `bot` actions `create`, `update`, `delete`, `task` | **Ask**                                                                                                                       |
+| Model operation tools (`mdl__…`)                   | **Ask**                                                                                                                       |
+| MCP tools                                          | **Ask**, unless the tool's default on the server's page says otherwise or the server is saved with **Never require approval** |
+| Voice                                              | A call that only reads is allowed; a call that changes, runs, sends or costs something asks                                   |
+| `ask`, `profile`                                   | Cannot be turned off ("Required system tools cannot be disabled.")                                                            |
 
 A setting you saved replaces the default. Without one, the stricter of the agent's baseline (the voice row above; everything allowed for the chat and for tasks) and the tool's default counts. Tool settings are not per workspace, with one exception: **Allow for 1 hour** chosen on an approval card counts only in the workspace where it was given, and the row adds **(one workspace only)**.
 
@@ -57,11 +57,11 @@ Some calls ask every time, whatever the setting: `profile` changes, `task` `run`
 
 A rule is a folder path and one flag: `{ root, recursive }`. A recursive rule covers the folder and everything below it; a rule without the flag covers that one path and shows as **This path only**. There are no wildcards: the page refuses a path with `*`, `?`, `[`, `]`, `{` or `}` ("Choose an absolute folder path without wildcard characters."), and every rule made on the page or on a card is recursive. Rules live in six lists: trusted and blocked, each for three kinds.
 
-| Kind | Label | Covers |
-|---|---|---|
-| `read` | **Read** | Files the file tools read, and what a sandboxed command may read |
-| `write` | **Write** | Files the file tools create, edit or delete |
-| `exec` | **Execute** | Folders in which a sandboxed command runs and may write |
+| Kind    | Label       | Covers                                                           |
+| ------- | ----------- | ---------------------------------------------------------------- |
+| `read`  | **Read**    | Files the file tools read, and what a sandboxed command may read |
+| `write` | **Write**   | Files the file tools create, edit or delete                      |
+| `exec`  | **Execute** | Folders in which a sandboxed command runs and may write          |
 
 A path is compared by its real location, behind any link, without regard to upper and lower case on macOS and Windows. The file's identity on disk, and that of each folder above it, is compared too, so a second name for a folder falls under the same rule.
 
@@ -73,15 +73,15 @@ A path is compared by its real location, behind any link, without regard to uppe
 
 Older versions stored rules as text patterns, and voice and tasks had lists of their own. When the app starts and still finds such rules, it converts them once.
 
-| Saved rule | Becomes |
-|---|---|
-| `X/**` | Folder `X` with its subfolders |
-| A plain path | That path only |
-| `*` | The root of the drive that holds the home folder, with subfolders |
-| Another pattern, trusted | Dropped |
-| Another pattern, blocked | Widened to the folder above the first wildcard, with subfolders |
-| A blocked rule of voice or tasks | Added to the shared list |
-| A trusted rule of voice or tasks that the chat did not have | Dropped |
+| Saved rule                                                  | Becomes                                                           |
+| ----------------------------------------------------------- | ----------------------------------------------------------------- |
+| `X/**`                                                      | Folder `X` with its subfolders                                    |
+| A plain path                                                | That path only                                                    |
+| `*`                                                         | The root of the drive that holds the home folder, with subfolders |
+| Another pattern, trusted                                    | Dropped                                                           |
+| Another pattern, blocked                                    | Widened to the folder above the first wildcard, with subfolders   |
+| A blocked rule of voice or tasks                            | Added to the shared list                                          |
+| A trusted rule of voice or tasks that the chat did not have | Dropped                                                           |
 
 The original text is kept in the settings file under `legacyRules`. What was dropped or widened is listed in a notice on **Settings › Permissions** of the Personal workspace, until **Save** or **Reset** dismisses it.
 
@@ -114,20 +114,20 @@ Voice keeps the same two lists for the length of a voice session.
 
 Protected locations are built in. No setting, rule or approval opens them for Kucedr's own agents or for sandboxed commands. **Settings › Permissions** lists them under **Protected locations**, each with **Read · Write** or **Write**.
 
-| Closed for | Places |
-|---|---|
-| Reading and writing | `~/.ssh`, `~/.aws`, `~/.gnupg`, `~/.config/gh`, `~/.netrc`, `~/.docker/config.json`, `~/.kube` |
-| | macOS: `~/Library/Keychains`, `~/Library/Cookies`. Windows: `Microsoft\Credentials` under `%LOCALAPPDATA%` and `%APPDATA%` |
-| | The profile folders of the browsers found on this computer when the app starts, and the app's own browser data |
-| | Kucedr's stores under `<data>`: `providers`, `mcp`, `credentials`, `settings`, `logs`, `terminal`, `agents`, `browser`, `agent-browser`, `plugins/settings.json`, and under `coder` the credentials file, the coding agents' homes, `sessions` and `workspaces` |
-| | Under `npm run dev`, the installed app's whole `~/.kucedr` |
-| | The memory and knowledge folders, the task pages folder, and the working copies of tasks that propose their changes |
-| | Every other workspace: its folder, its chats and their attachments. In another workspace, the Personal workspace's files |
-| | Sealed cases other than the open one. Inside a sealed case, the main Library |
-| | The WhatsApp plugin's folder `~/.kucedr-whatsapp`, except its `media` |
-| Writing only | The whole of `<data>`, except the workspace's files, the Library, the skills folder and, in a worktree chat, the repository's shared git folder |
-| | The MCP servers folder `<data>/mcp/servers` |
-| | The shell start files in the home folder (`.zshrc`, `.zprofile`, `.zshenv`, `.zlogin`, `.zlogout`, `.bashrc`, `.bash_profile`, `.bash_login`, `.bash_logout`, `.profile`), and on macOS `~/Library/LaunchAgents` |
+| Closed for          | Places                                                                                                                                                                                                                                                          |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Reading and writing | `~/.ssh`, `~/.aws`, `~/.gnupg`, `~/.config/gh`, `~/.netrc`, `~/.docker/config.json`, `~/.kube`                                                                                                                                                                  |
+|                     | macOS: `~/Library/Keychains`, `~/Library/Cookies`. Windows: `Microsoft\Credentials` under `%LOCALAPPDATA%` and `%APPDATA%`                                                                                                                                      |
+|                     | The profile folders of the browsers found on this computer when the app starts, and the app's own browser data                                                                                                                                                  |
+|                     | Kucedr's stores under `<data>`: `providers`, `mcp`, `credentials`, `settings`, `logs`, `terminal`, `agents`, `browser`, `agent-browser`, `plugins/settings.json`, and under `coder` the credentials file, the coding agents' homes, `sessions` and `workspaces` |
+|                     | Under `npm run dev`, the installed app's whole `~/.kucedr`                                                                                                                                                                                                      |
+|                     | The memory and knowledge folders, the task pages folder, and the working copies of tasks that propose their changes                                                                                                                                             |
+|                     | Every other workspace: its folder, its chats and their attachments. In another workspace, the Personal workspace's files                                                                                                                                        |
+|                     | Sealed cases other than the open one. Inside a sealed case, the main Library                                                                                                                                                                                    |
+|                     | The WhatsApp plugin's folder `~/.kucedr-whatsapp`, except its `media`                                                                                                                                                                                           |
+| Writing only        | The whole of `<data>`, except the workspace's files, the Library, the skills folder and, in a worktree chat, the repository's shared git folder                                                                                                                 |
+|                     | The MCP servers folder `<data>/mcp/servers`                                                                                                                                                                                                                     |
+|                     | The shell start files in the home folder (`.zshrc`, `.zprofile`, `.zshenv`, `.zlogin`, `.zlogout`, `.bashrc`, `.bash_profile`, `.bash_login`, `.bash_logout`, `.profile`), and on macOS `~/Library/LaunchAgents`                                                |
 
 Two kinds of folder stay readable inside a closed place: a skill folder that lies in another workspace's folder, and the MCP servers folder inside Kucedr's `mcp` store. Every write there asks or is refused.
 
@@ -160,22 +160,22 @@ A workspace with its own folder can exclude up to 100 folders inside it, at crea
 
 The card appears in the chat, in a bot's chat and in the voice view. Its title is "Allow Kucedr to {{action}}?", with "read files", "write files", "edit files", "apply this patch", "run this command", "send input to this host process", "create media here" or "use" and the tool's name.
 
-| Badge | Why the call asks |
-|---|---|
-| **Outside trusted locations** | A path is in no trusted folder of its kind. **Location** lists the folders |
-| **Host access** | The command runs outside the sandbox: "It can access other locations and reach this computer, your local network and any site." |
-| **Network access** | A command wants sites that are not on your allowed list. **Sites** lists them |
-| **Credential file** | The file may hold passwords or keys |
-| **Plugin changed** | A plugin declares other capabilities than you approved. **Approved, then now** shows both lists |
-| **Sensitive action** | The tool is set to **Ask**, the call is one that always asks, or it writes a settings file |
+| Badge                         | Why the call asks                                                                                                               |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| **Outside trusted locations** | A path is in no trusted folder of its kind. **Location** lists the folders                                                      |
+| **Host access**               | The command runs outside the sandbox: "It can access other locations and reach this computer, your local network and any site." |
+| **Network access**            | A command wants sites that are not on your allowed list. **Sites** lists them                                                   |
+| **Credential file**           | The file may hold passwords or keys                                                                                             |
+| **Plugin changed**            | A plugin declares other capabilities than you approved. **Approved, then now** shows both lists                                 |
+| **Sensitive action**          | The tool is set to **Ask**, the call is one that always asks, or it writes a settings file                                      |
 
-| Button | Offered | Effect |
-|---|---|---|
-| **Deny** | Always | The call is refused, and the model is told not to reach the same place or result another way |
-| **Allow once** | Nearly always | This call only. A folder allowed this way is opened for that one command |
-| **Allow for 1 hour** | When the call asks only because of the tool's setting | The tool is allowed for 60 minutes in this workspace |
-| **Trust this location** | For folders, when a lasting choice is possible | Each folder is saved as trusted, with subfolders, for the kind the call needed and for no other kind; new sites the call names go on the allowed list |
-| **Allow always** | For sites, MCP tools, the functions of the `bot` tool and a changed plugin (on that card the button reads **Trust this location**) | Adds the sites to the allowed list, sets the tool to **Always Allow**, or accepts the plugin's new list |
+| Button                  | Offered                                                                                                                            | Effect                                                                                                                                                |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Deny**                | Always                                                                                                                             | The call is refused, and the model is told not to reach the same place or result another way                                                          |
+| **Allow once**          | Nearly always                                                                                                                      | This call only. A folder allowed this way is opened for that one command                                                                              |
+| **Allow for 1 hour**    | When the call asks only because of the tool's setting                                                                              | The tool is allowed for 60 minutes in this workspace                                                                                                  |
+| **Trust this location** | For folders, when a lasting choice is possible                                                                                     | Each folder is saved as trusted, with subfolders, for the kind the call needed and for no other kind; new sites the call names go on the allowed list |
+| **Allow always**        | For sites, MCP tools, the functions of the `bot` tool and a changed plugin (on that card the button reads **Trust this location**) | Adds the sites to the allowed list, sets the tool to **Always Allow**, or accepts the plugin's new list                                               |
 
 - **Allow once** is missing in two cases: on Windows for a command that needs a folder outside the trusted ones, and when the `bot` tool gives a bot a folder of its own, where the other button approves the change.
 - A request expires after 120 seconds and then counts as refused. An answer given later is not accepted: "This permission request expired or is no longer active." Requests of one run are shown one after the other.
@@ -188,16 +188,16 @@ The card appears in the chat, in a bot's chat and in the voice view. Its title i
 
 A run that no window started has nobody to ask. For Kucedr's own agents nothing is queued for later: tools set to **Ask** and tools that always ask are left out before the run starts, and a call that would still have to ask, such as one that always asks or one for a folder outside the trusted ones, a credential file, a new site or a command outside the sandbox, is refused. The model reads that the permission was denied and that it must not reach the same result another way. The page puts it this way: "Tasks and other runs without a window can only use trusted locations."
 
-| Run | Who answers | A call that would ask |
-|---|---|---|
-| Main chat in a window | You, on the card | Waits up to 120 seconds |
-| Voice | You, on the card. A spoken answer settles one kind of request only, and only for that call: a change in a folder outside the trusted ones. A yes counts only after you were heard since the question | Waits. For every other request the model is told to say aloud that a button on the card is needed |
-| Background task | Nobody | Refused. The task has only the tools picked for it; tools set to **Ask** or **Deny** stay off |
-| Subagent | Nobody | Refused; tools that need approval are dropped. Two or more subagents at once get read-only tools |
-| Your bot on its own model, in a chat with you | You | Tools on the bot's **Ask first** list ask. A tool that asks only because of its setting and is not on that list runs without asking. Calls that ask for what they touch still ask |
-| The same bot at work in the background | Nobody | Tools on **Ask first** and tools set to **Ask** run without asking. Calls that ask for what they touch, and calls that always ask, are refused |
-| A task from another user's bot | Nobody | Refused. The bot also has no `bash`, `process`, `write`, `edit`, `patch` or `channels` there |
-| A chat from a linked chat app | Nobody | Runs at once, a subagent's calls too. See below |
+| Run                                           | Who answers                                                                                                                                                                                          | A call that would ask                                                                                                                                                             |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Main chat in a window                         | You, on the card                                                                                                                                                                                     | Waits up to 120 seconds                                                                                                                                                           |
+| Voice                                         | You, on the card. A spoken answer settles one kind of request only, and only for that call: a change in a folder outside the trusted ones. A yes counts only after you were heard since the question | Waits. For every other request the model is told to say aloud that a button on the card is needed                                                                                 |
+| Background task                               | Nobody                                                                                                                                                                                               | Refused. The task has only the tools picked for it; tools set to **Ask** or **Deny** stay off                                                                                     |
+| Subagent                                      | Nobody                                                                                                                                                                                               | Refused; tools that need approval are dropped. Two or more subagents at once get read-only tools                                                                                  |
+| Your bot on its own model, in a chat with you | You                                                                                                                                                                                                  | Tools on the bot's **Ask first** list ask. A tool that asks only because of its setting and is not on that list runs without asking. Calls that ask for what they touch still ask |
+| The same bot at work in the background        | Nobody                                                                                                                                                                                               | Tools on **Ask first** and tools set to **Ask** run without asking. Calls that ask for what they touch, and calls that always ask, are refused                                    |
+| A task from another user's bot                | Nobody                                                                                                                                                                                               | Refused. The bot also has no `bash`, `process`, `write`, `edit`, `patch` or `channels` there                                                                                      |
+| A chat from a linked chat app                 | Nobody                                                                                                                                                                                               | Runs at once, a subagent's calls too. See below                                                                                                                                   |
 
 "Calls that ask for what they touch" are those for a folder outside the trusted ones, a credential file, a settings file, a new site, a command outside the sandbox or a plugin's changed capabilities. A bot or a task with a folder of its own works there in place of the workspace's files, and that folder cannot be the home folder or one above it, Kucedr's data folder, another workspace's folder or an excluded folder. [BOTS.md](BOTS.md) and [TASKS.md](TASKS.md) describe the tool lists.
 
@@ -228,17 +228,17 @@ Commands started with `bash`, and the processes kept running with `process`, run
 
 ### What differs per system
 
-| | macOS | Linux | Windows |
-|---|---|---|---|
-| Built on | The system's sandbox profiles | `bwrap` (bubblewrap) with a seccomp filter | A hidden Windows account, `srt-sandbox` |
-| Setup | None | The programs `bubblewrap`, `socat` and `ripgrep`. The `.deb` package depends on them, the `.rpm` package recommends them | Once: **Set up sandbox** runs `srt-win.exe`, and Windows asks an administrator |
-| Status | **Ready** | **Ready** only after a test start of `bwrap` within 10 seconds; otherwise **Unavailable**, with the missing programs or the system's refusal as the cause | **Setup required** until the setup ran |
-| Closed for reading | The home folder and `/Volumes`; any file named like an SSH private key | The home folder, `/media`, `/mnt`, `/run/media` | What Windows does not open to the account |
-| Stays reachable | System folders | System folders | Places open to every user of the PC, such as a second drive, for reading and for changes |
-| A folder for one command | Yes | Yes | No. The opened folders belong to the whole sandbox, so the card has no **Allow once** for them |
-| Commands of two workspaces or worktrees at once | Yes | Yes | No. The second waits up to 60 seconds, then fails with a message |
-| A change of the rules | Counts from the next command | Counts from the next command | Restarts the sandbox and ends running commands; each gets up to 2 seconds to close |
-| Terminal for a command (`pty`) | Yes | Yes | No |
+|                                                 | macOS                                                                  | Linux                                                                                                                                                     | Windows                                                                                        |
+| ----------------------------------------------- | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Built on                                        | The system's sandbox profiles                                          | `bwrap` (bubblewrap) with a seccomp filter                                                                                                                | A hidden Windows account, `srt-sandbox`                                                        |
+| Setup                                           | None                                                                   | The programs `bubblewrap`, `socat` and `ripgrep`. The `.deb` package depends on them, the `.rpm` package recommends them                                  | Once: **Set up sandbox** runs `srt-win.exe`, and Windows asks an administrator                 |
+| Status                                          | **Ready**                                                              | **Ready** only after a test start of `bwrap` within 10 seconds; otherwise **Unavailable**, with the missing programs or the system's refusal as the cause | **Setup required** until the setup ran                                                         |
+| Closed for reading                              | The home folder and `/Volumes`; any file named like an SSH private key | The home folder, `/media`, `/mnt`, `/run/media`                                                                                                           | What Windows does not open to the account                                                      |
+| Stays reachable                                 | System folders                                                         | System folders                                                                                                                                            | Places open to every user of the PC, such as a second drive, for reading and for changes       |
+| A folder for one command                        | Yes                                                                    | Yes                                                                                                                                                       | No. The opened folders belong to the whole sandbox, so the card has no **Allow once** for them |
+| Commands of two workspaces or worktrees at once | Yes                                                                    | Yes                                                                                                                                                       | No. The second waits up to 60 seconds, then fails with a message                               |
+| A change of the rules                           | Counts from the next command                                           | Counts from the next command                                                                                                                              | Restarts the sandbox and ends running commands; each gets up to 2 seconds to close             |
+| Terminal for a command (`pty`)                  | Yes                                                                    | Yes                                                                                                                                                       | No                                                                                             |
 
 On Linux, when the system does not let the app start the sandbox, the card says so and names the `.deb` package, which brings the permission it needs on Ubuntu. On Windows, blocked folders and other workspaces that are open to every user are closed to the `srt-sandbox` account explicitly.
 
@@ -250,12 +250,12 @@ With **Only allowed sites** on (**Settings › Privacy**, section **Command netw
 
 ### Asking for more
 
-| `bash` argument | Gives the command | Asks |
-|---|---|---|
-| `additionalRoots` | Folders it writes in outside the workspace | When a folder is not trusted for **Execute** |
-| `readRoots` | Folders or files it only reads | When one is not trusted for **Read** |
-| `allowHosts` | Up to 20 sites | When **Only allowed sites** is on and a site is not listed |
-| `elevated: true` | A run outside the sandbox, with your own account's reach | Every time, with **Host access** and only **Deny** and **Allow once**. Not combinable with `env` |
+| `bash` argument   | Gives the command                                        | Asks                                                                                             |
+| ----------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `additionalRoots` | Folders it writes in outside the workspace               | When a folder is not trusted for **Execute**                                                     |
+| `readRoots`       | Folders or files it only reads                           | When one is not trusted for **Read**                                                             |
+| `allowHosts`      | Up to 20 sites                                           | When **Only allowed sites** is on and a site is not listed                                       |
+| `elevated: true`  | A run outside the sandbox, with your own account's reach | Every time, with **Host access** and only **Deny** and **Allow once**. Not combinable with `env` |
 
 After a refusal the command's output gets a hint for the model: which argument would help, or that the place is closed for good.
 
@@ -263,17 +263,17 @@ After a refusal the command's output gets a hint for the model: which argument w
 
 `/settings/agent/permissions`, described as "System permissions, folders, sandbox and approvals". The older addresses `/settings/voice/permissions`, `/settings/tasks/permissions` and `/settings/agent/policies` lead here. From top to bottom:
 
-| Section | What it holds |
-|---|---|
-| Header | **Reset** and **Save**. Changes to the locations stay in the page until **Save**. **Reset** empties the lists of this workspace at once: the workspace stays trusted, excluded folders stay blocked, tool settings and the site list are not touched. On Windows both restart the sandbox |
-| Notice of converted rules | Only while old rules were dropped or widened |
-| **System permissions** | macOS and Windows only. See the next section |
-| Grey notice | Says whom the locations bind, what Codex does, and that blocked locations override grants |
-| **Command sandbox** | The status badge (**Ready**, **Setup required**, **Unavailable**, **Checking…**), **Check again**, on Windows **Set up sandbox**, and the cause when it cannot start |
-| **Locations** | The workspace row with the badge **Trusted**, then your folders. A new row takes a **Folder path** or **Browse for folder**, **Trusted** or **Blocked**, and the kinds **Read**, **Write**, **Execute**. Adding a folder on one side removes it from the other side for those kinds. The path is saved as its real location. Empty: "Only the workspace is trusted. Add a folder to allow or block other locations." |
-| **Agents** | One row each for the **Chat agent**, the **Voice agent** and **Scheduled tasks** with "Always allowed:" and the tools, or "Nothing allowed beyond the defaults". **Revoke all** removes every saved and timed allowance of that agent, and its tools go back to their defaults. Coding agents have no row |
-| **Recent activity** | The newest 100 tool uses: tool, agent, **Subagent** where it was one, the scope (**Read**, **Change**, **Command or outside service**, **Paid**), the time, up to 8 paths or sites, and the decision (**Allowed**, **Approved once**, **Allowed for 1 hour**, **Always allowed**, **Denied**, **Rejected**) |
-| **Protected locations** | The built-in list with the badge **Built in**, and the workspace's excluded folders |
+| Section                   | What it holds                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Header                    | **Reset** and **Save**. Changes to the locations stay in the page until **Save**. **Reset** empties the lists of this workspace at once: the workspace stays trusted, excluded folders stay blocked, tool settings and the site list are not touched. On Windows both restart the sandbox                                                                                                                            |
+| Notice of converted rules | Only while old rules were dropped or widened                                                                                                                                                                                                                                                                                                                                                                         |
+| **System permissions**    | macOS and Windows only. See the next section                                                                                                                                                                                                                                                                                                                                                                         |
+| Grey notice               | Says whom the locations bind, what Codex does, and that blocked locations override grants                                                                                                                                                                                                                                                                                                                            |
+| **Command sandbox**       | The status badge (**Ready**, **Setup required**, **Unavailable**, **Checking…**), **Check again**, on Windows **Set up sandbox**, and the cause when it cannot start                                                                                                                                                                                                                                                 |
+| **Locations**             | The workspace row with the badge **Trusted**, then your folders. A new row takes a **Folder path** or **Browse for folder**, **Trusted** or **Blocked**, and the kinds **Read**, **Write**, **Execute**. Adding a folder on one side removes it from the other side for those kinds. The path is saved as its real location. Empty: "Only the workspace is trusted. Add a folder to allow or block other locations." |
+| **Agents**                | One row each for the **Chat agent**, the **Voice agent** and **Scheduled tasks** with "Always allowed:" and the tools, or "Nothing allowed beyond the defaults". **Revoke all** removes every saved and timed allowance of that agent, and its tools go back to their defaults. Coding agents have no row                                                                                                            |
+| **Recent activity**       | The newest 100 tool uses: tool, agent, **Subagent** where it was one, the scope (**Read**, **Change**, **Command or outside service**, **Paid**), the time, up to 8 paths or sites, and the decision (**Allowed**, **Approved once**, **Allowed for 1 hour**, **Always allowed**, **Denied**, **Rejected**)                                                                                                          |
+| **Protected locations**   | The built-in list with the badge **Built in**, and the workspace's excluded folders                                                                                                                                                                                                                                                                                                                                  |
 
 Recent activity is kept in `<data>/settings/permission-uses.jsonl`. Past 1,000,000 bytes the file is cut to its last 1,000 lines, and lines older than the chat retention period are removed when one is set. With **Encrypt data on this device** on, each line is encrypted. Anonymous chats and sealed cases are not recorded. A coding agent adds one line per request, without paths.
 
@@ -281,14 +281,14 @@ Recent activity is kept in `<data>/settings/permission-uses.jsonl`. Past 1,000,0
 
 The system decides what any app may use. Kucedr lists these permissions under **System permissions**, each with its purpose, its state (**Allowed** or **Blocked**) and one button: **Allow…** while the system can still be asked, then **Open System Settings** or **Open Windows Settings**. "Allow only what you need: everything else works without it."
 
-| Row | macOS | Windows | Linux | What **Allow…** does |
-|---|---|---|---|---|
-| **Microphone** | Yes | Yes | No row | macOS asks. On Windows the app opens the device once |
-| **Camera** | Yes | Yes | No row | The same |
-| **Notifications** | Yes | No row | No row | Turns Kucedr's notifications on, so macOS asks, and shows a test notification |
-| **Local Network** | From macOS 15 | No row | No row | Opens a connection to the local link once, so macOS asks |
-| **Screen Recording** | Yes | No row | No row | Lists the screens once, so macOS asks |
-| **Files and folders** | Yes, in Settings only | No row | No row | Nothing to ask: the button opens System Settings, and macOS asks by itself when such a place is first opened |
+| Row                   | macOS                 | Windows | Linux  | What **Allow…** does                                                                                         |
+| --------------------- | --------------------- | ------- | ------ | ------------------------------------------------------------------------------------------------------------ |
+| **Microphone**        | Yes                   | Yes     | No row | macOS asks. On Windows the app opens the device once                                                         |
+| **Camera**            | Yes                   | Yes     | No row | The same                                                                                                     |
+| **Notifications**     | Yes                   | No row  | No row | Turns Kucedr's notifications on, so macOS asks, and shows a test notification                                |
+| **Local Network**     | From macOS 15         | No row  | No row | Opens a connection to the local link once, so macOS asks                                                     |
+| **Screen Recording**  | Yes                   | No row  | No row | Lists the screens once, so macOS asks                                                                        |
+| **Files and folders** | Yes, in Settings only | No row  | No row | Nothing to ask: the button opens System Settings, and macOS asks by itself when such a place is first opened |
 
 - macOS does not tell an app whether **Notifications** and **Local Network** are allowed, so these two rows never show a state.
 - When an administrator or parental controls block a permission on macOS, the row shows **Blocked** and says that Kucedr cannot ask for it.
@@ -314,23 +314,23 @@ The system decides what any app may use. Kucedr lists these permissions under **
 
 ## Implementation reference
 
-| Path | Holds |
-|---|---|
-| `src/main/agent/permissions/` | The resolver (`resolve_permission.ts`), rule types and matching (`permissions_types.ts`, `rule_matches.ts`, `within.ts`), defaults (`with_default_permissions.ts`), the conversion of old rules (`migrate_permissions.ts`, `normalize_permissions_schema.ts`, `literal_rule.ts`), protected, credential, settings and skill places (`protected.ts`, `credential_target.ts`, `config_target.ts`, `skills.ts`), broad folders (`broad.ts`), per-agent baselines (`decide.ts`), waiting requests (`permissions_pending.ts`), the activity log (`record.ts`, `uses.ts`) |
-| `src/main/agent/agent_store.ts`, `src/main/agent/agent_profiles.ts` | Reading and saving the folder rules per workspace; tool settings and defaults per agent |
-| `src/main/agent/runner/run_tool_call.ts`, `src/main/agent/runner/run_tools.ts` | The permission step of a call, the approval, what each answer stores; which tools a run is offered |
-| `src/main/agent/execution/capability.ts` | The calls that always ask |
-| `src/main/agent/sandbox.ts`, `src/main/agent/sandbox/` | The command sandbox, its policy per system, the proxy and the site list |
-| `src/main/agent/tools/core/bash.ts`, `src/main/agent/tools/core/process.ts` | The command tools and their arguments for more access |
-| `src/main/agent/files/` | Opening only the approved paths |
-| `src/main/agent/tools/mcp/closed.ts`, `src/main/mcp/mcp_tool_permission.ts` | The path check on MCP arguments; MCP tool settings |
-| `src/main/agent/realtime_voice/tool_runtime.ts` | Approvals in voice |
-| `src/main/bots/engines/model.ts`, `src/main/bots/harness.ts`, `src/main/bots/tools/serve.ts` | What a bot may run without asking; requests passed on from a bot's coding agent |
-| `src/main/coding/`, `src/main/coding/agents/`, `src/main/terminal/bot.ts` | Coding agents: modes, key stores, excluded folders, terminal flags |
-| `src/main/workspaces/excluded.ts`, `src/shared/workspaces_types.ts` | Excluded folders and their limit |
-| `src/main/shared/secret_stores.ts`, `src/main/coding/stores.ts` | Kucedr's key and sign-in stores |
-| `src/main/ipc/agent.ts`, `src/main/ipc/app.ts` | The handlers behind the page; the system permission requests |
-| `src/renderer/src/pages/settings/pages/permissions/`, `src/renderer/src/pages/settings/components/grants.ts`, `src/renderer/src/pages/settings/components/access.tsx` | **Settings › Permissions** and the system permission rows |
-| `src/renderer/src/pages/home/components/ToolPermissionCard.tsx` | The approval card |
-| `src/renderer/src/pages/start/components/SetupPermissionsStep.tsx` | The **Check permissions** step |
-| `resources/bwrap` | The launcher for the Linux sandbox |
+| Path                                                                                                                                                                  | Holds                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/main/agent/permissions/`                                                                                                                                         | The resolver (`resolve_permission.ts`), rule types and matching (`permissions_types.ts`, `rule_matches.ts`, `within.ts`), defaults (`with_default_permissions.ts`), the conversion of old rules (`migrate_permissions.ts`, `normalize_permissions_schema.ts`, `literal_rule.ts`), protected, credential, settings and skill places (`protected.ts`, `credential_target.ts`, `config_target.ts`, `skills.ts`), broad folders (`broad.ts`), per-agent baselines (`decide.ts`), waiting requests (`permissions_pending.ts`), the activity log (`record.ts`, `uses.ts`) |
+| `src/main/agent/agent_store.ts`, `src/main/agent/agent_profiles.ts`                                                                                                   | Reading and saving the folder rules per workspace; tool settings and defaults per agent                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `src/main/agent/runner/run_tool_call.ts`, `src/main/agent/runner/run_tools.ts`                                                                                        | The permission step of a call, the approval, what each answer stores; which tools a run is offered                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `src/main/agent/execution/capability.ts`                                                                                                                              | The calls that always ask                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `src/main/agent/sandbox.ts`, `src/main/agent/sandbox/`                                                                                                                | The command sandbox, its policy per system, the proxy and the site list                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `src/main/agent/tools/core/bash.ts`, `src/main/agent/tools/core/process.ts`                                                                                           | The command tools and their arguments for more access                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `src/main/agent/files/`                                                                                                                                               | Opening only the approved paths                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `src/main/agent/tools/mcp/closed.ts`, `src/main/mcp/mcp_tool_permission.ts`                                                                                           | The path check on MCP arguments; MCP tool settings                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `src/main/agent/realtime_voice/tool_runtime.ts`                                                                                                                       | Approvals in voice                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `src/main/bots/engines/model.ts`, `src/main/bots/harness.ts`, `src/main/bots/tools/serve.ts`                                                                          | What a bot may run without asking; requests passed on from a bot's coding agent                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `src/main/coding/`, `src/main/coding/agents/`, `src/main/terminal/bot.ts`                                                                                             | Coding agents: modes, key stores, excluded folders, terminal flags                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `src/main/workspaces/excluded.ts`, `src/shared/workspaces_types.ts`                                                                                                   | Excluded folders and their limit                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `src/main/shared/secret_stores.ts`, `src/main/coding/stores.ts`                                                                                                       | Kucedr's key and sign-in stores                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `src/main/ipc/agent.ts`, `src/main/ipc/app.ts`                                                                                                                        | The handlers behind the page; the system permission requests                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `src/renderer/src/pages/settings/pages/permissions/`, `src/renderer/src/pages/settings/components/grants.ts`, `src/renderer/src/pages/settings/components/access.tsx` | **Settings › Permissions** and the system permission rows                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `src/renderer/src/pages/home/components/ToolPermissionCard.tsx`                                                                                                       | The approval card                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `src/renderer/src/pages/start/components/SetupPermissionsStep.tsx`                                                                                                    | The **Check permissions** step                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `resources/bwrap`                                                                                                                                                     | The launcher for the Linux sandbox                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |

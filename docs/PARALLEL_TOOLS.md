@@ -16,11 +16,11 @@
 
 Measured from `~/.kucedr/sessions/*/run.jsonl`: all 388 runs and 2,172 model calls, read-only.
 
-| | All history (5.04 h) | Since 2026-11-12 (37 runs) |
-|---|---|---|
-| Model calls | **85%** | **78%**, of which 56% is waiting for the first token |
-| Tool execution (excluding approvals; `ask` included in the history column) | 10% | 18% |
-| Median turn | 4–13 s (by day) | 1.5–2 s, with a 60–71% prompt-cache hit rate |
+|                                                                            | All history (5.04 h) | Since 2026-11-12 (37 runs)                           |
+| -------------------------------------------------------------------------- | -------------------- | ---------------------------------------------------- |
+| Model calls                                                                | **85%**              | **78%**, of which 56% is waiting for the first token |
+| Tool execution (excluding approvals; `ask` included in the history column) | 10%                  | 18%                                                  |
+| Median turn                                                                | 4–13 s (by day)      | 1.5–2 s, with a 60–71% prompt-cache hit rate         |
 
 Most tools are fast. Median times: `bash` 92 ms, `read` 4 ms, `fetch_web_page` 18 ms, `use_web_browser` 12 ms, `search_web` 1.1 s. Only `create_image`/`create_video` (5–28 s), subagents and `ask` (user think time) take long. Those are rare, or can't be parallelized.
 
@@ -35,6 +35,7 @@ Today `runToolCalls` (`runner/run_tool_calls.ts:18`) runs them one by one.
 - The best single batches saved about 2 s each: two `search_web` calls, or 14 contact searches.
 
 What it would take to do it safely:
+
 - **Approvals:** two permission prompts can't be shown at once. Calls that need approval or `ask` must stay serial.
 - **Writes:** writes to overlapping paths have to serialize. The resource mutex already does this per path, but `bash` roots and file writes don't share keys.
 - **Event order:** the UI and the session history expect `tool_call_start`/`end` per call. Interleaved events need buffering, or the renderer has to accept interleaving.

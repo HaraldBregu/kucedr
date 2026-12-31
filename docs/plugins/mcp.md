@@ -2,11 +2,11 @@
 
 `mcp/` holds two kinds of server:
 
-| Shape | Kind | Read by |
-|---|---|---|
+| Shape                                    | Kind                                         | Read by                                                    |
+| ---------------------------------------- | -------------------------------------------- | ---------------------------------------------------------- |
 | `mcp/<id>/manifest.json` (no `mcp.json`) | Remote server, part of the plugin's provider | `readPluginMcpServers()`, see [providers.md](providers.md) |
-| `mcp/<id>/mcp.json` | Local server started as a process | the local MCP registry |
-| `mcp/servers.json` | Several local servers keyed by id | the local MCP registry |
+| `mcp/<id>/mcp.json`                      | Local server started as a process            | the local MCP registry                                     |
+| `mcp/servers.json`                       | Several local servers keyed by id            | the local MCP registry                                     |
 
 ## Discovery roots
 
@@ -21,18 +21,18 @@
 
 Parsed by `parseLocalMcpServer()` (`mcp_local_parse.ts`):
 
-| Field | Rule |
-|---|---|
-| `id` | Optional in `mcp.json`, where it defaults to the folder name; in `servers.json` the key is always the id. Lowercase kebab-case. |
-| `type` | `stdio` (default). `http` is allowed only in `servers.json` entries, and then needs `url`. |
-| `command` | Required for stdio. |
-| `args` | String array. |
-| `env` | String → string object. |
-| `cwd` | String, resolved against the server folder. Defaults to that folder; for `servers.json` it is `mcp/`. |
-| `name` | Display name. |
-| `require_approval` | `always` or `never`. |
-| `enabled` | Boolean. |
-| `defer_loading` | Boolean. `false` loads the server's tools from the start of every run. |
+| Field              | Rule                                                                                                                            |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| `id`               | Optional in `mcp.json`, where it defaults to the folder name; in `servers.json` the key is always the id. Lowercase kebab-case. |
+| `type`             | `stdio` (default). `http` is allowed only in `servers.json` entries, and then needs `url`.                                      |
+| `command`          | Required for stdio.                                                                                                             |
+| `args`             | String array.                                                                                                                   |
+| `env`              | String → string object.                                                                                                         |
+| `cwd`              | String, resolved against the server folder. Defaults to that folder; for `servers.json` it is `mcp/`.                           |
+| `name`             | Display name.                                                                                                                   |
+| `require_approval` | `always` or `never`.                                                                                                            |
+| `enabled`          | Boolean.                                                                                                                        |
+| `defer_loading`    | Boolean. `false` loads the server's tools from the start of every run.                                                          |
 
 ```json
 // mcp/servers.json

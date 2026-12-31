@@ -6,18 +6,18 @@ Each `apps/<app-id>/` folder is one HTML app. The folder name is the app id: low
 
 `apps/<id>/manifest.json`, validated by `isAppManifest()` (`src/main/apps/app_manifest_validate.ts`):
 
-| Field | Required | Notes |
-|---|---|---|
-| `title` | yes | Non-empty. |
-| `description` | yes | Non-empty. |
-| `handle` | no | `@name` (letters, digits, `.`, `_`, `-`). |
-| `author` | no | Non-empty string. |
-| `mode` | no | One of `APP_MODES` (`src/shared/installed_app_types.ts`): `extension` (inside Kucedr, the default), `window` (its own window) or `both`. |
-| `metadata.version` | yes | Non-empty. |
-| `metadata.category` | yes | Non-empty, e.g. `games`, `productivity`. |
-| `metadata.entry` | yes | Relative path to the `.html` entry. |
-| `metadata.image` | no | Relative path to the app icon: `avif`, `jpg`, `jpeg`, `png`, `svg` or `webp`. |
-| `window` | no | Window options checked by `isAppWindowSettings()`: `width`, `height`, `minWidth`, `minHeight`, `resizable`, `maximizable`, `frame`, `transparent`, `alwaysOnTop`, `type` (`normal`, `panel`, `toolbar`), `titleBarStyle` (`hidden`, `hiddenInset`, `default`). |
+| Field               | Required | Notes                                                                                                                                                                                                                                                          |
+| ------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `title`             | yes      | Non-empty.                                                                                                                                                                                                                                                     |
+| `description`       | yes      | Non-empty.                                                                                                                                                                                                                                                     |
+| `handle`            | no       | `@name` (letters, digits, `.`, `_`, `-`).                                                                                                                                                                                                                      |
+| `author`            | no       | Non-empty string.                                                                                                                                                                                                                                              |
+| `mode`              | no       | One of `APP_MODES` (`src/shared/installed_app_types.ts`): `extension` (inside Kucedr, the default), `window` (its own window) or `both`.                                                                                                                       |
+| `metadata.version`  | yes      | Non-empty.                                                                                                                                                                                                                                                     |
+| `metadata.category` | yes      | Non-empty, e.g. `games`, `productivity`.                                                                                                                                                                                                                       |
+| `metadata.entry`    | yes      | Relative path to the `.html` entry.                                                                                                                                                                                                                            |
+| `metadata.image`    | no       | Relative path to the app icon: `avif`, `jpg`, `jpeg`, `png`, `svg` or `webp`.                                                                                                                                                                                  |
+| `window`            | no       | Window options checked by `isAppWindowSettings()`: `width`, `height`, `minWidth`, `minHeight`, `resizable`, `maximizable`, `frame`, `transparent`, `alwaysOnTop`, `type` (`normal`, `panel`, `toolbar`), `titleBarStyle` (`hidden`, `hiddenInset`, `default`). |
 
 Without `window`, an app opens 820×640 with a minimum of 620×480 (`APP_WINDOW_DEFAULTS` in `src/shared/app_window_settings.ts`).
 
@@ -30,8 +30,20 @@ Example (`bootstrap/apps/notes/manifest.json`):
 	"title": "Notes",
 	"description": "…",
 	"mode": "window",
-	"metadata": { "version": "1.0.0", "category": "productivity", "entry": "index.html", "image": "icon.svg" },
-	"window": { "width": 820, "height": 560, "resizable": true, "frame": true, "transparent": false, "titleBarStyle": "hidden" }
+	"metadata": {
+		"version": "1.0.0",
+		"category": "productivity",
+		"entry": "index.html",
+		"image": "icon.svg"
+	},
+	"window": {
+		"width": 820,
+		"height": 560,
+		"resizable": true,
+		"frame": true,
+		"transparent": false,
+		"titleBarStyle": "hidden"
+	}
 }
 ```
 
@@ -51,9 +63,9 @@ An app is skipped if its manifest is invalid or its entry file is missing. Icons
 
 An app's files stay in the plugin folder: `appDirectory(id)` (`src/main/apps/app_directory.ts`) resolves to it, and the `kucedr-app://` protocol (`src/main/protocol.ts`) serves the app from there. What belongs to the user is kept outside the plugin, so it outlives a plugin update:
 
-| Path | Holds |
-|---|---|
-| `~/.kucedr/apps/<id>/data/` | The app's own key-value store (`store.json`) and files (`files/`) |
+| Path                              | Holds                                                                         |
+| --------------------------------- | ----------------------------------------------------------------------------- |
+| `~/.kucedr/apps/<id>/data/`       | The app's own key-value store (`store.json`) and files (`files/`)             |
 | `~/.kucedr/apps/<id>/window.json` | The window settings the user changed on the app's page in **Settings › Apps** |
 
 ## Install and removal

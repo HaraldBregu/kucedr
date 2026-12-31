@@ -25,12 +25,12 @@ is described in [Supabase back end](SUPABASE.md).
 
 The same form appears in four places.
 
-| Place | How it opens |
-| --- | --- |
-| Start window | The account step of first-run setup. **Skip** goes on without an account; see [First-run setup](ui/START.md) |
-| **Settings › Account** (`/settings/account`) | **Login** opens the form in a dialog |
-| **Settings › Providers** and the Kucedr plugin's page | The Kucedr card shows **Sign in to Kucedr** while signed out |
-| A chat on a Kucedr model | A card **Sign in to Kucedr** with **Sign in and retry**, when the sign-in is missing or has expired |
+| Place                                                 | How it opens                                                                                                 |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Start window                                          | The account step of first-run setup. **Skip** goes on without an account; see [First-run setup](ui/START.md) |
+| **Settings › Account** (`/settings/account`)          | **Login** opens the form in a dialog                                                                         |
+| **Settings › Providers** and the Kucedr plugin's page | The Kucedr card shows **Sign in to Kucedr** while signed out                                                 |
+| A chat on a Kucedr model                              | A card **Sign in to Kucedr** with **Sign in and retry**, when the sign-in is missing or has expired          |
 
 The form has four states, titled **Sign in to Kucedr**, **Create your Kucedr account**, **Reset
 your password** and **Choose a new password**.
@@ -58,14 +58,14 @@ app stays signed out.
 
 ### Account states
 
-| State | Meaning |
-| --- | --- |
-| `loading` | The app is restoring the session. The Start window's button shows **Checking your session…** |
-| `unconfigured` | The build has no account service. The form shows **Kucedr account services are unavailable** |
-| `signedOut` | No session |
-| `confirmationRequired` | An account was created and waits for the confirmation link |
-| `signedIn` | A session exists. Only this state gives a user ID and an access token |
-| `recovery` | A recovery link was opened; only a new password can be set |
+| State                  | Meaning                                                                                      |
+| ---------------------- | -------------------------------------------------------------------------------------------- |
+| `loading`              | The app is restoring the session. The Start window's button shows **Checking your session…** |
+| `unconfigured`         | The build has no account service. The form shows **Kucedr account services are unavailable** |
+| `signedOut`            | No session                                                                                   |
+| `confirmationRequired` | An account was created and waits for the confirmation link                                   |
+| `signedIn`             | A session exists. Only this state gives a user ID and an access token                        |
+| `recovery`             | A recovery link was opened; only a new password can be set                                   |
 
 ### One account per app profile
 
@@ -104,16 +104,16 @@ with the other providers and needs no key: the key of every call is the access t
 signed-in account. Only a plugin that comes with the app may use this kind of authentication; any
 other plugin that declares it is refused. The plugin also ships the skill `google-search`.
 
-| Model | Kind |
-| --- | --- |
-| GPT-5.4 Mini (`openai/gpt-5.4-mini`) | Chat; the provider's default chat model |
-| GPT-6 Luna (`openai/gpt-6-luna`) | Chat |
-| DeepSeek V4.1 Flash 1214 (`deepseek/deepseek-v4.1-flash-1214`) | Chat |
-| Mistral 5 Nano (`mistralai/mistral-5-nano`) | Chat |
-| TTS-1 HD (`tts-1-hd`) | Speech |
-| GPT-4o Mini Transcribe (`gpt-4o-mini-transcribe`) | Transcription |
-| GPT Image 2.6 Flare (`gpt-image-2.6-flare`) | Images |
-| GPT Realtime 2.1 Mini (`gpt-realtime-2.1-mini`) | Realtime voice |
+| Model                                                          | Kind                                    |
+| -------------------------------------------------------------- | --------------------------------------- |
+| GPT-5.4 Mini (`openai/gpt-5.4-mini`)                           | Chat; the provider's default chat model |
+| GPT-6 Luna (`openai/gpt-6-luna`)                               | Chat                                    |
+| DeepSeek V4.1 Flash 1214 (`deepseek/deepseek-v4.1-flash-1214`) | Chat                                    |
+| Mistral 5 Nano (`mistralai/mistral-5-nano`)                    | Chat                                    |
+| TTS-1 HD (`tts-1-hd`)                                          | Speech                                  |
+| GPT-4o Mini Transcribe (`gpt-4o-mini-transcribe`)              | Transcription                           |
+| GPT Image 2.6 Flare (`gpt-image-2.6-flare`)                    | Images                                  |
+| GPT Realtime 2.1 Mini (`gpt-realtime-2.1-mini`)                | Realtime voice                          |
 
 Calls go to a gateway on Kucedr's servers, the function `kucedr-ai`. It checks the account, serves
 only the models in this table, forwards chat calls to OpenRouter and all other calls to OpenAI with
@@ -125,13 +125,13 @@ the gateway, which charges it.
 
 The gateway refuses a call with one of these answers.
 
-| Answer | When |
-| --- | --- |
-| "Sign in to Kucedr to use this model" | No valid sign-in |
-| "Confirm your email to use Kucedr models" | The account's email is not confirmed |
-| "This model is not available on Kucedr" | The model is not in the gateway's list |
+| Answer                                                                                        | When                                                                                                                                                                                                                                       |
+| --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| "Sign in to Kucedr to use this model"                                                         | No valid sign-in                                                                                                                                                                                                                           |
+| "Confirm your email to use Kucedr models"                                                     | The account's email is not confirmed                                                                                                                                                                                                       |
+| "This model is not available on Kucedr"                                                       | The model is not in the gateway's list                                                                                                                                                                                                     |
 | "Not enough Kucedr tokens left. Buy credits in Settings > Account, or wait until 2027-01-01." | Nothing is left of the month's tokens and the credits. The date is the first day of the next month. Where credits are not on sale the sentence only says to wait. In a chat a **Buy credits** button under it opens **Settings › Account** |
-| "Kucedr models are not available right now" | The server has no key for the model provider, or the provider refuses or rate-limits the server's key |
+| "Kucedr models are not available right now"                                                   | The server has no key for the model provider, or the provider refuses or rate-limits the server's key                                                                                                                                      |
 
 ## Kucedr tokens
 
@@ -158,11 +158,11 @@ Credits are Kucedr tokens the user buys. They are used only after the monthly to
 expire. The **Credits** section of **Settings › Account** appears when the server offers packs or
 the account has purchases; the server offers packs only when payments are set up on it.
 
-| Pack | Tokens | Price, tax included |
-| --- | --- | --- |
-| `small` | 3,000,000 | 5.00 EUR |
-| `medium` | 6,500,000 | 10.00 EUR |
-| `large` | 14,000,000 | 20.00 EUR |
+| Pack     | Tokens     | Price, tax included |
+| -------- | ---------- | ------------------- |
+| `small`  | 3,000,000  | 5.00 EUR            |
+| `medium` | 6,500,000  | 10.00 EUR           |
+| `large`  | 14,000,000 | 20.00 EUR           |
 
 1. Choose a pack; the smallest is chosen at first, and **Best value** marks the lowest price per
    token. **Continue to payment** asks the server for a payment page. The account needs a confirmed
@@ -189,13 +189,13 @@ them.
 Route `/settings/account`. Signed out, the page shows the **Login** button and the **Activity**
 section only.
 
-| Section | Rows |
-| --- | --- |
+| Section          | Rows                                                                                                                                                                                                    |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Plan & usage** | **Monthly tokens**, a bar with what is left and the reset date, then **Used this month** with the use by kind: **Chat**, **Voice**, **Transcription**, **Images**; a kind that was not used is left out |
-| **Credits** | **Balance**, the packs to choose from, the total with **Continue to payment**, then **Past purchases** |
-| **Activity** | A calendar heatmap of events per day, with the ranges **Until today**, **Current year ({{year}})** and **Last year ({{year}})** |
-| **Identity** | **Status** (**Signed in**), **Email**, **Account ID** |
-| **Session** | **Sign out** |
+| **Credits**      | **Balance**, the packs to choose from, the total with **Continue to payment**, then **Past purchases**                                                                                                  |
+| **Activity**     | A calendar heatmap of events per day, with the ranges **Until today**, **Current year ({{year}})** and **Last year ({{year}})**                                                                         |
+| **Identity**     | **Status** (**Signed in**), **Email**, **Account ID**                                                                                                                                                   |
+| **Session**      | **Sign out**                                                                                                                                                                                            |
 
 - **Activity** is counted on the device from the app's own log files, one figure per day. It needs
   no account and sends nothing. Because log files older than 30 days are removed at start, the
@@ -208,12 +208,12 @@ section only.
 
 ## Where else the figures show
 
-| Place | What it shows |
-| --- | --- |
-| Sidebar footer, button **Kucedr usage** | Signed in only. The tooltip shows the percentage left, "{{remaining}} of {{total}} tokens left", the tokens in credits when there are any, and the reset date. A click opens **Settings › Account** |
-| Under the prompt of a chat and of a bot chat | "{{amount}} Kucedr tokens", when the chat used a Kucedr model |
-| Background tasks | The same figure at the end of a task's spend text, in the task lists, the task details and the Activity bell |
-| **Settings › Usage** (`/settings/usage`) | Model cost in US dollars for every provider, not only Kucedr; see [Settings](ui/SETTINGS.md) |
+| Place                                        | What it shows                                                                                                                                                                                       |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sidebar footer, button **Kucedr usage**      | Signed in only. The tooltip shows the percentage left, "{{remaining}} of {{total}} tokens left", the tokens in credits when there are any, and the reset date. A click opens **Settings › Account** |
+| Under the prompt of a chat and of a bot chat | "{{amount}} Kucedr tokens", when the chat used a Kucedr model                                                                                                                                       |
+| Background tasks                             | The same figure at the end of a task's spend text, in the task lists, the task details and the Activity bell                                                                                        |
+| **Settings › Usage** (`/settings/usage`)     | Model cost in US dollars for every provider, not only Kucedr; see [Settings](ui/SETTINGS.md)                                                                                                        |
 
 The figure of a chat or a task is worked out on the device from the cost of its calls, not asked
 from the server, so it can differ slightly from what the server charged. The figures in
@@ -224,13 +224,13 @@ from the server, so it can differ slightly from what the server charged. The fig
 Kucedr's account service runs on Supabase. **Settings › Privacy** lists it under **Configured data
 destinations** as **Account**; see [Privacy](PRIVACY.md).
 
-| What | Where it goes | What the server keeps |
-| --- | --- | --- |
-| Email address and password | The account service. Signing in with Google also contacts Google | The account |
-| A request to a Kucedr model: the prompt, the conversation context and attached files, text to speak, a recording to transcribe, an image prompt | Through the gateway to OpenRouter (chat) or OpenAI (everything else) | One usage row per call: kind, model, tokens charged, cost and time. No request and no reply |
-| A realtime voice conversation on the Kucedr model | Straight from the app to OpenAI. The gateway gets the token counts of each response | One usage row per response |
-| A credit purchase | Stripe, which receives the account's email address and ID and takes the payment | The purchase: Stripe's ids of the payment, the tokens, amount, currency and the refunded share |
-| Bot network tasks and replies, when the bot network is on | Through the account service while both apps are open | Nothing; the server could read them on the way |
+| What                                                                                                                                            | Where it goes                                                                       | What the server keeps                                                                          |
+| ----------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Email address and password                                                                                                                      | The account service. Signing in with Google also contacts Google                    | The account                                                                                    |
+| A request to a Kucedr model: the prompt, the conversation context and attached files, text to speak, a recording to transcribe, an image prompt | Through the gateway to OpenRouter (chat) or OpenAI (everything else)                | One usage row per call: kind, model, tokens charged, cost and time. No request and no reply    |
+| A realtime voice conversation on the Kucedr model                                                                                               | Straight from the app to OpenAI. The gateway gets the token counts of each response | One usage row per response                                                                     |
+| A credit purchase                                                                                                                               | Stripe, which receives the account's email address and ID and takes the payment     | The purchase: Stripe's ids of the payment, the tokens, amount, currency and the refunded share |
+| Bot network tasks and replies, when the bot network is on                                                                                       | Through the account service while both apps are open                                | Nothing; the server could read them on the way                                                 |
 
 Nothing else leaves the device because of the account:
 
@@ -243,18 +243,18 @@ Nothing else leaves the device because of the account:
 
 ## Limits
 
-| Limit | Value |
-| --- | --- |
-| Email address | At most 254 characters |
-| New password | 8 to 1024 characters |
-| Wait for the session at start | 3 seconds, then the saved session is used |
-| Wait for the server at sign-out | 5 seconds |
-| Sign-in link | At most 4096 characters; its code at most 2048 |
-| Monthly allowance (default in the database setup) | 10,000,000 tokens |
-| Reserved before a call | Up to 200,000 tokens |
-| Realtime voice key from the gateway | Valid 60 seconds |
-| Purchases listed | The last 100 |
-| Balance checks after **Continue to payment** | Every 3 seconds, at most 10 |
+| Limit                                             | Value                                          |
+| ------------------------------------------------- | ---------------------------------------------- |
+| Email address                                     | At most 254 characters                         |
+| New password                                      | 8 to 1024 characters                           |
+| Wait for the session at start                     | 3 seconds, then the saved session is used      |
+| Wait for the server at sign-out                   | 5 seconds                                      |
+| Sign-in link                                      | At most 4096 characters; its code at most 2048 |
+| Monthly allowance (default in the database setup) | 10,000,000 tokens                              |
+| Reserved before a call                            | Up to 200,000 tokens                           |
+| Realtime voice key from the gateway               | Valid 60 seconds                               |
+| Purchases listed                                  | The last 100                                   |
+| Balance checks after **Continue to payment**      | Every 3 seconds, at most 10                    |
 
 - A build made without the address and key of an account service has no account features: the
   form shows **Kucedr account services are unavailable** and the Kucedr models cannot be used.
@@ -268,21 +268,21 @@ Nothing else leaves the device because of the account:
 
 ## Implementation reference
 
-| Path | Role |
-| --- | --- |
-| `src/main/cloud/service.ts` | `AuthService`: account states, sign-in, sign-up, deep link, sign-out, profile binding |
-| `src/main/cloud/supabase/auth.ts`, `client.ts` | Supabase Auth adapter: PKCE, restore with its 3-second wait, sign-out with its 5-second wait |
-| `src/main/cloud/session.ts`, `binding.ts` | Encrypted session store and the account of the profile, both in `settings/account.json` |
-| `src/main/cloud/token.ts` | The access token as the key of `account` providers; `accountRestored()` |
-| `src/main/cloud/config.ts`, `environment.ts` | Build configuration of the account service |
-| `src/main/cloud/links.ts`, `callback.ts` | Queues for `kucedr://auth/callback` and `kucedr://credits` |
-| `src/main/cloud/supabase/usage.ts`, `credits.ts`, `checkout.ts` | Usage, packs and purchases, payment page |
-| `src/main/ipc/auth.ts`, `src/shared/auth_types.ts` | IPC `auth:*` behind `window.auth`, input rules, shared types |
-| `src/main/models/adapters/realtime_voice/account.ts` | Realtime voice on the account model |
-| `src/main/agent/session/credits.ts`, `spent.ts` | Kucedr tokens of a chat and of a task |
-| `src/renderer/src/contexts/AuthContext.tsx` | Account state in the window, the remembered **Skip** |
-| `src/renderer/src/pages/start/components/AuthStep.tsx`, `src/renderer/src/components/app/SignIn.tsx` | The form and its dialog |
-| `src/renderer/src/pages/settings/pages/account/` | **Settings › Account**: `Page.tsx`, `Plan.tsx`, `Credits.tsx`, `Packs.tsx`, `Payment.tsx`, `Purchases.tsx`, `Activity.tsx`, `Header.tsx` |
-| `src/renderer/src/components/app/SidebarFooter.tsx`, `src/renderer/src/pages/home/Usage.tsx` | Sidebar gauge, token figure under a chat |
-| `resources/plugins/kucedr/` | The Kucedr provider plugin and its models |
-| `supabase/functions/kucedr-ai`, `credits`, `stripe-webhook`; `supabase/migrations/` | Server side; see [Supabase back end](SUPABASE.md) |
+| Path                                                                                                 | Role                                                                                                                                     |
+| ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/main/cloud/service.ts`                                                                          | `AuthService`: account states, sign-in, sign-up, deep link, sign-out, profile binding                                                    |
+| `src/main/cloud/supabase/auth.ts`, `client.ts`                                                       | Supabase Auth adapter: PKCE, restore with its 3-second wait, sign-out with its 5-second wait                                             |
+| `src/main/cloud/session.ts`, `binding.ts`                                                            | Encrypted session store and the account of the profile, both in `settings/account.json`                                                  |
+| `src/main/cloud/token.ts`                                                                            | The access token as the key of `account` providers; `accountRestored()`                                                                  |
+| `src/main/cloud/config.ts`, `environment.ts`                                                         | Build configuration of the account service                                                                                               |
+| `src/main/cloud/links.ts`, `callback.ts`                                                             | Queues for `kucedr://auth/callback` and `kucedr://credits`                                                                               |
+| `src/main/cloud/supabase/usage.ts`, `credits.ts`, `checkout.ts`                                      | Usage, packs and purchases, payment page                                                                                                 |
+| `src/main/ipc/auth.ts`, `src/shared/auth_types.ts`                                                   | IPC `auth:*` behind `window.auth`, input rules, shared types                                                                             |
+| `src/main/models/adapters/realtime_voice/account.ts`                                                 | Realtime voice on the account model                                                                                                      |
+| `src/main/agent/session/credits.ts`, `spent.ts`                                                      | Kucedr tokens of a chat and of a task                                                                                                    |
+| `src/renderer/src/contexts/AuthContext.tsx`                                                          | Account state in the window, the remembered **Skip**                                                                                     |
+| `src/renderer/src/pages/start/components/AuthStep.tsx`, `src/renderer/src/components/app/SignIn.tsx` | The form and its dialog                                                                                                                  |
+| `src/renderer/src/pages/settings/pages/account/`                                                     | **Settings › Account**: `Page.tsx`, `Plan.tsx`, `Credits.tsx`, `Packs.tsx`, `Payment.tsx`, `Purchases.tsx`, `Activity.tsx`, `Header.tsx` |
+| `src/renderer/src/components/app/SidebarFooter.tsx`, `src/renderer/src/pages/home/Usage.tsx`         | Sidebar gauge, token figure under a chat                                                                                                 |
+| `resources/plugins/kucedr/`                                                                          | The Kucedr provider plugin and its models                                                                                                |
+| `supabase/functions/kucedr-ai`, `credits`, `stripe-webhook`; `supabase/migrations/`                  | Server side; see [Supabase back end](SUPABASE.md)                                                                                        |

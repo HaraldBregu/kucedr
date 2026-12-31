@@ -9,18 +9,18 @@ end lists every folder.
 
 ## Process and service boundaries
 
-| Layer | Responsibility | Source |
-| --- | --- | --- |
-| Main entry | Single-instance lock, the `kucedr://` protocol client, the brokers for account, plugin and credit links, and recovery of a restore or a plugin install that was cut short; then loads the runtime | `src/main/index.ts` |
-| Runtime | Windows, menu, tray, shortcuts, IPC registration, schedules, updater, and shutdown | `src/main/runtime.ts` |
-| Composition root | Creates the agent, bot, coding, voice, app, account, backup, terminal, and window services by hand, without a container | `src/main/bootstrap.ts` |
-| Main IPC | Registers operations and validates access to privileged services | `src/main/ipc` |
-| Preload | Exposes typed capabilities through Electron context bridges | `src/preload/index.ts` |
-| Renderer | React pages, settings, chat, voice, localization, and interaction state | `src/renderer/src` |
-| Shared contracts | Types, IPC channel names, and serialization shared across processes | `src/shared` |
-| Bots | The bots' own harness, apart from the main agent's; see [Bots](#bots) | `src/main/bots` |
-| Agents daemon | Runs the terminals' programs and the coding-agent turns apart from the app, so they go on when it quits (not on Windows) | `src/main/daemon` |
-| Utility processes | Run channels, the backup and vector database scripts, and the coding-agent turns the agents daemon does not take, outside the main process | `src/main/coding/host/worker.ts`, `src/main/channels/start.ts`, `src/main/backup/fork.ts`, `src/main/database/fork.ts` |
+| Layer             | Responsibility                                                                                                                                                                                    | Source                                                                                                                 |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Main entry        | Single-instance lock, the `kucedr://` protocol client, the brokers for account, plugin and credit links, and recovery of a restore or a plugin install that was cut short; then loads the runtime | `src/main/index.ts`                                                                                                    |
+| Runtime           | Windows, menu, tray, shortcuts, IPC registration, schedules, updater, and shutdown                                                                                                                | `src/main/runtime.ts`                                                                                                  |
+| Composition root  | Creates the agent, bot, coding, voice, app, account, backup, terminal, and window services by hand, without a container                                                                           | `src/main/bootstrap.ts`                                                                                                |
+| Main IPC          | Registers operations and validates access to privileged services                                                                                                                                  | `src/main/ipc`                                                                                                         |
+| Preload           | Exposes typed capabilities through Electron context bridges                                                                                                                                       | `src/preload/index.ts`                                                                                                 |
+| Renderer          | React pages, settings, chat, voice, localization, and interaction state                                                                                                                           | `src/renderer/src`                                                                                                     |
+| Shared contracts  | Types, IPC channel names, and serialization shared across processes                                                                                                                               | `src/shared`                                                                                                           |
+| Bots              | The bots' own harness, apart from the main agent's; see [Bots](#bots)                                                                                                                             | `src/main/bots`                                                                                                        |
+| Agents daemon     | Runs the terminals' programs and the coding-agent turns apart from the app, so they go on when it quits (not on Windows)                                                                          | `src/main/daemon`                                                                                                      |
+| Utility processes | Run channels, the backup and vector database scripts, and the coding-agent turns the agents daemon does not take, outside the main process                                                        | `src/main/coding/host/worker.ts`, `src/main/channels/start.ts`, `src/main/backup/fork.ts`, `src/main/database/fork.ts` |
 
 `electron.vite.config.ts` builds three main bundles (`index`, the app; `coder`, the coding-agent
 worker; `agents`, the agents daemon), one preload bundle, and five renderer pages.
@@ -40,14 +40,14 @@ context isolation and web security on and Node integration off, whatever the cal
 loads the one preload script into each page. [Desktop](ui/DESKTOP.md) describes the windows as the
 user sees them.
 
-| Window | Page | React entry | Created in | When it closes |
-| --- | --- | --- | --- | --- |
-| Start | `index.html`, route `/start` | `Main.tsx` | `src/main/create_window.ts` | Fixed at 880 × 680; closes when the main window opens |
-| Main | `index.html`, hash router | `Main.tsx`, `router.tsx` | `src/main/create_window.ts` | The first one hides and the app keeps running; the others, opened with **File › New Window** or for another workspace, close |
-| Bots | `bots.html` | `Bots.tsx` | `src/main/bots_window.ts` | Hides, and closes after about a minute with nothing running in it |
-| Browser | `browser.html` | `Browser.tsx` | `src/main/browser_window.ts` | One per workspace; closing it puts the browser back beside the chat |
-| Channels | `channels.html` | `Channels.tsx` | `src/main/channels_window.ts` | Closes; nothing runs in it |
-| Plugin app | `app.html` | `AppWindow.tsx` | `src/main/apps/app_render.ts` | Closes; the app's own page is a `WebContentsView` inside it |
+| Window     | Page                         | React entry              | Created in                    | When it closes                                                                                                               |
+| ---------- | ---------------------------- | ------------------------ | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Start      | `index.html`, route `/start` | `Main.tsx`               | `src/main/create_window.ts`   | Fixed at 880 × 680; closes when the main window opens                                                                        |
+| Main       | `index.html`, hash router    | `Main.tsx`, `router.tsx` | `src/main/create_window.ts`   | The first one hides and the app keeps running; the others, opened with **File › New Window** or for another workspace, close |
+| Bots       | `bots.html`                  | `Bots.tsx`               | `src/main/bots_window.ts`     | Hides, and closes after about a minute with nothing running in it                                                            |
+| Browser    | `browser.html`               | `Browser.tsx`            | `src/main/browser_window.ts`  | One per workspace; closing it puts the browser back beside the chat                                                          |
+| Channels   | `channels.html`              | `Channels.tsx`           | `src/main/channels_window.ts` | Closes; nothing runs in it                                                                                                   |
+| Plugin app | `app.html`                   | `AppWindow.tsx`          | `src/main/apps/app_render.ts` | Closes; the app's own page is a `WebContentsView` inside it                                                                  |
 
 The main window's routes are in `src/renderer/src/router.tsx`: `/start`, `/home`,
 `/bots/:botId/:sessionId`, `/workspace`, `/library`, `/tasks/:taskId/:sessionId?`,
@@ -64,28 +64,28 @@ its own, `persist:kucedr-apps`; see [Apps](APPS.md).
 types in `src/shared/api_types.ts`, and the `{ success, data | error }` envelope in
 `src/shared/ipc_types.ts`.
 
-| On `window` | Reaches |
-| --- | --- |
-| `app` | App settings and state, the lock, device encryption, channels, per-app stores, updates, dialogs and folders |
-| `win` | The window itself: size, zoom, menus, confirmations, the navigation bar, and opening the other windows |
-| `agent` | Chats of the main agent and the bots: send, stop, follow-ups, approvals, the chat list, spend, and git for a chat's folder |
-| `bots` | Bots: create, change, move, start, their chats, tasks, memory, and the board |
-| `tasks` | The assistant's background tasks, their history, inbox, proposals and webhooks |
-| `coding`, `coder` | Coding agents: list, settings, keys, sign-in, and the activity of their sessions (both names are one object) |
-| `terminalAPI` | Terminal sessions: create, write, resize, end, and their output |
-| `browserPane` | The browser: tabs, commands, bookmarks, history, passwords, and imports |
-| `workspaces` | Workspaces: list, create, switch, excluded folders, and sealed cases |
-| `library` | The Library's files and folders |
-| `memory` | Memory settings and records |
-| `skills`, `mcp` | Skills and their sources; MCP servers, their tools, tests and sign-ins |
-| `plugins`, `scripts`, `apps` | Plugins and the catalogue; plugin scripts, their frames and runs; plugin apps |
-| `models`, `provider`, `services` | Model calls by kind and the chosen model of each; provider keys, model lists and sign-ins; services plugins bring |
-| `search`, `database`, `storage` | Web search engines; the vector database; the folder backup |
-| `recorder` | Microphone, camera and screen recording |
-| `auth` | The Kucedr account: sign-in, usage and credits |
-| `events` | Work events of bots and tasks |
-| `dataControls` | Storage usage, export, deletion, and chat retention |
-| `drive`, `cloud` | The Drive client, of which the pages call only `status()`; account records, which no page calls |
+| On `window`                      | Reaches                                                                                                                    |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `app`                            | App settings and state, the lock, device encryption, channels, per-app stores, updates, dialogs and folders                |
+| `win`                            | The window itself: size, zoom, menus, confirmations, the navigation bar, and opening the other windows                     |
+| `agent`                          | Chats of the main agent and the bots: send, stop, follow-ups, approvals, the chat list, spend, and git for a chat's folder |
+| `bots`                           | Bots: create, change, move, start, their chats, tasks, memory, and the board                                               |
+| `tasks`                          | The assistant's background tasks, their history, inbox, proposals and webhooks                                             |
+| `coding`, `coder`                | Coding agents: list, settings, keys, sign-in, and the activity of their sessions (both names are one object)               |
+| `terminalAPI`                    | Terminal sessions: create, write, resize, end, and their output                                                            |
+| `browserPane`                    | The browser: tabs, commands, bookmarks, history, passwords, and imports                                                    |
+| `workspaces`                     | Workspaces: list, create, switch, excluded folders, and sealed cases                                                       |
+| `library`                        | The Library's files and folders                                                                                            |
+| `memory`                         | Memory settings and records                                                                                                |
+| `skills`, `mcp`                  | Skills and their sources; MCP servers, their tools, tests and sign-ins                                                     |
+| `plugins`, `scripts`, `apps`     | Plugins and the catalogue; plugin scripts, their frames and runs; plugin apps                                              |
+| `models`, `provider`, `services` | Model calls by kind and the chosen model of each; provider keys, model lists and sign-ins; services plugins bring          |
+| `search`, `database`, `storage`  | Web search engines; the vector database; the folder backup                                                                 |
+| `recorder`                       | Microphone, camera and screen recording                                                                                    |
+| `auth`                           | The Kucedr account: sign-in, usage and credits                                                                             |
+| `events`                         | Work events of bots and tasks                                                                                              |
+| `dataControls`                   | Storage usage, export, deletion, and chat retention                                                                        |
+| `drive`, `cloud`                 | The Drive client, of which the pages call only `status()`; account records, which no page calls                            |
 
 Handlers live in `src/main/ipc`, one module per domain. `src/main/ipc/core` holds registration, the
 error envelope, and the sender checks: `TrustedRenderer` answers only the main frame of an app page
@@ -100,22 +100,22 @@ workspace of the window that called it (`src/main/ipc/core/error_handler.ts`).
 `bootstrapServices()` in `src/main/bootstrap.ts` creates these once and hands them to the IPC modules
 and the runtime.
 
-| Service | What it owns | Source |
-| --- | --- | --- |
-| `Agent` | The main agent: its chats, runs, background tasks and channel chats | `src/main/agent/agent.ts` |
-| `BotHarness` | The bots: their chats, runs, jobs, tasks, terminals and the board | `src/main/bots/harness.ts` |
-| `EveryChat` | Picks the harness a chat belongs to, for windows, settings and wakes | `src/main/chats.ts` |
-| `Coding`, `CodingSessions` | Coding agents and the sessions they run | `src/main/coding` |
-| `PtyManager` | Terminal sessions, in the app or in the agents daemon | `src/main/terminal/manager.ts` |
-| `AgentsDaemon` | The client of the agents daemon | `src/main/daemon/client.ts` |
-| Realtime voice manager | Voice sessions per window | `src/main/agent/realtime_voice` |
-| `ExecSandbox` | The command sandbox both harnesses share | `src/main/agent/sandbox.ts` |
-| `WindowFactory`, `WindowContextManager` | Window creation and the list of the app's own windows | `src/main/window_factory.ts`, `src/main/window_context.ts` |
-| `AppRegistry`, `AppStorage` | Plugin app views and their stores | `src/main/apps` |
-| `StorageOperations` | Folder backup and restore runs | `src/main/backup` |
-| `AuthService` | The Kucedr account; present but `unconfigured` in a build without account settings | `src/main/cloud/service.ts` |
-| Bot network | Tasks between the user's bots and other Kucedr users' bots | `src/main/messaging` |
-| `EventBus`, `AppState`, `LoggerService` | Events inside the main process, quit state, and the app log | `src/main/event_bus.ts`, `src/main/app_state.ts`, `src/main/shared/logger.ts` |
+| Service                                 | What it owns                                                                       | Source                                                                        |
+| --------------------------------------- | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `Agent`                                 | The main agent: its chats, runs, background tasks and channel chats                | `src/main/agent/agent.ts`                                                     |
+| `BotHarness`                            | The bots: their chats, runs, jobs, tasks, terminals and the board                  | `src/main/bots/harness.ts`                                                    |
+| `EveryChat`                             | Picks the harness a chat belongs to, for windows, settings and wakes               | `src/main/chats.ts`                                                           |
+| `Coding`, `CodingSessions`              | Coding agents and the sessions they run                                            | `src/main/coding`                                                             |
+| `PtyManager`                            | Terminal sessions, in the app or in the agents daemon                              | `src/main/terminal/manager.ts`                                                |
+| `AgentsDaemon`                          | The client of the agents daemon                                                    | `src/main/daemon/client.ts`                                                   |
+| Realtime voice manager                  | Voice sessions per window                                                          | `src/main/agent/realtime_voice`                                               |
+| `ExecSandbox`                           | The command sandbox both harnesses share                                           | `src/main/agent/sandbox.ts`                                                   |
+| `WindowFactory`, `WindowContextManager` | Window creation and the list of the app's own windows                              | `src/main/window_factory.ts`, `src/main/window_context.ts`                    |
+| `AppRegistry`, `AppStorage`             | Plugin app views and their stores                                                  | `src/main/apps`                                                               |
+| `StorageOperations`                     | Folder backup and restore runs                                                     | `src/main/backup`                                                             |
+| `AuthService`                           | The Kucedr account; present but `unconfigured` in a build without account settings | `src/main/cloud/service.ts`                                                   |
+| Bot network                             | Tasks between the user's bots and other Kucedr users' bots                         | `src/main/messaging`                                                          |
+| `EventBus`, `AppState`, `LoggerService` | Events inside the main process, quit state, and the app log                        | `src/main/event_bus.ts`, `src/main/app_state.ts`, `src/main/shared/logger.ts` |
 
 The runtime also starts what has no object in that list: the knowledge schedule
 (`src/main/agent/knowledge/rag`), the backup schedule (`src/main/backup`), chat retention
@@ -131,16 +131,16 @@ runner in `src/main/agent/runner` builds model context and dispatches available 
 scheduled tasks, subagents, and voice sessions have explicit session categories (`main`, `task`,
 `subagent`, `voice`) and scheduling priorities; a channel conversation is a main one.
 
-| Limit | Value | Source |
-| --- | --- | --- |
-| Runs of the main agent at once | 3 through a model, and 3 on a coding agent | `src/main/agent/chats.ts`, `src/main/agent/agent_scheduler.ts` |
-| Model calls per provider at once | 9 | `src/main/agent/chats.ts` |
-| Subagents at once | 9 | `src/main/agent/chats.ts` |
-| Turns of one run | 100 | `src/main/agent/session/session_init.ts` |
-| Tool calls of one run | 100, of them 3 paid | `src/main/agent/runner/run_tool_limits.ts`, `src/main/agent/runner/run_stream.ts` |
-| Tool output of one run | 2,000,000 bytes | `src/main/agent/runner/run_tool_limits.ts` |
-| A model run with nothing happening | Ends after 11 minutes | `src/main/agent/chats.ts` |
-| Retries of a failed model call | 2 | `src/main/agent/runner/run_model_turn.ts` |
+| Limit                              | Value                                      | Source                                                                            |
+| ---------------------------------- | ------------------------------------------ | --------------------------------------------------------------------------------- |
+| Runs of the main agent at once     | 3 through a model, and 3 on a coding agent | `src/main/agent/chats.ts`, `src/main/agent/agent_scheduler.ts`                    |
+| Model calls per provider at once   | 9                                          | `src/main/agent/chats.ts`                                                         |
+| Subagents at once                  | 9                                          | `src/main/agent/chats.ts`                                                         |
+| Turns of one run                   | 100                                        | `src/main/agent/session/session_init.ts`                                          |
+| Tool calls of one run              | 100, of them 3 paid                        | `src/main/agent/runner/run_tool_limits.ts`, `src/main/agent/runner/run_stream.ts` |
+| Tool output of one run             | 2,000,000 bytes                            | `src/main/agent/runner/run_tool_limits.ts`                                        |
+| A model run with nothing happening | Ends after 11 minutes                      | `src/main/agent/chats.ts`                                                         |
+| Retries of a failed model call     | 2                                          | `src/main/agent/runner/run_model_turn.ts`                                         |
 
 A run starts with the core tools (`read`, `write`, `edit`, `patch`, `bash`, `process`, `search_web`,
 `fetch_web_page`, `subagent`, `skill`, `ask`) and finds the others through `tool_search`. Tools live
@@ -180,11 +180,11 @@ bot with `harness` in a send, a background task with its own `harness`, or the u
 model list. Each way is an engine, `model` and `terminal` in `src/main/bots/engines` and `coding` in
 `src/main/agent/runner/coding.ts`, which the main agent runs on too:
 
-| Engine     | The chat runs on                                                 | Tools                                                                           |
-| ---------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `model`    | A model, through the shared run loop                             | Those picked for the bot, one tool per action                                   |
-| `coding`   | A coding agent through its SDK, one turn at a time               | The agent's own, and the app's bot tools (`src/main/agent/runner/offer.ts`)     |
-| `terminal` | A coding agent's own program in a terminal, one program per chat | The program's own, and the app's bot tools through an MCP server or a plugin     |
+| Engine     | The chat runs on                                                 | Tools                                                                        |
+| ---------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `model`    | A model, through the shared run loop                             | Those picked for the bot, one tool per action                                |
+| `coding`   | A coding agent through its SDK, one turn at a time               | The agent's own, and the app's bot tools (`src/main/agent/runner/offer.ts`)  |
+| `terminal` | A coding agent's own program in a terminal, one program per chat | The program's own, and the app's bot tools through an MCP server or a plugin |
 
 - **The app's bot tools** are one set for all three (`src/main/bots/tools/own.ts`): the other bots
   (`bot_send` and the rest, which every bot has whatever was picked for it, unless the `bot` tool is
@@ -256,13 +256,13 @@ agent runs each as a `task` session in a chat of its own. A bot's tasks are part
 and one set of listeners, `src/main/bots/listeners`, wired for the assistant's tasks in
 `src/main/tasks/tasks_listen.ts`.
 
-| Rule | Value | Source |
-| --- | --- | --- |
-| Kinds of trigger | `schedule`, `files`, `start`, `webhook`, `page`, `event`, `task`, `device` | `src/shared/bot.ts` |
-| Triggers on one task | Up to 10 | `src/shared/bot.ts` |
-| Assistant tasks at once | 3 through a model, and 3 on a coding agent | `src/main/tasks/tasks_limits.ts` |
-| Shortest schedule interval | 5 minutes | `src/main/tasks/tasks_limits.ts` |
-| Failures in a row before a bot task pauses | 3 | `src/shared/bot_paused.ts` |
+| Rule                                       | Value                                                                      | Source                           |
+| ------------------------------------------ | -------------------------------------------------------------------------- | -------------------------------- |
+| Kinds of trigger                           | `schedule`, `files`, `start`, `webhook`, `page`, `event`, `task`, `device` | `src/shared/bot.ts`              |
+| Triggers on one task                       | Up to 10                                                                   | `src/shared/bot.ts`              |
+| Assistant tasks at once                    | 3 through a model, and 3 on a coding agent                                 | `src/main/tasks/tasks_limits.ts` |
+| Shortest schedule interval                 | 5 minutes                                                                  | `src/main/tasks/tasks_limits.ts` |
+| Failures in a row before a bot task pauses | 3                                                                          | `src/shared/bot_paused.ts`       |
 
 Webhooks arrive at a server on `127.0.0.1` only. Its port is derived from the data folder's path, so
 it stays the same between starts unless another program holds it. File changes a task proposes wait
@@ -316,32 +316,32 @@ instead, so it shares neither data nor the single-instance lock with an installe
 is refused the installed app's folder. The **Settings** menu of the menu bar opens both folders:
 **Open data folder** and **Open app data folder**.
 
-| Profile path | Purpose |
-| --- | --- |
-| `settings/` | App, agent, bot, channel, task, account, workspace, lock, encryption, and permission settings, one file per subject (`app.json`, `bots.json`, `channels.json`, `tasks.json`, `workspaces.json`, `board.json`, ...) |
-| `providers/` | Provider manifests the user adds, and saved model, database, search, and storage settings |
-| `plugins/` | Installed plugins and their settings |
-| `mcp/` | Configured MCP servers, local server folders (`mcp/servers`), and the known tools of each server |
-| `system/` | Profile files: `IDENTITY.md`, `SOUL.md`, and `USER.md` |
-| `memory/` | Memory configuration, run snapshots, processing state, `MEMORY.md`, and each bot's memory |
-| `workspace/` | Folder of the default workspace, the agent's working directory; other workspaces use a folder the user picks |
-| `sessions/` | One folder per chat: `info.json`, `messages.json`, and the run log `run.jsonl` |
-| `attachments/` | Attached files with no path of their own, such as pasted images, until their chat is deleted |
-| `agents/` | Socket and token of the agents daemon |
-| `coder/` | Coding-agent settings, keys, projects and sessions, and each agent's own home; see [Coding](CODING.md) for where each agent keeps its sign-in |
-| `terminal/` | Files that connect terminal programs to the app |
-| `browser/` | Browser tabs, history, bookmarks, and saved passwords, with a folder per workspace |
-| `skills/` | Installed skill instructions |
-| `apps/` | Managed application files and per-app data |
-| `library/` | Default generated media, recordings, browser screenshots/PDFs, and imported files |
-| `rag/` | Knowledge configuration and `vectors.sqlite`, the local vectors and source records |
-| `storage/` | Folder backup settings and state |
-| `proposals/` | File changes a scheduled task proposes, until they are accepted or discarded |
-| `task-pages/` | The last copy of each page a task watches |
-| `sealed/<id>/` | A sealed case's own memory, knowledge index, library, and case log |
-| `logs/` | The app log, one file per day kept for 30 days, the records of commands in `logs/runs`, and the work events in `logs/events` |
-| `cache/` | Fetched model lists |
-| `sandbox/`, `readonly/` | Temporary files of sandboxed commands |
+| Profile path            | Purpose                                                                                                                                                                                                            |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `settings/`             | App, agent, bot, channel, task, account, workspace, lock, encryption, and permission settings, one file per subject (`app.json`, `bots.json`, `channels.json`, `tasks.json`, `workspaces.json`, `board.json`, ...) |
+| `providers/`            | Provider manifests the user adds, and saved model, database, search, and storage settings                                                                                                                          |
+| `plugins/`              | Installed plugins and their settings                                                                                                                                                                               |
+| `mcp/`                  | Configured MCP servers, local server folders (`mcp/servers`), and the known tools of each server                                                                                                                   |
+| `system/`               | Profile files: `IDENTITY.md`, `SOUL.md`, and `USER.md`                                                                                                                                                             |
+| `memory/`               | Memory configuration, run snapshots, processing state, `MEMORY.md`, and each bot's memory                                                                                                                          |
+| `workspace/`            | Folder of the default workspace, the agent's working directory; other workspaces use a folder the user picks                                                                                                       |
+| `sessions/`             | One folder per chat: `info.json`, `messages.json`, and the run log `run.jsonl`                                                                                                                                     |
+| `attachments/`          | Attached files with no path of their own, such as pasted images, until their chat is deleted                                                                                                                       |
+| `agents/`               | Socket and token of the agents daemon                                                                                                                                                                              |
+| `coder/`                | Coding-agent settings, keys, projects and sessions, and each agent's own home; see [Coding](CODING.md) for where each agent keeps its sign-in                                                                      |
+| `terminal/`             | Files that connect terminal programs to the app                                                                                                                                                                    |
+| `browser/`              | Browser tabs, history, bookmarks, and saved passwords, with a folder per workspace                                                                                                                                 |
+| `skills/`               | Installed skill instructions                                                                                                                                                                                       |
+| `apps/`                 | Managed application files and per-app data                                                                                                                                                                         |
+| `library/`              | Default generated media, recordings, browser screenshots/PDFs, and imported files                                                                                                                                  |
+| `rag/`                  | Knowledge configuration and `vectors.sqlite`, the local vectors and source records                                                                                                                                 |
+| `storage/`              | Folder backup settings and state                                                                                                                                                                                   |
+| `proposals/`            | File changes a scheduled task proposes, until they are accepted or discarded                                                                                                                                       |
+| `task-pages/`           | The last copy of each page a task watches                                                                                                                                                                          |
+| `sealed/<id>/`          | A sealed case's own memory, knowledge index, library, and case log                                                                                                                                                 |
+| `logs/`                 | The app log, one file per day kept for 30 days, the records of commands in `logs/runs`, and the work events in `logs/events`                                                                                       |
+| `cache/`                | Fetched model lists                                                                                                                                                                                                |
+| `sandbox/`, `readonly/` | Temporary files of sandboxed commands                                                                                                                                                                              |
 
 API keys are encrypted with secure device storage (`safeStorage`): model and search keys in
 `providers/settings.json`, vector database keys in `providers/vector.json`, coding-agent keys in
@@ -359,12 +359,12 @@ project address and its publishable key are read from the build environment (`SU
 `SUPABASE_PUBLISHABLE_KEY`); a build without them has no account and reports `unconfigured`. The
 backend in `supabase/` holds the migrations and the Edge Functions:
 
-| Part | Edge Functions | Used by the app |
-| --- | --- | --- |
-| Kucedr models with a monthly token allowance | `kucedr-ai` | Yes, through the bundled `kucedr` provider plugin, signed in with the account |
-| Credits bought through Stripe | `credits`, `stripe-webhook` | Yes |
-| Bot network | None, a realtime channel | Yes, when it is turned on |
-| File version sync | `storage-provider`, `storage-upload`, `storage-publish`, `storage-download` | No: the client code in `src/main/storage/cloud` and `src/main/storage/local` is not connected to any screen; see [Storage sync](STORAGE_SYNC.md) |
+| Part                                         | Edge Functions                                                              | Used by the app                                                                                                                                  |
+| -------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kucedr models with a monthly token allowance | `kucedr-ai`                                                                 | Yes, through the bundled `kucedr` provider plugin, signed in with the account                                                                    |
+| Credits bought through Stripe                | `credits`, `stripe-webhook`                                                 | Yes                                                                                                                                              |
+| Bot network                                  | None, a realtime channel                                                    | Yes, when it is turned on                                                                                                                        |
+| File version sync                            | `storage-provider`, `storage-upload`, `storage-publish`, `storage-download` | No: the client code in `src/main/storage/cloud` and `src/main/storage/local` is not connected to any screen; see [Storage sync](STORAGE_SYNC.md) |
 
 Folder backup (`src/main/backup`) independently runs a `STORAGE` plugin script against the storage
 provider the user selected, S3-compatible with the bundled script; account sign-in is not required.
@@ -391,16 +391,16 @@ and `kucedr` ship with the app, in `resources/plugins`. A plugin's `manifest.jso
 against the catalogue's checksum before it is installed. See [Plugins](PLUGINS.md) and the
 [plugin reference](plugins/README.md).
 
-| Contribution | Runs as | Source |
-| --- | --- | --- |
-| App | A page in a `WebContentsView`, with a bridge to the host and a store of its own | `src/main/apps` |
-| Provider | Manifest data read by the model adapters | `src/main/models`, `src/main/providers` |
-| MCP server | A server the agent's MCP client connects to | `src/main/mcp`, `src/main/agent/tools/mcp` |
-| Skill | Instructions the agent loads with the `skill` tool | `src/main/agent/skills` |
-| Script of type `UI`, `PRE_TOOL_USE`, `POST_TOOL_USE`, `PRE_MODEL_TURN` or `POST_MODEL_TURN` | A short-lived Node child process; a `UI` result is shown in a frame from `kucedr-script://frame/<id>` | `src/main/plugins/scripts`, `src/main/frames` |
-| Script of type `STORAGE` or `VECTOR` | A utility process | `src/main/backup/fork.ts`, `src/main/database/fork.ts` |
-| Theme | Colors applied by the renderer | `src/main/plugins/themes.ts` |
-| Channel | A utility process per channel | `src/main/channels` |
+| Contribution                                                                                | Runs as                                                                                               | Source                                                 |
+| ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| App                                                                                         | A page in a `WebContentsView`, with a bridge to the host and a store of its own                       | `src/main/apps`                                        |
+| Provider                                                                                    | Manifest data read by the model adapters                                                              | `src/main/models`, `src/main/providers`                |
+| MCP server                                                                                  | A server the agent's MCP client connects to                                                           | `src/main/mcp`, `src/main/agent/tools/mcp`             |
+| Skill                                                                                       | Instructions the agent loads with the `skill` tool                                                    | `src/main/agent/skills`                                |
+| Script of type `UI`, `PRE_TOOL_USE`, `POST_TOOL_USE`, `PRE_MODEL_TURN` or `POST_MODEL_TURN` | A short-lived Node child process; a `UI` result is shown in a frame from `kucedr-script://frame/<id>` | `src/main/plugins/scripts`, `src/main/frames`          |
+| Script of type `STORAGE` or `VECTOR`                                                        | A utility process                                                                                     | `src/main/backup/fork.ts`, `src/main/database/fork.ts` |
+| Theme                                                                                       | Colors applied by the renderer                                                                        | `src/main/plugins/themes.ts`                           |
+| Channel                                                                                     | A utility process per channel                                                                         | `src/main/channels`                                    |
 
 Managed apps are discovered and loaded by `src/main/apps`. App entry validation and resource
 protocols constrain file access; installed apps keep their own data. The bridge an app can call is
@@ -427,14 +427,14 @@ only in an app run from the repository, and the packaged build's Electron fuses 
 `NODE_OPTIONS` and the Node inspect arguments and check the integrity of the app archive
 (`src/main/index.ts`, `src/main/window_factory.ts`, `electron-builder.json`).
 
-| Protection | Covers | Does not cover |
-| --- | --- | --- |
-| Permissions and sandbox (`src/main/agent/permissions`, `src/main/agent/sandbox`) | What the agent's tools read, write and run, and where commands can reach | What a program does once the user allowed it; see [Permissions](PERMISSIONS.md) |
-| Device encryption (`src/main/vault`) | Chats, memory, profile files, attachments, command and event records, the browser's history, tabs, forms and passwords, coding-agent session records | Workspace files, the Library, the knowledge index, plugins and app data, most settings, the coding agents' own folders |
-| Secure device storage (`safeStorage`) | API keys, storage and MCP secrets, the account session | Keys a coding agent or another program keeps in its own files |
-| Masking (`src/main/mask`) | Personal data and keys in text sent to a model, as set in **Settings › Privacy** | Images, attached documents and spoken audio, and what a coding agent sends by itself |
-| App lock (`src/main/lock`) | Hides the windows until the user unlocks | It does not encrypt anything, and work in progress goes on |
-| Browser protection (`src/main/shield`) | Trackers, dangerous sites and leaks in the app's browser | Other browsers and programs |
+| Protection                                                                       | Covers                                                                                                                                               | Does not cover                                                                                                         |
+| -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Permissions and sandbox (`src/main/agent/permissions`, `src/main/agent/sandbox`) | What the agent's tools read, write and run, and where commands can reach                                                                             | What a program does once the user allowed it; see [Permissions](PERMISSIONS.md)                                        |
+| Device encryption (`src/main/vault`)                                             | Chats, memory, profile files, attachments, command and event records, the browser's history, tabs, forms and passwords, coding-agent session records | Workspace files, the Library, the knowledge index, plugins and app data, most settings, the coding agents' own folders |
+| Secure device storage (`safeStorage`)                                            | API keys, storage and MCP secrets, the account session                                                                                               | Keys a coding agent or another program keeps in its own files                                                          |
+| Masking (`src/main/mask`)                                                        | Personal data and keys in text sent to a model, as set in **Settings › Privacy**                                                                     | Images, attached documents and spoken audio, and what a coding agent sends by itself                                   |
+| App lock (`src/main/lock`)                                                       | Hides the windows until the user unlocks                                                                                                             | It does not encrypt anything, and work in progress goes on                                                             |
+| Browser protection (`src/main/shield`)                                           | Trackers, dangerous sites and leaks in the app's browser                                                                                             | Other browsers and programs                                                                                            |
 
 Privacy Mode, which would route the app's traffic through a proxy, is switched off in code
 (`src/main/privacy/state.ts`), and no VPN provider ships (`src/main/vpn`). See
@@ -457,52 +457,52 @@ run in one workflow, `.github/workflows/pipeline.yml`.
 
 ### `src/main`
 
-| Folder | Holds |
-| --- | --- |
-| `agent` | The main agent: `chats.ts`, `agent.ts`, the scheduler, and the folders `runner`, `tools`, `permissions`, `sandbox`, `session`, `system` (prompt), `context`, `compaction`, `history`, `skills`, `knowledge`, `realtime_voice`, `recordings`, `attachments`, `execution`, `files`, `state`, `user_input` |
-| `apps` | Plugin apps: manifests, registry, windows, debug folders, per-app stores |
-| `attachments` | Files attached to a chat that have no path of their own |
-| `backup` | Folder backup: settings, schedule, the script process, restore |
-| `bots` | The bots' harness, store, `engines`, `tools`, `listeners`, and `board` |
-| `browser` | Browser data: history, bookmarks, passwords, addresses, imports, saved tabs |
-| `case` | Sealed cases: log, export, check, timestamps |
-| `channels` | Chat-app channels: processes, links, delivery, records |
-| `cloud` | The Kucedr account: sign-in, session, usage, credits, links; Supabase adapters in `supabase` |
-| `coding` | Coding agents: the list, sessions, credentials, projects, and the worker in `host` |
-| `daemon` | The agents daemon and its client |
-| `data` | Data controls: storage usage, export, deletion |
-| `database` | Vector database settings, keys, and the script process |
-| `drive` | Google Drive client |
-| `editor` | The models the workspace editor uses (`settings/editor.json`) |
-| `events` | Work events of bots and tasks |
-| `frames` | Rendered plugin script documents |
-| `git` | The app's git calls, all through `run.ts` |
-| `ipc` | IPC handlers, one module per domain, and `core` |
-| `library` | The Library: list, add, move, delete |
-| `lock` | The app lock: state, idle watch, Touch ID, Windows Hello |
-| `mask` | Masking of personal data and keys |
-| `mcp` | MCP server configuration, local server folders, sign-ins, known tools |
-| `memory` | The memory service |
-| `messaging` | The bot network |
-| `models` | Model adapters by kind: `text`, `image`, `sound`, `video`, `embedding`, `transcribe`, `voice`, the protocol adapters in `adapters`, and `pricing` |
-| `notifications` | System notifications |
-| `plugins` | Plugin install, scan, settings, catalogue, `scripts`, themes |
-| `privacy` | Privacy Mode, switched off |
-| `profile` | The profile files |
-| `providers` | The provider store, keys and sign-ins |
-| `quit` | Work that must end before the app quits |
-| `recorder` | Microphone, camera and screen recording |
-| `retention` | Deletion of chats past their retention time |
-| `runs` | Records of the commands the `bash` tool started |
-| `search` | Web search engines and their settings |
-| `shared` | Helpers: the logger, the data folder's location, stores, secure storage |
-| `shield` | The browser's protection |
-| `storage` | Storage targets and paths the folder backup uses; `cloud` and `local` are the unconnected version sync |
-| `tasks` | The assistant's background tasks, webhooks and proposals |
-| `terminal` | The PTY manager, shells, and the integration of each terminal program |
-| `vault` | Device encryption |
-| `vpn` | The VPN provider registry |
-| `workspaces` | Workspaces: resolution, binding to windows, excluded folders, sealed cases |
+| Folder          | Holds                                                                                                                                                                                                                                                                                                   |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `agent`         | The main agent: `chats.ts`, `agent.ts`, the scheduler, and the folders `runner`, `tools`, `permissions`, `sandbox`, `session`, `system` (prompt), `context`, `compaction`, `history`, `skills`, `knowledge`, `realtime_voice`, `recordings`, `attachments`, `execution`, `files`, `state`, `user_input` |
+| `apps`          | Plugin apps: manifests, registry, windows, debug folders, per-app stores                                                                                                                                                                                                                                |
+| `attachments`   | Files attached to a chat that have no path of their own                                                                                                                                                                                                                                                 |
+| `backup`        | Folder backup: settings, schedule, the script process, restore                                                                                                                                                                                                                                          |
+| `bots`          | The bots' harness, store, `engines`, `tools`, `listeners`, and `board`                                                                                                                                                                                                                                  |
+| `browser`       | Browser data: history, bookmarks, passwords, addresses, imports, saved tabs                                                                                                                                                                                                                             |
+| `case`          | Sealed cases: log, export, check, timestamps                                                                                                                                                                                                                                                            |
+| `channels`      | Chat-app channels: processes, links, delivery, records                                                                                                                                                                                                                                                  |
+| `cloud`         | The Kucedr account: sign-in, session, usage, credits, links; Supabase adapters in `supabase`                                                                                                                                                                                                            |
+| `coding`        | Coding agents: the list, sessions, credentials, projects, and the worker in `host`                                                                                                                                                                                                                      |
+| `daemon`        | The agents daemon and its client                                                                                                                                                                                                                                                                        |
+| `data`          | Data controls: storage usage, export, deletion                                                                                                                                                                                                                                                          |
+| `database`      | Vector database settings, keys, and the script process                                                                                                                                                                                                                                                  |
+| `drive`         | Google Drive client                                                                                                                                                                                                                                                                                     |
+| `editor`        | The models the workspace editor uses (`settings/editor.json`)                                                                                                                                                                                                                                           |
+| `events`        | Work events of bots and tasks                                                                                                                                                                                                                                                                           |
+| `frames`        | Rendered plugin script documents                                                                                                                                                                                                                                                                        |
+| `git`           | The app's git calls, all through `run.ts`                                                                                                                                                                                                                                                               |
+| `ipc`           | IPC handlers, one module per domain, and `core`                                                                                                                                                                                                                                                         |
+| `library`       | The Library: list, add, move, delete                                                                                                                                                                                                                                                                    |
+| `lock`          | The app lock: state, idle watch, Touch ID, Windows Hello                                                                                                                                                                                                                                                |
+| `mask`          | Masking of personal data and keys                                                                                                                                                                                                                                                                       |
+| `mcp`           | MCP server configuration, local server folders, sign-ins, known tools                                                                                                                                                                                                                                   |
+| `memory`        | The memory service                                                                                                                                                                                                                                                                                      |
+| `messaging`     | The bot network                                                                                                                                                                                                                                                                                         |
+| `models`        | Model adapters by kind: `text`, `image`, `sound`, `video`, `embedding`, `transcribe`, `voice`, the protocol adapters in `adapters`, and `pricing`                                                                                                                                                       |
+| `notifications` | System notifications                                                                                                                                                                                                                                                                                    |
+| `plugins`       | Plugin install, scan, settings, catalogue, `scripts`, themes                                                                                                                                                                                                                                            |
+| `privacy`       | Privacy Mode, switched off                                                                                                                                                                                                                                                                              |
+| `profile`       | The profile files                                                                                                                                                                                                                                                                                       |
+| `providers`     | The provider store, keys and sign-ins                                                                                                                                                                                                                                                                   |
+| `quit`          | Work that must end before the app quits                                                                                                                                                                                                                                                                 |
+| `recorder`      | Microphone, camera and screen recording                                                                                                                                                                                                                                                                 |
+| `retention`     | Deletion of chats past their retention time                                                                                                                                                                                                                                                             |
+| `runs`          | Records of the commands the `bash` tool started                                                                                                                                                                                                                                                         |
+| `search`        | Web search engines and their settings                                                                                                                                                                                                                                                                   |
+| `shared`        | Helpers: the logger, the data folder's location, stores, secure storage                                                                                                                                                                                                                                 |
+| `shield`        | The browser's protection                                                                                                                                                                                                                                                                                |
+| `storage`       | Storage targets and paths the folder backup uses; `cloud` and `local` are the unconnected version sync                                                                                                                                                                                                  |
+| `tasks`         | The assistant's background tasks, webhooks and proposals                                                                                                                                                                                                                                                |
+| `terminal`      | The PTY manager, shells, and the integration of each terminal program                                                                                                                                                                                                                                   |
+| `vault`         | Device encryption                                                                                                                                                                                                                                                                                       |
+| `vpn`           | The VPN provider registry                                                                                                                                                                                                                                                                               |
+| `workspaces`    | Workspaces: resolution, binding to windows, excluded folders, sealed cases                                                                                                                                                                                                                              |
 
 The main files at the top of `src/main`: `index.ts`, `runtime.ts` and `bootstrap.ts` (start-up);
 `create_window.ts`, `bots_window.ts`, `browser_window.ts`, `channels_window.ts`,
@@ -516,17 +516,17 @@ list plugins bring); `menu.ts`, `tray.ts` and `shortcuts.ts`; `updater.ts`; `i18
 Five pages, `index.html`, `app.html`, `bots.html`, `browser.html` and `channels.html`, and
 `src/renderer/src`:
 
-| Path | Holds |
-| --- | --- |
-| `Main.tsx`, `App.tsx`, `router.tsx`, `OpenRoute.tsx` | The main and start windows and their routes |
-| `AppWindow.tsx`, `Bots.tsx`, `Browser.tsx`, `Channels.tsx` | The entries of the other windows |
-| `pages` | `start`, `home`, `workspace`, `library`, `tasks`, `channels`, `settings` |
-| `bots`, `board` | The Bots window and the board |
-| `chat` | Chat routes and how a chat opens |
-| `spaces` | Workspaces in the renderer |
-| `auth`, `lock` | The start-up gate and the lock screen |
-| `components`, `experience`, `contexts`, `hooks`, `lib` | Shared interface parts, the command menu and page transitions, React contexts, hooks, helpers |
-| `i18n.ts`, `palette.ts`, `index.css` | Texts, theme colors, styles |
+| Path                                                       | Holds                                                                                         |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `Main.tsx`, `App.tsx`, `router.tsx`, `OpenRoute.tsx`       | The main and start windows and their routes                                                   |
+| `AppWindow.tsx`, `Bots.tsx`, `Browser.tsx`, `Channels.tsx` | The entries of the other windows                                                              |
+| `pages`                                                    | `start`, `home`, `workspace`, `library`, `tasks`, `channels`, `settings`                      |
+| `bots`, `board`                                            | The Bots window and the board                                                                 |
+| `chat`                                                     | Chat routes and how a chat opens                                                              |
+| `spaces`                                                   | Workspaces in the renderer                                                                    |
+| `auth`, `lock`                                             | The start-up gate and the lock screen                                                         |
+| `components`, `experience`, `contexts`, `hooks`, `lib`     | Shared interface parts, the command menu and page transitions, React contexts, hooks, helpers |
+| `i18n.ts`, `palette.ts`, `index.css`                       | Texts, theme colors, styles                                                                   |
 
 ### `src/shared` and `src/preload`
 
@@ -538,17 +538,17 @@ folders `providers`, `splits` (one-function tools split from the main tools) and
 
 ### `resources`, `supabase` and `packages`
 
-| Path | Holds |
-| --- | --- |
-| `resources/plugins` | The bundled plugins `bootstrap` (apps, scripts, skills, themes) and `kucedr` (models and a skill) |
-| `resources/i18n` | Interface texts, one folder per language: `main.json`, `menu.json`, `tray.json` |
-| `resources/templates` | `BOOTSTRAP.md`, `IDENTITY.md`, `SOUL.md`, `USER.md` |
-| `resources/terminal` | Shell integration for `bash` and `zsh` |
-| `resources/shield` | Block lists of the browser's protection |
-| `resources/bots` | Bot pictures |
-| `resources/icons`, `resources/sounds`, `resources/readme` | App icons, feedback sounds, README headers |
-| `resources/bin`, `resources/bwrap` | The macOS helper that confirms the owner, and the Linux sandbox launcher |
-| `resources/it.lproj`, `resources/entitlements.mac.plist` | macOS packaging files |
-| `supabase/functions` | `kucedr-ai`, `credits`, `stripe-webhook`, the four `storage-*` functions, and `_shared` |
-| `supabase/migrations`, `supabase/scripts` | The backend's SQL migrations and a reset script |
-| `packages/icons` | The icon set `@kucedr/icons` |
+| Path                                                      | Holds                                                                                             |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `resources/plugins`                                       | The bundled plugins `bootstrap` (apps, scripts, skills, themes) and `kucedr` (models and a skill) |
+| `resources/i18n`                                          | Interface texts, one folder per language: `main.json`, `menu.json`, `tray.json`                   |
+| `resources/templates`                                     | `BOOTSTRAP.md`, `IDENTITY.md`, `SOUL.md`, `USER.md`                                               |
+| `resources/terminal`                                      | Shell integration for `bash` and `zsh`                                                            |
+| `resources/shield`                                        | Block lists of the browser's protection                                                           |
+| `resources/bots`                                          | Bot pictures                                                                                      |
+| `resources/icons`, `resources/sounds`, `resources/readme` | App icons, feedback sounds, README headers                                                        |
+| `resources/bin`, `resources/bwrap`                        | The macOS helper that confirms the owner, and the Linux sandbox launcher                          |
+| `resources/it.lproj`, `resources/entitlements.mac.plist`  | macOS packaging files                                                                             |
+| `supabase/functions`                                      | `kucedr-ai`, `credits`, `stripe-webhook`, the four `storage-*` functions, and `_shared`           |
+| `supabase/migrations`, `supabase/scripts`                 | The backend's SQL migrations and a reset script                                                   |
+| `packages/icons`                                          | The icon set `@kucedr/icons`                                                                      |

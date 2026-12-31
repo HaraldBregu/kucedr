@@ -4,21 +4,21 @@ A plugin is a folder with a `manifest.json` and one or more **contribution folde
 
 This folder describes how plugins work in the current code. [../PLUGINS.md](../PLUGINS.md) is the one-page overview.
 
-| Doc | Covers |
-|---|---|
-| [manifest.md](manifest.md) | Folder layout, the `manifest.json` schema, contribution kinds |
-| [loading.md](loading.md) | Discovery, bundled vs user plugins, precedence, caching, file watching, enable/disable |
-| [install.md](install.md) | The catalogue, download, archive, install steps, updates, removal, what the checks cover, the registry repository |
-| [settings.md](settings.md) | Per-plugin settings and encrypted secrets |
-| [providers.md](providers.md) | `models/`, `services/`, `mcp/<id>/manifest.json` and the provider catalog |
-| [apps.md](apps.md) | `apps/`: apps that open in their own window or inside Kucedr |
-| [mcp.md](mcp.md) | `mcp/`: local stdio servers, `servers.json`, and the capabilities of remote servers |
-| [skills.md](skills.md) | `skills/`: agent skills |
-| [scripts.md](scripts.md) | `scripts/`: render, backup, vector database and hook scripts |
-| [themes.md](themes.md) | `themes/`: selectable light and dark themes |
-| [CHANNELS.md](../CHANNELS.md) | `channels/`: one chat app per plugin, its channels and who they talk to |
-| [ipc.md](ipc.md) | Main ↔ renderer API and the Settings UI |
-| [bundled.md](bundled.md) | The two plugins that ship in `resources/plugins/` and everything in them |
+| Doc                           | Covers                                                                                                            |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| [manifest.md](manifest.md)    | Folder layout, the `manifest.json` schema, contribution kinds                                                     |
+| [loading.md](loading.md)      | Discovery, bundled vs user plugins, precedence, caching, file watching, enable/disable                            |
+| [install.md](install.md)      | The catalogue, download, archive, install steps, updates, removal, what the checks cover, the registry repository |
+| [settings.md](settings.md)    | Per-plugin settings and encrypted secrets                                                                         |
+| [providers.md](providers.md)  | `models/`, `services/`, `mcp/<id>/manifest.json` and the provider catalog                                         |
+| [apps.md](apps.md)            | `apps/`: apps that open in their own window or inside Kucedr                                                      |
+| [mcp.md](mcp.md)              | `mcp/`: local stdio servers, `servers.json`, and the capabilities of remote servers                               |
+| [skills.md](skills.md)        | `skills/`: agent skills                                                                                           |
+| [scripts.md](scripts.md)      | `scripts/`: render, backup, vector database and hook scripts                                                      |
+| [themes.md](themes.md)        | `themes/`: selectable light and dark themes                                                                       |
+| [CHANNELS.md](../CHANNELS.md) | `channels/`: one chat app per plugin, its channels and who they talk to                                           |
+| [ipc.md](ipc.md)              | Main ↔ renderer API and the Settings UI                                                                           |
+| [bundled.md](bundled.md)      | The two plugins that ship in `resources/plugins/` and everything in them                                          |
 
 ## How it fits together
 

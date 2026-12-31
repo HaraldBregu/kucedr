@@ -17,12 +17,12 @@ What a workspace is, how one is created, what is kept apart per workspace, exclu
 
 ## Opening the page
 
-| Way in | What opens |
-| --- | --- |
-| The briefcase button **Workspace** beside **New Chat** in the Home sidebar | The page, with the file that was open last in this workspace |
-| The command menu: the entry **Workspace**, or a file on the **Files** tab | The page, or that file |
-| A link to a workspace file in a chat, in a terminal or in the Activity bell | That file |
-| The address `/workspace?file=<path>` | The file at that path, relative to the workspace folder |
+| Way in                                                                      | What opens                                                   |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| The briefcase button **Workspace** beside **New Chat** in the Home sidebar  | The page, with the file that was open last in this workspace |
+| The command menu: the entry **Workspace**, or a file on the **Files** tab   | The page, or that file                                       |
+| A link to a workspace file in a chat, in a terminal or in the Activity bell | That file                                                    |
+| The address `/workspace?file=<path>`                                        | The file at that path, relative to the workspace folder      |
 
 The header of the page's sidebar has the workspace switcher (**Switch workspace**) and **Back to home**. Under it are the field **Search files** and the **Create** menu. With no file open the page says "Choose a file to view it here." In an empty folder the tree says "Workspace is empty."
 
@@ -43,17 +43,17 @@ Other files and folders whose name starts with a dot are shown.
 
 ### File actions
 
-| Action | Where | What it does |
-| --- | --- | --- |
-| **New file**, **New folder** | **Create** menu; context menu of a folder, a file or the empty area | An input row appears in the tree. The typed name is used as it is, extension included. A new file is empty and opens at once. From a file's menu the new item goes into that file's folder. |
-| **Rename** | Context menu, double-click, or `F2` | Renames in place. |
-| Move | Press and hold an entry for 400 ms, then drag it onto a folder or onto the empty area (the top of the workspace) | Moves the entry. A dragged file that is part of a selection takes the selection with it. |
-| **Delete** | Context menu, or `Delete` / `Backspace` | Deletes for good, after a confirmation. |
-| **Reveal in Finder** (macOS), **Show in file manager** (Windows, Linux) | Context menu | Shows the entry in the system's file manager. |
-| **Import from…** | **Create** menu, or drop files from the system's file manager onto the tree or a folder | Copies files and folders from the computer into the workspace. |
-| **Move to**, **Copy to** | Context menu | Sends the entry or the selection to another workspace. |
-| **Export ZIP to Downloads**, **Export ZIP to…** | Context menu of a folder | Packs the folder into a ZIP file in the Downloads folder or in a folder you pick. |
-| **Move unused assets to Trash** | Context menu of a Markdown file | Clears the pictures and other files beside the document that nothing uses. See [Unused assets](#unused-assets). |
+| Action                                                                  | Where                                                                                                            | What it does                                                                                                                                                                                |
+| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **New file**, **New folder**                                            | **Create** menu; context menu of a folder, a file or the empty area                                              | An input row appears in the tree. The typed name is used as it is, extension included. A new file is empty and opens at once. From a file's menu the new item goes into that file's folder. |
+| **Rename**                                                              | Context menu, double-click, or `F2`                                                                              | Renames in place.                                                                                                                                                                           |
+| Move                                                                    | Press and hold an entry for 400 ms, then drag it onto a folder or onto the empty area (the top of the workspace) | Moves the entry. A dragged file that is part of a selection takes the selection with it.                                                                                                    |
+| **Delete**                                                              | Context menu, or `Delete` / `Backspace`                                                                          | Deletes for good, after a confirmation.                                                                                                                                                     |
+| **Reveal in Finder** (macOS), **Show in file manager** (Windows, Linux) | Context menu                                                                                                     | Shows the entry in the system's file manager.                                                                                                                                               |
+| **Import from…**                                                        | **Create** menu, or drop files from the system's file manager onto the tree or a folder                          | Copies files and folders from the computer into the workspace.                                                                                                                              |
+| **Move to**, **Copy to**                                                | Context menu                                                                                                     | Sends the entry or the selection to another workspace.                                                                                                                                      |
+| **Export ZIP to Downloads**, **Export ZIP to…**                         | Context menu of a folder                                                                                         | Packs the folder into a ZIP file in the Downloads folder or in a folder you pick.                                                                                                           |
+| **Move unused assets to Trash**                                         | Context menu of a Markdown file                                                                                  | Clears the pictures and other files beside the document that nothing uses. See [Unused assets](#unused-assets).                                                                             |
 
 A name cannot be empty, cannot be `.` or `..`, and cannot contain `/`, `\` or a NUL character ("Enter a valid name without path separators."). When the name is taken, the action stops with "An item named "…" already exists." This holds for a new item, a rename and a move inside the workspace. A folder cannot be moved into itself.
 
@@ -69,14 +69,14 @@ When a Markdown file moves to another folder, the relative links in it (`](...)`
 
 `Cmd/Ctrl`-click adds a file to the selection or takes it out. `Shift`-click selects a range of files. Folders are not part of a selection. With several files selected, the context menu offers **Delete {{count}} items**, **Move to** and **Copy to** for all of them.
 
-| Key | Effect |
-| --- | --- |
-| `↑` `↓` `Home` `End` | Move through the visible entries |
-| `→` `←` | Open or close a folder; `←` on a file goes to its folder |
-| `Cmd/Ctrl+A` | Select all visible files |
-| `Esc` | Clear the selection |
-| `F2` | Rename |
-| `Delete`, `Backspace` | Delete the entry or the selection |
+| Key                   | Effect                                                   |
+| --------------------- | -------------------------------------------------------- |
+| `↑` `↓` `Home` `End`  | Move through the visible entries                         |
+| `→` `←`               | Open or close a folder; `←` on a file goes to its folder |
+| `Cmd/Ctrl+A`          | Select all visible files                                 |
+| `Esc`                 | Clear the selection                                      |
+| `F2`                  | Rename                                                   |
+| `Delete`, `Backspace` | Delete the entry or the selection                        |
 
 ### Import, and other workspaces
 
@@ -102,18 +102,18 @@ One watcher per workspace follows the folder, so changes made by another program
 
 The extension decides.
 
-| Kind | Extensions | Opens as | Can be edited |
-| --- | --- | --- | --- |
-| Markdown | `.md`, `.markdown` | Markdown editor, **Text** or **Raw** | Yes |
-| Text and code | Every extension not named in this table, and files without one | Code editor | Yes |
-| Diagram source | `.mermaid`, `.mmd`, `.excalidraw`, `.excalidraw.json`, `.tldr`, `.tldraw` | Code editor, as text | Yes, as text |
-| Word document | `.docx` | Pages | No |
-| Spreadsheet | `.csv`, `.tsv`, `.xls`, `.xlsx` | Table, one tab per sheet | No |
-| PDF | `.pdf` | Built-in PDF viewer | No |
-| Picture | `.avif`, `.bmp`, `.gif`, `.ico`, `.jpeg`, `.jpg`, `.png`, `.svg`, `.webp` | The picture, fitted to the page | No |
-| Audio | `.aac`, `.flac`, `.m4a`, `.mp3`, `.oga`, `.ogg`, `.opus`, `.wav` | The app's audio player | No |
-| Video | `.m4v`, `.mov`, `.mp4`, `.ogv`, `.webm` | Video with the standard controls | No |
-| Not shown | `.7z`, `.bin`, `.dmg`, `.doc`, `.exe`, `.gz`, `.jar`, `.rar`, `.tar`, `.wasm`, `.zip` | "This file cannot be previewed." | No |
+| Kind           | Extensions                                                                            | Opens as                             | Can be edited |
+| -------------- | ------------------------------------------------------------------------------------- | ------------------------------------ | ------------- |
+| Markdown       | `.md`, `.markdown`                                                                    | Markdown editor, **Text** or **Raw** | Yes           |
+| Text and code  | Every extension not named in this table, and files without one                        | Code editor                          | Yes           |
+| Diagram source | `.mermaid`, `.mmd`, `.excalidraw`, `.excalidraw.json`, `.tldr`, `.tldraw`             | Code editor, as text                 | Yes, as text  |
+| Word document  | `.docx`                                                                               | Pages                                | No            |
+| Spreadsheet    | `.csv`, `.tsv`, `.xls`, `.xlsx`                                                       | Table, one tab per sheet             | No            |
+| PDF            | `.pdf`                                                                                | Built-in PDF viewer                  | No            |
+| Picture        | `.avif`, `.bmp`, `.gif`, `.ico`, `.jpeg`, `.jpg`, `.png`, `.svg`, `.webp`             | The picture, fitted to the page      | No            |
+| Audio          | `.aac`, `.flac`, `.m4a`, `.mp3`, `.oga`, `.ogg`, `.opus`, `.wav`                      | The app's audio player               | No            |
+| Video          | `.m4v`, `.mov`, `.mp4`, `.ogv`, `.webm`                                               | Video with the standard controls     | No            |
+| Not shown      | `.7z`, `.bin`, `.dmg`, `.doc`, `.exe`, `.gz`, `.jar`, `.rar`, `.tar`, `.wasm`, `.zip` | "This file cannot be previewed."     | No            |
 
 Markdown, text and diagram files open up to 10 MB ("This file is too large to open here. The limit is 10 MB."). A file with NUL bytes or with text that is not valid UTF-8 is refused ("This binary file cannot be displayed as code."). Since every unknown extension counts as text, a binary file with an unusual extension ends in that message. Diagram files are recognised, but nothing draws them: they are edited as text.
 
@@ -156,13 +156,13 @@ An empty document says "Start writing, or type / for options…"; an empty line 
 
 The header button **Toolbar** shows a toolbar over the document. It is off at first, and the choice is kept in the window's local storage for all workspaces.
 
-| Section | Commands |
-| --- | --- |
-| History | **Undo**, **Redo** |
-| **Editor actions** | **Heading** (**Text**, **Heading 1**, **Heading 2**, **Heading 3**), **Bold**, **Italic**, **Underline**, **Strikethrough**, **Inline code**, **Clear formatting** |
-| **Blocks** | **Bulleted list**, **Numbered list**, **Task list**, **Quote**, **Code block** |
+| Section            | Commands                                                                                                                                                                                                         |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| History            | **Undo**, **Redo**                                                                                                                                                                                               |
+| **Editor actions** | **Heading** (**Text**, **Heading 1**, **Heading 2**, **Heading 3**), **Bold**, **Italic**, **Underline**, **Strikethrough**, **Inline code**, **Clear formatting**                                               |
+| **Blocks**         | **Bulleted list**, **Numbered list**, **Task list**, **Quote**, **Code block**                                                                                                                                   |
 | **Insert & tools** | **Link**, **Divider**, **Table**, **Insert from computer**, **Insert from library**, **Insert from URL**, **Insert script** (when a plugin provides scripts), **Table actions** (while the cursor is in a table) |
-| **AI writing** | **Edit with AI**, **Improve writing**, **Fix spelling and grammar**, **Make shorter**, **Make longer** |
+| **AI writing**     | **Edit with AI**, **Improve writing**, **Fix spelling and grammar**, **Make shorter**, **Make longer**                                                                                                           |
 
 Selecting text shows a small floating toolbar. Its **Text style** button opens **Turn into** (**Default text**, the three headings, the three lists). Below are the marks, **Link**, the lists and the AI actions.
 
@@ -194,11 +194,11 @@ Selecting text shows a small floating toolbar. Its **Text style** button opens *
 
 **AI writing** in the toolbar, **Edit with AI** in the slash menu and the AI entries of the selection toolbar start a model. **Improve writing**, **Fix spelling and grammar**, **Make shorter** and **Make longer** need a selection and rewrite it at once. **Edit with AI** opens a prompt inside the document (**AI instruction**) with a **Generation type**:
 
-| Type | Model | What the model gets | Where the result goes |
-| --- | --- | --- | --- |
-| **Text** | **AI model** | The instruction and the selected text as Markdown. With no selection: the instruction and up to 10,000 characters before and 10,000 after the cursor. | It streams into the document, in place of the selection or at the cursor. |
-| **Image** | **Image model** | The description, the selected text when there is one, and the aspect ratio when the model offers a choice. | The picture is saved in the Library and linked after the selection. |
-| **Voice** | **Voice model** | The selected text, or with no selection all text before the prompt, and the voice when the model offers a choice. At most 4,096 characters. | The audio is saved in the Library and inserted as a player described "Generated voice". |
+| Type      | Model           | What the model gets                                                                                                                                   | Where the result goes                                                                   |
+| --------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| **Text**  | **AI model**    | The instruction and the selected text as Markdown. With no selection: the instruction and up to 10,000 characters before and 10,000 after the cursor. | It streams into the document, in place of the selection or at the cursor.               |
+| **Image** | **Image model** | The description, the selected text when there is one, and the aspect ratio when the model offers a choice.                                            | The picture is saved in the Library and linked after the selection.                     |
+| **Voice** | **Voice model** | The selected text, or with no selection all text before the prompt, and the voice when the model offers a choice. At most 4,096 characters.           | The audio is saved in the Library and inserted as a player described "Generated voice". |
 
 The three models are set in [Settings › Editor](#settings--editor) and can be changed in the prompt (the model list for text, **Change image model**, **Change voice model**); both places change the same setting. A running request can be stopped; a stopped rewrite puts the old text back. Generated pictures and audio are linked from the Library in the same way as a picture picked there.
 
@@ -268,18 +268,18 @@ The browser itself is described in [Browser](../BROWSER.md).
 
 **Settings › Editor** (`/settings/editor`) holds the reading options and the models of the AI actions. All of it is one set for every workspace.
 
-| Row | What it sets | Default |
-| --- | --- | --- |
-| **Full width** | "Expand the document to the available width." Also the header button on Markdown files. | Off |
-| **Theme** | Colours of the document background and text | **System** |
-| **Font** | Body font | **App font** |
-| **Heading font** | Font of the headings | **Same as body** |
-| **Text size** | 12 to 22 px | 13 px |
-| **AI model** | "Model used to edit text in the workspace." | The chat's model at the time it is first read |
-| **Image model** | A model that makes pictures from text | None |
-| **Default aspect ratio** | The aspect ratio for new pictures | The model's default, or its first choice |
-| **Voice model** | A model that turns text into speech | None |
-| **Default voice** | The voice for new audio | The model's default, or its first choice |
+| Row                      | What it sets                                                                            | Default                                       |
+| ------------------------ | --------------------------------------------------------------------------------------- | --------------------------------------------- |
+| **Full width**           | "Expand the document to the available width." Also the header button on Markdown files. | Off                                           |
+| **Theme**                | Colours of the document background and text                                             | **System**                                    |
+| **Font**                 | Body font                                                                               | **App font**                                  |
+| **Heading font**         | Font of the headings                                                                    | **Same as body**                              |
+| **Text size**            | 12 to 22 px                                                                             | 13 px                                         |
+| **AI model**             | "Model used to edit text in the workspace."                                             | The chat's model at the time it is first read |
+| **Image model**          | A model that makes pictures from text                                                   | None                                          |
+| **Default aspect ratio** | The aspect ratio for new pictures                                                       | The model's default, or its first choice      |
+| **Voice model**          | A model that turns text into speech                                                     | None                                          |
+| **Default voice**        | The voice for new audio                                                                 | The model's default, or its first choice      |
 
 The **Default aspect ratio** and **Default voice** rows offer a choice only for a model whose plugin declares such choices and marks its description as verified; the choice is kept per model. Model types are in [Providers](../PROVIDERS.md), and the other Settings pages in [Settings](SETTINGS.md).
 
@@ -287,62 +287,62 @@ The **Default aspect ratio** and **Default voice** rows offer a choice only for 
 
 The editor's shortcuts are fixed. **Settings › Shortcuts** lists them under **Workspace editor**. `Mod` is `Cmd` on macOS and `Ctrl` elsewhere.
 
-| Command | Shortcut | Command | Shortcut |
-| --- | --- | --- | --- |
-| **Undo** | `Mod+Z` | **Clear formatting** | `Mod+\` |
-| **Redo** | `Mod+Shift+Z` | **Bulleted list** | `Mod+Shift+8` |
-| **Heading 1**, **2**, **3** | `Mod+Alt+1`, `2`, `3` | **Numbered list** | `Mod+Shift+7` |
-| **Bold** | `Mod+B` | **Task list** | `Mod+Shift+9` |
-| **Italic** | `Mod+I` | **Block quote** | `Mod+Shift+B` |
-| **Underline** | `Mod+U` | **Code block** | `Mod+Alt+C` |
-| **Strikethrough** | `Mod+Shift+S` | **Save file** | `Mod+S` |
-| **Inline code** | `Mod+E` | **Insert link** | `Mod+K` |
-| **Insert file** | `Mod+Shift+I` | Find in file | `Mod+F` |
+| Command                     | Shortcut              | Command              | Shortcut      |
+| --------------------------- | --------------------- | -------------------- | ------------- |
+| **Undo**                    | `Mod+Z`               | **Clear formatting** | `Mod+\`       |
+| **Redo**                    | `Mod+Shift+Z`         | **Bulleted list**    | `Mod+Shift+8` |
+| **Heading 1**, **2**, **3** | `Mod+Alt+1`, `2`, `3` | **Numbered list**    | `Mod+Shift+7` |
+| **Bold**                    | `Mod+B`               | **Task list**        | `Mod+Shift+9` |
+| **Italic**                  | `Mod+I`               | **Block quote**      | `Mod+Shift+B` |
+| **Underline**               | `Mod+U`               | **Code block**       | `Mod+Alt+C`   |
+| **Strikethrough**           | `Mod+Shift+S`         | **Save file**        | `Mod+S`       |
+| **Inline code**             | `Mod+E`               | **Insert link**      | `Mod+K`       |
+| **Insert file**             | `Mod+Shift+I`         | Find in file         | `Mod+F`       |
 
 ## Limits
 
-| What | Limit |
-| --- | --- |
-| Markdown, text and diagram files that open | 10 MB |
-| Files listed on the command menu's **Files** tab | 50, search from 2 characters |
-| Hold before a drag starts | 400 ms |
-| Save after the last change | 500 ms |
-| Tree reload after a change on disk | 100 ms (readers: 300 ms) |
-| Note after a move or copy to another workspace | 5 seconds |
-| Text given to the AI model around the cursor | 10,000 characters before, 10,000 after |
-| Text turned into speech | 4,096 characters |
-| Pictures put into an HTML or PDF export | 2 MB each, 10 MB in all |
-| Picture loaded from the web | 10 MB |
-| Spreadsheet rows drawn at first | 200 |
+| What                                             | Limit                                  |
+| ------------------------------------------------ | -------------------------------------- |
+| Markdown, text and diagram files that open       | 10 MB                                  |
+| Files listed on the command menu's **Files** tab | 50, search from 2 characters           |
+| Hold before a drag starts                        | 400 ms                                 |
+| Save after the last change                       | 500 ms                                 |
+| Tree reload after a change on disk               | 100 ms (readers: 300 ms)               |
+| Note after a move or copy to another workspace   | 5 seconds                              |
+| Text given to the AI model around the cursor     | 10,000 characters before, 10,000 after |
+| Text turned into speech                          | 4,096 characters                       |
+| Pictures put into an HTML or PDF export          | 2 MB each, 10 MB in all                |
+| Picture loaded from the web                      | 10 MB                                  |
+| Spreadsheet rows drawn at first                  | 200                                    |
 
 Not built: a drawing view for diagram files, editing of Word documents and spreadsheets, a search inside all files, a Trash for deleted files, and export of a single file as ZIP.
 
 ## Implementation reference
 
-| Path | Holds |
-| --- | --- |
-| `src/renderer/src/pages/workspace/Page.tsx` | The page: selected file, reading options, browser beside files |
-| `src/renderer/src/pages/workspace/Sidebar.tsx`, `Tree.tsx`, `RenameInput.tsx`, `Collision.tsx`, `drag.ts` | Tree, file actions, selection, keyboard, drag and drop, the dialog for a taken name |
-| `src/renderer/src/pages/workspace/Breadcrumb.tsx`, `BreadcrumbTree.tsx` | Path bar |
-| `src/renderer/src/pages/workspace/Viewer.tsx` | Choice of reader, saving, reload on change, find and replace, footer |
-| `src/renderer/src/pages/workspace/MarkdownEditor.tsx`, `Toolbar.tsx`, `Outline.tsx`, `Search.ts`, `Widths.ts` | Text view, slash menu, toolbars, AI actions, outline, search, table widths |
-| `src/renderer/src/pages/workspace/Raw.ts`, `Shape.ts`, `Fences.ts`, `Images.ts` | When Text is read-only |
-| `src/renderer/src/pages/workspace/Assets.ts`, `LibraryPicker.tsx`, `UrlDialog.tsx`, `Preview.tsx`, `Audio.tsx`, `Remote.tsx`, `Resource.ts` | Files in a document |
-| `src/renderer/src/pages/workspace/CodeBlock.tsx`, `Properties.tsx`, `Infer.ts` | Script blocks and their form |
-| `src/renderer/src/pages/workspace/MediaModel.tsx`, `Option.tsx`, `Choice.ts` | Image and voice model pickers and their options |
-| `src/renderer/src/pages/workspace/Editor.tsx`, `Language.ts` | Code editor and the Raw view |
-| `src/renderer/src/pages/workspace/Docx.tsx`, `Sheet.tsx` | Word and spreadsheet readers |
-| `src/renderer/src/pages/workspace/Actions.tsx`, `Inline.ts`, `Reader.tsx` | Header buttons, copy and export, reading options |
-| `src/renderer/src/experience/CommandMenu.tsx` | The **Files** tab and the hand-over of `Cmd/Ctrl+F` |
-| `src/renderer/src/pages/settings/pages/editor/Page.tsx` | Settings › Editor |
-| `src/shared/workspace.ts` | File kinds by extension |
-| `src/shared/app_types.ts` | Reading themes and fonts, shortcuts |
-| `src/main/ipc/agent.ts` | The file handlers of the page and the folder watcher |
-| `src/main/ipc/tree.ts`, `src/main/shared/litter.ts` | Reading the tree, names left out |
-| `src/main/ipc/workspace.ts`, `workspace_name.ts`, `text.ts`, `write.ts` | Paths kept inside the workspace folder, name rules, reading and writing text |
-| `src/main/ipc/create.ts`, `rename.ts`, `move.ts`, `delete.ts`, `directory.ts`, `copy.ts`, `transfer.ts`, `archive.ts`, `reveal.ts` | The file actions |
-| `src/main/ipc/import.ts`, `clean.ts`, `asset.ts` | The `assets` folder of a document, unused assets, bytes for the readers |
-| `src/main/export.ts`, `src/renderer/src/lib/html.ts` | Export as Markdown, HTML and PDF |
-| `src/main/remote_image.ts` | Loading a picture from the web |
-| `src/main/editor/store.ts`, `src/main/settings_store.ts` | The editor's models and options (`settings/editor.json` in the app's data folder); reading options and full width |
-| `src/main/protocol.ts`, `src/main/pdf.ts` | The address the window loads workspace media through; the PDF context menu |
+| Path                                                                                                                                        | Holds                                                                                                             |
+| ------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `src/renderer/src/pages/workspace/Page.tsx`                                                                                                 | The page: selected file, reading options, browser beside files                                                    |
+| `src/renderer/src/pages/workspace/Sidebar.tsx`, `Tree.tsx`, `RenameInput.tsx`, `Collision.tsx`, `drag.ts`                                   | Tree, file actions, selection, keyboard, drag and drop, the dialog for a taken name                               |
+| `src/renderer/src/pages/workspace/Breadcrumb.tsx`, `BreadcrumbTree.tsx`                                                                     | Path bar                                                                                                          |
+| `src/renderer/src/pages/workspace/Viewer.tsx`                                                                                               | Choice of reader, saving, reload on change, find and replace, footer                                              |
+| `src/renderer/src/pages/workspace/MarkdownEditor.tsx`, `Toolbar.tsx`, `Outline.tsx`, `Search.ts`, `Widths.ts`                               | Text view, slash menu, toolbars, AI actions, outline, search, table widths                                        |
+| `src/renderer/src/pages/workspace/Raw.ts`, `Shape.ts`, `Fences.ts`, `Images.ts`                                                             | When Text is read-only                                                                                            |
+| `src/renderer/src/pages/workspace/Assets.ts`, `LibraryPicker.tsx`, `UrlDialog.tsx`, `Preview.tsx`, `Audio.tsx`, `Remote.tsx`, `Resource.ts` | Files in a document                                                                                               |
+| `src/renderer/src/pages/workspace/CodeBlock.tsx`, `Properties.tsx`, `Infer.ts`                                                              | Script blocks and their form                                                                                      |
+| `src/renderer/src/pages/workspace/MediaModel.tsx`, `Option.tsx`, `Choice.ts`                                                                | Image and voice model pickers and their options                                                                   |
+| `src/renderer/src/pages/workspace/Editor.tsx`, `Language.ts`                                                                                | Code editor and the Raw view                                                                                      |
+| `src/renderer/src/pages/workspace/Docx.tsx`, `Sheet.tsx`                                                                                    | Word and spreadsheet readers                                                                                      |
+| `src/renderer/src/pages/workspace/Actions.tsx`, `Inline.ts`, `Reader.tsx`                                                                   | Header buttons, copy and export, reading options                                                                  |
+| `src/renderer/src/experience/CommandMenu.tsx`                                                                                               | The **Files** tab and the hand-over of `Cmd/Ctrl+F`                                                               |
+| `src/renderer/src/pages/settings/pages/editor/Page.tsx`                                                                                     | Settings › Editor                                                                                                 |
+| `src/shared/workspace.ts`                                                                                                                   | File kinds by extension                                                                                           |
+| `src/shared/app_types.ts`                                                                                                                   | Reading themes and fonts, shortcuts                                                                               |
+| `src/main/ipc/agent.ts`                                                                                                                     | The file handlers of the page and the folder watcher                                                              |
+| `src/main/ipc/tree.ts`, `src/main/shared/litter.ts`                                                                                         | Reading the tree, names left out                                                                                  |
+| `src/main/ipc/workspace.ts`, `workspace_name.ts`, `text.ts`, `write.ts`                                                                     | Paths kept inside the workspace folder, name rules, reading and writing text                                      |
+| `src/main/ipc/create.ts`, `rename.ts`, `move.ts`, `delete.ts`, `directory.ts`, `copy.ts`, `transfer.ts`, `archive.ts`, `reveal.ts`          | The file actions                                                                                                  |
+| `src/main/ipc/import.ts`, `clean.ts`, `asset.ts`                                                                                            | The `assets` folder of a document, unused assets, bytes for the readers                                           |
+| `src/main/export.ts`, `src/renderer/src/lib/html.ts`                                                                                        | Export as Markdown, HTML and PDF                                                                                  |
+| `src/main/remote_image.ts`                                                                                                                  | Loading a picture from the web                                                                                    |
+| `src/main/editor/store.ts`, `src/main/settings_store.ts`                                                                                    | The editor's models and options (`settings/editor.json` in the app's data folder); reading options and full width |
+| `src/main/protocol.ts`, `src/main/pdf.ts`                                                                                                   | The address the window loads workspace media through; the PDF context menu                                        |

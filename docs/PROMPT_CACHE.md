@@ -42,14 +42,14 @@ Memory is rewritten in the background, after replies and by other chats. If ever
 
 A chat takes a new copy when one of these holds:
 
-| Condition | Why |
-| --- | --- |
-| The chat has no copy yet | Copies are kept in the app's memory only, so every chat takes one after a restart |
+| Condition                                                  | Why                                                                                             |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| The chat has no copy yet                                   | Copies are kept in the app's memory only, so every chat takes one after a restart               |
 | The last model call of the chat is 30 minutes or more back | By then most providers have dropped the chat from their cache, so a new copy costs nothing more |
-| The provider or the model of the chat changed | Another model has another cache |
-| A line of the copy is no longer in memory | It was forgotten, edited or replaced, and the chat must not go on using it |
-| A compaction of the chat succeeded | The history changed anyway |
-| The chat was cleared | It starts over |
+| The provider or the model of the chat changed              | Another model has another cache                                                                 |
+| A line of the copy is no longer in memory                  | It was forgotten, edited or replaced, and the chat must not go on using it                      |
+| A compaction of the chat succeeded                         | The history changed anyway                                                                      |
+| The chat was cleared                                       | It starts over                                                                                  |
 
 When other chats saved facts after the copy was taken, the run context gets a section `## Newer memory` with the time of the last one, and the model can look them up with the `memory` tool. The section is added only when the run has that tool.
 
@@ -71,20 +71,20 @@ Tool loading is described in [TOOLS.md](TOOLS.md).
 
 ## What changes a request
 
-| What happens | Part that changes |
-| --- | --- |
-| Another provider or model is picked | Everything; the chat also takes a new copy of memory |
-| A tool is loaded on a model without deferred tools | The tool list, once |
-| An MCP server is switched on or off, or its tools change | The system prompt, and the tool list when its tools load at once |
-| A profile document is edited | The system prompt, from the profile on |
-| A new run finds other top-level files, another date, other bots or tasks | The system prompt, from the run context on |
-| A tool was loaded in the run before | The system prompt of the next run: from the run context on for a built-in tool, which leaves `## Tools to load`; from the MCP servers section on for an MCP tool, whose server line counts the loaded tools |
-| The chat takes a new copy of memory | The system prompt, from the memory section on |
-| A note of the run is added | The end of the system prompt |
-| A skill is loaded, unloaded or edited | The history, from the skill's place on |
-| A message is edited and sent again | The history, from that message on |
-| The context is cut to fit, or older messages are replaced by a summary | The history, from the first changed message on |
-| The model gets its one more try for a final answer | The tool list, and the system prompt from `## Tools` on: that call is sent without tools and without the list of tools that can be loaded |
+| What happens                                                             | Part that changes                                                                                                                                                                                           |
+| ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Another provider or model is picked                                      | Everything; the chat also takes a new copy of memory                                                                                                                                                        |
+| A tool is loaded on a model without deferred tools                       | The tool list, once                                                                                                                                                                                         |
+| An MCP server is switched on or off, or its tools change                 | The system prompt, and the tool list when its tools load at once                                                                                                                                            |
+| A profile document is edited                                             | The system prompt, from the profile on                                                                                                                                                                      |
+| A new run finds other top-level files, another date, other bots or tasks | The system prompt, from the run context on                                                                                                                                                                  |
+| A tool was loaded in the run before                                      | The system prompt of the next run: from the run context on for a built-in tool, which leaves `## Tools to load`; from the MCP servers section on for an MCP tool, whose server line counts the loaded tools |
+| The chat takes a new copy of memory                                      | The system prompt, from the memory section on                                                                                                                                                               |
+| A note of the run is added                                               | The end of the system prompt                                                                                                                                                                                |
+| A skill is loaded, unloaded or edited                                    | The history, from the skill's place on                                                                                                                                                                      |
+| A message is edited and sent again                                       | The history, from that message on                                                                                                                                                                           |
+| The context is cut to fit, or older messages are replaced by a summary   | The history, from the first changed message on                                                                                                                                                              |
+| The model gets its one more try for a final answer                       | The tool list, and the system prompt from `## Tools` on: that call is sent without tools and without the list of tools that can be loaded                                                                   |
 
 ## The cache key
 
@@ -100,14 +100,14 @@ Some providers route the requests of one conversation to the same cache when eac
 
 Nothing in `src` names a provider for caching. What a model is sent comes from the optional `cache` block in its metadata (`ModelCache` in `src/shared/model_types.ts`), which a provider plugin sets in its manifest.
 
-| Field | Type | Effect |
-| --- | --- | --- |
-| `sessionKey` | string | Name of the request body field that gets the cache key |
-| `sessionHeader` | string | Name of the HTTP header that gets the cache key (`chat-completions` only) |
-| `breakpoints` | `["system"]` | Marks the end of the system prompt as a point the provider caches up to |
-| `deferTools` | boolean | Sends every eligible tool with `defer_loading` (`messages` only) |
-| `readTokens` | list of paths | Where the usage object reports tokens read from the cache; the first path with a number wins |
-| `writeTokens` | list of paths | The same for tokens written to the cache |
+| Field           | Type          | Effect                                                                                       |
+| --------------- | ------------- | -------------------------------------------------------------------------------------------- |
+| `sessionKey`    | string        | Name of the request body field that gets the cache key                                       |
+| `sessionHeader` | string        | Name of the HTTP header that gets the cache key (`chat-completions` only)                    |
+| `breakpoints`   | `["system"]`  | Marks the end of the system prompt as a point the provider caches up to                      |
+| `deferTools`    | boolean       | Sends every eligible tool with `defer_loading` (`messages` only)                             |
+| `readTokens`    | list of paths | Where the usage object reports tokens read from the cache; the first path with a number wins |
+| `writeTokens`   | list of paths | The same for tokens written to the cache                                                     |
 
 - Paths are dotted and start at the response object that holds the usage, for example `usage.prompt_tokens_details.cached_tokens`.
 - `requestDefaults` is a metadata field of its own, beside `cache`. Its entries are merged under the options of a call, so a plugin can set a fixed cache option of its provider there.
@@ -118,11 +118,11 @@ Nothing in `src` names a provider for caching. What a model is sent comes from t
 
 The request is built per protocol in `src/main/models/adapters/llm/llm_model.ts`. Calls that do not stream are built the same way.
 
-| Protocol | Always | With `breakpoints: ["system"]` | Usage read |
-| --- | --- | --- | --- |
-| `messages` | A top-level `cache_control: { "type": "ephemeral" }`; a request option of that name replaces it | The system prompt as one text block with `cache_control`, instead of a string | `cache_read_input_tokens` as read, `cache_creation_input_tokens` as written; both count as input tokens |
-| `responses` | `store: false`; nothing for the cache | The system prompt as the first `developer` message, its text carrying `prompt_cache_breakpoint: { "mode": "explicit" }`, instead of `instructions`; not when the request has a `previous_response_id` | `input_tokens_details.cached_tokens` as read, `input_tokens_details.cache_write_tokens` as written |
-| `chat-completions` | Nothing for the cache | The `system` message with its content as one text block with `cache_control` | `prompt_tokens_details.cached_tokens`, else `prompt_cache_hit_tokens`, as read |
+| Protocol           | Always                                                                                          | With `breakpoints: ["system"]`                                                                                                                                                                        | Usage read                                                                                              |
+| ------------------ | ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `messages`         | A top-level `cache_control: { "type": "ephemeral" }`; a request option of that name replaces it | The system prompt as one text block with `cache_control`, instead of a string                                                                                                                         | `cache_read_input_tokens` as read, `cache_creation_input_tokens` as written; both count as input tokens |
+| `responses`        | `store: false`; nothing for the cache                                                           | The system prompt as the first `developer` message, its text carrying `prompt_cache_breakpoint: { "mode": "explicit" }`, instead of `instructions`; not when the request has a `previous_response_id` | `input_tokens_details.cached_tokens` as read, `input_tokens_details.cache_write_tokens` as written      |
+| `chat-completions` | Nothing for the cache                                                                           | The `system` message with its content as one text block with `cache_control`                                                                                                                          | `prompt_tokens_details.cached_tokens`, else `prompt_cache_hit_tokens`, as read                          |
 
 - `sessionKey` works on all three protocols, `sessionHeader` on `chat-completions`, `deferTools` on `messages`.
 - `readTokens` and `writeTokens` are applied last on all three and replace the standard fields when a path matches.
@@ -132,15 +132,15 @@ The request is built per protocol in `src/main/models/adapters/llm/llm_model.ts`
 
 Provider plugins come from the catalogue, not from this repository. The plugins registry behind the catalogue has these cache fields in its source:
 
-| Plugin | Models | Fields |
-| --- | --- | --- |
-| Anthropic | All language models | `breakpoints: ["system"]`, and `deferTools: true` in its newest source |
-| OpenAI | gpt-5.4 and gpt-5.5 lines | `sessionKey: "prompt_cache_key"` |
-| OpenAI | gpt-5.6 and gpt-6 lines | `breakpoints: ["system"]` |
-| OpenRouter | All language models | `sessionKey: "session_id"` and a `writeTokens` path; models whose id starts with `anthropic/` also `breakpoints: ["system"]` |
-| xAI | All language models | `sessionHeader: "x-grok-conv-id"` |
-| Inception | The Mercury chat models | A `readTokens` path |
-| CheaperInference | All language models | `sessionHeader: "x-ci-prompt-cache-session"` and a `writeTokens` path; Claude models also `breakpoints: ["system"]` |
+| Plugin           | Models                    | Fields                                                                                                                       |
+| ---------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Anthropic        | All language models       | `breakpoints: ["system"]`, and `deferTools: true` in its newest source                                                       |
+| OpenAI           | gpt-5.4 and gpt-5.5 lines | `sessionKey: "prompt_cache_key"`                                                                                             |
+| OpenAI           | gpt-5.6 and gpt-6 lines   | `breakpoints: ["system"]`                                                                                                    |
+| OpenRouter       | All language models       | `sessionKey: "session_id"` and a `writeTokens` path; models whose id starts with `anthropic/` also `breakpoints: ["system"]` |
+| xAI              | All language models       | `sessionHeader: "x-grok-conv-id"`                                                                                            |
+| Inception        | The Mercury chat models   | A `readTokens` path                                                                                                          |
+| CheaperInference | All language models       | `sessionHeader: "x-ci-prompt-cache-session"` and a `writeTokens` path; Claude models also `breakpoints: ["system"]`          |
 
 Which version of a plugin the catalogue offers is decided by what is registered there, so an installed plugin can lack a field of this list. The other provider plugins declare nothing, so their models are sent no key and no breakpoint.
 
@@ -172,34 +172,34 @@ Dated records from the run logs of the owner's installation. All were taken befo
 - **2026-09-23 to 2026-11-11**, 2,112 model calls: only 13 carried cache data, because the field was added to the log on 2026-11-11. On `openrouter/auto`, turns 2 and later of a run reused 72.5 % of their input, and turn 1 of every run missed (0 of 75,456 tokens over 6 calls).
 - **2026-11-12 to 2026-11-14**, 37 runs, 60 model calls, 11 chats:
 
-| Model | Calls | Hit, turn 1 | Hit, turn 2+ | Median time to first token |
-| --- | --- | --- | --- | --- |
-| inception/mercury-3 | 38 | 47.5 % | 91.5 % | 1.1 s |
-| inception/mercury-2.5 | 7 | 55.7 % | 47.7 % | 1.7 s |
-| openai/gpt-5.6-luna | 6 | 0 % (after a model switch) | 92.9 % | 2.0 s |
-| inception/mercury-2 | 5 | 22.9 % | 0 % | 1.3 s |
+| Model                 | Calls | Hit, turn 1                | Hit, turn 2+ | Median time to first token |
+| --------------------- | ----- | -------------------------- | ------------ | -------------------------- |
+| inception/mercury-3   | 38    | 47.5 %                     | 91.5 %       | 1.1 s                      |
+| inception/mercury-2.5 | 7     | 55.7 %                     | 47.7 %       | 1.7 s                      |
+| openai/gpt-5.6-luna   | 6     | 0 % (after a model switch) | 92.9 %       | 2.0 s                      |
+| inception/mercury-2   | 5     | 22.9 %                     | 0 %          | 1.3 s                      |
 
 - In the same sample, calls over 8,000 tokens took 1.0 s to the first token on a hit and 1.5 s on a miss. Of 261,000 uncached tokens, 41 % came from 5 calls the provider missed with an identical prefix, 31 % from 3 model switches, 17 % from 2 runs whose tool set had changed, and 11 % from one gap of 23 minutes.
 - **2026-11-15**, OpenRouter, run by the owner: the first call of a chat reported `cachedTokens: 0, cacheWriteTokens: 18849`, the next `cachedTokens: 18849, cacheWriteTokens: 3168`.
 
 ## Implementation reference
 
-| Path | What is there |
-| --- | --- |
-| `src/shared/model_types.ts` | `ModelCache` and the metadata fields of a model |
-| `src/main/models/adapters/llm/llm_model.ts` | The three protocols: request, cache fields, usage |
-| `src/main/models/adapters/llm/key.ts`, `headers.ts` | The cache key and the header that carries it |
-| `src/main/models/adapters/llm/breakpoint.ts`, `instructions.ts` | The system breakpoint as `cache_control` and as a `developer` message |
-| `src/main/models/adapters/llm/references.ts` | `tool_reference` blocks of a `tool_search` result |
-| `src/main/models/adapters/llm/tokens.ts` | Usage paths from the manifest |
-| `src/main/models/adapters/llm/metadata.ts` | Metadata of a model, with discovery and `families` |
-| `src/main/models/adapters/llm/price.ts` | Cost of cached and written tokens |
-| `src/main/agent/runner/run_stream.ts` | When the system prompt is rebuilt; the starting tools |
-| `src/main/agent/system/` | The parts of the system prompt, the run context, the memory section |
-| `src/main/agent/runner/run_held_memory.ts`, `run_newer_memory.ts` | The held copy of memory and the line about newer memory |
-| `src/main/agent/runner/run_discovered.ts`, `run_request_tools.ts` | Restored tools and deferred tools |
-| `src/main/agent/runner/run_skill_context.ts`, `run_system_message.ts` | Where skill text and saved reports go in the history |
-| `src/main/agent/runner/run_prefix_hashes.ts` | The prefix hashes |
-| `src/main/agent/session/session_trace_entry.ts`, `session_record_turn.ts` | What the run log keeps; the sums per chat |
-| `src/main/agent/session/session_from_stored.ts` | Reading chats that hold older run contexts |
-| `src/renderer/src/pages/home/Usage.tsx` | The usage line of a chat |
+| Path                                                                      | What is there                                                         |
+| ------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `src/shared/model_types.ts`                                               | `ModelCache` and the metadata fields of a model                       |
+| `src/main/models/adapters/llm/llm_model.ts`                               | The three protocols: request, cache fields, usage                     |
+| `src/main/models/adapters/llm/key.ts`, `headers.ts`                       | The cache key and the header that carries it                          |
+| `src/main/models/adapters/llm/breakpoint.ts`, `instructions.ts`           | The system breakpoint as `cache_control` and as a `developer` message |
+| `src/main/models/adapters/llm/references.ts`                              | `tool_reference` blocks of a `tool_search` result                     |
+| `src/main/models/adapters/llm/tokens.ts`                                  | Usage paths from the manifest                                         |
+| `src/main/models/adapters/llm/metadata.ts`                                | Metadata of a model, with discovery and `families`                    |
+| `src/main/models/adapters/llm/price.ts`                                   | Cost of cached and written tokens                                     |
+| `src/main/agent/runner/run_stream.ts`                                     | When the system prompt is rebuilt; the starting tools                 |
+| `src/main/agent/system/`                                                  | The parts of the system prompt, the run context, the memory section   |
+| `src/main/agent/runner/run_held_memory.ts`, `run_newer_memory.ts`         | The held copy of memory and the line about newer memory               |
+| `src/main/agent/runner/run_discovered.ts`, `run_request_tools.ts`         | Restored tools and deferred tools                                     |
+| `src/main/agent/runner/run_skill_context.ts`, `run_system_message.ts`     | Where skill text and saved reports go in the history                  |
+| `src/main/agent/runner/run_prefix_hashes.ts`                              | The prefix hashes                                                     |
+| `src/main/agent/session/session_trace_entry.ts`, `session_record_turn.ts` | What the run log keeps; the sums per chat                             |
+| `src/main/agent/session/session_from_stored.ts`                           | Reading chats that hold older run contexts                            |
+| `src/renderer/src/pages/home/Usage.tsx`                                   | The usage line of a chat                                              |

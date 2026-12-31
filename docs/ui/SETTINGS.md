@@ -55,96 +55,96 @@ Inside the dialog:
 The sidebar has six groups, in this order. The first has no heading. Routes are relative to
 `/settings`, and some differ from the label.
 
-| Sidebar group | Sidebar label     | Route               | Page heading                                              |
-| ------------- | ----------------- | ------------------- | --------------------------------------------------------- |
-| (no heading)  | Account           | `account`           | Account                                                   |
-|               | Usage             | `usage`             | Usage                                                     |
-|               | Privacy           | `privacy`           | Privacy                                                   |
-| App           | General           | `general`           | General                                                   |
-|               | Shortcuts         | `shortcuts`         | Shortcuts                                                 |
-|               | Workspaces        | `workspaces`        | Workspaces                                                |
-| Agents        | Chat              | `agent`             | Chat                                                      |
-|               | Voice             | `voice`             | Voice                                                     |
-|               | Editor            | `editor`            | Editor                                                    |
-|               | Coding            | `coding`            | Coding                                                    |
-|               | Background tasks  | `tasks`             | Background tasks                                          |
-|               | Agent white board | `board`             | Agent white board                                         |
-| Brain         | Memory            | `memory`            | Memory                                                    |
-|               | Knowledge         | `knowledge`         | Knowledge                                                 |
-|               | Cloud             | `cloud`             | Cloud                                                     |
-| Access        | Permissions       | `agent/permissions` | Permissions                                               |
-|               | Browser           | `browser`           | Browser                                                   |
-|               | Bot network       | `messaging`         | Bot network                                               |
-|               | Channels          | `channels`          | Channels                                                  |
-| Extensions    | Plugins           | `plugins`           | Plugins                                                   |
-|               | Models            | `models`            | Models                                                    |
-|               | Skills            | `skills`            | Skills                                                    |
-|               | MCP               | `mcp`               | MCP servers (breadcrumb and command menu: MCP Servers)    |
-|               | Scripts           | `scripts`           | Scripts                                                   |
-|               | Services          | `services`          | Services                                                  |
-|               | Apps              | `apps`              | Apps                                                      |
+| Sidebar group | Sidebar label     | Route               | Page heading                                           |
+| ------------- | ----------------- | ------------------- | ------------------------------------------------------ |
+| (no heading)  | Account           | `account`           | Account                                                |
+|               | Usage             | `usage`             | Usage                                                  |
+|               | Privacy           | `privacy`           | Privacy                                                |
+| App           | General           | `general`           | General                                                |
+|               | Shortcuts         | `shortcuts`         | Shortcuts                                              |
+|               | Workspaces        | `workspaces`        | Workspaces                                             |
+| Agents        | Chat              | `agent`             | Chat                                                   |
+|               | Voice             | `voice`             | Voice                                                  |
+|               | Editor            | `editor`            | Editor                                                 |
+|               | Coding            | `coding`            | Coding                                                 |
+|               | Background tasks  | `tasks`             | Background tasks                                       |
+|               | Agent white board | `board`             | Agent white board                                      |
+| Brain         | Memory            | `memory`            | Memory                                                 |
+|               | Knowledge         | `knowledge`         | Knowledge                                              |
+|               | Cloud             | `cloud`             | Cloud                                                  |
+| Access        | Permissions       | `agent/permissions` | Permissions                                            |
+|               | Browser           | `browser`           | Browser                                                |
+|               | Bot network       | `messaging`         | Bot network                                            |
+|               | Channels          | `channels`          | Channels                                               |
+| Extensions    | Plugins           | `plugins`           | Plugins                                                |
+|               | Models            | `models`            | Models                                                 |
+|               | Skills            | `skills`            | Skills                                                 |
+|               | MCP               | `mcp`               | MCP servers (breadcrumb and command menu: MCP Servers) |
+|               | Scripts           | `scripts`           | Scripts                                                |
+|               | Services          | `services`          | Services                                               |
+|               | Apps              | `apps`              | Apps                                                   |
 
 These pages open from a page above, from the command menu, or by address:
 
-| Route                                 | Page heading                         | Opens from                           |
-| ------------------------------------- | ------------------------------------ | ------------------------------------ |
-| `general/media/microphone`            | Microphone                           | General                              |
-| `general/media/camera`                | Camera                               | General                              |
-| `general/media/screen`                | Screen                               | General                              |
-| `workspaces/:workspaceId`             | The workspace's name, or Personal    | Workspaces                           |
-| `agent/llm`                           | LLM Model                            | Chat                                 |
-| `agent/compaction`                    | Compaction model                     | Chat                                 |
-| `agent/voice`                         | Speech synthesis                     | Chat                                 |
-| `agent/music`                         | Music                                | Chat                                 |
-| `agent/image`                         | Image                                | Chat                                 |
-| `agent/video`                         | Video                                | Chat                                 |
-| `agent/tools`                         | Tools                                | Chat                                 |
-| `agent/mcp-tools`                     | MCP tools                            | Chat                                 |
-| `agent/chathistory`                   | Chat history                         | Chat                                 |
-| `voice/model`                         | Voice                                | Voice                                |
-| `voice/tools`                         | Tools                                | Voice                                |
-| `voice/history`                       | Voice history                        | Voice                                |
-| `coding/:harnessId`                   | The coding agent's name              | Coding                               |
-| `tasks/llm`                           | LLM Model                            | Background tasks                     |
-| `tasks/tools`                         | Tools                                | Background tasks                     |
-| `tasks/history`                       | Task history                         | Background tasks                     |
-| `tasks/inbox`                         | Reports                              | Background tasks, Activity bell      |
-| `tasks/new`                           | New task                             | Background tasks                     |
-| `tasks/:taskId/detail`                | The task's name                      | Background tasks, Reports            |
-| `tasks/:taskId/edit`                  | Edit task                            | The task's page                      |
-| `memory/model`                        | Memory Model                         | Memory                               |
-| `knowledge/skipped`                   | The number of files skipped          | Knowledge                            |
-| `browser/passwords`                   | Passwords                            | Browser                              |
-| `browser/addresses`                   | Addresses                            | Browser                              |
-| `browser/bookmarks`                   | Bookmarks                            | Browser                              |
-| `browser/history`                     | History                              | Browser                              |
-| `plugins/:pluginId`                   | The plugin's name                    | Plugins, an installed plugin         |
-| `plugins/marketplace/:pluginId`       | The plugin's name                    | Plugins, a plugin of the catalog     |
-| `plugins/:kind/:providerId/:entryId`  | The entry's name                     | A plugin's page                      |
-| `models/:type/:providerId/:modelId`   | The model's name                     | Models                               |
-| `skills/skilldetails/:skillId`        | The skill's name                     | Skills                               |
-| `mcp/:mcpServerId`                    | The server's name                    | MCP                                  |
-| `scripts/:scriptName`                 | The script's title                   | Scripts                              |
-| `services/:providerId/:serviceId`     | The service's name                   | Services                             |
-| `apps/:appId`                         | The app's title                      | Apps                                 |
-| `providers`                           | Providers                            | The command menu only                |
+| Route                                | Page heading                      | Opens from                       |
+| ------------------------------------ | --------------------------------- | -------------------------------- |
+| `general/media/microphone`           | Microphone                        | General                          |
+| `general/media/camera`               | Camera                            | General                          |
+| `general/media/screen`               | Screen                            | General                          |
+| `workspaces/:workspaceId`            | The workspace's name, or Personal | Workspaces                       |
+| `agent/llm`                          | LLM Model                         | Chat                             |
+| `agent/compaction`                   | Compaction model                  | Chat                             |
+| `agent/voice`                        | Speech synthesis                  | Chat                             |
+| `agent/music`                        | Music                             | Chat                             |
+| `agent/image`                        | Image                             | Chat                             |
+| `agent/video`                        | Video                             | Chat                             |
+| `agent/tools`                        | Tools                             | Chat                             |
+| `agent/mcp-tools`                    | MCP tools                         | Chat                             |
+| `agent/chathistory`                  | Chat history                      | Chat                             |
+| `voice/model`                        | Voice                             | Voice                            |
+| `voice/tools`                        | Tools                             | Voice                            |
+| `voice/history`                      | Voice history                     | Voice                            |
+| `coding/:harnessId`                  | The coding agent's name           | Coding                           |
+| `tasks/llm`                          | LLM Model                         | Background tasks                 |
+| `tasks/tools`                        | Tools                             | Background tasks                 |
+| `tasks/history`                      | Task history                      | Background tasks                 |
+| `tasks/inbox`                        | Reports                           | Background tasks, Activity bell  |
+| `tasks/new`                          | New task                          | Background tasks                 |
+| `tasks/:taskId/detail`               | The task's name                   | Background tasks, Reports        |
+| `tasks/:taskId/edit`                 | Edit task                         | The task's page                  |
+| `memory/model`                       | Memory Model                      | Memory                           |
+| `knowledge/skipped`                  | The number of files skipped       | Knowledge                        |
+| `browser/passwords`                  | Passwords                         | Browser                          |
+| `browser/addresses`                  | Addresses                         | Browser                          |
+| `browser/bookmarks`                  | Bookmarks                         | Browser                          |
+| `browser/history`                    | History                           | Browser                          |
+| `plugins/:pluginId`                  | The plugin's name                 | Plugins, an installed plugin     |
+| `plugins/marketplace/:pluginId`      | The plugin's name                 | Plugins, a plugin of the catalog |
+| `plugins/:kind/:providerId/:entryId` | The entry's name                  | A plugin's page                  |
+| `models/:type/:providerId/:modelId`  | The model's name                  | Models                           |
+| `skills/skilldetails/:skillId`       | The skill's name                  | Skills                           |
+| `mcp/:mcpServerId`                   | The server's name                 | MCP                              |
+| `scripts/:scriptName`                | The script's title                | Scripts                          |
+| `services/:providerId/:serviceId`    | The service's name                | Services                         |
+| `apps/:appId`                        | The app's title                   | Apps                             |
+| `providers`                          | Providers                         | The command menu only            |
 
 In `plugins/:kind/:providerId/:entryId`, `kind` is `mcp`, `database` or `storage`.
 
 These older addresses redirect:
 
-| Old route                                                  | Opens                                         |
-| ---------------------------------------------------------- | --------------------------------------------- |
-| `/settings`                                                | General                                       |
-| `storage`                                                  | Cloud                                         |
-| `knowledge-base`, `agent/rag`, `agent/knowledge-base`      | Knowledge                                     |
-| `agent/policies`, `voice/permissions`, `tasks/permissions` | Permissions                                   |
-| `agent/skills/*`, `agent/tasks/*`, `agent/mcp/*`           | Skills, Background tasks, MCP, same sub-path  |
-| `transcribe`, `speech-to-text`                             | Chat                                          |
-| `apps/appdetails/:appId`                                   | The app's page                                |
-| `model-services/:serviceId/details/*`                      | Chat for the assistant, otherwise General     |
-| `general/media/<unknown id>`                               | General                                       |
-| `workspace`                                                | The Workspace page, outside Settings          |
+| Old route                                                  | Opens                                        |
+| ---------------------------------------------------------- | -------------------------------------------- |
+| `/settings`                                                | General                                      |
+| `storage`                                                  | Cloud                                        |
+| `knowledge-base`, `agent/rag`, `agent/knowledge-base`      | Knowledge                                    |
+| `agent/policies`, `voice/permissions`, `tasks/permissions` | Permissions                                  |
+| `agent/skills/*`, `agent/tasks/*`, `agent/mcp/*`           | Skills, Background tasks, MCP, same sub-path |
+| `transcribe`, `speech-to-text`                             | Chat                                         |
+| `apps/appdetails/:appId`                                   | The app's page                               |
+| `model-services/:serviceId/details/*`                      | Chat for the assistant, otherwise General    |
+| `general/media/<unknown id>`                               | General                                      |
+| `workspace`                                                | The Workspace page, outside Settings         |
 
 In `model-services/:serviceId/details/*` the service ids `kucedr`, `main` and `assistant` mean the
 assistant, and an address that ends in `/chathistory` opens Chat history. Any other address under
@@ -760,18 +760,18 @@ is the page they mean. See [Providers](../PROVIDERS.md).
 
 ## Implementation reference
 
-| Part                          | Source                                                             |
-| ----------------------------- | ------------------------------------------------------------------ |
-| Routes and redirects          | `src/renderer/src/router.tsx`                                      |
-| Navigation catalog            | `src/renderer/src/pages/settings/navigation.ts`                    |
-| Dialog and layout             | `src/renderer/src/pages/settings/Layout.tsx`                       |
-| Sidebar groups and search     | `src/renderer/src/pages/settings/Sidebar.tsx`                      |
-| Breadcrumb                    | `src/renderer/src/pages/settings/Breadcrumb.tsx`, `hooks/`         |
-| Command menu                  | `src/renderer/src/experience/CommandMenu.tsx`                      |
-| Shared rows, panels, notices  | `src/renderer/src/pages/settings/components/`                      |
-| One folder per page           | `src/renderer/src/pages/settings/pages/`                           |
-| Chat, tools, history pages    | `src/renderer/src/pages/settings/pages/assistant/`                 |
-| System permission rows        | `src/renderer/src/pages/settings/components/access.tsx`            |
-| Shortcut list                 | `src/shared/app_types.ts`                                          |
-| Tool permission defaults      | `src/main/agent/agent_profiles.ts`, `src/main/agent/permissions/`  |
-| Visible labels                | `resources/i18n/en/main.json`                                      |
+| Part                         | Source                                                            |
+| ---------------------------- | ----------------------------------------------------------------- |
+| Routes and redirects         | `src/renderer/src/router.tsx`                                     |
+| Navigation catalog           | `src/renderer/src/pages/settings/navigation.ts`                   |
+| Dialog and layout            | `src/renderer/src/pages/settings/Layout.tsx`                      |
+| Sidebar groups and search    | `src/renderer/src/pages/settings/Sidebar.tsx`                     |
+| Breadcrumb                   | `src/renderer/src/pages/settings/Breadcrumb.tsx`, `hooks/`        |
+| Command menu                 | `src/renderer/src/experience/CommandMenu.tsx`                     |
+| Shared rows, panels, notices | `src/renderer/src/pages/settings/components/`                     |
+| One folder per page          | `src/renderer/src/pages/settings/pages/`                          |
+| Chat, tools, history pages   | `src/renderer/src/pages/settings/pages/assistant/`                |
+| System permission rows       | `src/renderer/src/pages/settings/components/access.tsx`           |
+| Shortcut list                | `src/shared/app_types.ts`                                         |
+| Tool permission defaults     | `src/main/agent/agent_profiles.ts`, `src/main/agent/permissions/` |
+| Visible labels               | `resources/i18n/en/main.json`                                     |

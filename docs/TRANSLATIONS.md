@@ -11,6 +11,7 @@ window. The workspace roles plan this page builds on (`ROLES.md`) was removed on
 decisions are kept under 10.17 in [Workspaces](roadmap/WORKSPACES.md).
 
 Two features share one mechanism:
+
 - **Language packs.** A plugin can add a whole language, for example French.
 - **Role labels.** A workspace role can rename UI strings for each language, for example
   "Patients" instead of "Chats" in a Doctor workspace. Like the rest of a role, labels only mask:
@@ -27,6 +28,7 @@ the starter roles, `WorkspaceRecord.role`, `listRoles`, `missingPlugins` and `se
 1. **"Mode" in the request means the workspace role** (roadmap 10.17, docs/ROLES.md). It does not mean agent modes, which were in `src/main/agent/modes` and were removed 2026-12-10.
 
 2. **New plugin kind: `languages`.** Each language code gets its own folder, which follows the existing rule in `pluginContents`:
+
    ```
    <plugin>/languages/fr/manifest.json   { "id": "fr", "name": "Français" }
    <plugin>/languages/fr/main.json       required
@@ -59,6 +61,7 @@ the starter roles, `WorkspaceRecord.role`, `listRoles`, `missingPlugins` and `se
    - **At load time** (files edited on disk and picked up by `watchPlugins`), bad keys are dropped and logged with `console.warn`.
 
 6. **Role labels live inside the role folder:**
+
    ```
    <plugin>/roles/doctor/labels/en.json   { "settings": { "workspaces": { "chats": "Patients" } } }
    <plugin>/roles/doctor/labels/it.json   { "settings": { "workspaces": { "chats": "Pazienti" } } }
@@ -107,6 +110,7 @@ After every step: run `npm run typecheck`, check the change by hand in `npm run 
 ### Step 1. Main loader with fallback
 
 Files:
+
 - `src/main/i18n.ts`: `loadTranslations(lng, component)` deep-merges bundled `en`, then `lng` from `resources/i18n` or the winning plugin's `languages/<lng>`.
   - Plugin files are filtered with `checkStrings`.
   - A missing file is skipped and never throws.
@@ -116,12 +120,14 @@ Files:
 - New `resources/i18n/{en,it}/manifest.json`.
 
 Verify:
+
 - Delete `it/tray.json` locally. With Italian selected, the tray shows English and nothing throws.
 - In a copy of `it/main.json`, a value with a wrong `{{count}}` is dropped with a warning.
 
 ### Step 2. The `languages` kind
 
 Files:
+
 - `src/shared/plugin_types.ts`: add `'languages'` to `PLUGIN_KINDS` and add the `PluginLanguage` type.
 - New `src/main/languages/read.ts`: `readLanguage(directory)`. It is copied from `readTheme` and checks the manifest, the code format and the files.
 - New `src/main/languages/list.ts`: `listLanguages()`, which returns bundled languages first, then `pluginDirs('languages')`. It applies the reserved-code and first-wins rules.
@@ -129,6 +135,7 @@ Files:
 - `src/main/plugins/plugins_validate_contents.ts`: a loop over `contributes.languages`.
 
 Verify:
+
 - A local test plugin with `languages/fr` appears in `listLanguages()`.
 - These fail install with a clear message: a plugin that ships `languages/it`, a key that is not in `en`, and a bad manifest.
 - Disabling the plugin removes `fr` from the list.
@@ -136,6 +143,7 @@ Verify:
 ### Step 3. Wider `AppLanguage` and a checked `setLanguage`
 
 Files:
+
 - `src/shared/app_types.ts:48`: `AppLanguage = string`.
 - `settings_store.ts`.
 - `ipc_channels_types.ts:751/841`.
@@ -146,6 +154,7 @@ Files:
 - The menu and tray never call `getLanguage()`; they keep their own `currentLanguage`, pushed in by `runtime.ts`. Pass `effectiveLanguage()` at startup (`runtime.ts:336`) and in the `'language:changed'` listener (`runtime.ts:350`) instead of the raw stored value. The menu's `switchLanguage` (`menu.ts:61`) stops setting `currentLanguage` itself; it calls `setLanguage`, and the listener updates the menu.
 
 Verify:
+
 - `window.app.setLanguage('xx')` is rejected.
 - `setLanguage('fr')` saves.
 - Disable the pack: the menu and tray show English, and the stored value is still `fr`.
@@ -153,6 +162,7 @@ Verify:
 ### Step 4. One language event, and a menu built from the language list
 
 Files:
+
 - `src/shared/ipc_channels_definitions.ts`, `ipc_channels_types.ts`, `api_types.ts`: add `languageChanged`.
 - `src/preload/app.ts`: add `onLanguageChanged`, copied from `onVoiceAgentAppearanceChanged`.
 - `src/main/runtime.ts`:
@@ -163,12 +173,14 @@ Files:
 - `src/main/menu.ts`: both language submenus (View at 268-283, Developer at 309-324) are built from `listLanguages()`. An item is `checked` when its code equals `effectiveLanguage()`.
 
 Verify:
+
 - Installing the test pack adds "Français" to both submenus without a restart.
 - Disabling it while it is selected turns the menu and tray English.
 
 ### Step 5. Renderer packs and the picker
 
 Files:
+
 - `src/renderer/src/i18n.ts`:
   - `ns: ['translation','role']`, `defaultNS: 'role'`, `fallbackNS: 'translation'`.
   - `react: { bindI18nStore: 'added removed' }`.
@@ -192,6 +204,7 @@ Files:
   - Remove `settings.language.en` and `.it` from both `main.json` files.
 
 Verify:
+
 - Pick Français: every open window relabels without a reload, including an app shell window, and keys the pack lacks show in English.
 - During a chat run, the other windows do not fetch translations again (watch the `app:translations` calls).
 - Switching from the native menu updates every window. This works since 2026-12-20, app shell windows aside.
@@ -201,6 +214,7 @@ Verify:
 ### Step 6. Role labels (needs ROLES.md steps 1, 2, 3 and 11)
 
 Files:
+
 - New `src/main/agent/roles/labels.ts`: `roleLabels(workspaceId, lng)`.
   1. Read the workspace record's `role` directly, without `workspaceScope`.
   2. Find the role with `listRoles()`.
@@ -208,11 +222,13 @@ Files:
   4. Otherwise read `labels/<lng>.json` and filter it with `checkStrings` against `en/main.json`.
 
   The function only reads. Windows that are not bound to a workspace get no labels: `senderWorkspace` falls back to the default workspace for them (`src/main/workspaces/sender.ts:9`), so the handler checks `boundWorkspaces.has(event.sender.id)` first. This covers the Voice window and app shell windows.
+
 - `src/main/ipc/app.ts`: the `translations` handler fills `labels` using `senderWorkspace(event.sender)`.
 - `src/main/plugins/plugins_validate_contents.ts`: check `labels/*.json` when a role is validated.
 - `resources/plugins/bootstrap/roles/doctor/labels/{en,it}.json`: relabel the "Chats" keys to "Patients" and "Pazienti".
 
 Verify:
+
 - **Per window:**
   - In two windows on two workspaces, only the Doctor window shows "Patients" at `settings/pages/workspaces/details/Page.tsx:439`.
   - In Italian, the Doctor window shows "Pazienti".
@@ -228,6 +244,7 @@ Verify:
 ### Step 7. Docs and audit
 
 Docs:
+
 - New `docs/plugins/languages.md`, modelled on `themes.md`.
 - Add `languages` to the kinds list in `docs/plugins/manifest.md`.
 - Add a `labels/` section to `docs/plugins/roles.md` (ROLES.md step 14).
@@ -235,6 +252,7 @@ Docs:
 - Add the labels item to docs/ROLES.md.
 
 Verify:
+
 - `grep -rn "'en' | 'it'\|=== 'it'" src` returns nothing.
 - `grep -rn "dangerouslySetInnerHTML" src/renderer/src` shows only `code-block.tsx`, so translated text is never rendered as HTML.
 - Nothing under `src/main/languages/` or `roles/labels.ts` writes to a store.

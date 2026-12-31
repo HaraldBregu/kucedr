@@ -17,34 +17,34 @@ Related: [AGENT.md](AGENT.md) for the run around the calls, [PERMISSIONS.md](PER
 
 "Start" says whether a main chat on a model has the tool loaded from the first turn or loads it with `tool_search`.
 
-| Tool id | Name | Actions | What it is for | Start |
-|---|---|---|---|---|
-| `read` | Read file | none | Reads one UTF-8 text file, whole or a slice of lines | loaded |
-| `write` | Write file | none | Creates or overwrites one text file | loaded |
-| `edit` | Edit file | `replace`, `undo`, `redo` | Replaces exact text in a file; undoes and redoes the chat's file changes | loaded |
-| `patch` | Apply patch | none | Applies one patch across several files: add, delete, update, move | loaded |
-| `bash` | Execute command | none | Runs a shell command in the sandbox: foreground, background or pseudo-terminal | loaded |
-| `process` | Manage process | `list`, `poll`, `log`, `send-keys`, `kill` | Follows and controls commands that `bash` left running | loaded |
-| `subagent` | Subagent | none | Hands separate work to one to nine subagents | loaded |
-| `tool_search` | Search tools | none | Loads tools that are not loaded yet | loaded |
-| `ask` | Request user input | none | Pauses the run and shows the user one to three questions | loaded |
-| `skill` | Skill | `load`, `list`, `unload` | Lists the skills, loads one into the chat, unloads it | loaded |
-| `search_web` | Search web | none | Searches the web with the configured search service | loaded |
-| `fetch_web_page` | Fetch web page | none | Fetches an address and returns readable text | loaded |
-| `plugin_tool` | Plugin | `list`, `catalog`, `info`, `install`, `update`, `uninstall` | Lists installed plugins and the registry; installs, updates and removes plugins | loaded |
-| `bot` | Bot | `list`, `show`, `read`, `create`, `update`, `delete`, `task`, `run`, `send`, `answer`, `status`, `type`, `stop` | Leads the user's bots | loaded |
-| `board_post`, `board_read` | Write on board, Read board | none | Writes on and reads the workspace's white board | loaded |
-| `workspace` | Workspace | `list`, and `switch` in a chat from a chat app | Lists the workspaces; moves a chat-app chat to another one | loaded |
-| `use_web_browser` | Use web browser | 15, see [the browser tool](#the-browser-tool-and-its-two-browsers) | Drives a browser: tabs, reading, clicks, typing, screenshots, PDFs, archives, saved logins | `tool_search` |
-| `media` | Create media | `kind`: `image`, `video`, `sound` | Generates images, a video, or music and sound effects | `tool_search` |
-| `application` | Application | `settings`, `map`, `script_list`, `script_load`, `script_run`, `record_start`, `record_status`, `record_stop`, `record_select_source` | Reads app settings, shows a map, runs plugin scripts, records microphone, camera or screen | `tool_search` |
-| `channels` | Channels | `list`, `state`, `send` | Lists the chat apps the user writes from, shows a channel, sends a message | `tool_search` |
-| `knowledge` | Knowledge | none | Searches the user's indexed documents | `tool_search` |
-| `memory` | Memory | `search`, `remember`, `forget` | Looks up saved facts; saves and deletes facts on request | `tool_search` |
-| `profile` | Profile | `read`, `write`, `complete` | Reads or replaces the assistant's identity, its soul or the user profile; ends first-run setup | `tool_search` |
-| `task` | Task | `list`, `create`, `update`, `delete`, `run` | Manages the workspace's background tasks | `tool_search` |
-| `mdl__<provider>__<model>__<operation>` | the model's name and the operation | none | One extra operation that a model plugin declares | `tool_search` |
-| `mcp__<server>__<tool>` | the tool's name | none | One tool of an enabled MCP server | `tool_search`, unless the server's entry says otherwise |
+| Tool id                                 | Name                               | Actions                                                                                                                               | What it is for                                                                                 | Start                                                   |
+| --------------------------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `read`                                  | Read file                          | none                                                                                                                                  | Reads one UTF-8 text file, whole or a slice of lines                                           | loaded                                                  |
+| `write`                                 | Write file                         | none                                                                                                                                  | Creates or overwrites one text file                                                            | loaded                                                  |
+| `edit`                                  | Edit file                          | `replace`, `undo`, `redo`                                                                                                             | Replaces exact text in a file; undoes and redoes the chat's file changes                       | loaded                                                  |
+| `patch`                                 | Apply patch                        | none                                                                                                                                  | Applies one patch across several files: add, delete, update, move                              | loaded                                                  |
+| `bash`                                  | Execute command                    | none                                                                                                                                  | Runs a shell command in the sandbox: foreground, background or pseudo-terminal                 | loaded                                                  |
+| `process`                               | Manage process                     | `list`, `poll`, `log`, `send-keys`, `kill`                                                                                            | Follows and controls commands that `bash` left running                                         | loaded                                                  |
+| `subagent`                              | Subagent                           | none                                                                                                                                  | Hands separate work to one to nine subagents                                                   | loaded                                                  |
+| `tool_search`                           | Search tools                       | none                                                                                                                                  | Loads tools that are not loaded yet                                                            | loaded                                                  |
+| `ask`                                   | Request user input                 | none                                                                                                                                  | Pauses the run and shows the user one to three questions                                       | loaded                                                  |
+| `skill`                                 | Skill                              | `load`, `list`, `unload`                                                                                                              | Lists the skills, loads one into the chat, unloads it                                          | loaded                                                  |
+| `search_web`                            | Search web                         | none                                                                                                                                  | Searches the web with the configured search service                                            | loaded                                                  |
+| `fetch_web_page`                        | Fetch web page                     | none                                                                                                                                  | Fetches an address and returns readable text                                                   | loaded                                                  |
+| `plugin_tool`                           | Plugin                             | `list`, `catalog`, `info`, `install`, `update`, `uninstall`                                                                           | Lists installed plugins and the registry; installs, updates and removes plugins                | loaded                                                  |
+| `bot`                                   | Bot                                | `list`, `show`, `read`, `create`, `update`, `delete`, `task`, `run`, `send`, `answer`, `status`, `type`, `stop`                       | Leads the user's bots                                                                          | loaded                                                  |
+| `board_post`, `board_read`              | Write on board, Read board         | none                                                                                                                                  | Writes on and reads the workspace's white board                                                | loaded                                                  |
+| `workspace`                             | Workspace                          | `list`, and `switch` in a chat from a chat app                                                                                        | Lists the workspaces; moves a chat-app chat to another one                                     | loaded                                                  |
+| `use_web_browser`                       | Use web browser                    | 15, see [the browser tool](#the-browser-tool-and-its-two-browsers)                                                                    | Drives a browser: tabs, reading, clicks, typing, screenshots, PDFs, archives, saved logins     | `tool_search`                                           |
+| `media`                                 | Create media                       | `kind`: `image`, `video`, `sound`                                                                                                     | Generates images, a video, or music and sound effects                                          | `tool_search`                                           |
+| `application`                           | Application                        | `settings`, `map`, `script_list`, `script_load`, `script_run`, `record_start`, `record_status`, `record_stop`, `record_select_source` | Reads app settings, shows a map, runs plugin scripts, records microphone, camera or screen     | `tool_search`                                           |
+| `channels`                              | Channels                           | `list`, `state`, `send`                                                                                                               | Lists the chat apps the user writes from, shows a channel, sends a message                     | `tool_search`                                           |
+| `knowledge`                             | Knowledge                          | none                                                                                                                                  | Searches the user's indexed documents                                                          | `tool_search`                                           |
+| `memory`                                | Memory                             | `search`, `remember`, `forget`                                                                                                        | Looks up saved facts; saves and deletes facts on request                                       | `tool_search`                                           |
+| `profile`                               | Profile                            | `read`, `write`, `complete`                                                                                                           | Reads or replaces the assistant's identity, its soul or the user profile; ends first-run setup | `tool_search`                                           |
+| `task`                                  | Task                               | `list`, `create`, `update`, `delete`, `run`                                                                                           | Manages the workspace's background tasks                                                       | `tool_search`                                           |
+| `mdl__<provider>__<model>__<operation>` | the model's name and the operation | none                                                                                                                                  | One extra operation that a model plugin declares                                               | `tool_search`                                           |
+| `mcp__<server>__<tool>`                 | the tool's name                    | none                                                                                                                                  | One tool of an enabled MCP server                                                              | `tool_search`, unless the server's entry says otherwise |
 
 Three more sets exist outside the assistant's chats: `caller`, `notify`, `setup` and `terminal` for bots, the one-function tools of bots (see [the last section](#the-one-function-tools-of-bots)), and `confirm_action` for voice.
 
@@ -52,16 +52,16 @@ Three more sets exist outside the assistant's chats: `caller`, `notify`, `setup`
 
 ### Tools that exist only under a condition
 
-| Tool | Exists when |
-|---|---|
-| `ask` | Someone can answer: the run is not a background run and was sent from a window, or it is a bot's chat with the user. Only the chat profile has it. |
-| `search_web` | A search service is selected and configured (**Settings › Services**). |
-| `knowledge` | The knowledge index is switched on and the consent check for its embedding model passes. |
-| `skill` | At least one skill is available to the run. |
-| `memory` | A main chat that is not anonymous. Bots get its three functions for their own memory. |
-| `mdl__…` | A model's plugin data lists `operations`, and the model's provider has an API key. |
-| `mcp__…` | The server is enabled and its tool list is known. A run takes at most 64 MCP tools. |
-| `plugin_tool`, `bot`, `board_post`, `board_read`, `workspace` | A main chat of the assistant. `bot` and the board tools need the **Bot** tool switched on and a chat that is not anonymous. |
+| Tool                                                          | Exists when                                                                                                                                        |
+| ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ask`                                                         | Someone can answer: the run is not a background run and was sent from a window, or it is a bot's chat with the user. Only the chat profile has it. |
+| `search_web`                                                  | A search service is selected and configured (**Settings › Services**).                                                                             |
+| `knowledge`                                                   | The knowledge index is switched on and the consent check for its embedding model passes.                                                           |
+| `skill`                                                       | At least one skill is available to the run.                                                                                                        |
+| `memory`                                                      | A main chat that is not anonymous. Bots get its three functions for their own memory.                                                              |
+| `mdl__…`                                                      | A model's plugin data lists `operations`, and the model's provider has an API key.                                                                 |
+| `mcp__…`                                                      | The server is enabled and its tool list is known. A run takes at most 64 MCP tools.                                                                |
+| `plugin_tool`, `bot`, `board_post`, `board_read`, `workspace` | A main chat of the assistant. `bot` and the board tools need the **Bot** tool switched on and a chat that is not anonymous.                        |
 
 ### From all tools to one run's tools
 
@@ -106,15 +106,15 @@ For a model whose plugin data sets `cache.deferTools` on the `messages` protocol
 
 Each call passes the same steps: whether the tool exists and is loaded, whether the arguments are valid, the permission (Settings, folder rules and, where needed, the approval card), the run's limits, the plugin hook `PRE_TOOL_USE`, a lock on the files and folders the call names, the time limit, the run itself, the output cap, and the hook `POST_TOOL_USE`. The hooks are described in [PLUGIN_SCRIPT_HOOKS.md](PLUGIN_SCRIPT_HOOKS.md), the approval card and the rules behind it in [PERMISSIONS.md](PERMISSIONS.md).
 
-| Limit | Value |
-|---|---|
-| Tool calls per run | 100 |
-| Paid tool calls per run | 3: video, sound and `mdl__` calls. Images are not counted, except in a task that another user's bot sent. |
-| Tool output per run | 2,000,000 bytes |
-| Time per call | 10 minutes by default; `subagent` 61 minutes; an MCP tool 60 seconds (30 to connect, 30 for the call) |
-| Output per call | 200,000 bytes by default; an MCP tool 64 KiB. Longer output keeps its start and its end around `[tool output truncated]`. |
-| Approval card | Expires after 120 seconds |
-| `ask` question | Expires after 10 minutes |
+| Limit                   | Value                                                                                                                     |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Tool calls per run      | 100                                                                                                                       |
+| Paid tool calls per run | 3: video, sound and `mdl__` calls. Images are not counted, except in a task that another user's bot sent.                 |
+| Tool output per run     | 2,000,000 bytes                                                                                                           |
+| Time per call           | 10 minutes by default; `subagent` 61 minutes; an MCP tool 60 seconds (30 to connect, 30 for the call)                     |
+| Output per call         | 200,000 bytes by default; an MCP tool 64 KiB. Longer output keeps its start and its end around `[tool output truncated]`. |
+| Approval card           | Expires after 120 seconds                                                                                                 |
+| `ask` question          | Expires after 10 minutes                                                                                                  |
 
 - **At a limit.** The calls still waiting are skipped and the model gets one turn to write its answer. Once per run, when 10 or fewer tool calls or 5 or fewer turns are left, the model is told to finish. A denied call does not count against the limit.
 - **Together or in order.** Read-only calls that follow each other in one model turn run at the same time: `read`, `search_web`, `fetch_web_page`, `knowledge`. `ask`, `subagent`, `skill` and `tool_search` always run alone, and every other call runs after the calls before it.
@@ -128,25 +128,25 @@ Each call passes the same steps: whether the tool exists and is loaded, whether 
 
 Each of the three agents has its own tool settings: the chat, voice, and background tasks. Bots, chats from chat apps and chats on a coding agent read the chat's settings. A subagent reads those of the run that started it.
 
-| Page | Route | Sets |
-|---|---|---|
-| **Settings › Chat › Tools** | `/settings/agent/tools` | Built-in tools for the chat |
-| **Settings › Voice › Tools** | `/settings/voice/tools` | Built-in tools for voice |
-| **Settings › Background tasks › Tools** | `/settings/tasks/tools` | Built-in tools for background tasks |
-| **Settings › Chat › MCP tools** | `/settings/agent/mcp-tools` | Single MCP tools, for the chat |
+| Page                                    | Route                       | Sets                                |
+| --------------------------------------- | --------------------------- | ----------------------------------- |
+| **Settings › Chat › Tools**             | `/settings/agent/tools`     | Built-in tools for the chat         |
+| **Settings › Voice › Tools**            | `/settings/voice/tools`     | Built-in tools for voice            |
+| **Settings › Background tasks › Tools** | `/settings/tasks/tools`     | Built-in tools for background tasks |
+| **Settings › Chat › MCP tools**         | `/settings/agent/mcp-tools` | Single MCP tools, for the chat      |
 
 A row has four choices. **Always Allow** runs the tool without asking. **Allow for 1 hour** does the same for 60 minutes; chosen on the approval card, it holds in the current workspace only. **Ask** shows the approval card before each call; where nobody can answer, as in a background task, the tool is left out. **Deny** removes the tool from runs. The layout of these pages is in [ui/SETTINGS.md](ui/SETTINGS.md).
 
-| Tool | Before you change anything |
-|---|---|
-| Every built-in tool not named below | **Always Allow** in chat and background tasks |
-| `memory` | **Ask** for `remember` and `forget`; `search` is allowed |
-| `bot` actions `create`, `update`, `delete`, `task` | **Ask**, until you choose **Allow always** on the card |
-| `mdl__…` | **Ask** |
-| MCP tools | The tool's own setting; else allowed when the server is saved as **Never require approval**; else **Ask** |
-| Voice | Calls that only read are allowed. Calls that write, run something, reach outside or cost money start on **Ask**. |
-| `ask`, `profile` | Always on, no switch |
-| `tool_search`, `workspace`, `board_post`, `board_read` | Always allowed, no row in Settings |
+| Tool                                                   | Before you change anything                                                                                       |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| Every built-in tool not named below                    | **Always Allow** in chat and background tasks                                                                    |
+| `memory`                                               | **Ask** for `remember` and `forget`; `search` is allowed                                                         |
+| `bot` actions `create`, `update`, `delete`, `task`     | **Ask**, until you choose **Allow always** on the card                                                           |
+| `mdl__…`                                               | **Ask**                                                                                                          |
+| MCP tools                                              | The tool's own setting; else allowed when the server is saved as **Never require approval**; else **Ask**        |
+| Voice                                                  | Calls that only read are allowed. Calls that write, run something, reach outside or cost money start on **Ask**. |
+| `ask`, `profile`                                       | Always on, no switch                                                                                             |
+| `tool_search`, `workspace`, `board_post`, `board_read` | Always allowed, no row in Settings                                                                               |
 
 The `bot` tool has one row for the whole tool and one per action (**Create bot**, **Change bot**, **Delete bot**, **Change bot task**, **List bots**, **Show bot**, **Read bot chats**, **Bot job status**, **Send task to bot**, **Run bot task**, **Answer bot's coding agent**, **Type in bot terminal**, **Stop bot**). The stricter of the two counts.
 
@@ -280,19 +280,19 @@ The chat shows the progress of each task while it runs.
 
 A bot does not get tools with actions. Each action is a tool of its own that takes only the fields that action reads. The tables are in `src/shared/splits/`; `splitTool` builds each one from the parent tool made for the run, and reuses the parent's run, access check and Settings permission with the action fixed.
 
-| Parent | Functions |
-|---|---|
-| `process` | `process_list`, `process_poll`, `process_log`, `process_send_keys`, `process_kill` |
-| `edit` | `edit_replace`, `edit_undo`, `edit_redo` |
+| Parent            | Functions                                                                                                                                                                                                                                                           |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `process`         | `process_list`, `process_poll`, `process_log`, `process_send_keys`, `process_kill`                                                                                                                                                                                  |
+| `edit`            | `edit_replace`, `edit_undo`, `edit_redo`                                                                                                                                                                                                                            |
 | `use_web_browser` | 24: `web_browser_` followed by `status`, `start`, `stop`, `tabs`, `open`, `focus`, `close`, `navigate`, `snapshot`, `screenshot`, `pdf`, `archive`, `console`, `click`, `type`, `press`, `hover`, `drag`, `select`, `fill`, `wait`, `evaluate`, `scroll`, `sign_in` |
-| `application` | 15: `settings`, `show_map`, `script_list`, `script_load`, `script_run`, and `record_microphone_`, `record_camera_` and `record_screen_` each with `start`, `status`, `stop`, and `record_screen_select_source` |
-| `media` | `create_image`, `create_video`, `create_sound` |
-| `channels` | `channel_list`, `channel_state`, `channel_send` |
-| `bot` | `bot_list`, `bot_show`, `bot_send`, `bot_answer`, `bot_status`, `bot_stop` |
-| `terminal` | `terminal_open`, `terminal_stop` |
-| `memory` | `memory_search`, `memory_remember`, `memory_forget` |
-| `skill` | `skill_load`, `skill_list`, `skill_unload` |
-| `setup` | `setup_show`, `setup_add`, `setup_change`, `setup_remove` |
+| `application`     | 15: `settings`, `show_map`, `script_list`, `script_load`, `script_run`, and `record_microphone_`, `record_camera_` and `record_screen_` each with `start`, `status`, `stop`, and `record_screen_select_source`                                                      |
+| `media`           | `create_image`, `create_video`, `create_sound`                                                                                                                                                                                                                      |
+| `channels`        | `channel_list`, `channel_state`, `channel_send`                                                                                                                                                                                                                     |
+| `bot`             | `bot_list`, `bot_show`, `bot_send`, `bot_answer`, `bot_status`, `bot_stop`                                                                                                                                                                                          |
+| `terminal`        | `terminal_open`, `terminal_stop`                                                                                                                                                                                                                                    |
+| `memory`          | `memory_search`, `memory_remember`, `memory_forget`                                                                                                                                                                                                                 |
+| `skill`           | `skill_load`, `skill_list`, `skill_unload`                                                                                                                                                                                                                          |
+| `setup`           | `setup_show`, `setup_add`, `setup_change`, `setup_remove`                                                                                                                                                                                                           |
 
 - **How many.** 71 functions from 11 parents. A bot can be given 69 ids: the 8 tools without actions (`read`, `write`, `patch`, `bash`, `subagent`, `search_web`, `fetch_web_page`, `knowledge`) and every function except those of `memory`, `setup` and `skill`, which the app gives by itself.
 - **On by default.** A new bot starts with 21: `read`, `write`, the three `edit` functions, `patch`, `bash`, the five `process` functions, `subagent`, the six `bot` functions and the two `terminal` functions. The six `bot` functions stay whatever is picked.
@@ -313,24 +313,24 @@ Which tools a bot has, **Ask first**, and what a bot may do alone are in [BOTS.m
 
 ## Implementation reference
 
-| Path | What it holds |
-|---|---|
-| `src/main/agent/tools/tool.ts`, `category.ts` | The two helpers that build a tool, the default time and output limits, the ten categories |
-| `src/main/agent/tools/core/` | `read`, `write`, `edit`, `patch`, `bash`, `process`, `subagent` and their shared limits |
-| `src/main/agent/tools/web/` | `search_web`, `fetch_web_page`, `use_web_browser` and the browser code under `browser/` |
-| `src/main/agent/tools/media/`, `model/` | `media` and the `mdl__` tools |
-| `src/main/agent/tools/application/`, `system/`, `assistant/` | `application`, `ask`, `channels`, `workspace`, `profile` |
-| `src/main/agent/tools/memory/`, `knowledge/`, `skills/`, `tasks/`, `plugins/` | `memory`, `knowledge`, `skill`, `task`, `plugin_tool` |
-| `src/main/agent/tools/mcp/` | MCP tools: names, limits, loader, connection pool |
-| `src/main/bots/tools/`, `src/main/bots/board/tools.ts` | `bot`, the bot-only tools, the board tools, `split.ts` |
-| `src/shared/bot_splits.ts`, `src/shared/splits/`, `bot_tools.ts`, `bot_ids.ts`, `bot_needs.ts`, `main_call.ts` | The one-function tools of bots and their defaults |
-| `src/shared/agent_tools.ts`, `src/shared/bot_functions.ts` | Profiles, the tasks list, what voice never gets, the `bot_` permission ids |
-| `src/main/agent/runner/run_builtin_tools.ts`, `run_stream.ts`, `run_tools.ts` | The built-in list, the pipeline, the start set |
-| `src/main/agent/runner/run_discovery.ts`, `rank.ts`, `run_discovered.ts`, `run_request_tools.ts` | `tool_search`, the ranking, restored tools, deferred tools |
-| `src/main/agent/runner/run_tool_calls.ts`, `run_tool_call.ts`, `run_tool_limits.ts`, `run_limit_output.ts`, `untrusted.ts` | Order of calls, the steps of one call, limits, the output cap, untrusted marking |
-| `src/main/agent/execution/capability.ts`, `budget.ts` | What each call does and which calls always ask; the run's budget and a subagent's share |
-| `src/main/agent/agent_profiles.ts`, `agent_store.ts`, `permissions/decide.ts` | Default permissions, saved settings, the baseline per agent |
-| `src/main/agent/system/system_add_tools_prompt.ts`, `waiting.ts`, `servers.ts` | What the system prompt says about tools |
-| `src/main/agent/realtime_voice/create.ts`, `confirm.ts` | The tools of a voice session |
-| `src/main/agent/coded.ts`, `runner/serve.ts` | The app's tools offered to a coding agent |
-| `src/renderer/src/pages/settings/pages/assistant/tools/`, `mcptools/` | The Tools and MCP tools pages |
+| Path                                                                                                                       | What it holds                                                                             |
+| -------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `src/main/agent/tools/tool.ts`, `category.ts`                                                                              | The two helpers that build a tool, the default time and output limits, the ten categories |
+| `src/main/agent/tools/core/`                                                                                               | `read`, `write`, `edit`, `patch`, `bash`, `process`, `subagent` and their shared limits   |
+| `src/main/agent/tools/web/`                                                                                                | `search_web`, `fetch_web_page`, `use_web_browser` and the browser code under `browser/`   |
+| `src/main/agent/tools/media/`, `model/`                                                                                    | `media` and the `mdl__` tools                                                             |
+| `src/main/agent/tools/application/`, `system/`, `assistant/`                                                               | `application`, `ask`, `channels`, `workspace`, `profile`                                  |
+| `src/main/agent/tools/memory/`, `knowledge/`, `skills/`, `tasks/`, `plugins/`                                              | `memory`, `knowledge`, `skill`, `task`, `plugin_tool`                                     |
+| `src/main/agent/tools/mcp/`                                                                                                | MCP tools: names, limits, loader, connection pool                                         |
+| `src/main/bots/tools/`, `src/main/bots/board/tools.ts`                                                                     | `bot`, the bot-only tools, the board tools, `split.ts`                                    |
+| `src/shared/bot_splits.ts`, `src/shared/splits/`, `bot_tools.ts`, `bot_ids.ts`, `bot_needs.ts`, `main_call.ts`             | The one-function tools of bots and their defaults                                         |
+| `src/shared/agent_tools.ts`, `src/shared/bot_functions.ts`                                                                 | Profiles, the tasks list, what voice never gets, the `bot_` permission ids                |
+| `src/main/agent/runner/run_builtin_tools.ts`, `run_stream.ts`, `run_tools.ts`                                              | The built-in list, the pipeline, the start set                                            |
+| `src/main/agent/runner/run_discovery.ts`, `rank.ts`, `run_discovered.ts`, `run_request_tools.ts`                           | `tool_search`, the ranking, restored tools, deferred tools                                |
+| `src/main/agent/runner/run_tool_calls.ts`, `run_tool_call.ts`, `run_tool_limits.ts`, `run_limit_output.ts`, `untrusted.ts` | Order of calls, the steps of one call, limits, the output cap, untrusted marking          |
+| `src/main/agent/execution/capability.ts`, `budget.ts`                                                                      | What each call does and which calls always ask; the run's budget and a subagent's share   |
+| `src/main/agent/agent_profiles.ts`, `agent_store.ts`, `permissions/decide.ts`                                              | Default permissions, saved settings, the baseline per agent                               |
+| `src/main/agent/system/system_add_tools_prompt.ts`, `waiting.ts`, `servers.ts`                                             | What the system prompt says about tools                                                   |
+| `src/main/agent/realtime_voice/create.ts`, `confirm.ts`                                                                    | The tools of a voice session                                                              |
+| `src/main/agent/coded.ts`, `runner/serve.ts`                                                                               | The app's tools offered to a coding agent                                                 |
+| `src/renderer/src/pages/settings/pages/assistant/tools/`, `mcptools/`                                                      | The Tools and MCP tools pages                                                             |

@@ -38,17 +38,17 @@ disabled until a service and a connection are chosen.
 The form on the script's page is titled **Add provider**, or **Edit storage** once a connection is
 saved: "Connect an Amazon S3 or S3-compatible bucket."
 
-| Field | Rule |
-| --- | --- |
-| **Name** | Required, at most 200 characters |
-| **Bucket** | Required, at most 255 characters, a bare bucket name without a path |
-| **Region** | Required, at most 128 characters; the form starts with `us-east-1` |
-| **Endpoint URL** | Optional for Amazon S3. For other services, the service endpoint without the bucket name: `http` or `https`, at most 2048 characters, no user name, query or fragment. A last path segment equal to the bucket name is cut off |
-| **Access key ID** | Required, at most 1024 characters |
-| **Secret access key** | Required the first time, at most 16,384 characters. Left blank later, the saved key is kept |
-| **Backup passphrase** | Optional, 8 to 1024 characters, typed twice; see [Encryption](#encryption) |
-| **Remove the saved passphrase** | Shown when a passphrase is saved |
-| **Use path-style addressing** | For services that need the bucket in the path |
+| Field                           | Rule                                                                                                                                                                                                                           |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Name**                        | Required, at most 200 characters                                                                                                                                                                                               |
+| **Bucket**                      | Required, at most 255 characters, a bare bucket name without a path                                                                                                                                                            |
+| **Region**                      | Required, at most 128 characters; the form starts with `us-east-1`                                                                                                                                                             |
+| **Endpoint URL**                | Optional for Amazon S3. For other services, the service endpoint without the bucket name: `http` or `https`, at most 2048 characters, no user name, query or fragment. A last path segment equal to the bucket name is cut off |
+| **Access key ID**               | Required, at most 1024 characters                                                                                                                                                                                              |
+| **Secret access key**           | Required the first time, at most 16,384 characters. Left blank later, the saved key is kept                                                                                                                                    |
+| **Backup passphrase**           | Optional, 8 to 1024 characters, typed twice; see [Encryption](#encryption)                                                                                                                                                     |
+| **Remove the saved passphrase** | Shown when a passphrase is saved                                                                                                                                                                                               |
+| **Use path-style addressing**   | For services that need the bucket in the path                                                                                                                                                                                  |
 
 The connection is kept in `providers/settings.json` in the app data folder. The secret access key
 and the passphrase are encrypted with Electron `safeStorage`, which uses the keychain of the
@@ -63,16 +63,16 @@ passphrase for each run. Choose a script from another plugin only if you trust t
 
 ## Settings › Cloud
 
-| Control | What it does |
-| --- | --- |
-| **Folders** | The chosen folders, each a row **Selected folder** with **Remove folder**. Removing a folder here never deletes its backup |
-| **Backups under a shared name** | Shown only for folders backed up by older versions; see [Where each folder is stored](#where-each-folder-is-stored) |
-| **Include workspaces** | Also backs up the folder of every workspace other than Personal, its excluded folders too, and of workspaces added later. The folders are listed under the switch |
-| **Maximum file size (MB)** | Larger files are skipped. Empty or 0 means no limit |
-| **Exclude patterns** | One regular expression per line, matched against each file's path inside its folder, for example `(^|/)node_modules/` or `\.mp4$` |
-| **Backup**, **Stop**, **Restore** | Start a backup, stop the running backup, open the restore dialog |
-| **Automatic backups** | **Backup interval**, **Cron expression** for a custom schedule, and **Next backup** |
-| **Storage service** | The `STORAGE` script that runs backups, with **Configure**. Once a connection is chosen the row shows its name and bucket |
+| Control                           | What it does                                                                                                                                                      |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Folders**                       | The chosen folders, each a row **Selected folder** with **Remove folder**. Removing a folder here never deletes its backup                                        |
+| **Backups under a shared name**   | Shown only for folders backed up by older versions; see [Where each folder is stored](#where-each-folder-is-stored)                                               |
+| **Include workspaces**            | Also backs up the folder of every workspace other than Personal, its excluded folders too, and of workspaces added later. The folders are listed under the switch |
+| **Maximum file size (MB)**        | Larger files are skipped. Empty or 0 means no limit                                                                                                               |
+| **Exclude patterns**              | One regular expression per line, matched against each file's path inside its folder, for example `(^                                                              | /)node_modules/`or`\.mp4$` |
+| **Backup**, **Stop**, **Restore** | Start a backup, stop the running backup, open the restore dialog                                                                                                  |
+| **Automatic backups**             | **Backup interval**, **Cron expression** for a custom schedule, and **Next backup**                                                                               |
+| **Storage service**               | The `STORAGE` script that runs backups, with **Configure**. Once a connection is chosen the row shows its name and bucket                                         |
 
 While the chosen connection has no passphrase the page warns: "Without a backup passphrase, files
 are stored readable for anyone who can open the bucket, and files encrypted by Kucedr can only be
@@ -168,13 +168,13 @@ service, where it offers one.
 
 ### Results
 
-| State | Text |
-| --- | --- |
-| Running | "Backup is running in the background…", or "Scheduled backup is running in the background…" |
-| All files stored | "Backed up {{count}} files." |
-| Some failed | "Backed up {{count}} files; {{failed}} failed.", followed by the first reason |
-| Failed | "Backup failed. {{error}}" |
-| Stopped | "Backup stopped." |
+| State            | Text                                                                                        |
+| ---------------- | ------------------------------------------------------------------------------------------- |
+| Running          | "Backup is running in the background…", or "Scheduled backup is running in the background…" |
+| All files stored | "Backed up {{count}} files."                                                                |
+| Some failed      | "Backed up {{count}} files; {{failed}} failed.", followed by the first reason               |
+| Failed           | "Backup failed. {{error}}"                                                                  |
+| Stopped          | "Backup stopped."                                                                           |
 
 The result of the last backup that failed or was only partly done is kept in
 `storage/backup-status.json` and shown again after a restart, until a backup succeeds.
@@ -244,19 +244,19 @@ no file.
 
 **Automatic backups** run only while Kucedr is open. **Backup interval** offers:
 
-| Option | Cron expression |
-| --- | --- |
-| **Off** | No schedule |
-| **Every 15 minutes** | `*/15 * * * *` |
-| **Every 30 minutes** | `*/30 * * * *` |
-| **Every hour** | `0 * * * *` |
-| **Every 3 hours** | `0 */3 * * *` |
-| **Every 6 hours** | `0 */6 * * *` |
-| **Every 12 hours** | `0 */12 * * *` |
-| **Every day** | `0 3 * * *` (03:00), the default expression |
-| **Every 2 days** | `0 3 */2 * *` |
-| **Every 7 days** | `0 3 * * 1` (Mondays) |
-| **Custom schedule** | Your own five-field **Cron expression**, in local time |
+| Option               | Cron expression                                        |
+| -------------------- | ------------------------------------------------------ |
+| **Off**              | No schedule                                            |
+| **Every 15 minutes** | `*/15 * * * *`                                         |
+| **Every 30 minutes** | `*/30 * * * *`                                         |
+| **Every hour**       | `0 * * * *`                                            |
+| **Every 3 hours**    | `0 */3 * * *`                                          |
+| **Every 6 hours**    | `0 */6 * * *`                                          |
+| **Every 12 hours**   | `0 */12 * * *`                                         |
+| **Every day**        | `0 3 * * *` (03:00), the default expression            |
+| **Every 2 days**     | `0 3 */2 * *`                                          |
+| **Every 7 days**     | `0 3 * * 1` (Mondays)                                  |
+| **Custom schedule**  | Your own five-field **Cron expression**, in local time |
 
 - The schedule is off by default. It is active only when a service, a connection, at least one
   folder or **Include workspaces**, and an interval are all set.
@@ -306,13 +306,13 @@ press **Restore**.
 
 ### Passphrase rules
 
-| Bucket and connection | Result |
-| --- | --- |
-| Encrypted objects, no passphrase saved | The restore stops: "This backup is encrypted. Add the backup passphrase in the storage settings to restore it." |
-| Encrypted and unencrypted objects mixed, no passphrase saved | The unencrypted ones are restored, the encrypted ones are reported as failed |
-| Wrong passphrase | The restore stops: "The backup passphrase is wrong, or the backup was changed." |
-| Right passphrase, but an object from an earlier passphrase or one that was changed in the bucket | That object is reported as failed and the restore goes on |
-| Passphrase saved, object not encrypted | Not restored and reported as failed, since it was not made by a backup with this passphrase. To restore an older backup made without a passphrase, remove the passphrase first |
+| Bucket and connection                                                                            | Result                                                                                                                                                                         |
+| ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Encrypted objects, no passphrase saved                                                           | The restore stops: "This backup is encrypted. Add the backup passphrase in the storage settings to restore it."                                                                |
+| Encrypted and unencrypted objects mixed, no passphrase saved                                     | The unencrypted ones are restored, the encrypted ones are reported as failed                                                                                                   |
+| Wrong passphrase                                                                                 | The restore stops: "The backup passphrase is wrong, or the backup was changed."                                                                                                |
+| Right passphrase, but an object from an earlier passphrase or one that was changed in the bucket | That object is reported as failed and the restore goes on                                                                                                                      |
+| Passphrase saved, object not encrypted                                                           | Not restored and reported as failed, since it was not made by a backup with this passphrase. To restore an older backup made without a passphrase, remove the passphrase first |
 
 ### Restored plugins, MCP servers and skills
 
@@ -333,17 +333,17 @@ of a backup.
 
 ## Limits
 
-| Limit | Value |
-| --- | --- |
-| Chosen folders | 32; workspace folders from the switch do not count |
-| Exclude patterns | 100, each at most 500 characters |
-| Passphrase | 8 to 1024 characters |
-| Operations at a time | One |
-| Upload attempts for a file that keeps changing | 3 |
-| Upload parts | At least 8 MiB each, two at a time |
-| Deletions in the bucket | In batches of 1000 objects |
-| Time to connect to the storage service, and to wait on an open connection | 10 seconds, 60 seconds |
-| Delay of a missed scheduled run | 60 seconds |
+| Limit                                                                     | Value                                              |
+| ------------------------------------------------------------------------- | -------------------------------------------------- |
+| Chosen folders                                                            | 32; workspace folders from the switch do not count |
+| Exclude patterns                                                          | 100, each at most 500 characters                   |
+| Passphrase                                                                | 8 to 1024 characters                               |
+| Operations at a time                                                      | One                                                |
+| Upload attempts for a file that keeps changing                            | 3                                                  |
+| Upload parts                                                              | At least 8 MiB each, two at a time                 |
+| Deletions in the bucket                                                   | In batches of 1000 objects                         |
+| Time to connect to the storage service, and to wait on an open connection | 10 seconds, 60 seconds                             |
+| Delay of a missed scheduled run                                           | 60 seconds                                         |
 
 - No history: the bucket holds the latest copy of each file only.
 - Nothing runs while the app is closed.
@@ -361,15 +361,15 @@ A plugin can provide its own backup script; see [Plugin scripts](plugins/scripts
 starts the selected script in a utility process and posts it one message, described by the
 `inputSchema` of `backup-s3/manifest.json`:
 
-| Field | Content |
-| --- | --- |
-| `operation` | `backup` or `restore` |
-| `provider` | `endpoint`, `region`, `bucket`, `forcePathStyle`, `accessKeyId`, `secretAccessKey`, `passphrase` |
-| `roots` | The folders: `path`, `prefix` (the place in the bucket) and `prune` (true only when the folder alone owns its place; without it nothing may be deleted) |
-| `protectedRoot` | The app data folder, whose protected parts must not be read or written |
-| `vaultKey` | Only for the script that comes with the app; see [Encryption](#encryption) |
-| `held` | Restore only: `path` and `folders`. Files that belong in one of these folders of the app data folder are written under `path` instead |
-| `maxFileMb`, `excludePatterns` | The filters |
+| Field                          | Content                                                                                                                                                 |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `operation`                    | `backup` or `restore`                                                                                                                                   |
+| `provider`                     | `endpoint`, `region`, `bucket`, `forcePathStyle`, `accessKeyId`, `secretAccessKey`, `passphrase`                                                        |
+| `roots`                        | The folders: `path`, `prefix` (the place in the bucket) and `prune` (true only when the folder alone owns its place; without it nothing may be deleted) |
+| `protectedRoot`                | The app data folder, whose protected parts must not be read or written                                                                                  |
+| `vaultKey`                     | Only for the script that comes with the app; see [Encryption](#encryption)                                                                              |
+| `held`                         | Restore only: `path` and `folders`. Files that belong in one of these folders of the app data folder are written under `path` instead                   |
+| `maxFileMb`, `excludePatterns` | The filters                                                                                                                                             |
 
 The script answers with one message: `{ result }` with the lists `uploaded`, `deleted`, `skipped`
 and `failed` and the count `unchanged` for a backup, or `downloaded`, `skipped`, `failed` and
@@ -381,20 +381,20 @@ three code folders aside before the restore and puts them back when the restore 
 
 ## Implementation reference
 
-| Path | Role |
-| --- | --- |
-| `src/main/backup/store.ts`, `normalize.ts`, `usable.ts` | Settings in `storage/settings.json`: `serviceId`, `providerId`, `paths`, `includeWorkspaces`, `maxFileMb`, `excludePatterns`, `syncEnabled`, `syncCronExpression`; validation; what is kept of a file that fails it |
-| `src/main/backup/paths.ts` | The folders of a run, with the workspace folders |
-| `src/main/backup/schedule.ts`, `run.ts` | The schedule, one scheduled run and its log lines |
-| `src/main/backup/operations.ts`, `failure.ts` | One running operation, its status, stop; the kept status of the last failed backup |
-| `src/main/backup/fork.ts` | Starts the script in a utility process with the connection, folders, filters and protected root |
-| `src/main/backup/assign.ts`, `owners.ts`, `legacy.ts`, `shared.ts`, `adopt.ts` | The place of each folder in the bucket, shared names, **Allow deleting** |
-| `src/main/backup/hold.ts`, `settle.ts`, `recover.ts` | Restored plugins, MCP servers and skills held until the user chooses |
-| `src/main/backup/sweep.ts` | Removes upload leftovers from the temporary folder at start of the installed app |
-| `src/main/storage/providers/` | Saved connections and their encryption |
-| `src/main/storage/storage_paths.ts`, `storage_protected.ts` | Folder rules and protected folders |
-| `src/main/ipc/storage.ts`, `src/preload/storage.ts` | IPC behind `window.storage`, for the app's own windows only |
-| `src/shared/storage_types.ts`, `src/shared/schedule.ts` | Types, `STORAGE_MAX_FOLDERS`, the default cron expression |
-| `src/renderer/src/pages/settings/pages/cloud/` | **Settings › Cloud**: `Page.tsx`, `Service.tsx`, `Shared.tsx`, `Restore.tsx`, `constants.ts` |
-| `src/renderer/src/pages/settings/pages/scripts/details/` | The script's page: `Configuration.tsx`, `StorageForm.tsx` |
-| `resources/plugins/bootstrap/scripts/backup-s3/src/` | The script: `push.mjs`, `pull.mjs`, `walk.mjs`, `protected.mjs`, `encrypt.mjs`, `decrypt.mjs`, `derive.mjs`, `unvault.mjs`, `since.mjs`, `marker.mjs`, `siblings.mjs`, `upload.mjs`, `remove.mjs` |
+| Path                                                                           | Role                                                                                                                                                                                                                |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/main/backup/store.ts`, `normalize.ts`, `usable.ts`                        | Settings in `storage/settings.json`: `serviceId`, `providerId`, `paths`, `includeWorkspaces`, `maxFileMb`, `excludePatterns`, `syncEnabled`, `syncCronExpression`; validation; what is kept of a file that fails it |
+| `src/main/backup/paths.ts`                                                     | The folders of a run, with the workspace folders                                                                                                                                                                    |
+| `src/main/backup/schedule.ts`, `run.ts`                                        | The schedule, one scheduled run and its log lines                                                                                                                                                                   |
+| `src/main/backup/operations.ts`, `failure.ts`                                  | One running operation, its status, stop; the kept status of the last failed backup                                                                                                                                  |
+| `src/main/backup/fork.ts`                                                      | Starts the script in a utility process with the connection, folders, filters and protected root                                                                                                                     |
+| `src/main/backup/assign.ts`, `owners.ts`, `legacy.ts`, `shared.ts`, `adopt.ts` | The place of each folder in the bucket, shared names, **Allow deleting**                                                                                                                                            |
+| `src/main/backup/hold.ts`, `settle.ts`, `recover.ts`                           | Restored plugins, MCP servers and skills held until the user chooses                                                                                                                                                |
+| `src/main/backup/sweep.ts`                                                     | Removes upload leftovers from the temporary folder at start of the installed app                                                                                                                                    |
+| `src/main/storage/providers/`                                                  | Saved connections and their encryption                                                                                                                                                                              |
+| `src/main/storage/storage_paths.ts`, `storage_protected.ts`                    | Folder rules and protected folders                                                                                                                                                                                  |
+| `src/main/ipc/storage.ts`, `src/preload/storage.ts`                            | IPC behind `window.storage`, for the app's own windows only                                                                                                                                                         |
+| `src/shared/storage_types.ts`, `src/shared/schedule.ts`                        | Types, `STORAGE_MAX_FOLDERS`, the default cron expression                                                                                                                                                           |
+| `src/renderer/src/pages/settings/pages/cloud/`                                 | **Settings › Cloud**: `Page.tsx`, `Service.tsx`, `Shared.tsx`, `Restore.tsx`, `constants.ts`                                                                                                                        |
+| `src/renderer/src/pages/settings/pages/scripts/details/`                       | The script's page: `Configuration.tsx`, `StorageForm.tsx`                                                                                                                                                           |
+| `resources/plugins/bootstrap/scripts/backup-s3/src/`                           | The script: `push.mjs`, `pull.mjs`, `walk.mjs`, `protected.mjs`, `encrypt.mjs`, `decrypt.mjs`, `derive.mjs`, `unvault.mjs`, `since.mjs`, `marker.mjs`, `siblings.mjs`, `upload.mjs`, `remove.mjs`                   |

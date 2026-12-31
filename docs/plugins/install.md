@@ -4,11 +4,11 @@ Plugins install from one place: the catalogue, an index file in the public [plug
 
 ## Where an install starts
 
-| Place | What it does |
-|---|---|
+| Place                                        | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Settings › Plugins** (`/settings/plugins`) | One list holds the installed plugins and the catalogue's; if the catalogue cannot be fetched, the installed plugins are still listed, with the error. A catalogue row has **Install**; an installed row has **Update** when the catalogue has a newer version. A catalogue plugin's own page (`/settings/plugins/marketplace/<id>`) shows its ID, author, **Requires Kucedr**, **Categories**, **Contents** and **Website**, and the same button. One click installs; nothing asks again. |
-| First-run setup, step **Install plugins** | The same catalogue, with the download progress and **Cancel** on each row. |
-| The agent's `plugin_tool` | Actions `list`, `catalog`, `info`, `install`, `update` and `uninstall`; the last four take one or more plugin ids. `install`, `update` and `uninstall` ask the user first; in a chat that came from a chat app nobody is there to answer, and the call runs unless the tool is set to deny (see [CHANNELS.md](../CHANNELS.md)). Only the assistant's chats get this tool: a voice conversation, a background task and a bot do not. |
+| First-run setup, step **Install plugins**    | The same catalogue, with the download progress and **Cancel** on each row.                                                                                                                                                                                                                                                                                                                                                                                                                |
+| The agent's `plugin_tool`                    | Actions `list`, `catalog`, `info`, `install`, `update` and `uninstall`; the last four take one or more plugin ids. `install`, `update` and `uninstall` ask the user first; in a chat that came from a chat app nobody is there to answer, and the call runs unless the tool is set to deny (see [CHANNELS.md](../CHANNELS.md)). Only the assistant's chats get this tool: a voice conversation, a background task and a bot do not.                                                       |
 
 All three call `installCatalogPlugin(id)`. A `kucedr://plugins/<id>` link opens that plugin's page in **Settings › Plugins** (`plugins_link.ts`); it installs nothing.
 
@@ -36,17 +36,17 @@ A plugin folder copied by hand into `~/.kucedr/plugins/<id>` is read as well, wh
 }
 ```
 
-| Field | Rule |
-|---|---|
-| `version` | Literal `1`. |
-| `id` | Lowercase kebab-case, as in a plugin manifest. |
-| `description` | Text shown for the plugin. |
-| `repository` | A `https://github.com/<owner>/<repo>` address. An entry on another host is left out. |
-| `path` | Optional folder of the plugin inside the repository; no `.` or `..` parts. |
-| `ref` | The release tag. |
-| `integrity` | Optional: `sha512-` plus the 88 base64 characters of the release file's SHA-512. An entry without it is listed but cannot be installed. |
-| `tags` | Used as categories when the manifest has none. |
-| `contains` | The contribution kinds in the release file; values the app does not know are dropped. |
+| Field         | Rule                                                                                                                                    |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `version`     | Literal `1`.                                                                                                                            |
+| `id`          | Lowercase kebab-case, as in a plugin manifest.                                                                                          |
+| `description` | Text shown for the plugin.                                                                                                              |
+| `repository`  | A `https://github.com/<owner>/<repo>` address. An entry on another host is left out.                                                    |
+| `path`        | Optional folder of the plugin inside the repository; no `.` or `..` parts.                                                              |
+| `ref`         | The release tag.                                                                                                                        |
+| `integrity`   | Optional: `sha512-` plus the 88 base64 characters of the release file's SHA-512. An entry without it is listed but cannot be installed. |
+| `tags`        | Used as categories when the manifest has none.                                                                                          |
+| `contains`    | The contribution kinds in the release file; values the app does not know are dropped.                                                   |
 
 Other keys of an entry are ignored. For each entry the app reads `manifest.json` from `raw.githubusercontent.com` at `ref` (inside `path`) for the title, version, author, website, categories, icons and `minAppVersion`. Icons are the manifest's `assets/` files at `ref`. The download address is the GitHub release file `<id>-<version>.tgz` of that tag. An entry whose manifest cannot be read is left out. The catalogue is fetched on every call and is not kept.
 
@@ -171,13 +171,13 @@ The first writes one entry per plugin, pointed at the release tag of the version
 
 ## Source map
 
-| Subject | Files |
-|---|---|
-| Catalogue and updates offered | `src/main/plugins/plugins_catalog.ts`, `plugins_available.ts`, `plugins_version_compare.ts` |
-| Download and archive | `src/main/plugins/plugins_install_catalog.ts`, `plugins_download.ts`, `plugins_install_archive.ts`, `limits.ts` |
-| Install, recovery | `src/main/plugins/plugins_install.ts`, `plugins_validate_contents.ts`, `plugins_stop.ts`, `plugins_recover.ts` |
-| Remove | `src/main/plugins/plugins_remove.ts`, `uninstall.ts` |
-| MCP servers of an installed plugin | `src/main/mcp/mcp_plugin_enable.ts`, `mcp_plugin_move.ts`, `mcp_plugin_drop.ts`, `mcp_plugin_refresh.ts` |
-| Agent tool | `src/main/agent/tools/plugins/` |
-| Settings and setup screens | `src/renderer/src/pages/settings/pages/plugins/`, `src/renderer/src/pages/start/components/SetupPluginsStep.tsx` |
-| Link | `src/main/plugins/plugins_link.ts` |
+| Subject                            | Files                                                                                                            |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Catalogue and updates offered      | `src/main/plugins/plugins_catalog.ts`, `plugins_available.ts`, `plugins_version_compare.ts`                      |
+| Download and archive               | `src/main/plugins/plugins_install_catalog.ts`, `plugins_download.ts`, `plugins_install_archive.ts`, `limits.ts`  |
+| Install, recovery                  | `src/main/plugins/plugins_install.ts`, `plugins_validate_contents.ts`, `plugins_stop.ts`, `plugins_recover.ts`   |
+| Remove                             | `src/main/plugins/plugins_remove.ts`, `uninstall.ts`                                                             |
+| MCP servers of an installed plugin | `src/main/mcp/mcp_plugin_enable.ts`, `mcp_plugin_move.ts`, `mcp_plugin_drop.ts`, `mcp_plugin_refresh.ts`         |
+| Agent tool                         | `src/main/agent/tools/plugins/`                                                                                  |
+| Settings and setup screens         | `src/renderer/src/pages/settings/pages/plugins/`, `src/renderer/src/pages/start/components/SetupPluginsStep.tsx` |
+| Link                               | `src/main/plugins/plugins_link.ts`                                                                               |

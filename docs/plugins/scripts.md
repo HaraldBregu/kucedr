@@ -2,12 +2,12 @@
 
 A script is a small Node program a plugin ships. Its `type` (`PLUGIN_SCRIPT_TYPES`) says when it runs:
 
-| Type | Runs | Purpose |
-|---|---|---|
-| `UI` (default) | `child_process.spawn` with Electron as Node, one run per render | Turns JSON input into a self-contained HTML document shown in chats and documents |
-| `STORAGE` | `utilityProcess.fork`, one run per operation, no time limit | Backs up and restores folders to cloud storage |
-| `VECTOR` | `utilityProcess.fork`, one run per operation, no time limit | Mirrors the Knowledge index to a vector database |
-| `PRE_TOOL_USE`, `POST_TOOL_USE`, `PRE_MODEL_TURN`, `POST_MODEL_TURN` | `child_process.spawn` with Electron as Node, one run per event | Hooks around the agent's tool calls and model turns. See [PLUGIN_SCRIPT_HOOKS.md](../PLUGIN_SCRIPT_HOOKS.md) |
+| Type                                                                 | Runs                                                            | Purpose                                                                                                      |
+| -------------------------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `UI` (default)                                                       | `child_process.spawn` with Electron as Node, one run per render | Turns JSON input into a self-contained HTML document shown in chats and documents                            |
+| `STORAGE`                                                            | `utilityProcess.fork`, one run per operation, no time limit     | Backs up and restores folders to cloud storage                                                               |
+| `VECTOR`                                                             | `utilityProcess.fork`, one run per operation, no time limit     | Mirrors the Knowledge index to a vector database                                                             |
+| `PRE_TOOL_USE`, `POST_TOOL_USE`, `PRE_MODEL_TURN`, `POST_MODEL_TURN` | `child_process.spawn` with Electron as Node, one run per event  | Hooks around the agent's tool calls and model turns. See [PLUGIN_SCRIPT_HOOKS.md](../PLUGIN_SCRIPT_HOOKS.md) |
 
 Every script runs with the script folder as its working directory and a reduced environment: only basic variables of the app's own environment are passed on, such as the path, the home folder, the user, the language and the temporary folder. A script is a normal program on this computer and runs with the user's rights; only the HTML a `UI` script prints is shown in a sandbox (see [Display](#display)).
 
@@ -27,20 +27,20 @@ The folder name is the script `name` and must be kebab-case. Ship the **built** 
 
 `readPluginScript()` (`src/main/plugins/scripts/plugin_script_read.ts`), strict schema:
 
-| Field | Required | Rule |
-|---|---|---|
-| `title` | yes | Non-empty. |
-| `description` | yes | 1–1024 chars. For `UI` scripts, `script_list` shows it to the agent. |
-| `author` | no | |
-| `type` | no | One of the types above. Default `UI`. |
-| `metadata.version` | yes | Non-empty. Stored in the script ref. |
-| `metadata.category` | yes | Non-empty, e.g. `data`, `sync`. |
-| `metadata.entry` | yes | Relative path; file must exist. |
-| `metadata.instructions` | yes, but optional for hooks | Relative path to a `.md` file; must exist. |
-| `inputSchema` | no | `{ type: "object", … }`, any extra JSON Schema keys. Used by the document script form. |
-| `settings` | no | `{ inputSchema: { type: "object", properties, required? } }` with `string` and `boolean` properties. See [Script settings](#script-settings). |
-| `fence` | no | Kebab-case code-fence language that renders this script in markdown. |
-| `height` | no | Initial frame height, 80–2000, default 320. |
+| Field                   | Required                    | Rule                                                                                                                                          |
+| ----------------------- | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `title`                 | yes                         | Non-empty.                                                                                                                                    |
+| `description`           | yes                         | 1–1024 chars. For `UI` scripts, `script_list` shows it to the agent.                                                                          |
+| `author`                | no                          |                                                                                                                                               |
+| `type`                  | no                          | One of the types above. Default `UI`.                                                                                                         |
+| `metadata.version`      | yes                         | Non-empty. Stored in the script ref.                                                                                                          |
+| `metadata.category`     | yes                         | Non-empty, e.g. `data`, `sync`.                                                                                                               |
+| `metadata.entry`        | yes                         | Relative path; file must exist.                                                                                                               |
+| `metadata.instructions` | yes, but optional for hooks | Relative path to a `.md` file; must exist.                                                                                                    |
+| `inputSchema`           | no                          | `{ type: "object", … }`, any extra JSON Schema keys. Used by the document script form.                                                        |
+| `settings`              | no                          | `{ inputSchema: { type: "object", properties, required? } }` with `string` and `boolean` properties. See [Script settings](#script-settings). |
+| `fence`                 | no                          | Kebab-case code-fence language that renders this script in markdown.                                                                          |
+| `height`                | no                          | Initial frame height, 80–2000, default 320.                                                                                                   |
 
 Example (`bootstrap/scripts/chart/manifest.json`, abridged):
 
@@ -49,8 +49,17 @@ Example (`bootstrap/scripts/chart/manifest.json`, abridged):
 	"title": "Chart",
 	"description": "Render bar, line, pie, … charts from data, with an optional title.",
 	"type": "UI",
-	"metadata": { "version": "1.0.0", "category": "data", "entry": "dist/index.mjs", "instructions": "instructions.md" },
-	"inputSchema": { "type": "object", "required": ["type", "xKey", "series", "data"], "properties": { "…": {} } },
+	"metadata": {
+		"version": "1.0.0",
+		"category": "data",
+		"entry": "dist/index.mjs",
+		"instructions": "instructions.md"
+	},
+	"inputSchema": {
+		"type": "object",
+		"required": ["type", "xKey", "series", "data"],
+		"properties": { "…": {} }
+	},
 	"fence": "chart",
 	"height": 320
 }
@@ -83,7 +92,10 @@ Minimal entry:
 ```js
 import fs from 'node:fs';
 const { input, theme } = JSON.parse(fs.readFileSync(0, 'utf8') || '{}');
-if (!input?.text) { process.stderr.write('text is required'); process.exit(1); }
+if (!input?.text) {
+	process.stderr.write('text is required');
+	process.exit(1);
+}
 process.stdout.write(`<!doctype html><html><body>${input.text}</body></html>`);
 ```
 
@@ -145,12 +157,12 @@ Each enabled `VECTOR` script is a vector database to pick in the Knowledge setti
 
 ## Source map
 
-| Subject | Files |
-|---|---|
-| Manifest, list | `src/main/plugins/scripts/plugin_script_read.ts`, `plugin_script_list.ts` |
-| Run and cache | `src/main/plugins/scripts/plugin_script_spawn.ts`, `plugin_script_render.ts` |
-| Hooks, settings | `src/main/plugins/scripts/plugin_script_hooks.ts`, `plugin_script_settings.ts`, `plugin_script_save_settings.ts` |
-| Frames | `src/main/frames/`, `src/renderer/src/components/plugin-script/` |
-| Agent actions | `src/main/agent/tools/application/` |
+| Subject                 | Files                                                                                                                            |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Manifest, list          | `src/main/plugins/scripts/plugin_script_read.ts`, `plugin_script_list.ts`                                                        |
+| Run and cache           | `src/main/plugins/scripts/plugin_script_spawn.ts`, `plugin_script_render.ts`                                                     |
+| Hooks, settings         | `src/main/plugins/scripts/plugin_script_hooks.ts`, `plugin_script_settings.ts`, `plugin_script_save_settings.ts`                 |
+| Frames                  | `src/main/frames/`, `src/renderer/src/components/plugin-script/`                                                                 |
+| Agent actions           | `src/main/agent/tools/application/`                                                                                              |
 | Storage and vector runs | `src/main/backup/fork.ts`, `src/main/database/fork.ts`, `src/main/database/vector_script.ts`, `src/main/database/vector_keys.ts` |
-| Settings pages | `src/renderer/src/pages/settings/pages/scripts/` |
+| Settings pages          | `src/renderer/src/pages/settings/pages/scripts/`                                                                                 |

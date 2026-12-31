@@ -86,16 +86,16 @@ opens.
 A prompt that holds only `/` and a word opens a menu. Up and Down move, Enter or Tab runs an entry, and
 Escape closes it. Its groups, in order:
 
-| Group | Entries |
-| --- | --- |
-| **Bots** | The bots of the workspace. An entry puts a mention of the bot in the prompt. |
-| The name of the coding agent | Only when a coding agent answers: `/clear` (**Start over with an empty context**) and the commands of the agent. |
-| **Skills** | The skills the chat may use. An entry puts `/skill <id>` in the prompt; an active skill is checked and puts `/skill off <id>`. Not with a coding agent. |
-| **Tasks** | `/task_list`, `/create_task`, and `/delete_task`, which become a sentence for the agent when they are sent. Not with a coding agent. |
-| **Apps** | The installed apps, **Browser**, and **Terminal**. |
-| **Settings** | **Models**, **General**, **Cloud**, and **Plugins**, which open those pages of Settings; on macOS also **Sidebar translucency**. |
-| **Theme** | **Default** and the themes of the enabled plugins. Moving to a theme with the arrow keys previews it. |
-| **Files** | **Upload files**. For a model that takes no files it is disabled and reads **This model doesn't accept files.** |
+| Group                        | Entries                                                                                                                                                 |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Bots**                     | The bots of the workspace. An entry puts a mention of the bot in the prompt.                                                                            |
+| The name of the coding agent | Only when a coding agent answers: `/clear` (**Start over with an empty context**) and the commands of the agent.                                        |
+| **Skills**                   | The skills the chat may use. An entry puts `/skill <id>` in the prompt; an active skill is checked and puts `/skill off <id>`. Not with a coding agent. |
+| **Tasks**                    | `/task_list`, `/create_task`, and `/delete_task`, which become a sentence for the agent when they are sent. Not with a coding agent.                    |
+| **Apps**                     | The installed apps, **Browser**, and **Terminal**.                                                                                                      |
+| **Settings**                 | **Models**, **General**, **Cloud**, and **Plugins**, which open those pages of Settings; on macOS also **Sidebar translucency**.                        |
+| **Theme**                    | **Default** and the themes of the enabled plugins. Moving to a theme with the arrow keys previews it.                                                   |
+| **Files**                    | **Upload files**. For a model that takes no files it is disabled and reads **This model doesn't accept files.**                                         |
 
 ### Mentions
 
@@ -290,11 +290,11 @@ of 1000 pixels or more. **Toggle chat sidebar** hides and shows it, and the choi
 folds away while the browser or the terminal is shown. It is 384 pixels wide at first and resizes
 between 240 and 640.
 
-| Section | Lists | A click |
-| --- | --- | --- |
-| **Items** | The files and folders of the workspace that a message or a tool call names | Opens a file in the document sidebar; shows a folder in the file manager |
-| **Library** | The pictures attached to messages and the generated pictures and videos | Opens a picture in the image viewer, a video in the video player of the system |
-| **Links** | The web addresses in messages and tool calls, each once | Opens a tab in the browser of the app |
+| Section     | Lists                                                                      | A click                                                                        |
+| ----------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| **Items**   | The files and folders of the workspace that a message or a tool call names | Opens a file in the document sidebar; shows a folder in the file manager       |
+| **Library** | The pictures attached to messages and the generated pictures and videos    | Opens a picture in the image viewer, a video in the video player of the system |
+| **Links**   | The web addresses in messages and tool calls, each once                    | Opens a tab in the browser of the app                                          |
 
 Two addresses that differ only in `www.` or in `utm_` parameters count as one. **Load previews** under
 **Links** fetches the title and description of the pages for this chat. Links that only a tool call
@@ -306,9 +306,9 @@ same sidebar. It is 384 pixels wide at first and at least 240. In a window narro
 the file opens on `/workspace` instead.
 
 In a window narrower than 1000 pixels, **Sources** in the navigation bar of a main chat shows the
-number of links and lists them. With more than 5 it has **Search sources** and a filter for **Web** and **Files**. In a
-bot's chat the three sections show in a panel when the pointer is within 32 pixels of the right edge of
-the chat.
+number of links and lists them. With more than 5 it has **Search sources** and a filter for **Web**
+and **Files**. In a bot's chat the three sections show in a panel when the pointer is within 32 pixels
+of the right edge of the chat.
 
 ## Chats answered by a coding agent
 
@@ -343,11 +343,11 @@ run is queued or running has a shimmering title.
 - Dragging chats onto a category, or onto **Chat history**, moves them there.
 - A row shows **Pin** or **Unpin** and **More** on hover. **More** and a right-click open the menu.
 
-| Menu | Entries |
-| --- | --- |
-| A chat | **New Chat**, **Rename**, **Clear history**, **Compact conversation**, **Open location**, **Export as Markdown**, **Export as HTML**, **Export as PDF**, **Pin** or **Unpin**, **Move to category**, **Remove from category**, **Move to new category**, **Move to workspace**, **Archive**, **Delete** |
-| Several selected chats | The number of chats, then the pin, move, **Archive**, and **Delete** entries |
-| A group title | **New Chat**, **New category**, **Select all**, **Archive n selected** and **Delete n selected** while chats are selected, **Archive all**, **Delete all chats**; for a category also **Rename**, **Move to workspace**, and **Delete category** |
+| Menu                   | Entries                                                                                                                                                                                                                                                                                                 |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A chat                 | **New Chat**, **Rename**, **Clear history**, **Compact conversation**, **Open location**, **Export as Markdown**, **Export as HTML**, **Export as PDF**, **Pin** or **Unpin**, **Move to category**, **Remove from category**, **Move to new category**, **Move to workspace**, **Archive**, **Delete** |
+| Several selected chats | The number of chats, then the pin, move, **Archive**, and **Delete** entries                                                                                                                                                                                                                            |
+| A group title          | **New Chat**, **New category**, **Select all**, **Archive n selected** and **Delete n selected** while chats are selected, **Archive all**, **Delete all chats**; for a category also **Rename**, **Move to workspace**, and **Delete category**                                                        |
 
 - Rename happens in place: Enter or leaving the field saves, Escape cancels. A title has up to 120
   characters. A category is renamed by double-click or F2 and has up to 60.

@@ -16,13 +16,13 @@ Related guides:
 
 Every provider is described by a manifest. The code names no provider and no model; [Dynamic providers](DYNAMIC_PROVIDERS.md) states that rule.
 
-| Source | Contents |
-| --- | --- |
-| `resources/plugins/kucedr` | Bundled. The Kucedr provider: chat, transcription, speech, image and realtime voice models that run on a Kucedr account and need no API key. See [The Kucedr provider](CLOUD.md#the-kucedr-provider). |
-| `resources/plugins/bootstrap` | Bundled. The core plugin with the app's own apps, scripts, themes and skills. It has no models. |
-| `~/.kucedr/plugins/<id>` | Provider plugins installed from **Settings › Plugins** or during setup. |
-| `~/.kucedr/providers/<folder>/manifest.json` | Providers you write yourself, see [Your own manifests](#your-own-manifests). |
-| Custom provider | One OpenAI-compatible chat endpoint with its own address and key, see [Custom provider](#custom-provider). |
+| Source                                       | Contents                                                                                                                                                                                              |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `resources/plugins/kucedr`                   | Bundled. The Kucedr provider: chat, transcription, speech, image and realtime voice models that run on a Kucedr account and need no API key. See [The Kucedr provider](CLOUD.md#the-kucedr-provider). |
+| `resources/plugins/bootstrap`                | Bundled. The core plugin with the app's own apps, scripts, themes and skills. It has no models.                                                                                                       |
+| `~/.kucedr/plugins/<id>`                     | Provider plugins installed from **Settings › Plugins** or during setup.                                                                                                                               |
+| `~/.kucedr/providers/<folder>/manifest.json` | Providers you write yourself, see [Your own manifests](#your-own-manifests).                                                                                                                          |
+| Custom provider                              | One OpenAI-compatible chat endpoint with its own address and key, see [Custom provider](#custom-provider).                                                                                            |
 
 `~/.kucedr` is the app data folder. An app started from source with `npm run dev` uses `~/.kucedr_debug`.
 
@@ -52,13 +52,13 @@ When a chat model has no key, or the provider refuses the saved one, the chat sh
 
 A provider and each of its models declare an `authentication` kind.
 
-| Kind | What you do | Notes |
-| --- | --- | --- |
-| `api-key` | Paste a key. **Get an API key** opens the provider's key page (`apiKeyUrl`), else its base URL. | A key has at most 16,384 characters. |
-| `eulogin` | **Sign in with EU Login** opens the provider's sign-in page in the system browser. | The browser has five minutes to return to an address on this computer; the app then trades the code for a token, with a 30-second limit. The token is kept like a key. **Sign in again** renews it. |
-| `account` | **Sign in to Kucedr**. | Only a plugin that comes with the app may declare it. The account's token is read at each call and never saved as a key. See [Kucedr account](CLOUD.md). |
-| `none` | Nothing. The card says **No API key needed**. | For a local server such as Ollama. Chat works without a key; speech, transcription, realtime voice, image, video and sound calls still need one. |
-| `oauth2` | Paste a key. | A manifest may declare it, but a model provider has no OAuth sign-in. OAuth is used by remote MCP servers ([MCP](MCP.md)) and by the coding agents' own sign-ins ([Coding agents](CODING.md)). |
+| Kind      | What you do                                                                                     | Notes                                                                                                                                                                                               |
+| --------- | ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `api-key` | Paste a key. **Get an API key** opens the provider's key page (`apiKeyUrl`), else its base URL. | A key has at most 16,384 characters.                                                                                                                                                                |
+| `eulogin` | **Sign in with EU Login** opens the provider's sign-in page in the system browser.              | The browser has five minutes to return to an address on this computer; the app then trades the code for a token, with a 30-second limit. The token is kept like a key. **Sign in again** renews it. |
+| `account` | **Sign in to Kucedr**.                                                                          | Only a plugin that comes with the app may declare it. The account's token is read at each call and never saved as a key. See [Kucedr account](CLOUD.md).                                            |
+| `none`    | Nothing. The card says **No API key needed**.                                                   | For a local server such as Ollama. Chat works without a key; speech, transcription, realtime voice, image, video and sound calls still need one.                                                    |
+| `oauth2`  | Paste a key.                                                                                    | A manifest may declare it, but a model provider has no OAuth sign-in. OAuth is used by remote MCP servers ([MCP](MCP.md)) and by the coding agents' own sign-ins ([Coding agents](CODING.md)).      |
 
 ### The Providers page
 
@@ -73,10 +73,10 @@ Some hints in the app say "Settings › Providers"; this is the page they mean.
 
 ### Credentials
 
-| What is saved | File |
-| --- | --- |
-| The model key of a plugin that has a key field, wherever you type it: the plugin's page, the Providers page, setup or the card in a chat | `~/.kucedr/plugins/settings.json` |
-| A web search key, from **Settings › Services** or the Providers page | `~/.kucedr/plugins/settings.json` |
+| What is saved                                                                                                                                                                          | File                                |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| The model key of a plugin that has a key field, wherever you type it: the plugin's page, the Providers page, setup or the card in a chat                                               | `~/.kucedr/plugins/settings.json`   |
+| A web search key, from **Settings › Services** or the Providers page                                                                                                                   | `~/.kucedr/plugins/settings.json`   |
 | The model key of a plugin without a key field, an EU Login token, a base URL typed for a provider, the Custom provider's address and key, the key of a provider from your own manifest | `~/.kucedr/providers/settings.json` |
 
 Keys are encrypted with the operating system's secure storage: always in `~/.kucedr/providers/settings.json`, and in `~/.kucedr/plugins/settings.json` when the plugin marks its key field as a password (`format: "password"`). When secure storage is unavailable a new key is refused with "Secure storage is unavailable." **Reset** removes the provider's key from both files. The window never receives a saved key, only a hint: the last four characters of a key of 12 characters or more.
@@ -112,28 +112,28 @@ A provider with a `modelsUrl` lists chat models from its own API, next to the mo
 
 The type is the `type` of a model manifest. A model runs when its `metadata.protocol` names an adapter of that type. A model with a missing or unknown protocol is still listed, and using it fails with "`<model>` (`<provider>`) declares no supported protocol."
 
-| Type | Used for | Adapters in `src/main/models/adapters` |
-| --- | --- | --- |
-| `large-language-model` | Chats, bots, background tasks, subagents, compaction, memory, the Workspace editor | `llm` |
-| `speech-to-text-model` | Dictation and transcription of recordings | `stt` |
-| `text-to-speech-model` | Read aloud, voice in the Workspace editor | `tts` |
-| `realtime-voice-model` | Voice sessions | `realtime_voice` |
-| `text-to-image-model` | The `media` tool, kind `image`, and the Workspace editor | `tti` |
-| `text-to-video-model` | The `media` tool, kind `video` | `ttv` |
-| `text-to-audio-model` | The `media` tool, kind `sound` | `tta` |
-| `embedding-model` | Knowledge indexing and search | `embedding` |
-| `decision-model`, `code-completion-model` | Agent tools, see [Decision and code completion](#decision-and-code-completion) | None |
-| `research-chat-model` | Listed in **Settings › Models** only. No picker offers it and nothing calls it. | None |
-| `coding-agent-model` | Nothing. The coding agents are built in, see [Coding agents](CODING.md). | None |
+| Type                                      | Used for                                                                           | Adapters in `src/main/models/adapters` |
+| ----------------------------------------- | ---------------------------------------------------------------------------------- | -------------------------------------- |
+| `large-language-model`                    | Chats, bots, background tasks, subagents, compaction, memory, the Workspace editor | `llm`                                  |
+| `speech-to-text-model`                    | Dictation and transcription of recordings                                          | `stt`                                  |
+| `text-to-speech-model`                    | Read aloud, voice in the Workspace editor                                          | `tts`                                  |
+| `realtime-voice-model`                    | Voice sessions                                                                     | `realtime_voice`                       |
+| `text-to-image-model`                     | The `media` tool, kind `image`, and the Workspace editor                           | `tti`                                  |
+| `text-to-video-model`                     | The `media` tool, kind `video`                                                     | `ttv`                                  |
+| `text-to-audio-model`                     | The `media` tool, kind `sound`                                                     | `tta`                                  |
+| `embedding-model`                         | Knowledge indexing and search                                                      | `embedding`                            |
+| `decision-model`, `code-completion-model` | Agent tools, see [Decision and code completion](#decision-and-code-completion)     | None                                   |
+| `research-chat-model`                     | Listed in **Settings › Models** only. No picker offers it and nothing calls it.    | None                                   |
+| `coding-agent-model`                      | Nothing. The coding agents are built in, see [Coding agents](CODING.md).           | None                                   |
 
 The tables below name the registry plugins that offer each type. The registry is the current list. The bundled Kucedr provider adds chat (`chat-completions`), recorded transcription (`transcriptions`), speech (`audio-speech`), image (`images`) and realtime voice (`realtime`) models. [Voice and media](MEDIA.md) describes what the speech, voice and media models do in the app.
 
 ### Chat
 
-| Protocol | Documents (PDF) | Registry plugins |
-| --- | --- | --- |
-| `messages` | Yes | Anthropic |
-| `responses` | Yes | OpenAI |
+| Protocol           | Documents (PDF)                   | Registry plugins                                                                                                                                             |
+| ------------------ | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `messages`         | Yes                               | Anthropic                                                                                                                                                    |
+| `responses`        | Yes                               | OpenAI                                                                                                                                                       |
 | `chat-completions` | Only with `metadata.documentPart` | Cheaper Inference, DeepSeek, EU (Genesis), FreeAI, Google, Hugging Face, Inception, IteraCompute, Kimi, MiniMax, Mistral AI, Ollama, OpenRouter, Venice, xAI |
 
 A chat sends images (JPEG, PNG, WebP, GIF) and PDF documents only; audio and video entries of a model's `promptAttachments` are not used.
@@ -144,16 +144,16 @@ A chat whose saved model left the catalogue fails with "The model "X" is no long
 
 One model is picked for transcription. A model declares what it supports in `apiTypes`: `batch` for recorded audio, `stream` for live audio. When the picked model lacks the kind a job needs, the first model of the same provider that has it is used. The adapter must support the kind too:
 
-| Protocol | Recorded | Live |
-| --- | --- | --- |
-| `transcriptions`, `transcriptions-intent`, `listen`, `listen-v2`, `speech-to-text`, `stt`, `stt-websocket` | Yes | Yes |
-| `transcriptions-form`, `speech-to-text-header`, `interactions`, `paas-transcriptions`, `multimodal-generation` | Yes | No |
-| `transcription-session`, `duplex-asr` | No | Yes |
+| Protocol                                                                                                       | Recorded | Live |
+| -------------------------------------------------------------------------------------------------------------- | -------- | ---- |
+| `transcriptions`, `transcriptions-intent`, `listen`, `listen-v2`, `speech-to-text`, `stt`, `stt-websocket`     | Yes      | Yes  |
+| `transcriptions-form`, `speech-to-text-header`, `interactions`, `paas-transcriptions`, `multimodal-generation` | Yes      | No   |
+| `transcription-session`, `duplex-asr`                                                                          | No       | Yes  |
 
-| Registry plugin | Recorded | Live |
-| --- | --- | --- |
-| Deepgram, ElevenLabs, OpenAI, xAI | Yes | Yes |
-| Google, MiniMax, Mistral AI | Yes | No |
+| Registry plugin                   | Recorded | Live |
+| --------------------------------- | -------- | ---- |
+| Deepgram, ElevenLabs, OpenAI, xAI | Yes      | Yes  |
+| Google, MiniMax, Mistral AI       | Yes      | No   |
 
 Mistral AI also lists live models, but they declare no protocol.
 
@@ -163,14 +163,14 @@ Registry plugins: Deepgram, ElevenLabs, Google, MiniMax, OpenAI and xAI. Mistral
 
 ### Realtime voice
 
-| Protocol | Tools in a session | Registry plugins |
-| --- | --- | --- |
-| `realtime` | Yes | OpenAI, and the bundled Kucedr provider |
-| `realtime-flat` | Yes | xAI |
-| `realtime-beta` | Yes | None |
-| `live` | No | OpenAI |
-| `bidi` | Yes | Google |
-| `agent` | Yes | Deepgram |
+| Protocol        | Tools in a session | Registry plugins                        |
+| --------------- | ------------------ | --------------------------------------- |
+| `realtime`      | Yes                | OpenAI, and the bundled Kucedr provider |
+| `realtime-flat` | Yes                | xAI                                     |
+| `realtime-beta` | Yes                | None                                    |
+| `live`          | No                 | OpenAI                                  |
+| `bidi`          | Yes                | Google                                  |
+| `agent`         | Yes                | Deepgram                                |
 
 A voice session waits 15 seconds for the connection. Every realtime voice model is offered for voice sessions, but a voice can be chosen only for a model with `documentationStatus: verified`; for any other the app sends none.
 
@@ -196,22 +196,22 @@ These models have no adapter. Each entry in a model's `metadata.operations` beco
 
 ## Where a model is picked
 
-| Job | Where | Route |
-| --- | --- | --- |
-| The default chat model | **Settings › Chat**, **LLM Model**; also a pick in the prompt before a chat exists | `/settings/agent/llm` |
-| One chat | The model list in the chat's prompt. The chat keeps its pick. | |
-| Compaction | **Settings › Chat**, **Compaction model**. **Disabled** means the chat's own model. | `/settings/agent/compaction` |
-| Subagents | **Settings › Chat**, **Subagent model**. **Disabled**, or **Use the chat's own model**, means the chat's own model. | `/settings/agent` |
-| Read aloud | **Settings › Chat**, **Speech synthesis** | `/settings/agent/voice` |
-| Dictation and recordings | **Settings › Chat**, **Transcription** | `/settings/agent` |
-| The `media` tool | **Settings › Chat**, section **Models**: **Music**, **Image**, **Video** | `/settings/agent/music`, `/settings/agent/image`, `/settings/agent/video` |
-| Voice sessions | **Settings › Voice** | `/settings/voice/model` |
-| Background tasks of the assistant | **Settings › Background tasks**, **LLM Model** | `/settings/tasks/llm` |
-| Memory | **Settings › Memory**, **Memory Model** | `/settings/memory/model` |
-| Embeddings | **Settings › Knowledge**, **Embedding model** | `/settings/knowledge` |
-| The Workspace editor | **Settings › Editor**: **AI model**, **Image model**, **Voice model** | `/settings/editor` |
-| A bot | The bot's model row, see [Bots](BOTS.md) | |
-| A background task | The task editor, see [Background tasks](TASKS.md) | |
+| Job                               | Where                                                                                                               | Route                                                                     |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| The default chat model            | **Settings › Chat**, **LLM Model**; also a pick in the prompt before a chat exists                                  | `/settings/agent/llm`                                                     |
+| One chat                          | The model list in the chat's prompt. The chat keeps its pick.                                                       |                                                                           |
+| Compaction                        | **Settings › Chat**, **Compaction model**. **Disabled** means the chat's own model.                                 | `/settings/agent/compaction`                                              |
+| Subagents                         | **Settings › Chat**, **Subagent model**. **Disabled**, or **Use the chat's own model**, means the chat's own model. | `/settings/agent`                                                         |
+| Read aloud                        | **Settings › Chat**, **Speech synthesis**                                                                           | `/settings/agent/voice`                                                   |
+| Dictation and recordings          | **Settings › Chat**, **Transcription**                                                                              | `/settings/agent`                                                         |
+| The `media` tool                  | **Settings › Chat**, section **Models**: **Music**, **Image**, **Video**                                            | `/settings/agent/music`, `/settings/agent/image`, `/settings/agent/video` |
+| Voice sessions                    | **Settings › Voice**                                                                                                | `/settings/voice/model`                                                   |
+| Background tasks of the assistant | **Settings › Background tasks**, **LLM Model**                                                                      | `/settings/tasks/llm`                                                     |
+| Memory                            | **Settings › Memory**, **Memory Model**                                                                             | `/settings/memory/model`                                                  |
+| Embeddings                        | **Settings › Knowledge**, **Embedding model**                                                                       | `/settings/knowledge`                                                     |
+| The Workspace editor              | **Settings › Editor**: **AI model**, **Image model**, **Voice model**                                               | `/settings/editor`                                                        |
+| A bot                             | The bot's model row, see [Bots](BOTS.md)                                                                            |                                                                           |
+| A background task                 | The task editor, see [Background tasks](TASKS.md)                                                                   |                                                                           |
 
 In a workspace other than the default one, the chat model row has the switch **Use default model**. Turned off, the workspace keeps a chat model of its own.
 
@@ -269,15 +269,15 @@ A model manifest can carry list prices in `metadata.pricing`, in USD: per 1M tok
 
 Every model call is written to the chat's run log with its tokens and, when one can be worked out, its cost and how the cost was obtained:
 
-| Shown as | Meaning |
-| --- | --- |
-| reported | The provider's answer states the cost (`metadata.costUsdPath`). |
-| gateway-reported | The same, from a model marked `gateway`. |
-| your price | Your own prices times the reported tokens. |
-| computed | The list prices in force on that day times the reported tokens. A `media` call is computed per image, second or request. |
-| estimated | The list prices times an estimate, because the provider reported no usage. |
-| local model | A model on this computer. No cost. |
-| unknown | No cost reported and no price to compute one. |
+| Shown as         | Meaning                                                                                                                  |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| reported         | The provider's answer states the cost (`metadata.costUsdPath`).                                                          |
+| gateway-reported | The same, from a model marked `gateway`.                                                                                 |
+| your price       | Your own prices times the reported tokens.                                                                               |
+| computed         | The list prices in force on that day times the reported tokens. A `media` call is computed per image, second or request. |
+| estimated        | The list prices times an estimate, because the provider reported no usage.                                               |
+| local model      | A model on this computer. No cost.                                                                                       |
+| unknown          | No cost reported and no price to compute one.                                                                            |
 
 A cost is stored with the prices it was computed from, so a later price change does not alter past calls.
 
@@ -318,42 +318,42 @@ The service's `metadata.search` tells the tool how to call it: `method`, `query`
 
 A provider plugin can also carry entries that are not models:
 
-| Entry | Registry plugins | Where it shows |
-| --- | --- | --- |
+| Entry              | Registry plugins                                     | Where it shows                                                                                                            |
+| ------------------ | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | Remote MCP servers | GitHub, GitLab, Google, Microsoft, Notion and others | **Settings › MCP**, and **Default MCP** on the Providers page. See [MCP](MCP.md) and [Microsoft MCP setup](MICROSOFT.md). |
-| Storage | Cloudflare | A preset in the storage form of the backup script, which works with any S3-compatible bucket. See [Backup](BACKUP.md). |
-| Vector databases | Pinecone | The plugin's page only. |
+| Storage            | Cloudflare                                           | A preset in the storage form of the backup script, which works with any S3-compatible bucket. See [Backup](BACKUP.md).    |
+| Vector databases   | Pinecone                                             | The plugin's page only.                                                                                                   |
 
 The remote copy of the Knowledge index is not a provider. It runs through a `VECTOR` script with its own key; the bundled `vector-db` script falls back to the key of the Pinecone plugin when it has none. See [Knowledge vector service](KNOWLEDGE_VECTOR.md).
 
 ## Where Settings shows this
 
-| Page | Route | What is there |
-| --- | --- | --- |
-| **Settings › Plugins** | `/settings/plugins` | Install and enable provider plugins. A plugin's page has **Configuration** (key or sign-in) and **Models** with **Refresh models**. |
-| **Providers** | `/settings/providers` | Not in the sidebar. Keys and sign-ins of all model providers, the Custom provider, **Search**, **Default MCP**. |
-| **Settings › Models** | `/settings/models` | A read-only list of the models of enabled plugins, by type. A model's page has **Details**, **Operations**, **Attachments**, **Supported inputs** and, for a chat model, **Your prices**. |
-| **Settings › Chat**, **Voice**, **Background tasks**, **Memory**, **Knowledge**, **Editor** | See the table above | The model for each job. |
-| **Settings › Services** | `/settings/services` | Web search services and their keys. |
-| **Settings › Usage** | `/settings/usage` | Cost and tokens. |
-| **Settings › Privacy** | `/settings/privacy` | **Configured data destinations** and **Kept by providers**. |
+| Page                                                                                        | Route                 | What is there                                                                                                                                                                             |
+| ------------------------------------------------------------------------------------------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Settings › Plugins**                                                                      | `/settings/plugins`   | Install and enable provider plugins. A plugin's page has **Configuration** (key or sign-in) and **Models** with **Refresh models**.                                                       |
+| **Providers**                                                                               | `/settings/providers` | Not in the sidebar. Keys and sign-ins of all model providers, the Custom provider, **Search**, **Default MCP**.                                                                           |
+| **Settings › Models**                                                                       | `/settings/models`    | A read-only list of the models of enabled plugins, by type. A model's page has **Details**, **Operations**, **Attachments**, **Supported inputs** and, for a chat model, **Your prices**. |
+| **Settings › Chat**, **Voice**, **Background tasks**, **Memory**, **Knowledge**, **Editor** | See the table above   | The model for each job.                                                                                                                                                                   |
+| **Settings › Services**                                                                     | `/settings/services`  | Web search services and their keys.                                                                                                                                                       |
+| **Settings › Usage**                                                                        | `/settings/usage`     | Cost and tokens.                                                                                                                                                                          |
+| **Settings › Privacy**                                                                      | `/settings/privacy`   | **Configured data destinations** and **Kept by providers**.                                                                                                                               |
 
 ## Implementation reference
 
-| Subject | Code |
-| --- | --- |
-| Catalogue, plugin providers, your own manifests | `src/main/models.ts` |
-| Plugin folder to provider | `src/main/plugins/plugins_provider.ts`, `src/main/plugins/plugins_models_read.ts`, `src/main/plugins/plugins_services_read.ts` |
-| Manifest checks and types | `src/shared/providers/validation.ts`, `src/shared/providers/pricing.ts`, `src/shared/model_types.ts`, `src/shared/provider_types.ts` |
-| Adapters per model type | `src/main/models/adapters` |
-| Saving keys, base URLs, live model lists, the Custom provider | `src/main/ipc/provider.ts`, `src/main/settings_store.ts`, `src/main/plugins/plugins_settings.ts`, `src/main/providers` |
-| Which model does which job | `src/main/agent/agent_profiles.ts`, `src/main/agent/agent_store.ts`, `src/main/models/selection.ts` |
-| Effort | `src/shared/effort.ts`, `src/shared/resolve_effort.ts`, `src/renderer/src/components/model-effort.tsx` |
-| Context and output limits | `src/shared/model_context.ts`, `src/main/models/context.ts`, `src/main/models/live.ts`, `src/main/models/loaded.ts`, `src/main/agent/runner/run_model_output_limit.ts` |
-| Chat calls, streaming, first-piece limit | `src/main/models/adapters/llm/llm_model.ts`, `src/main/models/adapters/llm/whole.ts` |
-| Prices and cost | `src/main/models/adapters/llm/price.ts`, `src/main/models/adapters/llm/rates.ts`, `src/main/models/pricing/unit.ts`, `src/main/agent/tools/media/cost.ts` |
-| Usage report and CSV | `src/main/agent/session/spend_report.ts`, `src/shared/spend_csv.ts`, `src/renderer/src/pages/settings/pages/usage` |
-| Model tools from `metadata.operations` | `src/main/agent/tools/model/tools.ts` |
-| Model list, favourites | `src/renderer/src/components/model-provider-select.tsx`, `src/renderer/src/hooks/favorites.ts` |
-| Providers page, Models pages | `src/renderer/src/pages/settings/pages/providers`, `src/renderer/src/pages/settings/pages/models` |
-| Web search | `src/main/search`, `src/main/agent/tools/web/search_web.ts` |
+| Subject                                                       | Code                                                                                                                                                                   |
+| ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Catalogue, plugin providers, your own manifests               | `src/main/models.ts`                                                                                                                                                   |
+| Plugin folder to provider                                     | `src/main/plugins/plugins_provider.ts`, `src/main/plugins/plugins_models_read.ts`, `src/main/plugins/plugins_services_read.ts`                                         |
+| Manifest checks and types                                     | `src/shared/providers/validation.ts`, `src/shared/providers/pricing.ts`, `src/shared/model_types.ts`, `src/shared/provider_types.ts`                                   |
+| Adapters per model type                                       | `src/main/models/adapters`                                                                                                                                             |
+| Saving keys, base URLs, live model lists, the Custom provider | `src/main/ipc/provider.ts`, `src/main/settings_store.ts`, `src/main/plugins/plugins_settings.ts`, `src/main/providers`                                                 |
+| Which model does which job                                    | `src/main/agent/agent_profiles.ts`, `src/main/agent/agent_store.ts`, `src/main/models/selection.ts`                                                                    |
+| Effort                                                        | `src/shared/effort.ts`, `src/shared/resolve_effort.ts`, `src/renderer/src/components/model-effort.tsx`                                                                 |
+| Context and output limits                                     | `src/shared/model_context.ts`, `src/main/models/context.ts`, `src/main/models/live.ts`, `src/main/models/loaded.ts`, `src/main/agent/runner/run_model_output_limit.ts` |
+| Chat calls, streaming, first-piece limit                      | `src/main/models/adapters/llm/llm_model.ts`, `src/main/models/adapters/llm/whole.ts`                                                                                   |
+| Prices and cost                                               | `src/main/models/adapters/llm/price.ts`, `src/main/models/adapters/llm/rates.ts`, `src/main/models/pricing/unit.ts`, `src/main/agent/tools/media/cost.ts`              |
+| Usage report and CSV                                          | `src/main/agent/session/spend_report.ts`, `src/shared/spend_csv.ts`, `src/renderer/src/pages/settings/pages/usage`                                                     |
+| Model tools from `metadata.operations`                        | `src/main/agent/tools/model/tools.ts`                                                                                                                                  |
+| Model list, favourites                                        | `src/renderer/src/components/model-provider-select.tsx`, `src/renderer/src/hooks/favorites.ts`                                                                         |
+| Providers page, Models pages                                  | `src/renderer/src/pages/settings/pages/providers`, `src/renderer/src/pages/settings/pages/models`                                                                      |
+| Web search                                                    | `src/main/search`, `src/main/agent/tools/web/search_web.ts`                                                                                                            |

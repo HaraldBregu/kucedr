@@ -47,15 +47,15 @@ Disabling a plugin keeps its settings. Removing it deletes them, with those of t
 
 Consumers read by plugin id, so a key only works if the consumer looks for it:
 
-| Consumer | Reads |
-|---|---|
-| Provider models (`src/main/settings_store.ts`) | `apiKey` of the model's plugin; with `authentication: "account"` the Kucedr account's token instead |
-| Web search (`src/main/search/*`) | `apiKey` of the search service's plugin; saving a search key writes it back through `savePluginSettings` |
-| MCP OAuth (`src/main/mcp/oauth_options.ts`) | the settings named by the server's `oauth.client_id_setting` / `client_secret_setting` |
-| Microsoft MCP endpoint (`src/main/mcp/endpoint.ts`) | `microsoft` → `tenant_id` |
-| Google Drive (`src/main/drive/client.ts`, `src/main/ipc/drive.ts`) | `google` → `client_id`, `client_secret` |
-| Bundled `vector-db` script (`src/main/database/vector_keys.ts`) | `pinecone` → `apiKey`, when no key is saved on the script's own page and the plugin is enabled |
-| Channels (`src/main/channels/start.ts`) | every setting saved under the channel's id, sent to the channel's script when it starts |
+| Consumer                                                           | Reads                                                                                                    |
+| ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| Provider models (`src/main/settings_store.ts`)                     | `apiKey` of the model's plugin; with `authentication: "account"` the Kucedr account's token instead      |
+| Web search (`src/main/search/*`)                                   | `apiKey` of the search service's plugin; saving a search key writes it back through `savePluginSettings` |
+| MCP OAuth (`src/main/mcp/oauth_options.ts`)                        | the settings named by the server's `oauth.client_id_setting` / `client_secret_setting`                   |
+| Microsoft MCP endpoint (`src/main/mcp/endpoint.ts`)                | `microsoft` → `tenant_id`                                                                                |
+| Google Drive (`src/main/drive/client.ts`, `src/main/ipc/drive.ts`) | `google` → `client_id`, `client_secret`                                                                  |
+| Bundled `vector-db` script (`src/main/database/vector_keys.ts`)    | `pinecone` → `apiKey`, when no key is saved on the script's own page and the plugin is enabled           |
+| Channels (`src/main/channels/start.ts`)                            | every setting saved under the channel's id, sent to the channel's script when it starts                  |
 
 Service manifests (`services/<id>/manifest.json`) also carry a `settings` array (`key`, `label`, `type`, `required`). The provider catalog uses it to describe the service, but the values are still stored in the plugin's settings above.
 

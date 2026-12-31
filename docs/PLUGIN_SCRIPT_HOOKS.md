@@ -14,12 +14,12 @@ Hooks are one kind of [plugin script](PLUGIN_SCRIPTS.md); how scripts run in gen
 
 ## The hook points
 
-| Type | When it runs | Does the run wait? | Sent for |
-| --- | --- | --- | --- |
-| `PRE_TOOL_USE` | Right before a tool starts, after the call was allowed | Yes | Every tool call that is about to run |
-| `POST_TOOL_USE` | Right after the call has its result | No | Every call that had a `PRE_TOOL_USE` event, whether it finished, failed or was cancelled |
-| `PRE_MODEL_TURN` | Once per model turn, after the context was fitted and before the first attempt | Yes | Every model turn of an agent run |
-| `POST_MODEL_TURN` | After the turn's answer arrived | No | Every turn that succeeded. A turn that fails after its retries sends none |
+| Type              | When it runs                                                                   | Does the run wait? | Sent for                                                                                 |
+| ----------------- | ------------------------------------------------------------------------------ | ------------------ | ---------------------------------------------------------------------------------------- |
+| `PRE_TOOL_USE`    | Right before a tool starts, after the call was allowed                         | Yes                | Every tool call that is about to run                                                     |
+| `POST_TOOL_USE`   | Right after the call has its result                                            | No                 | Every call that had a `PRE_TOOL_USE` event, whether it finished, failed or was cancelled |
+| `PRE_MODEL_TURN`  | Once per model turn, after the context was fitted and before the first attempt | Yes                | Every model turn of an agent run                                                         |
+| `POST_MODEL_TURN` | After the turn's answer arrived                                                | No                 | Every turn that succeeded. A turn that fails after its retries sends none                |
 
 No event is sent for a call that never starts a tool: a call that is refused, whose input is not valid, whose tool the run does not have, or that the run's budget stops. The assistant's question to the user, the screen source picker and the sign-in request of an MCP server are handled apart from ordinary tools and send no events either.
 
@@ -29,13 +29,13 @@ Every enabled hook of a type runs for every event of that type. There is no filt
 
 Kucedr starts the hook's entry file and writes one JSON document to its standard input. Every event has these fields:
 
-| Field | Meaning |
-| --- | --- |
-| `event` | The hook type, for example `PRE_TOOL_USE` |
-| `agent` | The tool profile of the run: `tasks` for a run of the tasks agent, `voice` for a voice conversation, `chat` for all others |
-| `runId` | The run the call belongs to |
-| `sessionId` | The chat the call belongs to. For a subagent it is the chat that started it |
-| `settings` | The values saved for this script in Settings, as text (see [Setting up a hook](#setting-up-a-hook)) |
+| Field       | Meaning                                                                                                                    |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `event`     | The hook type, for example `PRE_TOOL_USE`                                                                                  |
+| `agent`     | The tool profile of the run: `tasks` for a run of the tasks agent, `voice` for a voice conversation, `chat` for all others |
+| `runId`     | The run the call belongs to                                                                                                |
+| `sessionId` | The chat the call belongs to. For a subagent it is the chat that started it                                                |
+| `settings`  | The values saved for this script in Settings, as text (see [Setting up a hook](#setting-up-a-hook))                        |
 
 ### Tool events
 
@@ -58,31 +58,31 @@ Kucedr starts the hook's entry file and writes one JSON document to its standard
 }
 ```
 
-| Field | In | Meaning |
-| --- | --- | --- |
-| `toolCallId` | both | The ID of the call. It pairs the two events of one call |
-| `toolName` | both | The name the model called |
-| `tool` | both | The tool's display `name` (such as `Execute command` for `bash`), `description`, `category` and `source`: `{ "kind": "builtin", "id" }` or, for a tool of an MCP server, `{ "kind": "mcp", "serverId", "toolName" }` |
-| `input` | both | The input the tool runs with, after it was checked |
-| `output` | `POST_TOOL_USE` | The result as the model is given it: text, or a list of text and image parts when the tool returned pictures |
-| `isError` | `POST_TOOL_USE` | Whether the call failed |
-| `durationMs` | `POST_TOOL_USE` | Milliseconds from the moment Kucedr took up the call to its result. A wait for the user's approval and the `PRE_TOOL_USE` hooks are part of it |
+| Field        | In              | Meaning                                                                                                                                                                                                              |
+| ------------ | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `toolCallId` | both            | The ID of the call. It pairs the two events of one call                                                                                                                                                              |
+| `toolName`   | both            | The name the model called                                                                                                                                                                                            |
+| `tool`       | both            | The tool's display `name` (such as `Execute command` for `bash`), `description`, `category` and `source`: `{ "kind": "builtin", "id" }` or, for a tool of an MCP server, `{ "kind": "mcp", "serverId", "toolName" }` |
+| `input`      | both            | The input the tool runs with, after it was checked                                                                                                                                                                   |
+| `output`     | `POST_TOOL_USE` | The result as the model is given it: text, or a list of text and image parts when the tool returned pictures                                                                                                         |
+| `isError`    | `POST_TOOL_USE` | Whether the call failed                                                                                                                                                                                              |
+| `durationMs` | `POST_TOOL_USE` | Milliseconds from the moment Kucedr took up the call to its result. A wait for the user's approval and the `PRE_TOOL_USE` hooks are part of it                                                                       |
 
 A tool event holds real values. Where Kucedr showed the model a placeholder in place of a hidden value, `input` holds the value the tool really gets (see [Privacy](PRIVACY.md)).
 
 ### Model turn events
 
-| Field | In | Meaning |
-| --- | --- | --- |
-| `agentId` | both | The agent of the run, such as `main`, `tasks` or `subagent` |
-| `model` | both | `id`, `provider`, `effort`, `contextWindow`, `maxTokens` and `options`. `maxTokens` is left out when Kucedr sends no output limit. In `POST_MODEL_TURN`, `id` is the model the provider answered with |
-| `estimatedInputTokens` | `PRE_MODEL_TURN` | Estimated size of what is sent, in tokens |
-| `messageCount`, `toolCount` | `PRE_MODEL_TURN` | How many messages and how many tools are sent |
-| `stopReason`, `usage` | `POST_MODEL_TURN` | Why the model stopped, and the token counts of the turn |
-| `retryCount` | `POST_MODEL_TURN` | How many attempts failed before this one |
-| `durationMs`, `firstTokenLatencyMs` | `POST_MODEL_TURN` | How long the answer took, and how long until its first part |
-| `content` | `POST_MODEL_TURN` | The text of the reply |
-| `toolCalls` | `POST_MODEL_TURN` | `id` and `name` of each tool call the model asked for, without the inputs |
+| Field                               | In                | Meaning                                                                                                                                                                                               |
+| ----------------------------------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `agentId`                           | both              | The agent of the run, such as `main`, `tasks` or `subagent`                                                                                                                                           |
+| `model`                             | both              | `id`, `provider`, `effort`, `contextWindow`, `maxTokens` and `options`. `maxTokens` is left out when Kucedr sends no output limit. In `POST_MODEL_TURN`, `id` is the model the provider answered with |
+| `estimatedInputTokens`              | `PRE_MODEL_TURN`  | Estimated size of what is sent, in tokens                                                                                                                                                             |
+| `messageCount`, `toolCount`         | `PRE_MODEL_TURN`  | How many messages and how many tools are sent                                                                                                                                                         |
+| `stopReason`, `usage`               | `POST_MODEL_TURN` | Why the model stopped, and the token counts of the turn                                                                                                                                               |
+| `retryCount`                        | `POST_MODEL_TURN` | How many attempts failed before this one                                                                                                                                                              |
+| `durationMs`, `firstTokenLatencyMs` | `POST_MODEL_TURN` | How long the answer took, and how long until its first part                                                                                                                                           |
+| `content`                           | `POST_MODEL_TURN` | The text of the reply                                                                                                                                                                                 |
+| `toolCalls`                         | `POST_MODEL_TURN` | `id` and `name` of each tool call the model asked for, without the inputs                                                                                                                             |
 
 A model turn event does not hold the messages sent to the model, only their number and estimated size.
 
@@ -103,19 +103,19 @@ A model turn event does not hold the messages sent to the model, only their numb
 
 ## Where hooks run and where they do not
 
-| Run | Tool events | Model turn events |
-| --- | --- | --- |
-| A chat with the assistant on a model | Yes | Yes |
-| A background task on a model | Yes | Yes |
-| A bot's chat on a model | Yes | Yes |
-| A subagent | Yes | Yes |
-| Compaction (the call that sums up an older part of a chat) | none to send | Yes |
-| A voice conversation | Yes, with `agent` `voice` | No: voice runs on a live session, not on single model turns |
-| A chat answered by a coding agent (Claude Code, Codex, OpenCode, Pi, Cline) | Only for Kucedr's own tools that the coding agent calls from the main chat. The coding agent's own tool calls send none | No |
-| A background task on a coding agent | No: it gets none of Kucedr's tools | No |
-| A bot on a coding agent, or a program in a bot's terminal | No, also not for the Kucedr tools the bot is given | No |
-| Any run in a sealed case, and any anonymous chat with its subagents and summaries | No | No |
-| Model calls outside an agent run: generated pictures, sound, video and speech, embeddings, the Workspace editor's AI actions, model calls of apps | none to send | No |
+| Run                                                                                                                                               | Tool events                                                                                                             | Model turn events                                           |
+| ------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| A chat with the assistant on a model                                                                                                              | Yes                                                                                                                     | Yes                                                         |
+| A background task on a model                                                                                                                      | Yes                                                                                                                     | Yes                                                         |
+| A bot's chat on a model                                                                                                                           | Yes                                                                                                                     | Yes                                                         |
+| A subagent                                                                                                                                        | Yes                                                                                                                     | Yes                                                         |
+| Compaction (the call that sums up an older part of a chat)                                                                                        | none to send                                                                                                            | Yes                                                         |
+| A voice conversation                                                                                                                              | Yes, with `agent` `voice`                                                                                               | No: voice runs on a live session, not on single model turns |
+| A chat answered by a coding agent (Claude Code, Codex, OpenCode, Pi, Cline)                                                                       | Only for Kucedr's own tools that the coding agent calls from the main chat. The coding agent's own tool calls send none | No                                                          |
+| A background task on a coding agent                                                                                                               | No: it gets none of Kucedr's tools                                                                                      | No                                                          |
+| A bot on a coding agent, or a program in a bot's terminal                                                                                         | No, also not for the Kucedr tools the bot is given                                                                      | No                                                          |
+| Any run in a sealed case, and any anonymous chat with its subagents and summaries                                                                 | No                                                                                                                      | No                                                          |
+| Model calls outside an agent run: generated pictures, sound, video and speech, embeddings, the Workspace editor's AI actions, model calls of apps | none to send                                                                                                            | No                                                          |
 
 Sealed cases are described in [Workspaces](WORKSPACES.md), anonymous chats in [Privacy](PRIVACY.md), coding agents in [Coding agents](CODING.md) and bots in [Bots](BOTS.md).
 
@@ -140,8 +140,18 @@ A hook script is listed on **Settings › Scripts** as soon as its plugin is ena
 			"type": "object",
 			"required": ["enabled", "directory"],
 			"properties": {
-				"enabled": { "type": "boolean", "title": "Enabled", "description": "Log every tool call before it runs.", "default": false },
-				"directory": { "type": "string", "format": "directory", "title": "Directory", "description": "Absolute folder for the log files, for example ~/.kucedr/logs/tools." }
+				"enabled": {
+					"type": "boolean",
+					"title": "Enabled",
+					"description": "Log every tool call before it runs.",
+					"default": false
+				},
+				"directory": {
+					"type": "string",
+					"format": "directory",
+					"title": "Directory",
+					"description": "Absolute folder for the log files, for example ~/.kucedr/logs/tools."
+				}
 			}
 		}
 	}
@@ -154,11 +164,11 @@ Unlike the other script types, a hook needs no `metadata.instructions`: the assi
 
 The Bootstrap plugin ships one log hook per hook point, in `resources/plugins/bootstrap/scripts/`. Each has the settings **Enabled** (off by default) and **Directory**, both required, so nothing runs and nothing is written until the user turns a hook on and names a folder.
 
-| Script | Type | File | A line holds |
-| --- | --- | --- | --- |
-| Pre-tool log (`pre-tool-log`) | `PRE_TOOL_USE` | `pre-tool-use-YYYY-MM-DD.jsonl` | The call, the tool and its input |
-| Post-tool log (`post-tool-log`) | `POST_TOOL_USE` | `post-tool-use-YYYY-MM-DD.jsonl` | The same, plus output, `isError` and `durationMs` |
-| Pre-model log (`pre-model-log`) | `PRE_MODEL_TURN` | `pre-model-turn-YYYY-MM-DD.jsonl` | The model and the size of what is sent |
+| Script                            | Type              | File                               | A line holds                                                              |
+| --------------------------------- | ----------------- | ---------------------------------- | ------------------------------------------------------------------------- |
+| Pre-tool log (`pre-tool-log`)     | `PRE_TOOL_USE`    | `pre-tool-use-YYYY-MM-DD.jsonl`    | The call, the tool and its input                                          |
+| Post-tool log (`post-tool-log`)   | `POST_TOOL_USE`   | `post-tool-use-YYYY-MM-DD.jsonl`   | The same, plus output, `isError` and `durationMs`                         |
+| Pre-model log (`pre-model-log`)   | `PRE_MODEL_TURN`  | `pre-model-turn-YYYY-MM-DD.jsonl`  | The model and the size of what is sent                                    |
 | Post-model log (`post-model-log`) | `POST_MODEL_TURN` | `post-model-turn-YYYY-MM-DD.jsonl` | The model, usage, timings, the reply text and the names of the tool calls |
 
 - Each event is appended as one JSON line to the day's file in the chosen folder: the event without its `settings`, with a `time` field in front. The day in the file name is the UTC date.
@@ -168,26 +178,26 @@ The Bootstrap plugin ships one log hook per hook point, in `resources/plugins/bo
 
 ## Limits
 
-| Limit | Value |
-| --- | --- |
-| Time for one hook run | 10 seconds |
-| Output of one hook run | 2 MB, and it is ignored anyway |
-| Longest delay of a call by `PRE` hooks | About 10 seconds |
-| Filter by tool, model or chat | None |
-| Order between hooks | None |
-| Way to change, block or fail a call | None |
+| Limit                                  | Value                          |
+| -------------------------------------- | ------------------------------ |
+| Time for one hook run                  | 10 seconds                     |
+| Output of one hook run                 | 2 MB, and it is ignored anyway |
+| Longest delay of a call by `PRE` hooks | About 10 seconds               |
+| Filter by tool, model or chat          | None                           |
+| Order between hooks                    | None                           |
+| Way to change, block or fail a call    | None                           |
 
 ## Implementation reference
 
-| Path | Role |
-| --- | --- |
-| `src/main/plugins/scripts/plugin_script_hooks.ts` | Runs every set-up hook of a type; skips sealed cases and anonymous chats; logs failures |
-| `src/main/plugins/scripts/plugin_script_spawn.ts` | Starts the script: input on standard input, time and output limits |
-| `src/main/plugins/scripts/plugin_script_read.ts` | The manifest check; `metadata.instructions` optional for hook types |
-| `src/main/plugins/scripts/plugin_script_settings.ts`, `plugin_script_save_settings.ts` | Script settings |
-| `src/main/agent/runner/run_tool_call.ts` | Sends `PRE_TOOL_USE` and `POST_TOOL_USE` |
-| `src/main/agent/runner/run_model_turn.ts` | Sends `PRE_MODEL_TURN` and `POST_MODEL_TURN` |
-| `src/main/agent/realtime_voice/tool_runtime.ts`, `src/main/agent/coded.ts` | Tool calls of voice conversations and of a coding agent in the main chat |
-| `src/renderer/src/pages/settings/pages/scripts/details/Setup.tsx` | The settings form of a script |
-| `src/shared/plugin_types.ts` | The script types |
-| `resources/plugins/bootstrap/scripts/pre-tool-log`, `post-tool-log`, `pre-model-log`, `post-model-log` | The bundled log hooks, each with a `README.md` |
+| Path                                                                                                   | Role                                                                                    |
+| ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| `src/main/plugins/scripts/plugin_script_hooks.ts`                                                      | Runs every set-up hook of a type; skips sealed cases and anonymous chats; logs failures |
+| `src/main/plugins/scripts/plugin_script_spawn.ts`                                                      | Starts the script: input on standard input, time and output limits                      |
+| `src/main/plugins/scripts/plugin_script_read.ts`                                                       | The manifest check; `metadata.instructions` optional for hook types                     |
+| `src/main/plugins/scripts/plugin_script_settings.ts`, `plugin_script_save_settings.ts`                 | Script settings                                                                         |
+| `src/main/agent/runner/run_tool_call.ts`                                                               | Sends `PRE_TOOL_USE` and `POST_TOOL_USE`                                                |
+| `src/main/agent/runner/run_model_turn.ts`                                                              | Sends `PRE_MODEL_TURN` and `POST_MODEL_TURN`                                            |
+| `src/main/agent/realtime_voice/tool_runtime.ts`, `src/main/agent/coded.ts`                             | Tool calls of voice conversations and of a coding agent in the main chat                |
+| `src/renderer/src/pages/settings/pages/scripts/details/Setup.tsx`                                      | The settings form of a script                                                           |
+| `src/shared/plugin_types.ts`                                                                           | The script types                                                                        |
+| `resources/plugins/bootstrap/scripts/pre-tool-log`, `post-tool-log`, `pre-model-log`, `post-model-log` | The bundled log hooks, each with a `README.md`                                          |

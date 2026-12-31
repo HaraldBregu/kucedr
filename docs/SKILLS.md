@@ -31,11 +31,11 @@ The app records the format as `agent-skill`, standard `agentskills.io`. When a s
 
 Each run builds one list of skills from these roots, in this order:
 
-| Source | Folder | Skill id | Shown as |
-|---|---|---|---|
-| Your own | `~/.kucedr/skills/<name>/` | `<name>` | **Local** |
-| Plugins | `skills/<name>/` of each enabled plugin, built-in plugins first | `<name>` | The plugin's title |
-| Linked folders | Each linked folder that is switched on | `<source id>:<folder name>` | The linked folder's name |
+| Source         | Folder                                                          | Skill id                    | Shown as                 |
+| -------------- | --------------------------------------------------------------- | --------------------------- | ------------------------ |
+| Your own       | `~/.kucedr/skills/<name>/`                                      | `<name>`                    | **Local**                |
+| Plugins        | `skills/<name>/` of each enabled plugin, built-in plugins first | `<name>`                    | The plugin's title       |
+| Linked folders | Each linked folder that is switched on                          | `<source id>:<folder name>` | The linked folder's name |
 
 - In your own folder and in a plugin, each real folder is one skill. Links and folders whose name starts with a dot are skipped. A folder without a valid `SKILL.md` is listed in Settings with its error and cannot be loaded.
 - In a linked folder, links are followed, and a folder without `SKILL.md` is skipped without a message.
@@ -56,13 +56,13 @@ To add a skill, put its folder in `~/.kucedr/skills`, link a folder, install a p
 
 **Settings › Skills › Linked folders** reads skills in place from other folders. The files stay where they are.
 
-| Name | Folder | Source id |
-|---|---|---|
-| Agents | `~/.agents/skills` | `agents` |
-| Claude Code | `~/.claude/skills` | `claude` |
-| Codex | `~/.codex/skills` | `codex` |
-| Pi | `~/.pi/agent/skills` | `pi` |
-| Cline | `~/.cline/skills` | `cline` |
+| Name        | Folder               | Source id |
+| ----------- | -------------------- | --------- |
+| Agents      | `~/.agents/skills`   | `agents`  |
+| Claude Code | `~/.claude/skills`   | `claude`  |
+| Codex       | `~/.codex/skills`    | `codex`   |
+| Pi          | `~/.pi/agent/skills` | `pi`      |
+| Cline       | `~/.cline/skills`    | `cline`   |
 
 - These five are always listed and start switched off. There is no preset for OpenCode.
 - **Add folder** opens a folder dialog and links the chosen folder, switched on at once. The app refuses its own skills folder and a folder that is already linked. A folder named `skills` takes its parent's name, so `~/work/team/skills` reads as `team`. The source id is made from the name, with `-2`, `-3` and so on when it is taken.
@@ -73,29 +73,29 @@ To add a skill, put its folder in `~/.kucedr/skills`, link a folder, install a p
 
 ## Front matter
 
-| Field | Rule | What the app does with it |
-|---|---|---|
-| `name` | Required. 1 to 64 characters: lowercase letters, digits and single hyphens, no hyphen at the start or end. The same as the folder name | The name the model and `/skill` use |
-| `description` | Required, at most 1,024 characters | Returned by the tool's `list`, and shown in Settings, the `/` menu and the pickers. The agent decides from it whether the skill fits the task |
-| `harnesses` | A non-empty list out of `all`, `kucedr`, `claude`, `codex`, `cline`, `pi`, `droid`, `opencode` | Limits where the skill loads. Without the field, or with `all`, it loads everywhere |
-| `version` | Text or a number | Recorded in the run log and in a coding agent's session record. Settings does not show it |
-| `metadata` | A map whose values are text, numbers or booleans | Settings shows `category`, `version` and `author` from here |
-| `compatibility` | Text of 1 to 500 characters | Shown on the skill's page |
-| `allowed-tools` | Text with names separated by spaces | Shown on the skill's page as **Tools**. Never enforced |
-| `license` | Text | Read, and shown nowhere |
+| Field           | Rule                                                                                                                                   | What the app does with it                                                                                                                     |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`          | Required. 1 to 64 characters: lowercase letters, digits and single hyphens, no hyphen at the start or end. The same as the folder name | The name the model and `/skill` use                                                                                                           |
+| `description`   | Required, at most 1,024 characters                                                                                                     | Returned by the tool's `list`, and shown in Settings, the `/` menu and the pickers. The agent decides from it whether the skill fits the task |
+| `harnesses`     | A non-empty list out of `all`, `kucedr`, `claude`, `codex`, `cline`, `pi`, `droid`, `opencode`                                         | Limits where the skill loads. Without the field, or with `all`, it loads everywhere                                                           |
+| `version`       | Text or a number                                                                                                                       | Recorded in the run log and in a coding agent's session record. Settings does not show it                                                     |
+| `metadata`      | A map whose values are text, numbers or booleans                                                                                       | Settings shows `category`, `version` and `author` from here                                                                                   |
+| `compatibility` | Text of 1 to 500 characters                                                                                                            | Shown on the skill's page                                                                                                                     |
+| `allowed-tools` | Text with names separated by spaces                                                                                                    | Shown on the skill's page as **Tools**. Never enforced                                                                                        |
+| `license`       | Text                                                                                                                                   | Read, and shown nowhere                                                                                                                       |
 
 Any other field is ignored with the warning `unknown-field`, and the skill still loads. `droid` is accepted in `harnesses`, but the app has no Droid coding agent.
 
 A folder that breaks a rule fails validation. Settings lists it with the error, and it cannot be loaded:
 
-| Code | Meaning |
-|---|---|
-| `missing-skill-md`, `unreadable-skill`, `invalid-skill-md` | There is no `SKILL.md`, it cannot be resolved, or its front matter cannot be parsed |
-| `skill-path-escape` | `SKILL.md` resolves outside its folder |
-| `skill-too-large` | `SKILL.md` is over 256 KiB |
-| `missing-name`, `invalid-name`, `name-folder-mismatch` | The name is missing, breaks the pattern, or differs from the folder name |
-| `missing-description`, `invalid-description` | The description is missing or too long |
-| `invalid-license`, `invalid-compatibility`, `invalid-metadata`, `invalid-allowed-tools`, `invalid-version`, `invalid-harnesses` | The field has the wrong type or shape |
+| Code                                                                                                                            | Meaning                                                                             |
+| ------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `missing-skill-md`, `unreadable-skill`, `invalid-skill-md`                                                                      | There is no `SKILL.md`, it cannot be resolved, or its front matter cannot be parsed |
+| `skill-path-escape`                                                                                                             | `SKILL.md` resolves outside its folder                                              |
+| `skill-too-large`                                                                                                               | `SKILL.md` is over 256 KiB                                                          |
+| `missing-name`, `invalid-name`, `name-folder-mismatch`                                                                          | The name is missing, breaks the pattern, or differs from the folder name            |
+| `missing-description`, `invalid-description`                                                                                    | The description is missing or too long                                              |
+| `invalid-license`, `invalid-compatibility`, `invalid-metadata`, `invalid-allowed-tools`, `invalid-version`, `invalid-harnesses` | The field has the wrong type or shape                                               |
 
 A valid skill can carry warnings. `unknown-field` and `duplicate-name` show on the skill's page under **Diagnostics**. `large-instructions` (the body is over 500 lines or over 5,000 estimated tokens) and `skipped-resources` (links that are not files inside the skill) go to the model together with the skill. A plugin is refused at install when one of its skills fails validation.
 
@@ -105,10 +105,10 @@ The skills that ship with the app must pass a stricter check, described in [BOOT
 
 The model has one tool for skills, `skill`, whenever at least one skill can load. The `name` parameter of the tool is a list of the skill names, and that list is the only place the model sees which skills exist: the system prompt names none. Descriptions come from `list`, so a request does not carry all of them.
 
-| Action | Effect |
-|---|---|
-| `load` | Loads one skill by exact name. The result holds the id, name, folder, content hash, resource list and warnings. The instructions reach the model on the next turn |
-| `list` | Returns the names with their descriptions, one entry per name |
+| Action   | Effect                                                                                                                                                                          |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `load`   | Loads one skill by exact name. The result holds the id, name, folder, content hash, resource list and warnings. The instructions reach the model on the next turn               |
+| `list`   | Returns the names with their descriptions, one entry per name                                                                                                                   |
 | `unload` | Ends a loaded skill when its task is done. Its instructions stay for the rest of the reply and are gone from the next message. Unloading a skill that is not loaded is an error |
 
 - The tool counts as reading and needs no approval of its own. Its calls run one after another, never in parallel.
@@ -131,10 +131,10 @@ A loaded skill belongs to the chat, not to one reply.
 
 ## The `/` commands
 
-| You type | Effect | What the model is sent |
-|---|---|---|
-| `/skill <name> <text>` | Loads the skill for the chat before the model answers | `<text>`, or `Use the explicitly selected skill.` when no text follows |
-| `/skill off <name> <text>` | Unloads the skill | `<text>`, or `Stop using the "<name>" skill.` when no text follows |
+| You type                   | Effect                                                | What the model is sent                                                 |
+| -------------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------- |
+| `/skill <name> <text>`     | Loads the skill for the chat before the model answers | `<text>`, or `Use the explicitly selected skill.` when no text follows |
+| `/skill off <name> <text>` | Unloads the skill                                     | `<text>`, or `Stop using the "<name>" skill.` when no text follows     |
 
 `<name>` is a skill's name or its id. Either way the model answers. A skill that cannot be loaded (an unknown name, a skill that is too large, skill loading switched off) does not stop the reply: the model is told why, gets the names that exist, and is asked to tell you and answer without the skill.
 
@@ -146,11 +146,11 @@ A loaded skill belongs to the chat, not to one reply.
 
 Chats of the assistant can load every skill that works in Kucedr's own agent. Bots, background tasks and channels have a pick:
 
-| Who | Where the skills are picked | A new one starts with | With none picked |
-|---|---|---|---|
-| Bot | Bot editor, row **Skills**; field `skills` of the `bot` tool | No skills | No skill tool |
-| Background task of the assistant | Task form, section **Skills and tools**, row **Skills**; field `skills` of the `task` tool | No skills | No skill tool |
-| Channel of the assistant | The channel's settings, section **Tools**, row **Skills** | Every skill | No skill tool |
+| Who                              | Where the skills are picked                                                                | A new one starts with | With none picked |
+| -------------------------------- | ------------------------------------------------------------------------------------------ | --------------------- | ---------------- |
+| Bot                              | Bot editor, row **Skills**; field `skills` of the `bot` tool                               | No skills             | No skill tool    |
+| Background task of the assistant | Task form, section **Skills and tools**, row **Skills**; field `skills` of the `task` tool | No skills             | No skill tool    |
+| Channel of the assistant         | The channel's settings, section **Tools**, row **Skills**                                  | Every skill           | No skill tool    |
 
 - Picks are by name. The pickers offer the valid skills that load in Kucedr's own agent, one per name.
 - **Bots.** Whatever a bot does on a model (its chats, its own background tasks, its channel) runs with these skills. The skill tool comes by itself and is not in the bot's tool list. The `bot` tool refuses a name that is no skill. A bot record without a `skills` field has every skill, unless the same record has the skill tool switched off. See [BOTS.md](BOTS.md).
@@ -162,13 +162,13 @@ Chats of the assistant can load every skill that works in Kucedr's own agent. Bo
 
 A chat, bot chat, task or channel that runs on a coding agent gets Kucedr's skills in that agent's own way. The agent is offered every installed skill whose `harnesses` allows it, one per name: yours first, then a plugin's, then a linked folder's. Kucedr's own agent is the harness `kucedr`. A skill with `harnesses: [kucedr]` is therefore never offered to a coding agent, and one with `harnesses: [claude]` never loads in a chat on a model.
 
-| Agent | `harnesses` id | How it gets the skills |
-|---|---|---|
-| Claude | `claude` | Linked into `kucedr/skills` under the agent's home and passed as a local plugin named `kucedr`. Only these skills are on; Claude Code's own are not. Shell commands written inline in a skill do not run when it loads |
-| Codex | `codex` | Linked into `codex/skills` under the agent's home |
-| OpenCode | `opencode` | Linked into `opencode/skills` under the agent's home and given as a skills path |
-| Pi | `pi` | Each skill folder is passed as an added skill path. Pi's own skills and those of the repository stay out |
-| Cline | `cline` | No folder. Cline gets a `skills` tool whose description names each skill. A call returns the instructions and the skill's folder. The tool is on only when a skill is offered |
+| Agent    | `harnesses` id | How it gets the skills                                                                                                                                                                                                 |
+| -------- | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Claude   | `claude`       | Linked into `kucedr/skills` under the agent's home and passed as a local plugin named `kucedr`. Only these skills are on; Claude Code's own are not. Shell commands written inline in a skill do not run when it loads |
+| Codex    | `codex`        | Linked into `codex/skills` under the agent's home                                                                                                                                                                      |
+| OpenCode | `opencode`     | Linked into `opencode/skills` under the agent's home and given as a skills path                                                                                                                                        |
+| Pi       | `pi`           | Each skill folder is passed as an added skill path. Pi's own skills and those of the repository stay out                                                                                                               |
+| Cline    | `cline`        | No folder. Cline gets a `skills` tool whose description names each skill. A call returns the instructions and the skill's folder. The tool is on only when a skill is offered                                          |
 
 - The agent's home is `coder/<agent id>` in the app data folder. Links to skills that are no longer offered are removed at the next run. Other content of the skills folder stays.
 - Claude and Cline load a skill without asking for approval, as Kucedr's own agent does.
@@ -194,17 +194,17 @@ See [CODING.md](CODING.md) for the agents themselves.
 
 ## Limits
 
-| What | Limit |
-|---|---|
-| `SKILL.md` | 256 KiB |
-| `name` | 64 characters |
-| `description` | 1,024 characters |
-| `compatibility` | 500 characters |
-| Body without a warning | 500 lines and 5,000 estimated tokens (bytes divided by 3) |
-| Body that can load | A quarter of the model's context window, in estimated tokens. No cap when the window is unknown |
-| Resource list given to the model | 100 entries. The last one becomes "[additional resources omitted]" |
-| Skills of a task | 500 names of at most 200 characters |
-| Skills of a channel | 10,000 names of at most 512 characters |
+| What                             | Limit                                                                                           |
+| -------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `SKILL.md`                       | 256 KiB                                                                                         |
+| `name`                           | 64 characters                                                                                   |
+| `description`                    | 1,024 characters                                                                                |
+| `compatibility`                  | 500 characters                                                                                  |
+| Body without a warning           | 500 lines and 5,000 estimated tokens (bytes divided by 3)                                       |
+| Body that can load               | A quarter of the model's context window, in estimated tokens. No cap when the window is unknown |
+| Resource list given to the model | 100 entries. The last one becomes "[additional resources omitted]"                              |
+| Skills of a task                 | 500 names of at most 200 characters                                                             |
+| Skills of a channel              | 10,000 names of at most 512 characters                                                          |
 
 ## Settings › Skills
 
@@ -242,20 +242,20 @@ What the page cannot do:
 
 ## Implementation reference
 
-| Path | What it holds |
-|---|---|
-| `src/main/agent/skills/skills_registry.ts` | The roots, their order, shadowing and the `harnesses` filter |
-| `src/main/agent/skills/skills_validate.ts`, `skills_read.ts`, `skills_front_matter.ts`, `skills_limits.ts` | Front matter rules, the manifest of a skill, the limits |
-| `src/main/agent/skills/skills_inspect.ts`, `skills_resources.ts`, `skills_resolve_resource.ts` | What a load returns: body, hash, resource list, warnings |
-| `src/main/agent/skills/skills_sources.ts`, `skills_sources_store.ts`, `skills_add_source.ts`, `skills_remove_source.ts`, `skills_set_source_enabled.ts` | Linked folders |
-| `src/main/agent/skills/skills_parse_command.ts` | `/skill` and `/skill off` |
-| `src/main/agent/skills/skills_list.ts`, `skills_load.ts`, `skills_download.ts`, `skills_delete.ts` | What **Settings › Skills** calls |
-| `src/main/agent/tools/skills/skill.ts` | The `skill` tool |
-| `src/main/agent/runner/run_stream.ts`, `run_skill_ids.ts`, `run_skill_context.ts`, `run_model_context_budget.ts` | Pinning, the skill message, the size cap, the context budget |
-| `src/main/agent/system/system_build_loaded_skill_prompt.ts` | The text of the skill message |
-| `src/main/agent/permissions/skills.ts` | The skill folders for file access |
-| `src/main/coding/skills/` | What a coding agent is offered and how it is linked in |
-| `src/shared/skills_types.ts`, `src/shared/skill_loads.ts`, `src/shared/bot_skills.ts` | Types, the preset linked folders and the harness ids; whether a skill loads in a harness; the skills of a bot |
-| `src/main/tasks/tasks_denied.ts`, `src/main/channels/picks.ts`, `src/main/bots/engines/model.ts` | The picks of tasks, channels and bots |
-| `src/renderer/src/pages/settings/pages/skills/` | The Settings pages |
-| `src/renderer/src/components/prompt-slash.tsx`, `src/renderer/src/pages/home/components/Skills.tsx` | The `/` menu and the badges |
+| Path                                                                                                                                                    | What it holds                                                                                                 |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `src/main/agent/skills/skills_registry.ts`                                                                                                              | The roots, their order, shadowing and the `harnesses` filter                                                  |
+| `src/main/agent/skills/skills_validate.ts`, `skills_read.ts`, `skills_front_matter.ts`, `skills_limits.ts`                                              | Front matter rules, the manifest of a skill, the limits                                                       |
+| `src/main/agent/skills/skills_inspect.ts`, `skills_resources.ts`, `skills_resolve_resource.ts`                                                          | What a load returns: body, hash, resource list, warnings                                                      |
+| `src/main/agent/skills/skills_sources.ts`, `skills_sources_store.ts`, `skills_add_source.ts`, `skills_remove_source.ts`, `skills_set_source_enabled.ts` | Linked folders                                                                                                |
+| `src/main/agent/skills/skills_parse_command.ts`                                                                                                         | `/skill` and `/skill off`                                                                                     |
+| `src/main/agent/skills/skills_list.ts`, `skills_load.ts`, `skills_download.ts`, `skills_delete.ts`                                                      | What **Settings › Skills** calls                                                                              |
+| `src/main/agent/tools/skills/skill.ts`                                                                                                                  | The `skill` tool                                                                                              |
+| `src/main/agent/runner/run_stream.ts`, `run_skill_ids.ts`, `run_skill_context.ts`, `run_model_context_budget.ts`                                        | Pinning, the skill message, the size cap, the context budget                                                  |
+| `src/main/agent/system/system_build_loaded_skill_prompt.ts`                                                                                             | The text of the skill message                                                                                 |
+| `src/main/agent/permissions/skills.ts`                                                                                                                  | The skill folders for file access                                                                             |
+| `src/main/coding/skills/`                                                                                                                               | What a coding agent is offered and how it is linked in                                                        |
+| `src/shared/skills_types.ts`, `src/shared/skill_loads.ts`, `src/shared/bot_skills.ts`                                                                   | Types, the preset linked folders and the harness ids; whether a skill loads in a harness; the skills of a bot |
+| `src/main/tasks/tasks_denied.ts`, `src/main/channels/picks.ts`, `src/main/bots/engines/model.ts`                                                        | The picks of tasks, channels and bots                                                                         |
+| `src/renderer/src/pages/settings/pages/skills/`                                                                                                         | The Settings pages                                                                                            |
+| `src/renderer/src/components/prompt-slash.tsx`, `src/renderer/src/pages/home/components/Skills.tsx`                                                     | The `/` menu and the badges                                                                                   |

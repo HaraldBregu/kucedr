@@ -15,11 +15,11 @@ Kucedr has a web browser of its own. It shows as a panel at the right of a chat 
 
 ## Where the browser shows
 
-| Place | How it gets there | Notes |
-| --- | --- | --- |
-| Beside a chat | See the list below | On the main chat (`/home`), a bot chat (`/bots/<bot>/<session>`), a task page (`/tasks/<id>`) and a channel page (`/channels/<id>`) |
-| Beside files | A web link clicked in a file, or a browser shortcut, on the Workspace page (`/workspace`) | Hidden at first. See [Workspace](ui/WORKSPACE.md) |
-| A window of its own | **Open in a new window** in the toolbar | One window per workspace, titled **Browser** |
+| Place               | How it gets there                                                                         | Notes                                                                                                                               |
+| ------------------- | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Beside a chat       | See the list below                                                                        | On the main chat (`/home`), a bot chat (`/bots/<bot>/<session>`), a task page (`/tasks/<id>`) and a channel page (`/channels/<id>`) |
+| Beside files        | A web link clicked in a file, or a browser shortcut, on the Workspace page (`/workspace`) | Hidden at first. See [Workspace](ui/WORKSPACE.md)                                                                                   |
+| A window of its own | **Open in a new window** in the toolbar                                                   | One window per workspace, titled **Browser**                                                                                        |
 
 The browser opens beside a chat when:
 
@@ -83,15 +83,15 @@ The address field (**Search or enter an address**) takes an address or search wo
 
 **Browser menu** holds **New tab**, **New private tab**, **Reopen closed tab**, a **Bookmarks** submenu, a **History** submenu with the 15 most recent pages and **All history…**, the zoom commands, **Find in page**, **Print…**, **Save page as…**, **Open in default browser**, **Developer tools**, **What this browser is for** and **Browser settings**. The **Bookmarks** submenu shows the folder tree, up to 900 entries, and ends with **All bookmarks…** or, while there are no bookmarks, **Import from another browser…**.
 
-| Function | Where | What it does |
-| --- | --- | --- |
-| **Find in page** | Menu, shortcut | A bar with the number of matches, **Next match**, **Previous match** and **Close find bar** |
-| Zoom | Menu, shortcuts, the percentage button | 17 steps from 25 % to 500 %: 25, 33, 50, 67, 75, 80, 90, 100, 110, 125, 150, 175, 200, 250, 300, 400, 500. A pinch zooms up to 4 times |
-| **Print…** | Menu, shortcut, right-click | The system's print dialog |
-| **Save page as…** | Menu, shortcut, right-click | A web page is saved as one MHTML file through a save dialog; the suggested name is the title, up to 80 characters. Anything else, such as a PDF or an image, goes through the download flow |
-| Full screen | A page asks for it, for example a video | The page fills the window and a notice reads **Press Esc to leave full screen** for 4 seconds. A tab the assistant drives leaves full screen at once |
-| **Developer tools** | Menu, F12, **Inspect** in the right-click menu | The developer tools of the tab in a separate window |
-| **Open in default browser** | Menu, and a bar under the toolbar | Hands the page to the system's default browser. Direct tabs only |
+| Function                    | Where                                          | What it does                                                                                                                                                                                |
+| --------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Find in page**            | Menu, shortcut                                 | A bar with the number of matches, **Next match**, **Previous match** and **Close find bar**                                                                                                 |
+| Zoom                        | Menu, shortcuts, the percentage button         | 17 steps from 25 % to 500 %: 25, 33, 50, 67, 75, 80, 90, 100, 110, 125, 150, 175, 200, 250, 300, 400, 500. A pinch zooms up to 4 times                                                      |
+| **Print…**                  | Menu, shortcut, right-click                    | The system's print dialog                                                                                                                                                                   |
+| **Save page as…**           | Menu, shortcut, right-click                    | A web page is saved as one MHTML file through a save dialog; the suggested name is the title, up to 80 characters. Anything else, such as a PDF or an image, goes through the download flow |
+| Full screen                 | A page asks for it, for example a video        | The page fills the window and a notice reads **Press Esc to leave full screen** for 4 seconds. A tab the assistant drives leaves full screen at once                                        |
+| **Developer tools**         | Menu, F12, **Inspect** in the right-click menu | The developer tools of the tab in a separate window                                                                                                                                         |
+| **Open in default browser** | Menu, and a bar under the toolbar              | Hands the page to the system's default browser. Direct tabs only                                                                                                                            |
 
 In a direct tab the bar **Default browser** appears by itself in two cases: on Google's sign-in host (`accounts.google.com`), and when a site answers the page with 403 or 429. The second kind has **Dismiss for this site**, which holds for that host until the app closes. **What this browser is for** says the same in short: browsing, reading, downloads, printing and screenshots work here; signing in with another account, such as Google, is not reliable here.
 
@@ -123,16 +123,16 @@ Every download waits for your answer. A bar under the toolbar asks **Download �
 
 A right click in a page opens a native menu that depends on what is under the pointer.
 
-| On | Items |
-| --- | --- |
-| A link | **Open link in new tab**, **Open link in new private tab** (direct tabs), **Copy link address**, **Download linked file** |
-| An image | **Open image in new tab**, **Copy image**, **Copy image address**, **Download image** |
-| A video or sound | **Download media** |
-| A misspelled word | Up to 5 suggestions. macOS only: on Windows and Linux web forms in the browser have no spellcheck |
-| A text field | **Undo**, **Redo**, **Cut**, **Copy**, **Paste**, **Select All** |
-| Selected text | **Copy**, **Search the web for “…”** (the text is cut to 30 characters in the label) |
-| The page | **Back**, **Forward**, **Reload**, **Save page as…**, **Print…** |
-| Anywhere | **Inspect** |
+| On                | Items                                                                                                                     |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| A link            | **Open link in new tab**, **Open link in new private tab** (direct tabs), **Copy link address**, **Download linked file** |
+| An image          | **Open image in new tab**, **Copy image**, **Copy image address**, **Download image**                                     |
+| A video or sound  | **Download media**                                                                                                        |
+| A misspelled word | Up to 5 suggestions. macOS only: on Windows and Linux web forms in the browser have no spellcheck                         |
+| A text field      | **Undo**, **Redo**, **Cut**, **Copy**, **Paste**, **Select All**                                                          |
+| Selected text     | **Copy**, **Search the web for “…”** (the text is cut to 30 characters in the label)                                      |
+| The page          | **Back**, **Forward**, **Reload**, **Save page as…**, **Print…**                                                          |
+| Anywhere          | **Inspect**                                                                                                               |
 
 The menu does not open while the assistant drives the tab. The tab menu is described under [Tabs](#tab-menu).
 
@@ -166,13 +166,13 @@ The browser has 21 shortcuts, among them new tab, close tab, reopen closed tab, 
 
 **Settings › Browser** imports from the browsers found on the computer, or from a file or folder you choose. The first time the browser is shown and another browser is found, a dialog, **Bring your browser data to Kucedr?**, offers the import once. The settings rows are listed in [Settings](ui/SETTINGS.md#browser).
 
-| What | From | Notes |
-| --- | --- | --- |
-| **Bookmarks** | Chromium-family profiles, Firefox, exported bookmark files (HTML or Chromium JSON) | Merged by address |
-| **History** | Chromium-family profiles, Firefox, and Safari's history file when you choose it | The newest visit wins; the 5,000 limit holds |
-| **Default search engine** | Chromium-family profiles | Sets the address-bar search to that engine |
-| **Sign-ins** (cookies) | Firefox on every system; Chromium-family browsers on macOS and Linux | Off unless ticked. Only from browsers found on the computer, never from a chosen file. Not for Chromium-family browsers on Windows |
-| Passwords | A CSV file exported by a browser or a password manager | **Import from a CSV file…**. Never read from another browser's own store |
+| What                      | From                                                                               | Notes                                                                                                                              |
+| ------------------------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| **Bookmarks**             | Chromium-family profiles, Firefox, exported bookmark files (HTML or Chromium JSON) | Merged by address                                                                                                                  |
+| **History**               | Chromium-family profiles, Firefox, and Safari's history file when you choose it    | The newest visit wins; the 5,000 limit holds                                                                                       |
+| **Default search engine** | Chromium-family profiles                                                           | Sets the address-bar search to that engine                                                                                         |
+| **Sign-ins** (cookies)    | Firefox on every system; Chromium-family browsers on macOS and Linux               | Off unless ticked. Only from browsers found on the computer, never from a chosen file. Not for Chromium-family browsers on Windows |
+| Passwords                 | A CSV file exported by a browser or a password manager                             | **Import from a CSV file…**. Never read from another browser's own store                                                           |
 
 - The other browser's files are read from a copy and never changed. Formats are recognised by content, not by the browser's name.
 - The search looks in the system's folders for application data, 4 folder levels deep and through at most 6,000 folders. A chosen folder may hold up to 200 loose files, and a text file up to 64 MiB is read.
@@ -232,13 +232,13 @@ A link that asks for a new window opens as a tab. A real pop-up window, such as 
 
 Every tab has a route, fixed when it opens. [Browser routes and shield](BROWSER_ROUTES.md) has the rules; in short:
 
-| Route | Connection | What is kept |
-| --- | --- | --- |
-| Direct | Your normal connection | Sign-ins, cookies, history; restored at start |
-| Private | Your normal connection | Nothing; wiped when the last tab of its session closes |
-| Tor | A Tor program already running on the computer. Kucedr ships none | Nothing |
-| Proxy | The proxy address from **Settings › Browser** | Nothing |
-| VPN | A VPN provider's local proxy | Nothing |
+| Route   | Connection                                                       | What is kept                                           |
+| ------- | ---------------------------------------------------------------- | ------------------------------------------------------ |
+| Direct  | Your normal connection                                           | Sign-ins, cookies, history; restored at start          |
+| Private | Your normal connection                                           | Nothing; wiped when the last tab of its session closes |
+| Tor     | A Tor program already running on the computer. Kucedr ships none | Nothing                                                |
+| Proxy   | The proxy address from **Settings › Browser**                    | Nothing                                                |
+| VPN     | A VPN provider's local proxy                                     | Nothing                                                |
 
 - **Connection for new tabs** (**Settings › Workspaces**, a workspace, **Browser**) sets the route new tabs take, for you and for the assistant. The default is **Direct**. A tab of an anonymous chat is private when that setting is direct.
 - **No VPN provider ships, and no plugin can add one in this version.** The **New VPN tab** entry and the **VPN** row in Settings are there; a VPN tab shows that the VPN is not connected and loads nothing.
@@ -251,21 +251,21 @@ Every tab has a route, fixed when it opens. [Browser routes and shield](BROWSER_
 
 The assistant has one tool for the browser, `use_web_browser` (**Use web browser**). In a chat on screen it drives the tabs you see, through the debugger of each tab. Bots get the same tool as 24 one-purpose tools, `web_browser_status` to `web_browser_sign_in`. How tools are loaded is in [Tools](TOOLS.md).
 
-| Action | What it does | Counts as |
-| --- | --- | --- |
-| `status`, `tabs` | Lists the workspace's tabs with id, address and title, and marks the tab on screen (`shown`) and this chat's tabs (`mine`) | Read |
-| `start` | Opens an empty tab for the chat when it has none | External; asks when the workspace's connection is Tor |
-| `open` | Opens a web address in a new tab; `route` picks the connection | External; asks when the route is Tor |
-| `focus` | Makes a tab the current one | External |
-| `navigate` | Goes to an address, back, forward, or reloads | External |
-| `snapshot` | Returns the title, the visible text (4,000 characters unless `maxChars` says otherwise) and up to 200 elements it can act on, those on screen first, each with a ref such as `e12` | Read |
-| `act` | `click`, `type`, `press`, `hover`, `drag`, `select`, `fill`, `wait`, `scroll` on a ref from the last snapshot | External |
-| `act` with `evaluate` | Runs JavaScript in the page | Execute |
-| `console` | The last console messages of the tab: 50 by default, 100 are held | Read |
-| `screenshot`, `archive` | Saves a PNG of the view, of the whole page (`fullPage`) or of one element (`ref`); saves the page as one MHTML file | Read and write |
-| `pdf` | Saves the page as a PDF | External and write |
-| `sign_in` | Fills a login you saved | External; always asks |
-| `close`, `stop` | Closes one tab, or all tabs, that the assistant opened in this chat | External |
+| Action                  | What it does                                                                                                                                                                       | Counts as                                             |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| `status`, `tabs`        | Lists the workspace's tabs with id, address and title, and marks the tab on screen (`shown`) and this chat's tabs (`mine`)                                                         | Read                                                  |
+| `start`                 | Opens an empty tab for the chat when it has none                                                                                                                                   | External; asks when the workspace's connection is Tor |
+| `open`                  | Opens a web address in a new tab; `route` picks the connection                                                                                                                     | External; asks when the route is Tor                  |
+| `focus`                 | Makes a tab the current one                                                                                                                                                        | External                                              |
+| `navigate`              | Goes to an address, back, forward, or reloads                                                                                                                                      | External                                              |
+| `snapshot`              | Returns the title, the visible text (4,000 characters unless `maxChars` says otherwise) and up to 200 elements it can act on, those on screen first, each with a ref such as `e12` | Read                                                  |
+| `act`                   | `click`, `type`, `press`, `hover`, `drag`, `select`, `fill`, `wait`, `scroll` on a ref from the last snapshot                                                                      | External                                              |
+| `act` with `evaluate`   | Runs JavaScript in the page                                                                                                                                                        | Execute                                               |
+| `console`               | The last console messages of the tab: 50 by default, 100 are held                                                                                                                  | Read                                                  |
+| `screenshot`, `archive` | Saves a PNG of the view, of the whole page (`fullPage`) or of one element (`ref`); saves the page as one MHTML file                                                                | Read and write                                        |
+| `pdf`                   | Saves the page as a PDF                                                                                                                                                            | External and write                                    |
+| `sign_in`               | Fills a login you saved                                                                                                                                                            | External; always asks                                 |
+| `close`, `stop`         | Closes one tab, or all tabs, that the assistant opened in this chat                                                                                                                | External                                              |
 
 What each class means for approvals is in [Permissions](PERMISSIONS.md). An action waits up to 15 seconds for its element, and a page load up to 15 seconds, or 60 seconds in a Tor tab. `scroll` takes a ref to bring into view, or a direction and an amount of 0.1 to 20 screens.
 
@@ -317,18 +317,18 @@ Every file the assistant saves from a page comes with a record, so that someone 
 - The file is `browser-<time>-<id>.<ext>`, in the Library (a sealed case has its own), or in the folder the call names when the user asked for one.
 - The record is `<file>.json` beside it.
 
-| Field | Content |
-| --- | --- |
-| `id`, `file` | The id from the file name, and the file name |
-| `sha256` | SHA-256 of the bytes written |
-| `kind` | `screenshot`, `screenshot-element`, `screenshot-full` (PNG), `pdf`, `archive` (MHTML), `text`, `source` (TXT) |
-| `url`, `title` | The page at the time of the capture |
-| `time` | UTC time |
-| `route` | The tab's route; always `direct` from a background run |
-| `proxy` | Host and port of the tab's proxy, for a Tor, proxy or VPN tab |
-| `privacyMode` | Always `false`, because Privacy Mode cannot be on |
-| `workspace`, `chat` | The workspace id and, when known, the chat |
-| `by`, `app` | `agent`, and the app's version |
+| Field               | Content                                                                                                       |
+| ------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `id`, `file`        | The id from the file name, and the file name                                                                  |
+| `sha256`            | SHA-256 of the bytes written                                                                                  |
+| `kind`              | `screenshot`, `screenshot-element`, `screenshot-full` (PNG), `pdf`, `archive` (MHTML), `text`, `source` (TXT) |
+| `url`, `title`      | The page at the time of the capture                                                                           |
+| `time`              | UTC time                                                                                                      |
+| `route`             | The tab's route; always `direct` from a background run                                                        |
+| `proxy`             | Host and port of the tab's proxy, for a Tor, proxy or VPN tab                                                 |
+| `privacyMode`       | Always `false`, because Privacy Mode cannot be on                                                             |
+| `workspace`, `chat` | The workspace id and, when known, the chat                                                                    |
+| `by`, `app`         | `agent`, and the app's version                                                                                |
 
 - A page archive is the page as one MHTML file with its images and styles, taken from the page as it is loaded in the tab.
 - In a sealed case two more kinds are written: `text`, what the assistant read in a `snapshot` in the pane, and `source`, the bytes `fetch_web_page` received. A sealed case also lists its captures and writes each to its log. See [Workspaces](WORKSPACES.md).
@@ -338,24 +338,24 @@ Every file the assistant saves from a page comes with a record, so that someone 
 
 Paths use `~/.kucedr`, the data folder of an installed app; a development run uses `~/.kucedr_debug`. The browser folder is `~/.kucedr/browser` for Personal and `~/.kucedr/browser/<workspace id>` for every other workspace.
 
-| Per workspace | Where |
-| --- | --- |
-| Open tabs and the list of closed tabs | Memory; the direct tabs also in `tabs.json` |
-| Sign-ins, cookies and site data of direct tabs | The session `persist:agent-browser` (Personal) or `persist:agent-browser-<id>` in the app's profile |
-| Bookmarks, folders, search engine | `library.json` and `library.json.bak` |
-| History | `history.json` |
-| Saved passwords, **Never saved** sites, the primary password | `passwords.json` and `passwords.json.bak` |
-| Addresses, form values | `addresses.json`, `forms.json` |
-| **Connection for new tabs** | `~/.kucedr/settings/routes.json`, by workspace id |
-| The browser's own window | One per workspace |
+| Per workspace                                                | Where                                                                                               |
+| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| Open tabs and the list of closed tabs                        | Memory; the direct tabs also in `tabs.json`                                                         |
+| Sign-ins, cookies and site data of direct tabs               | The session `persist:agent-browser` (Personal) or `persist:agent-browser-<id>` in the app's profile |
+| Bookmarks, folders, search engine                            | `library.json` and `library.json.bak`                                                               |
+| History                                                      | `history.json`                                                                                      |
+| Saved passwords, **Never saved** sites, the primary password | `passwords.json` and `passwords.json.bak`                                                           |
+| Addresses, form values                                       | `addresses.json`, `forms.json`                                                                      |
+| **Connection for new tabs**                                  | `~/.kucedr/settings/routes.json`, by workspace id                                                   |
+| The browser's own window                                     | One per workspace                                                                                   |
 
-| App-wide | Where |
-| --- | --- |
-| Tor and proxy addresses | `~/.kucedr/browser/connections.json` |
-| VPN connection | Memory |
-| **Show the agent's pointer**, **Reopen tabs at start** | The app's settings |
-| Shield lists | `resources/shield/` in the app |
-| Downloads | The system's Downloads folder; the list in memory |
+| App-wide                                               | Where                                             |
+| ------------------------------------------------------ | ------------------------------------------------- |
+| Tor and proxy addresses                                | `~/.kucedr/browser/connections.json`              |
+| VPN connection                                         | Memory                                            |
+| **Show the agent's pointer**, **Reopen tabs at start** | The app's settings                                |
+| Shield lists                                           | `resources/shield/` in the app                    |
+| Downloads                                              | The system's Downloads folder; the list in memory |
 
 - The files are written to a temporary file, flushed and renamed, so a crash cannot leave half a file. They are readable by your user account only.
 - With device encryption on, the history, saved tabs, bookmarks, passwords, addresses and form values are encrypted on disk; `connections.json` is not. Passwords are sealed on their own in either case. See [Privacy](PRIVACY.md).
@@ -388,19 +388,19 @@ Paths use `~/.kucedr`, the data folder of an installed app; a development run us
 
 ## Implementation reference
 
-| Part | Where |
-| --- | --- |
-| Tabs, commands, pop-ups, downloads, permissions, full screen, the page menu | `src/main/agent/tools/web/browser/` (`create.ts`, `command.ts`, `tabs.ts`, `pane.ts`, `spawn.ts`, `popup.ts`, `hold.ts`, `release.ts`, `finish.ts`, `ask.ts`, `answer.ts`, `context.ts`, `zoom.ts`, `save.ts`) |
-| The assistant's side | `src/main/agent/tools/web/use_web_browser.ts` (the tool, and the headless browser of background runs), `browser/run.ts`, `browser/act.ts`, `browser/snapshot.ts`, `browser/cursor.ts`, `browser/record.ts`, `browser/background.ts`, `browser/limits.ts` |
-| Approval classes | `src/main/agent/execution/capability.ts` |
-| One-purpose tools of bots | `src/shared/splits/browser.ts` |
-| Stores | `src/main/browser/` (`library.ts`, `bookmarks.ts`, `history.ts`, `visit.ts`, `suggest.ts`, `passwords.ts`, `primary.ts`, `fill.ts`, `addresses.ts`, `forms.ts`, `snapshot.ts`, `restore.ts`, `rest.ts`, `wake.ts`, `write.ts`) |
-| Import | `src/main/browser/` (`sources.ts`, `discover.ts`, `formats.ts`, `read.ts`, `import.ts`, `signins.ts`, `csv.ts`, `carry.ts`) |
-| Routes and connections | `src/main/agent/tools/web/browser/prepare.ts`, `src/main/browser/tor.ts`, `src/main/browser/proxy.ts`, `src/main/browser/connections.ts`, `src/main/vpn/`, `src/main/workspaces/route.ts` |
-| Shield | `src/main/shield/`, `src/main/agent/tools/web/browser/guard.ts`, lists in `resources/shield/` |
-| The user check before a password is shown | `src/main/lock/verify.ts` |
-| IPC and the contract with the window | `src/main/ipc/browser.ts`, `src/shared/browser.ts`, `src/preload/browser.ts` (`window.browserPane`) |
-| The browser's own window | `src/main/browser_window.ts`, `src/renderer/src/Browser.tsx`, `src/renderer/src/pages/home/browser/Window.tsx` |
-| The frame in the window | `src/renderer/src/pages/home/browser/` (`Pane.tsx`, `Tabs.tsx`, `Toolbar.tsx`, `Screen.tsx`, `Start.tsx`, `Failed.tsx`, `Danger.tsx`, `Download.tsx`, `Find.tsx`, `menu.ts`, `tab.ts`), mounted by `src/renderer/src/pages/home/Page.tsx` and `src/renderer/src/pages/workspace/Page.tsx` |
-| Settings pages | `src/renderer/src/pages/settings/pages/browser/` |
-| Shortcuts | `src/shared/app_types.ts` (`SHORTCUTS`, area `browser`), `src/shared/pressed.ts` |
+| Part                                                                        | Where                                                                                                                                                                                                                                                                                     |
+| --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tabs, commands, pop-ups, downloads, permissions, full screen, the page menu | `src/main/agent/tools/web/browser/` (`create.ts`, `command.ts`, `tabs.ts`, `pane.ts`, `spawn.ts`, `popup.ts`, `hold.ts`, `release.ts`, `finish.ts`, `ask.ts`, `answer.ts`, `context.ts`, `zoom.ts`, `save.ts`)                                                                            |
+| The assistant's side                                                        | `src/main/agent/tools/web/use_web_browser.ts` (the tool, and the headless browser of background runs), `browser/run.ts`, `browser/act.ts`, `browser/snapshot.ts`, `browser/cursor.ts`, `browser/record.ts`, `browser/background.ts`, `browser/limits.ts`                                  |
+| Approval classes                                                            | `src/main/agent/execution/capability.ts`                                                                                                                                                                                                                                                  |
+| One-purpose tools of bots                                                   | `src/shared/splits/browser.ts`                                                                                                                                                                                                                                                            |
+| Stores                                                                      | `src/main/browser/` (`library.ts`, `bookmarks.ts`, `history.ts`, `visit.ts`, `suggest.ts`, `passwords.ts`, `primary.ts`, `fill.ts`, `addresses.ts`, `forms.ts`, `snapshot.ts`, `restore.ts`, `rest.ts`, `wake.ts`, `write.ts`)                                                            |
+| Import                                                                      | `src/main/browser/` (`sources.ts`, `discover.ts`, `formats.ts`, `read.ts`, `import.ts`, `signins.ts`, `csv.ts`, `carry.ts`)                                                                                                                                                               |
+| Routes and connections                                                      | `src/main/agent/tools/web/browser/prepare.ts`, `src/main/browser/tor.ts`, `src/main/browser/proxy.ts`, `src/main/browser/connections.ts`, `src/main/vpn/`, `src/main/workspaces/route.ts`                                                                                                 |
+| Shield                                                                      | `src/main/shield/`, `src/main/agent/tools/web/browser/guard.ts`, lists in `resources/shield/`                                                                                                                                                                                             |
+| The user check before a password is shown                                   | `src/main/lock/verify.ts`                                                                                                                                                                                                                                                                 |
+| IPC and the contract with the window                                        | `src/main/ipc/browser.ts`, `src/shared/browser.ts`, `src/preload/browser.ts` (`window.browserPane`)                                                                                                                                                                                       |
+| The browser's own window                                                    | `src/main/browser_window.ts`, `src/renderer/src/Browser.tsx`, `src/renderer/src/pages/home/browser/Window.tsx`                                                                                                                                                                            |
+| The frame in the window                                                     | `src/renderer/src/pages/home/browser/` (`Pane.tsx`, `Tabs.tsx`, `Toolbar.tsx`, `Screen.tsx`, `Start.tsx`, `Failed.tsx`, `Danger.tsx`, `Download.tsx`, `Find.tsx`, `menu.ts`, `tab.ts`), mounted by `src/renderer/src/pages/home/Page.tsx` and `src/renderer/src/pages/workspace/Page.tsx` |
+| Settings pages                                                              | `src/renderer/src/pages/settings/pages/browser/`                                                                                                                                                                                                                                          |
+| Shortcuts                                                                   | `src/shared/app_types.ts` (`SHORTCUTS`, area `browser`), `src/shared/pressed.ts`                                                                                                                                                                                                          |

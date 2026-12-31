@@ -19,15 +19,15 @@ Paths on this page use `~/.kucedr`, the app data folder of an installed app. Whe
 
 ## Where servers come from
 
-| Source | Files | When it can be used |
-| --- | --- | --- |
-| Remote service of a plugin | `<plugin>/mcp/<id>/manifest.json` | Saved and switched on when the plugin is installed. One that was not saved then is listed as an offered service, switched off. |
-| Local server of a plugin | `<plugin>/mcp/<id>/mcp.json` | Copied into the servers folder and switched on when the plugin is installed. |
-| Entry of a plugin's `mcp/servers.json` | `<plugin>/mcp/servers.json` | Off until you turn it on in Settings. |
-| Folder you added | `~/.kucedr/mcp/servers/<id>/mcp.json` | Listed, and off until you turn it on in Settings, whatever its `enabled` says. |
-| Entry of your `servers.json` | `~/.kucedr/mcp/servers/servers.json` | Off until you turn it on in Settings. |
-| Remote service of your own provider manifest | `mcp_servers` in `~/.kucedr/providers/<folder>/manifest.json` | Listed as an offered service, switched off, until you turn it on. See [DYNAMIC_PROVIDERS.md](DYNAMIC_PROVIDERS.md). |
-| Saved record | `~/.kucedr/mcp/settings.json` | What Settings keeps for a remote server: address, name, approval rule, on or off, and the sign-in. |
+| Source                                       | Files                                                         | When it can be used                                                                                                            |
+| -------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Remote service of a plugin                   | `<plugin>/mcp/<id>/manifest.json`                             | Saved and switched on when the plugin is installed. One that was not saved then is listed as an offered service, switched off. |
+| Local server of a plugin                     | `<plugin>/mcp/<id>/mcp.json`                                  | Copied into the servers folder and switched on when the plugin is installed.                                                   |
+| Entry of a plugin's `mcp/servers.json`       | `<plugin>/mcp/servers.json`                                   | Off until you turn it on in Settings.                                                                                          |
+| Folder you added                             | `~/.kucedr/mcp/servers/<id>/mcp.json`                         | Listed, and off until you turn it on in Settings, whatever its `enabled` says.                                                 |
+| Entry of your `servers.json`                 | `~/.kucedr/mcp/servers/servers.json`                          | Off until you turn it on in Settings.                                                                                          |
+| Remote service of your own provider manifest | `mcp_servers` in `~/.kucedr/providers/<folder>/manifest.json` | Listed as an offered service, switched off, until you turn it on. See [DYNAMIC_PROVIDERS.md](DYNAMIC_PROVIDERS.md).            |
+| Saved record                                 | `~/.kucedr/mcp/settings.json`                                 | What Settings keeps for a remote server: address, name, approval rule, on or off, and the sign-in.                             |
 
 This repository ships no server: the two bundled plugins, `bootstrap` and `kucedr`, have no `mcp` folder. The list under **Settings › MCP** stays empty until a plugin that brings servers is installed from the catalogue under **Settings › Plugins**, a folder is put into the servers folder, or a provider manifest of your own declares a remote service.
 
@@ -61,10 +61,10 @@ An update keeps what you set. A copy that exists stays on or off, gets the plugi
 
 Kucedr is built on `@modelcontextprotocol/sdk` and introduces itself to a server with the app's name and version.
 
-| Kind | Label in Settings | Transport |
-| --- | --- | --- |
-| Remote | **Remote (HTTP)**, in the list **Remote** | Streamable HTTP |
-| Local | **Local (command)**, in the list **Local** | Standard input and output of a started program |
+| Kind   | Label in Settings                          | Transport                                      |
+| ------ | ------------------------------------------ | ---------------------------------------------- |
+| Remote | **Remote (HTTP)**, in the list **Remote**  | Streamable HTTP                                |
+| Local  | **Local (command)**, in the list **Local** | Standard input and output of a started program |
 
 There is no SSE transport.
 
@@ -114,12 +114,12 @@ A saved server is matched to a plugin's service by its address (same origin and 
 
 ### Where secrets are kept
 
-| File | Holds |
-| --- | --- |
-| `~/.kucedr/mcp/settings.json` | `servers` (saved records with their sign-in), `localEnvironments` (environment values of local servers), `installed` (the local servers you turned on) |
-| `~/.kucedr/mcp/tools.json` | `catalogs`: per server the saved tool list, the server's own instructions and the permission of each tool |
-| `~/.kucedr/mcp/servers/` | Local server folders and `servers.json` |
-| `~/.kucedr/settings/chat.json`, `voice.json`, `tasks.json` | `mcpTools`: the grants of each agent profile |
+| File                                                       | Holds                                                                                                                                                  |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `~/.kucedr/mcp/settings.json`                              | `servers` (saved records with their sign-in), `localEnvironments` (environment values of local servers), `installed` (the local servers you turned on) |
+| `~/.kucedr/mcp/tools.json`                                 | `catalogs`: per server the saved tool list, the server's own instructions and the permission of each tool                                              |
+| `~/.kucedr/mcp/servers/`                                   | Local server folders and `servers.json`                                                                                                                |
+| `~/.kucedr/settings/chat.json`, `voice.json`, `tasks.json` | `mcpTools`: the grants of each agent profile                                                                                                           |
 
 - The access token, the plugin-declared fields, the client secret, the OAuth tokens and the environment values of a saved server are stored as one string encrypted with the system keystore.
 - The environment values of a local server are encrypted too and bound to its command, arguments and working folder. A changed command does not get them.
@@ -162,11 +162,11 @@ A tool can be set only after the server's tools were listed. For a server never 
 
 ## Three layers of permission
 
-| Layer | Where you set it | Stored in |
-| --- | --- | --- |
-| 1. The server's rule | **Tool approval** on the server's form: **Default**, **Always require approval**, **Never require approval** | `require_approval` of the server |
-| 2. The tool's default | **Tools** on the server's page: **Always Allow**, **Ask**, **Deny** | `tools.json` |
-| 3. A grant for one agent | **Settings › Chat › MCP tools**; **Allow always** and **Allow for 1 hour** on an approval card in the chat | `mcpTools` in the profile file |
+| Layer                    | Where you set it                                                                                             | Stored in                        |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------ | -------------------------------- |
+| 1. The server's rule     | **Tool approval** on the server's form: **Default**, **Always require approval**, **Never require approval** | `require_approval` of the server |
+| 2. The tool's default    | **Tools** on the server's page: **Always Allow**, **Ask**, **Deny**                                          | `tools.json`                     |
+| 3. A grant for one agent | **Settings › Chat › MCP tools**; **Allow always** and **Allow for 1 hour** on an approval card in the chat   | `mcpTools` in the profile file   |
 
 How they combine:
 
@@ -188,20 +188,20 @@ How they combine:
 
 ## Limits
 
-| What | Limit |
-| --- | --- |
-| MCP tools in one run | 64. Servers are taken in id order, so later servers lose tools first. Tools not picked for a bot, task or channel do not count. The model is told when a server got no tools for this reason; the window shows nothing. |
-| A tool's input schema | An object schema of at most 64 KiB. A tool with another schema is left out. |
-| Text of one result | 64 KiB, then `[truncated: N bytes omitted]`. Blocks that are not text are passed as JSON with their base64 data replaced by a count. |
-| Images of one result | The first 3. Each is encoded again with its longest edge at most 2000 px, as PNG when it came as PNG and stays small enough, otherwise as JPEG. A model that takes no images gets "[Image left out: this model does not take it.]". |
-| Time of one call | 30 seconds to connect, 30 seconds for the call, 60 seconds in all |
-| Listing the tools | 15 seconds to connect, 15 seconds per page, 60 seconds in all, 100 pages |
-| A remote response | 21,000,000 bytes |
-| A server's instructions in the prompt | 4,096 characters; an error 300; a server name 80 |
-| `tool_search` | 5 tools per call by default, at most 8; at most 16 in a run through searches |
-| An idle connection | Closed after 5 minutes |
-| Waiting for the OAuth answer | 300 seconds |
-| An authorization card | 7 days |
+| What                                  | Limit                                                                                                                                                                                                                               |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| MCP tools in one run                  | 64. Servers are taken in id order, so later servers lose tools first. Tools not picked for a bot, task or channel do not count. The model is told when a server got no tools for this reason; the window shows nothing.             |
+| A tool's input schema                 | An object schema of at most 64 KiB. A tool with another schema is left out.                                                                                                                                                         |
+| Text of one result                    | 64 KiB, then `[truncated: N bytes omitted]`. Blocks that are not text are passed as JSON with their base64 data replaced by a count.                                                                                                |
+| Images of one result                  | The first 3. Each is encoded again with its longest edge at most 2000 px, as PNG when it came as PNG and stays small enough, otherwise as JPEG. A model that takes no images gets "[Image left out: this model does not take it.]". |
+| Time of one call                      | 30 seconds to connect, 30 seconds for the call, 60 seconds in all                                                                                                                                                                   |
+| Listing the tools                     | 15 seconds to connect, 15 seconds per page, 60 seconds in all, 100 pages                                                                                                                                                            |
+| A remote response                     | 21,000,000 bytes                                                                                                                                                                                                                    |
+| A server's instructions in the prompt | 4,096 characters; an error 300; a server name 80                                                                                                                                                                                    |
+| `tool_search`                         | 5 tools per call by default, at most 8; at most 16 in a run through searches                                                                                                                                                        |
+| An idle connection                    | Closed after 5 minutes                                                                                                                                                                                                              |
+| Waiting for the OAuth answer          | 300 seconds                                                                                                                                                                                                                         |
+| An authorization card                 | 7 days                                                                                                                                                                                                                              |
 
 ## Local servers: PATH, environment and working folder
 
@@ -273,18 +273,18 @@ A local server is a folder with an `mcp.json`:
 }
 ```
 
-| Field | Rule |
-| --- | --- |
-| `id` | Optional. The folder name when left out. Lowercase letters, digits and single hyphens. |
-| `name` | Optional. The name shown in Settings and to the model. |
-| `command` | Required. The program to start. |
-| `args` | Optional. A list of strings. |
-| `env` | Optional. An object of strings. |
-| `cwd` | Optional. Relative paths start at the server's folder, which is also the default. |
-| `require_approval` | Optional. `"always"` or `"never"`. Left out, each tool asks until you allow it. |
-| `defer_loading` | Optional, a boolean. `false` puts the server's tools into the tool list from the start of a run. |
-| `enabled` | Optional, a boolean. In your own servers folder it does not start anything: a server is on only after you turned it on in Settings. |
-| `type` | Optional. Only `"stdio"` is allowed here: "Local MCP manifests only support the stdio transport." |
+| Field              | Rule                                                                                                                                |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `id`               | Optional. The folder name when left out. Lowercase letters, digits and single hyphens.                                              |
+| `name`             | Optional. The name shown in Settings and to the model.                                                                              |
+| `command`          | Required. The program to start.                                                                                                     |
+| `args`             | Optional. A list of strings.                                                                                                        |
+| `env`              | Optional. An object of strings.                                                                                                     |
+| `cwd`              | Optional. Relative paths start at the server's folder, which is also the default.                                                   |
+| `require_approval` | Optional. `"always"` or `"never"`. Left out, each tool asks until you allow it.                                                     |
+| `defer_loading`    | Optional, a boolean. `false` puts the server's tools into the tool list from the start of a run.                                    |
+| `enabled`          | Optional, a boolean. In your own servers folder it does not start anything: a server is on only after you turned it on in Settings. |
+| `type`             | Optional. Only `"stdio"` is allowed here: "Local MCP manifests only support the stdio transport."                                   |
 
 `servers.json` holds several servers in one object keyed by server id, with the same fields. Only its entries may be remote:
 
@@ -328,19 +328,19 @@ The page is in the sidebar group **Extensions** under **MCP**. Its title is **MC
 
 The form saves by itself. It has no save button. A change is saved after half a second, the address when its field loses focus, and the fields of a local server when the focus leaves them. **Saving…** shows meanwhile and "MCP server saved." after.
 
-| Field | For | Notes |
-| --- | --- | --- |
-| **Type**, **ID** | all | Shown, not editable |
-| **Name** | all | Shown in the list |
-| **Tool approval** | all | **Default**, **Always require approval**, **Never require approval** |
-| **Server URL** | remote | The MCP endpoint |
-| Fields of the plugin | remote | Drawn from what the plugin declares: a select, a switch, a text or password field. Required ones are marked with `*`. |
-| **Authentication** | remote | **Connect with OAuth**. Not shown for a service that takes an API key. |
-| **Advanced** | remote | The callback address, **Access token (optional)**, **Client ID (optional)**, **Client secret (optional)**. A saved token or secret has a bin button to remove it. Hidden for a service that uses its plugin's own client. |
-| **Command** | local | The program |
-| **Arguments (optional)** | local | Split at spaces, so an argument with a space in it cannot be typed. Arguments from the file are kept as they are while the text is unchanged. |
-| **Environment variables (optional)** | local | Rows of **Key** and **Value** with **Add** |
-| **Working directory (optional)** | local | The folder the program starts in |
+| Field                                | For    | Notes                                                                                                                                                                                                                     |
+| ------------------------------------ | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Type**, **ID**                     | all    | Shown, not editable                                                                                                                                                                                                       |
+| **Name**                             | all    | Shown in the list                                                                                                                                                                                                         |
+| **Tool approval**                    | all    | **Default**, **Always require approval**, **Never require approval**                                                                                                                                                      |
+| **Server URL**                       | remote | The MCP endpoint                                                                                                                                                                                                          |
+| Fields of the plugin                 | remote | Drawn from what the plugin declares: a select, a switch, a text or password field. Required ones are marked with `*`.                                                                                                     |
+| **Authentication**                   | remote | **Connect with OAuth**. Not shown for a service that takes an API key.                                                                                                                                                    |
+| **Advanced**                         | remote | The callback address, **Access token (optional)**, **Client ID (optional)**, **Client secret (optional)**. A saved token or secret has a bin button to remove it. Hidden for a service that uses its plugin's own client. |
+| **Command**                          | local  | The program                                                                                                                                                                                                               |
+| **Arguments (optional)**             | local  | Split at spaces, so an argument with a space in it cannot be typed. Arguments from the file are kept as they are while the text is unchanged.                                                                             |
+| **Environment variables (optional)** | local  | Rows of **Key** and **Value** with **Add**                                                                                                                                                                                |
+| **Working directory (optional)**     | local  | The folder the program starts in                                                                                                                                                                                          |
 
 Changing the command, arguments or working directory of a local server with stored values asks **Clear the saved environment values?** with **Save and clear**, because stored values are not passed to a changed command. A line under the local fields reminds: "Saved local MCP commands run with your desktop account's privileges. Tool approvals apply after the server launches."
 
@@ -359,18 +359,18 @@ The page is linked from **Settings › Chat**. It reads and writes the grants of
 
 ## Implementation reference
 
-| Path | What it holds |
-| --- | --- |
-| `src/main/mcp/` | The client: transports (`mcp_client_build_transport.ts`), address rules (`url.ts`, `endpoint.ts`), response limit (`mcp_fetch.ts`), OAuth (`mcp_oauth_*.ts`, `oauth_options.ts`, `redirect.ts`, `port.ts`), stores and sealing (`mcp_store*.ts`, `mcp_record_*.ts`), local servers (`mcp_local_*.ts`, `mcp_servers_file_entries.ts`), the merged list (`mcp_registry_list.ts`), tool lists and tool permissions (`mcp_server_test.ts`, `mcp_catalog_*.ts`, `mcp_tool_permission*.ts`), servers of plugins (`mcp_plugin_*.ts`), PATH (`mcp_path.ts`) |
-| `src/main/agent/tools/mcp/` | Tool ids (`name.ts`), limits (`limits.ts`), the loader, schema check, output and images, the connection pool (`pool.ts`), the path check (`closed.ts`) |
-| `src/main/agent/runner/` | Loading and re-reading in a run (`run_stream.ts`), `tool_search` (`run_discovery.ts`, `run_server_tools.ts`), sign-in from the chat (`run_tool_call.ts`, `mcp_authorization_check.ts`, `run_mcp_recovery.ts`, `run_mcp_hint.ts`), Kucedr's tools as a server for coding agents (`serve.ts`) |
-| `src/main/agent/system/servers.ts` | The prompt sections `## MCP servers` and `## MCP server notes` |
-| `src/main/agent/agent_profiles.ts`, `src/main/agent/permissions/` | Grants per agent profile (`mcpTools`), `approval.ts`, `decide.ts`, `plugin.ts` |
-| `src/main/bots/tools/mcp.ts`, `src/main/channels/picks.ts`, `src/main/tasks/tasks_types.ts` | Picks of bots, channels and tasks |
-| `src/main/terminal/environment.ts`, `src/main/shared/program_folders.ts`, `src/main/agent/execution/optouts.ts` | Login shell PATH, program folders, telemetry variables |
-| `src/main/ipc/mcp.ts`, `src/preload/mcp.ts` | The calls of the Settings window |
-| `src/shared/mcp_types.ts`, `src/shared/mcp_definitions.ts`, `src/shared/mcp_catalog.ts` | Types, the callback port 3001, matching a server to a plugin's service |
-| `src/renderer/src/pages/settings/pages/mcp/` | The list, the server's page, the form, the OAuth button, the Microsoft dialog |
-| `src/renderer/src/pages/settings/pages/assistant/mcptools/`, `tools/Mcp.tsx` | **Settings › Chat › MCP tools** |
-| `src/renderer/src/pages/home/components/McpAuthorizationCard.tsx` | The sign-in card in the chat |
-| `resources/plugins/bootstrap/skills/mcp-builder/` | The bundled skill that builds a local server |
+| Path                                                                                                            | What it holds                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/main/mcp/`                                                                                                 | The client: transports (`mcp_client_build_transport.ts`), address rules (`url.ts`, `endpoint.ts`), response limit (`mcp_fetch.ts`), OAuth (`mcp_oauth_*.ts`, `oauth_options.ts`, `redirect.ts`, `port.ts`), stores and sealing (`mcp_store*.ts`, `mcp_record_*.ts`), local servers (`mcp_local_*.ts`, `mcp_servers_file_entries.ts`), the merged list (`mcp_registry_list.ts`), tool lists and tool permissions (`mcp_server_test.ts`, `mcp_catalog_*.ts`, `mcp_tool_permission*.ts`), servers of plugins (`mcp_plugin_*.ts`), PATH (`mcp_path.ts`) |
+| `src/main/agent/tools/mcp/`                                                                                     | Tool ids (`name.ts`), limits (`limits.ts`), the loader, schema check, output and images, the connection pool (`pool.ts`), the path check (`closed.ts`)                                                                                                                                                                                                                                                                                                                                                                                              |
+| `src/main/agent/runner/`                                                                                        | Loading and re-reading in a run (`run_stream.ts`), `tool_search` (`run_discovery.ts`, `run_server_tools.ts`), sign-in from the chat (`run_tool_call.ts`, `mcp_authorization_check.ts`, `run_mcp_recovery.ts`, `run_mcp_hint.ts`), Kucedr's tools as a server for coding agents (`serve.ts`)                                                                                                                                                                                                                                                         |
+| `src/main/agent/system/servers.ts`                                                                              | The prompt sections `## MCP servers` and `## MCP server notes`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `src/main/agent/agent_profiles.ts`, `src/main/agent/permissions/`                                               | Grants per agent profile (`mcpTools`), `approval.ts`, `decide.ts`, `plugin.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `src/main/bots/tools/mcp.ts`, `src/main/channels/picks.ts`, `src/main/tasks/tasks_types.ts`                     | Picks of bots, channels and tasks                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `src/main/terminal/environment.ts`, `src/main/shared/program_folders.ts`, `src/main/agent/execution/optouts.ts` | Login shell PATH, program folders, telemetry variables                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `src/main/ipc/mcp.ts`, `src/preload/mcp.ts`                                                                     | The calls of the Settings window                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `src/shared/mcp_types.ts`, `src/shared/mcp_definitions.ts`, `src/shared/mcp_catalog.ts`                         | Types, the callback port 3001, matching a server to a plugin's service                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `src/renderer/src/pages/settings/pages/mcp/`                                                                    | The list, the server's page, the form, the OAuth button, the Microsoft dialog                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `src/renderer/src/pages/settings/pages/assistant/mcptools/`, `tools/Mcp.tsx`                                    | **Settings › Chat › MCP tools**                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `src/renderer/src/pages/home/components/McpAuthorizationCard.tsx`                                               | The sign-in card in the chat                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `resources/plugins/bootstrap/skills/mcp-builder/`                                                               | The bundled skill that builds a local server                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |

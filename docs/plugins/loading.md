@@ -2,10 +2,10 @@
 
 ## Roots
 
-| Root | Path | `builtIn` |
-|---|---|---|
-| Bundled | `<resourceRoot>/resources/plugins` (`plugins_bundled_root.ts`) | `true` |
-| User | `~/.kucedr/plugins` (`plugins_root.ts`; `~/.kucedr_debug` in development, and `KUCEDR_E2E_DATA_ROOT` overrides both) | `false` |
+| Root    | Path                                                                                                                 | `builtIn` |
+| ------- | -------------------------------------------------------------------------------------------------------------------- | --------- |
+| Bundled | `<resourceRoot>/resources/plugins` (`plugins_bundled_root.ts`)                                                       | `true`    |
+| User    | `~/.kucedr/plugins` (`plugins_root.ts`; `~/.kucedr_debug` in development, and `KUCEDR_E2E_DATA_ROOT` overrides both) | `false`   |
 
 Bundled plugins ship inside the app and cannot be removed; all but the core plugin can be disabled. User plugins are installed through the app (see [install.md](install.md)) or by copying a folder into the user root, where they start switched off.
 
@@ -62,13 +62,13 @@ Disabling hides every contribution but the MCP servers saved from the plugin, wh
 
 ## Accessors
 
-| Function | Returns | Skips |
-|---|---|---|
-| `listPlugins()` | `PluginInfo[]` for every scanned plugin, including broken and disabled ones. Icons are inlined as data URLs. | — |
-| `pluginDirs(kind)` | `{ directory: <plugin>/<kind>, plugin, builtIn }` per plugin that has contributions of `kind` | broken, disabled |
-| `pluginApps()` | Every plugin app with an `enabled` flag, bundled plugins first (`src/main/apps/app_plugins.ts`) | broken |
-| `pluginProviders()` | `{ directory, manifest: ProviderManifest, plugin }` | broken, disabled, no provider |
-| `pluginOwner(path)` | The `PluginSource` whose folder contains `path` | broken |
+| Function            | Returns                                                                                                      | Skips                         |
+| ------------------- | ------------------------------------------------------------------------------------------------------------ | ----------------------------- |
+| `listPlugins()`     | `PluginInfo[]` for every scanned plugin, including broken and disabled ones. Icons are inlined as data URLs. | —                             |
+| `pluginDirs(kind)`  | `{ directory: <plugin>/<kind>, plugin, builtIn }` per plugin that has contributions of `kind`                | broken, disabled              |
+| `pluginApps()`      | Every plugin app with an `enabled` flag, bundled plugins first (`src/main/apps/app_plugins.ts`)              | broken                        |
+| `pluginProviders()` | `{ directory, manifest: ProviderManifest, plugin }`                                                          | broken, disabled, no provider |
+| `pluginOwner(path)` | The `PluginSource` whose folder contains `path`                                                              | broken                        |
 
 `PluginInfo` (`src/shared/plugin_types.ts`) has `id`, `name`, `version`, `description`, `categories`, `author`, `website`, `icon`, `iconDark`, `builtIn`, `core`, `enabled`, `error`, `contributes` (ids per kind), and `settings`.
 
@@ -78,11 +78,11 @@ Disabling hides every contribution but the MCP servers saved from the plugin, wh
 
 Each consumer resolves duplicate ids itself:
 
-| Kind | Rule |
-|---|---|
-| Apps | Bundled plugins first, then user plugins by install date; the first plugin to use an app id keeps it. Install refuses a plugin whose app id another plugin already provides. |
-| MCP | First server per id across roots: the user root `~/.kucedr/mcp/servers` first, then bundled plugins, then installed ones. Duplicates inside one root are an error. |
-| Skills | User (`~/.kucedr/skills`) → bundled plugins → installed plugins; later ones are shadowed with a `duplicate-name` warning. Skills of external sources keep an id of their own, so they are not shadowed. |
-| Scripts | Bundled plugins claim script names first, then user plugins in id order; later ones log a warning. |
-| Providers | `~/.kucedr/providers/*` load after plugin providers, so a user provider overrides a plugin provider with the same `providerId`. |
-| Themes, channels | Kept per plugin id, so they never clash. |
+| Kind             | Rule                                                                                                                                                                                                    |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Apps             | Bundled plugins first, then user plugins by install date; the first plugin to use an app id keeps it. Install refuses a plugin whose app id another plugin already provides.                            |
+| MCP              | First server per id across roots: the user root `~/.kucedr/mcp/servers` first, then bundled plugins, then installed ones. Duplicates inside one root are an error.                                      |
+| Skills           | User (`~/.kucedr/skills`) → bundled plugins → installed plugins; later ones are shadowed with a `duplicate-name` warning. Skills of external sources keep an id of their own, so they are not shadowed. |
+| Scripts          | Bundled plugins claim script names first, then user plugins in id order; later ones log a warning.                                                                                                      |
+| Providers        | `~/.kucedr/providers/*` load after plugin providers, so a user provider overrides a plugin provider with the same `providerId`.                                                                         |
+| Themes, channels | Kept per plugin id, so they never clash.                                                                                                                                                                |

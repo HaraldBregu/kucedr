@@ -45,26 +45,26 @@ A source must be a real folder: a run fails when a source folder is missing, is 
 
 ### What a run walks
 
-| Entry | What happens |
-| --- | --- |
-| Name starts with `.`, or is `node_modules` | Ignored and not listed |
-| Symbolic link | Skipped, reason **Link** |
-| Folder more than 12 levels below the source | Skipped, reason **Over the index limits** |
-| Folder that cannot be read | Skipped, reason **Could not be read** |
+| Entry                                                                                                   | What happens                              |
+| ------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| Name starts with `.`, or is `node_modules`                                                              | Ignored and not listed                    |
+| Symbolic link                                                                                           | Skipped, reason **Link**                  |
+| Folder more than 12 levels below the source                                                             | Skipped, reason **Over the index limits** |
+| Folder that cannot be read                                                                              | Skipped, reason **Could not be read**     |
 | File after the 20,000th, counted over the sources in their order, with the files of each sorted by path | Skipped, reason **Over the index limits** |
 
 A run stops with "Knowledge folder exceeds the entry limit." when the sources hold more than 200,000 entries, and with "Knowledge directory changed while listing." when a folder is replaced while it is being read.
 
 ### File types
 
-| Type | Extensions | How it is read |
-| --- | --- | --- |
-| PDF | `.pdf` | Text page by page, in a worker thread. A passage is labelled `page N`. |
-| Word and OpenDocument | `.docx`, `.odt`, `.ods`, `.odp` | Text from the document's XML |
-| PowerPoint | `.pptx` | Text slide by slide, labelled `slide N` |
-| Excel | `.xlsx` | Text sheet by sheet, labelled `sheet <name>`, the cells of a row joined by tabs |
-| HTML | `.html`, `.htm`, `.xhtml` | Tags, scripts, styles, templates and comments removed, entities decoded |
-| Anything else | any | Indexed as text when it is valid UTF-8 without a NUL byte, whatever the extension |
+| Type                  | Extensions                      | How it is read                                                                    |
+| --------------------- | ------------------------------- | --------------------------------------------------------------------------------- |
+| PDF                   | `.pdf`                          | Text page by page, in a worker thread. A passage is labelled `page N`.            |
+| Word and OpenDocument | `.docx`, `.odt`, `.ods`, `.odp` | Text from the document's XML                                                      |
+| PowerPoint            | `.pptx`                         | Text slide by slide, labelled `slide N`                                           |
+| Excel                 | `.xlsx`                         | Text sheet by sheet, labelled `sheet <name>`, the cells of a row joined by tabs   |
+| HTML                  | `.html`, `.htm`, `.xhtml`       | Tags, scripts, styles, templates and comments removed, entities decoded           |
+| Anything else         | any                             | Indexed as text when it is valid UTF-8 without a NUL byte, whatever the extension |
 
 `.rtf` files and other binary files are skipped as **Unsupported type**. The page says "text files" in two labels; the types above are read all the same.
 
@@ -79,15 +79,15 @@ The check works on these names and shapes. A secret written in another form is n
 
 ### Skipped files
 
-| Reason on the page | When |
-| --- | --- |
-| **Unsupported type** | `.rtf`, or a file that is not valid UTF-8 text and none of the types above |
-| **Too large** | File over 64 MB, or more than 2,000,000 characters of extracted text |
-| **May contain a password or key** | The name or the content matches the check above |
-| **Link** | Symbolic link |
-| **Could not be read** | Read or parse error, or a folder that cannot be opened |
-| **No text found** | Nothing but white space was extracted |
-| **Over the index limits** | Past the file, depth, passage or vector limits (see [Limits](#limits)) |
+| Reason on the page                | When                                                                       |
+| --------------------------------- | -------------------------------------------------------------------------- |
+| **Unsupported type**              | `.rtf`, or a file that is not valid UTF-8 text and none of the types above |
+| **Too large**                     | File over 64 MB, or more than 2,000,000 characters of extracted text       |
+| **May contain a password or key** | The name or the content matches the check above                            |
+| **Link**                          | Symbolic link                                                              |
+| **Could not be read**             | Read or parse error, or a folder that cannot be opened                     |
+| **No text found**                 | Nothing but white space was extracted                                      |
+| **Over the index limits**         | Past the file, depth, passage or vector limits (see [Limits](#limits))     |
 
 After a run that skipped files, a row "N files skipped" gives the count per reason and opens `/settings/knowledge/skipped`. That page lists the first 200 files with their reasons and ends with "and N more files". The list is held in memory only: it is empty before the first run of a session and after a restart.
 
@@ -124,12 +124,12 @@ Progress, result, error and the list of skipped files live in memory. After a re
 
 **Indexing frequency** ("Refresh new and changed files in the background while Kucedr is running.") is **Off** by default.
 
-| Option | Runs |
-| --- | --- |
-| **Every 4 hours** | `0 */4 * * *` |
-| **Every 12 hours** | `0 */12 * * *` |
-| **Every day** | `0 3 * * *`, at 03:00 |
-| **Every week** | `0 3 * * 1`, Monday at 03:00 |
+| Option              | Runs                                                                             |
+| ------------------- | -------------------------------------------------------------------------------- |
+| **Every 4 hours**   | `0 */4 * * *`                                                                    |
+| **Every 12 hours**  | `0 */12 * * *`                                                                   |
+| **Every day**       | `0 3 * * *`, at 03:00                                                            |
+| **Every week**      | `0 3 * * 1`, Monday at 03:00                                                     |
 | **Custom schedule** | The **Cron expression** the user types ("Minute, hour, day, month and weekday.") |
 
 **Time zone** takes an IANA name and starts as the computer's. **Next run** shows the next start. The schedule is active only while Knowledge is on and at least one folder is chosen, and only while the app is running. A start that was missed by more than a minute is made up once, a minute later. A scheduled start is skipped while another run is going. A scheduled run that finds every file and every setting unchanged only renews **Last run**: it publishes nothing and uploads nothing. A run started by hand always publishes.
@@ -166,24 +166,24 @@ Folders are given by name, not by full path. The text changes only with an index
 
 ### The `knowledge` tool
 
-| Input | Meaning |
-| --- | --- |
-| `query` | One search text |
-| `queries` | 1 to 3 phrasings of the same need, searched in one call |
+| Input     | Meaning                                                                                   |
+| --------- | ----------------------------------------------------------------------------------------- |
+| `query`   | One search text                                                                           |
+| `queries` | 1 to 3 phrasings of the same need, searched in one call                                   |
 | `chunkId` | Alone: return this passage with up to 2 passages before and 2 after it from the same file |
-| `count` | Number of results, 1 to 20, default 5 |
+| `count`   | Number of results, 1 to 20, default 5                                                     |
 
 The result is JSON: `{ "results": [{ "chunkId", "path", "section", "lines", "excerpt" }], "limitations": [], "abstain": false }`. `section` is the page, slide or sheet label when there is one, and `lines` is `first-last`. `abstain` is true when nothing was found, and `limitations` then says why: "The local knowledge index is disabled.", "The local knowledge index has not been built. Run indexing in Knowledge settings.", "The local knowledge index returned no matching evidence." or "That chunkId is not in the current knowledge index."
 
 Who has the tool:
 
-| Where | Tool |
-| --- | --- |
-| A chat answered by a model | Yes, when Knowledge is on and the embedding consent holds. Otherwise the tool is not in the list at all. |
-| Background tasks | Yes, under the same condition (see [TASKS.md](TASKS.md)) |
-| Bots | Under the same condition, and only when `knowledge` is picked among the bot's tools and the bot answers with a model. A new bot starts without it (see [BOTS.md](BOTS.md)). |
-| Voice conversations | Never |
-| A chat, task or bot answered by a coding agent | No tool and no card (see [CODING.md](CODING.md)) |
+| Where                                          | Tool                                                                                                                                                                        |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A chat answered by a model                     | Yes, when Knowledge is on and the embedding consent holds. Otherwise the tool is not in the list at all.                                                                    |
+| Background tasks                               | Yes, under the same condition (see [TASKS.md](TASKS.md))                                                                                                                    |
+| Bots                                           | Under the same condition, and only when `knowledge` is picked among the bot's tools and the bot answers with a model. A new bot starts without it (see [BOTS.md](BOTS.md)). |
+| Voice conversations                            | Never                                                                                                                                                                       |
+| A chat, task or bot answered by a coding agent | No tool and no card (see [CODING.md](CODING.md))                                                                                                                            |
 
 The tool is not one of the tools loaded at the start of a run. Where tool search is on, the card names it and the model loads it through tool search first (see [TOOLS.md](TOOLS.md)). It only reads, and it counts as a read that reaches an outside service, because the query goes to the embedding service. It is allowed by default (see [PERMISSIONS.md](PERMISSIONS.md)). Anonymous mode does not remove it.
 
@@ -204,11 +204,11 @@ The vectors are held in memory by a worker thread, as one array of 32-bit number
 
 The index lives below the data folder, `~/.kucedr` (`~/.kucedr_debug` when the app is started from source).
 
-| File | Content |
-| --- | --- |
-| `rag/settings.json` | The Knowledge configuration: switch, folders, model, consents, database, index name, schedule, minimum similarity |
-| `rag/vectors.sqlite` | SQLite database with the passages (text, path, lines, vector), one row per source file (size, modification time, fingerprint) and the full-text table |
-| `rag/index-<index name>.json`, `rag/index.json` | Manifest of the published index: generation, provider, model, dimensions, folders, date |
+| File                                            | Content                                                                                                                                               |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `rag/settings.json`                             | The Knowledge configuration: switch, folders, model, consents, database, index name, schedule, minimum similarity                                     |
+| `rag/vectors.sqlite`                            | SQLite database with the passages (text, path, lines, vector), one row per source file (size, modification time, fingerprint) and the full-text table |
+| `rag/index-<index name>.json`, `rag/index.json` | Manifest of the published index: generation, provider, model, dimensions, folders, date                                                               |
 
 The folder is created for the user only (mode 0700, files 0600). Tables: `rag_indexes`, `rag_chunks`, `rag_sources` and the FTS5 table `rag_chunks_fts`. Deleted rows are overwritten (`secure_delete`), and a purge compacts the file.
 
@@ -233,48 +233,48 @@ Besides the local index, every run can copy the passages, their paths and their 
 
 **Data management** at the foot of the page:
 
-| Row | Export | Purge |
-| --- | --- | --- |
-| **Full local knowledge index** | `kucedr-rag-<index name>-export.json`: every passage with path, lines and text, without vectors | Deletes the local index and its manifest |
-| **Active local namespace** | The same file | The same data: the local database keeps one generation only |
-| **Remote vector database namespace** | None | Deletes the remote copy of the published index |
-| **All Kucedr remote vector namespaces** | None | Deletes every copy named `kucedr-<uuid>` in the remote index. The index and other data in it stay. |
+| Row                                     | Export                                                                                          | Purge                                                                                              |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| **Full local knowledge index**          | `kucedr-rag-<index name>-export.json`: every passage with path, lines and text, without vectors | Deletes the local index and its manifest                                                           |
+| **Active local namespace**              | The same file                                                                                   | The same data: the local database keeps one generation only                                        |
+| **Remote vector database namespace**    | None                                                                                            | Deletes the remote copy of the published index                                                     |
+| **All Kucedr remote vector namespaces** | None                                                                                            | Deletes every copy named `kucedr-<uuid>` in the remote index. The index and other data in it stay. |
 
 The remote rows appear only with a remote database selected. **Export** and **Purge** stay disabled while there is no published index, except **Purge** of **All Kucedr remote vector namespaces**, which works whenever a remote database is selected. Purge asks in a system dialog ("Permanently purge the selected local data?" or "…remote data?"); its detail line calls the data "Local RAG index" or "Local RAG namespace". A local purge does not touch the remote copy. Purge is refused during a run: "Cancel Knowledge indexing or wait for it to finish before purging its data." **Export all local data** in **Settings › Privacy** includes the local index, also without vectors.
 
 ## Settings › Knowledge, section by section
 
-| Section | Controls |
-| --- | --- |
-| Top of the page | **Enable Knowledge** |
-| **Source folders** | **Choose folder**; one row per folder with counts, date and a remove button |
-| **Embedding** | **Embedding model**, **Allow embedding access** |
-| **Storage** | **Database**, **Index name**, **Store plaintext knowledge in the vector database** (remote database only), button **Configure databases** |
-| **Indexing** | Status row with **Run indexing** or **Cancel**, the skipped-files row, **Published index**, **Last run**, **Indexing frequency**, **Cron expression**, **Time zone**, **Next run** |
-| **Search** | **Minimum similarity**, **Test query** with **Search**; results show path and the start of the passage |
-| **Data management** | The export and purge rows above |
+| Section             | Controls                                                                                                                                                                           |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Top of the page     | **Enable Knowledge**                                                                                                                                                               |
+| **Source folders**  | **Choose folder**; one row per folder with counts, date and a remove button                                                                                                        |
+| **Embedding**       | **Embedding model**, **Allow embedding access**                                                                                                                                    |
+| **Storage**         | **Database**, **Index name**, **Store plaintext knowledge in the vector database** (remote database only), button **Configure databases**                                          |
+| **Indexing**        | Status row with **Run indexing** or **Cancel**, the skipped-files row, **Published index**, **Last run**, **Indexing frequency**, **Cron expression**, **Time zone**, **Next run** |
+| **Search**          | **Minimum similarity**, **Test query** with **Search**; results show path and the start of the passage                                                                             |
+| **Data management** | The export and purge rows above                                                                                                                                                    |
 
 All controls except **Cancel** are disabled while the page loads, saves, indexes or searches. The page reads the status every 2 seconds during a run and every 10 seconds otherwise. **Settings › Privacy** links here with **Knowledge controls**.
 
 ## Limits
 
-| What | Limit |
-| --- | --- |
-| Files per index | 20,000 |
-| Folder entries walked per run | 200,000 |
-| Folder depth below a source | 12 |
-| File size | 64 MB |
-| Extracted text per file | 2,000,000 characters |
-| One part inside an Office or OpenDocument file | 64 MB |
-| Passage | 2,000 characters |
-| Passages per index | 20,000 |
-| Vector values per index | 20,000,000: 13,020 passages at 1,536 dimensions, 6,510 at 3,072 |
-| Vector dimensions | 1 to 65,536 |
-| Run | 2 hours; 2 minutes per embedding request and per PDF |
-| Search | 3 phrasings of 16,000 characters; 30 seconds |
-| Results per search | 5 by default, up to 20 through the tool |
-| Skipped files listed | 200 |
-| Index name | 45 characters |
+| What                                           | Limit                                                           |
+| ---------------------------------------------- | --------------------------------------------------------------- |
+| Files per index                                | 20,000                                                          |
+| Folder entries walked per run                  | 200,000                                                         |
+| Folder depth below a source                    | 12                                                              |
+| File size                                      | 64 MB                                                           |
+| Extracted text per file                        | 2,000,000 characters                                            |
+| One part inside an Office or OpenDocument file | 64 MB                                                           |
+| Passage                                        | 2,000 characters                                                |
+| Passages per index                             | 20,000                                                          |
+| Vector values per index                        | 20,000,000: 13,020 passages at 1,536 dimensions, 6,510 at 3,072 |
+| Vector dimensions                              | 1 to 65,536                                                     |
+| Run                                            | 2 hours; 2 minutes per embedding request and per PDF            |
+| Search                                         | 3 phrasings of 16,000 characters; 30 seconds                    |
+| Results per search                             | 5 by default, up to 20 through the tool                         |
+| Skipped files listed                           | 200                                                             |
+| Index name                                     | 45 characters                                                   |
 
 Not there:
 
@@ -288,24 +288,24 @@ Open proposals are in [roadmap/MEMORY.md](roadmap/MEMORY.md).
 
 ## Implementation reference
 
-| Path | Content |
-| --- | --- |
-| `src/main/agent/knowledge/limits.ts` | The limits above |
-| `src/main/agent/knowledge/list.ts`, `root.ts` | Walking the source folders |
-| `src/main/agent/knowledge/extract/` | Text extraction per file type; `worker.ts` is the PDF worker |
-| `src/main/agent/knowledge/safety.ts`, `secrets.ts` | The credential check |
-| `src/main/agent/knowledge/rag/rag_store.ts` | Configuration and its defaults |
-| `src/main/agent/knowledge/rag/consent.ts`, `recipient.ts`, `sanitize.ts`, `disclosure.ts` | The two consents |
-| `src/main/agent/knowledge/rag/source.ts`, `spans.ts`, `rag_index.ts`, `run.ts`, `job.ts` | Collecting files, cutting passages, the run and its state |
-| `src/main/agent/knowledge/rag/rag_schedule.ts` | The schedule |
-| `src/main/agent/knowledge/rag/sqlite.ts`, `rag_manifest.ts`, `rag_location.ts` | The SQLite store, the manifest, the folder |
-| `src/main/agent/knowledge/rag/rag_search.ts`, `terms.ts`, `scan.ts`, `worker.ts`, `around.ts` | Search, the search worker, passages around a hit |
-| `src/main/agent/knowledge/rag/card.ts` | The card in the run context |
-| `src/main/agent/knowledge/rag/status.ts` | Status for the page, stale index detection |
-| `src/main/agent/knowledge/rag/mirror.ts`, `discard.ts`, `src/main/database/` | The remote copy |
-| `src/main/agent/tools/knowledge/` | The `knowledge` tool |
-| `src/main/models/embedding/`, `src/main/models/adapters/embedding/` | Embedding requests |
-| `src/main/data/data_controller.ts`, `src/main/ipc/data.ts` | Export and purge |
-| `src/main/ipc/agent.ts` | The IPC handlers of the page (`rag…`) |
-| `src/renderer/src/pages/settings/pages/knowledge/` | The Settings page and the skipped-files page |
-| `src/shared/rag_types.ts`, `src/shared/rag_status.ts` | Shared types and defaults |
+| Path                                                                                          | Content                                                      |
+| --------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `src/main/agent/knowledge/limits.ts`                                                          | The limits above                                             |
+| `src/main/agent/knowledge/list.ts`, `root.ts`                                                 | Walking the source folders                                   |
+| `src/main/agent/knowledge/extract/`                                                           | Text extraction per file type; `worker.ts` is the PDF worker |
+| `src/main/agent/knowledge/safety.ts`, `secrets.ts`                                            | The credential check                                         |
+| `src/main/agent/knowledge/rag/rag_store.ts`                                                   | Configuration and its defaults                               |
+| `src/main/agent/knowledge/rag/consent.ts`, `recipient.ts`, `sanitize.ts`, `disclosure.ts`     | The two consents                                             |
+| `src/main/agent/knowledge/rag/source.ts`, `spans.ts`, `rag_index.ts`, `run.ts`, `job.ts`      | Collecting files, cutting passages, the run and its state    |
+| `src/main/agent/knowledge/rag/rag_schedule.ts`                                                | The schedule                                                 |
+| `src/main/agent/knowledge/rag/sqlite.ts`, `rag_manifest.ts`, `rag_location.ts`                | The SQLite store, the manifest, the folder                   |
+| `src/main/agent/knowledge/rag/rag_search.ts`, `terms.ts`, `scan.ts`, `worker.ts`, `around.ts` | Search, the search worker, passages around a hit             |
+| `src/main/agent/knowledge/rag/card.ts`                                                        | The card in the run context                                  |
+| `src/main/agent/knowledge/rag/status.ts`                                                      | Status for the page, stale index detection                   |
+| `src/main/agent/knowledge/rag/mirror.ts`, `discard.ts`, `src/main/database/`                  | The remote copy                                              |
+| `src/main/agent/tools/knowledge/`                                                             | The `knowledge` tool                                         |
+| `src/main/models/embedding/`, `src/main/models/adapters/embedding/`                           | Embedding requests                                           |
+| `src/main/data/data_controller.ts`, `src/main/ipc/data.ts`                                    | Export and purge                                             |
+| `src/main/ipc/agent.ts`                                                                       | The IPC handlers of the page (`rag…`)                        |
+| `src/renderer/src/pages/settings/pages/knowledge/`                                            | The Settings page and the skipped-files page                 |
+| `src/shared/rag_types.ts`, `src/shared/rag_status.ts`                                         | Shared types and defaults                                    |

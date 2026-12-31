@@ -11,12 +11,12 @@ project has these migrations or functions; it says what the code expects.
 
 ## What is in `supabase/`
 
-| Part | Migrations | Edge Functions | Called by the app |
-| --- | --- | --- | --- |
-| Token allowance and Kucedr models | `20261220120000` to `20261221120000` (six files) | `kucedr-ai` | Yes |
-| Credits | `20261230120000` | `credits`, `stripe-webhook` | Yes; `stripe-webhook` by Stripe and by the browser on its way back |
-| Bot network | `20261211180000` | None | Yes, when **Settings › Bot network** is on |
-| File version sync | `20260923000000`, `20260924140017` | `storage-provider`, `storage-upload`, `storage-publish`, `storage-download` | No. The sync code is not connected to the interface; see [File version sync](STORAGE_SYNC.md) |
+| Part                              | Migrations                                       | Edge Functions                                                              | Called by the app                                                                             |
+| --------------------------------- | ------------------------------------------------ | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Token allowance and Kucedr models | `20261220120000` to `20261221120000` (six files) | `kucedr-ai`                                                                 | Yes                                                                                           |
+| Credits                           | `20261230120000`                                 | `credits`, `stripe-webhook`                                                 | Yes; `stripe-webhook` by Stripe and by the browser on its way back                            |
+| Bot network                       | `20261211180000`                                 | None                                                                        | Yes, when **Settings › Bot network** is on                                                    |
+| File version sync                 | `20260923000000`, `20260924140017`               | `storage-provider`, `storage-upload`, `storage-publish`, `storage-download` | No. The sync code is not connected to the interface; see [File version sync](STORAGE_SYNC.md) |
 
 Also there: `supabase/functions/_shared/` (helpers of the functions), `supabase/scripts/drop_all.sql`
 and `supabase/README.md`, the operator's notes with the exact deployment steps. There is no
@@ -27,39 +27,39 @@ bucket; see [Backup](BACKUP.md).
 
 ## Migrations
 
-| File | What it does |
-| --- | --- |
-| `20260923000000_storage_versions.sql` | Tables and functions of file version sync (`storage_*`). Not used by the app |
-| `20260924140017_storage_provider_connections.sql` | `storage_provider_connections` and a new `storage_reserve_upload`. Not used by the app |
-| `20261211180000_agent_relay.sql` | Two policies on `realtime.messages` for the bot network |
-| `20261220120000_kucedr_accounts.sql` | Accounts and usage tables under their first names, the trigger that creates an account for each new user, the usage functions |
-| `20261220150000_kucedr_account_invoker.sql` | Makes the usage functions run with the caller's rights |
-| `20261220160000_accounts_usage_names.sql` | Renames the tables to `accounts` and `usage` and the functions to `account`, `account_of`, `create_account` |
-| `20261220170000_accounts_usage_constraints.sql` | Renames the constraints to match |
-| `20261221090000_accounts_monthly_tokens_10m.sql` | Sets the default monthly allowance to 10,000,000 tokens and raises lower ones |
-| `20261221120000_usage_realtime_kind.sql` | Allows the usage kind `realtime` |
-| `20261230120000_credits.sql` | `purchases`, the columns `usage.paid` and `usage.held`, `purchased_of`, a new `account_of`, `record_usage` |
+| File                                              | What it does                                                                                                                  |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `20260923000000_storage_versions.sql`             | Tables and functions of file version sync (`storage_*`). Not used by the app                                                  |
+| `20260924140017_storage_provider_connections.sql` | `storage_provider_connections` and a new `storage_reserve_upload`. Not used by the app                                        |
+| `20261211180000_agent_relay.sql`                  | Two policies on `realtime.messages` for the bot network                                                                       |
+| `20261220120000_kucedr_accounts.sql`              | Accounts and usage tables under their first names, the trigger that creates an account for each new user, the usage functions |
+| `20261220150000_kucedr_account_invoker.sql`       | Makes the usage functions run with the caller's rights                                                                        |
+| `20261220160000_accounts_usage_names.sql`         | Renames the tables to `accounts` and `usage` and the functions to `account`, `account_of`, `create_account`                   |
+| `20261220170000_accounts_usage_constraints.sql`   | Renames the constraints to match                                                                                              |
+| `20261221090000_accounts_monthly_tokens_10m.sql`  | Sets the default monthly allowance to 10,000,000 tokens and raises lower ones                                                 |
+| `20261221120000_usage_realtime_kind.sql`          | Allows the usage kind `realtime`                                                                                              |
+| `20261230120000_credits.sql`                      | `purchases`, the columns `usage.paid` and `usage.held`, `purchased_of`, a new `account_of`, `record_usage`                    |
 
 ## Tables and database functions
 
 These are the ones the account uses, as they stand after all migrations.
 
-| Table | Rows | Columns |
-| --- | --- | --- |
-| `accounts` | One per user | `owner_id`, `monthly_tokens` (default 10,000,000), `created_at` |
-| `usage` | One per metered call | `id`, `owner_id`, `kind` (`llm`, `tts`, `stt`, `image` or `realtime`), `model`, `credits` (tokens charged), `cost_micros`, `paid` (the part taken from bought credits), `held` (a reservation of a call that still runs), `created_at` |
-| `purchases` | One per paid pack | `id` (Stripe's Checkout Session), `owner_id`, `payment_intent`, `credits`, `reversed` (tokens taken back), `amount`, `currency`, `checked_at`, `created_at` |
+| Table       | Rows                 | Columns                                                                                                                                                                                                                                |
+| ----------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `accounts`  | One per user         | `owner_id`, `monthly_tokens` (default 10,000,000), `created_at`                                                                                                                                                                        |
+| `usage`     | One per metered call | `id`, `owner_id`, `kind` (`llm`, `tts`, `stt`, `image` or `realtime`), `model`, `credits` (tokens charged), `cost_micros`, `paid` (the part taken from bought credits), `held` (a reservation of a call that still runs), `created_at` |
+| `purchases` | One per paid pack    | `id` (Stripe's Checkout Session), `owner_id`, `payment_intent`, `credits`, `reversed` (tokens taken back), `amount`, `currency`, `checked_at`, `created_at`                                                                            |
 
 All three have row-level security. A signed-in user can read only their own rows, and only the
 service role writes.
 
-| Function | Who may call it | What it does |
-| --- | --- | --- |
-| `account()` | Signed-in users; the app calls it | The caller's `account_of` |
-| `account_of(owner)` | Signed-in users and the service role | `monthlyTokens`, `used`, `remaining`, `purchased`, `periodStart`, `periodEnd` and `byKind` (`llm`, `tts`, `stt`, `image`) for the calendar month in UTC |
-| `purchased_of(owner)` | Signed-in users and the service role | Bought tokens left: purchases minus what was taken back, minus what was spent |
-| `record_usage(...)` | The service role only | Reserves tokens before a call and writes the real cost after it; spends the monthly tokens first, then the bought ones |
-| `create_account()` | Trigger on `auth.users` | Adds the `accounts` row of a new user |
+| Function              | Who may call it                      | What it does                                                                                                                                            |
+| --------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `account()`           | Signed-in users; the app calls it    | The caller's `account_of`                                                                                                                               |
+| `account_of(owner)`   | Signed-in users and the service role | `monthlyTokens`, `used`, `remaining`, `purchased`, `periodStart`, `periodEnd` and `byKind` (`llm`, `tts`, `stt`, `image`) for the calendar month in UTC |
+| `purchased_of(owner)` | Signed-in users and the service role | Bought tokens left: purchases minus what was taken back, minus what was spent                                                                           |
+| `record_usage(...)`   | The service role only                | Reserves tokens before a call and writes the real cost after it; spends the monthly tokens first, then the bought ones                                  |
+| `create_account()`    | Trigger on `auth.users`              | Adds the `accounts` row of a new user                                                                                                                   |
 
 `remaining` is what is left of the monthly allowance alone: `monthly_tokens` minus the month's use
 that was not paid from credits. `byKind` has no figure for `realtime`, which is why
@@ -71,14 +71,14 @@ Tasks and replies pass through as broadcasts and are not stored; see [Bots](BOTS
 
 ## Edge Functions
 
-| Function | Method | What it does |
-| --- | --- | --- |
-| `kucedr-ai` | `POST <route>` | Model gateway and meter; see below |
-| `credits` | `GET` | The packs on sale and the caller's last 100 purchases. Packs are returned only when `STRIPE_SECRET_KEY` is set |
-| `credits` | `POST { pack }` | Creates a Stripe Checkout Session for one pack and returns its address. Needs a confirmed email |
-| `stripe-webhook` | `POST` | Stripe's signed event. Writes the purchase and what was taken back |
-| `stripe-webhook` | `GET` | Answers `303` with `kucedr://credits`, the way back from Stripe's page into the app |
-| `storage-*` | `POST` | File version sync. No app code path reaches them |
+| Function         | Method          | What it does                                                                                                   |
+| ---------------- | --------------- | -------------------------------------------------------------------------------------------------------------- |
+| `kucedr-ai`      | `POST <route>`  | Model gateway and meter; see below                                                                             |
+| `credits`        | `GET`           | The packs on sale and the caller's last 100 purchases. Packs are returned only when `STRIPE_SECRET_KEY` is set |
+| `credits`        | `POST { pack }` | Creates a Stripe Checkout Session for one pack and returns its address. Needs a confirmed email                |
+| `stripe-webhook` | `POST`          | Stripe's signed event. Writes the purchase and what was taken back                                             |
+| `stripe-webhook` | `GET`           | Answers `303` with `kucedr://credits`, the way back from Stripe's page into the app                            |
+| `storage-*`      | `POST`          | File version sync. No app code path reaches them                                                               |
 
 `kucedr-ai` and `credits` read the caller from the `Authorization: Bearer` header and check the
 token with Supabase Auth (`_shared/auth.ts`). They then work with the service key, taken from
@@ -86,13 +86,13 @@ token with Supabase Auth (`_shared/auth.ts`). They then work with the service ke
 
 ### Routes of `kucedr-ai`
 
-| Route | Kind | Forwarded to | Models |
-| --- | --- | --- | --- |
-| `chat/completions` | `llm` | OpenRouter | `openai/gpt-5.4-mini`, `openai/gpt-6-luna`, `deepseek/deepseek-v4.1-flash-1214`, `mistralai/mistral-5-nano` |
-| `audio/speech` | `tts` | OpenAI | `tts-1-hd` |
-| `audio/transcriptions` | `stt` | OpenAI | `gpt-4o-mini-transcribe` |
-| `images/generations`, `images/edits` | `image` | OpenAI | `gpt-image-2.6-flare` |
-| `realtime/client_secrets`, `realtime/usage` | `realtime` | OpenAI | `gpt-realtime-2.1-mini` |
+| Route                                       | Kind       | Forwarded to | Models                                                                                                      |
+| ------------------------------------------- | ---------- | ------------ | ----------------------------------------------------------------------------------------------------------- |
+| `chat/completions`                          | `llm`      | OpenRouter   | `openai/gpt-5.4-mini`, `openai/gpt-6-luna`, `deepseek/deepseek-v4.1-flash-1214`, `mistralai/mistral-5-nano` |
+| `audio/speech`                              | `tts`      | OpenAI       | `tts-1-hd`                                                                                                  |
+| `audio/transcriptions`                      | `stt`      | OpenAI       | `gpt-4o-mini-transcribe`                                                                                    |
+| `images/generations`, `images/edits`        | `image`    | OpenAI       | `gpt-image-2.6-flare`                                                                                       |
+| `realtime/client_secrets`, `realtime/usage` | `realtime` | OpenAI       | `gpt-realtime-2.1-mini`                                                                                     |
 
 The function accepts only `POST`, only these routes and only these models, and only from a user
 whose email is confirmed. It removes the request fields that would send a call to another model or
@@ -123,12 +123,12 @@ For realtime voice, `realtime/client_secrets` returns an OpenAI key valid for 60
 connects to OpenAI itself and posts the usage of each response to `realtime/usage`, which charges
 it.
 
-| Kind | Cost of a call |
-| --- | --- |
-| Chat | The cost OpenRouter reports in the reply |
-| Speech | 30 USD per million characters of text |
-| Transcription | 1.25 USD per million input tokens and 5 USD per million output tokens, or 0.003 USD per minute when the reply reports a duration |
-| Images | Per million tokens: 5 USD text input, 8 USD image input, 30 USD output |
+| Kind           | Cost of a call                                                                                                                                  |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Chat           | The cost OpenRouter reports in the reply                                                                                                        |
+| Speech         | 30 USD per million characters of text                                                                                                           |
+| Transcription  | 1.25 USD per million input tokens and 5 USD per million output tokens, or 0.003 USD per minute when the reply reports a duration                |
+| Images         | Per million tokens: 5 USD text input, 8 USD image input, 30 USD output                                                                          |
 | Realtime voice | Per million tokens: text 0.60 USD in and 2.40 USD out, audio 10 USD in and 20 USD out, images 0.80 USD in; cached input 0.06, 0.30 and 0.08 USD |
 
 The prices are constants in `supabase/functions/kucedr-ai/cost.ts`, taken from OpenAI's price page
@@ -152,17 +152,17 @@ the Stripe permissions, the webhook events and the order of the set-up steps.
 
 Set these as Edge Function secrets. None of them belongs in the app's build or in the repository.
 
-| Variable | Read by | Purpose |
-| --- | --- | --- |
-| `SUPABASE_URL` | All | The project's address |
-| `SUPABASE_SECRET_KEYS` | All | Server keys as JSON; the entry `default` is used |
-| `SUPABASE_SERVICE_ROLE_KEY` | All | The older server key, used when the first is not set |
-| `OPENROUTER_API_KEY` | `kucedr-ai` | Chat calls |
-| `OPENAI_API_KEY` | `kucedr-ai` | Speech, transcription, images, realtime voice |
-| `STRIPE_SECRET_KEY` | `credits`, `stripe-webhook`, `kucedr-ai` | Payment pages, reading payments. Without it no packs are offered, and `kucedr-ai` leaves the advice to buy credits out of its out-of-tokens answer |
-| `STRIPE_WEBHOOK_SECRET` | `stripe-webhook` | Signing secret of the webhook endpoint |
-| `STORAGE_PROVIDER_ENCRYPTION_KEY` | `storage-*` | File version sync only |
-| `S3_BUCKET`, `S3_REGION`, `S3_PREFIX`, `S3_ENDPOINT`, `S3_FORCE_PATH_STYLE`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `S3_PROVIDER_ID` | `storage-*` | File version sync only, for versions stored without a provider ID |
+| Variable                                                                                                                                    | Read by                                  | Purpose                                                                                                                                            |
+| ------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SUPABASE_URL`                                                                                                                              | All                                      | The project's address                                                                                                                              |
+| `SUPABASE_SECRET_KEYS`                                                                                                                      | All                                      | Server keys as JSON; the entry `default` is used                                                                                                   |
+| `SUPABASE_SERVICE_ROLE_KEY`                                                                                                                 | All                                      | The older server key, used when the first is not set                                                                                               |
+| `OPENROUTER_API_KEY`                                                                                                                        | `kucedr-ai`                              | Chat calls                                                                                                                                         |
+| `OPENAI_API_KEY`                                                                                                                            | `kucedr-ai`                              | Speech, transcription, images, realtime voice                                                                                                      |
+| `STRIPE_SECRET_KEY`                                                                                                                         | `credits`, `stripe-webhook`, `kucedr-ai` | Payment pages, reading payments. Without it no packs are offered, and `kucedr-ai` leaves the advice to buy credits out of its out-of-tokens answer |
+| `STRIPE_WEBHOOK_SECRET`                                                                                                                     | `stripe-webhook`                         | Signing secret of the webhook endpoint                                                                                                             |
+| `STORAGE_PROVIDER_ENCRYPTION_KEY`                                                                                                           | `storage-*`                              | File version sync only                                                                                                                             |
+| `S3_BUCKET`, `S3_REGION`, `S3_PREFIX`, `S3_ENDPOINT`, `S3_FORCE_PATH_STYLE`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `S3_PROVIDER_ID` | `storage-*`                              | File version sync only, for versions stored without a provider ID                                                                                  |
 
 ## How the app is configured
 
@@ -194,13 +194,13 @@ The client is `@supabase/supabase-js` and lives only in the main process
 kept in the app's own encrypted store instead of a browser store. Window code reaches it through
 the IPC behind `window.auth`.
 
-| The app does | Through |
-| --- | --- |
-| Sign-in, sign-up, confirmation, password reset, Google | Supabase Auth |
-| Usage for **Settings › Account** and the sidebar | `rpc('account')` |
-| Packs, purchases and a payment page | `functions.invoke('credits')` |
-| Calls to Kucedr models | `POST` to the address in the plugin's manifests, with the account's access token as bearer |
-| Bot network | A private Realtime channel `agent:<account id>` |
+| The app does                                           | Through                                                                                    |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| Sign-in, sign-up, confirmation, password reset, Google | Supabase Auth                                                                              |
+| Usage for **Settings › Account** and the sidebar       | `rpc('account')`                                                                           |
+| Packs, purchases and a payment page                    | `functions.invoke('credits')`                                                              |
+| Calls to Kucedr models                                 | `POST` to the address in the plugin's manifests, with the account's access token as bearer |
+| Bot network                                            | A private Realtime channel `agent:<account id>`                                            |
 
 The client code for conversation records (`src/main/cloud/supabase/records.ts`) has no caller in
 the interface and no tables under `supabase/`; chats stay on the device.
@@ -270,6 +270,7 @@ skip_nonce_check = false
    `db push` applies the migrations newer than the last one in the project's history. Read the dry
    run first, and do not answer a refusal with `--include-all`, which applies every older file
    too.
+
 2. For the account, apply the seven migrations from `20261220120000` to `20261230120000` before
    deploying the functions. `20261211180000` is separate and only needed for the bot network. The
    two `storage_*` migrations are only needed for file version sync.
@@ -293,18 +294,18 @@ schema. Nothing runs it automatically.
 
 ## Implementation reference
 
-| Path | Role |
-| --- | --- |
-| `supabase/migrations/` | The ten migrations |
-| `supabase/functions/kucedr-ai/` | `index.ts` (routes, models, reservation, forwarding), `cost.ts` (prices), `usage.ts` (reads usage from a reply) |
-| `supabase/functions/credits/` | `index.ts` (packs, purchases, Checkout Session), `packs.ts` |
-| `supabase/functions/stripe-webhook/` | `index.ts` (signature, redirect), `settle.ts` (purchase, refunds, disputes) |
-| `supabase/functions/_shared/` | `auth.ts`, `database.ts`, `json.ts`; the others serve `storage-*` |
-| `supabase/functions/storage-*`, `src/main/storage/cloud/`, `src/main/storage/local/` | File version sync, not connected |
-| `supabase/scripts/drop_all.sql` | Drops everything the migrations create |
-| `src/main/cloud/config.ts`, `environment.ts` | The two build values and their checks |
-| `src/main/cloud/supabase/` | `client.ts`, `auth.ts`, `usage.ts`, `credits.ts`, `checkout.ts` |
-| `src/main/bootstrap.ts` | Creates the one Supabase client that account, usage, credits and bot network share |
-| `src/main/messaging/relay.ts` | Bot network channel |
-| `resources/plugins/kucedr/` | The provider plugin with the gateway's address |
-| `electron.vite.config.ts`, `.github/workflows/pipeline.yml` | Build-time values locally and in CI |
+| Path                                                                                 | Role                                                                                                            |
+| ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| `supabase/migrations/`                                                               | The ten migrations                                                                                              |
+| `supabase/functions/kucedr-ai/`                                                      | `index.ts` (routes, models, reservation, forwarding), `cost.ts` (prices), `usage.ts` (reads usage from a reply) |
+| `supabase/functions/credits/`                                                        | `index.ts` (packs, purchases, Checkout Session), `packs.ts`                                                     |
+| `supabase/functions/stripe-webhook/`                                                 | `index.ts` (signature, redirect), `settle.ts` (purchase, refunds, disputes)                                     |
+| `supabase/functions/_shared/`                                                        | `auth.ts`, `database.ts`, `json.ts`; the others serve `storage-*`                                               |
+| `supabase/functions/storage-*`, `src/main/storage/cloud/`, `src/main/storage/local/` | File version sync, not connected                                                                                |
+| `supabase/scripts/drop_all.sql`                                                      | Drops everything the migrations create                                                                          |
+| `src/main/cloud/config.ts`, `environment.ts`                                         | The two build values and their checks                                                                           |
+| `src/main/cloud/supabase/`                                                           | `client.ts`, `auth.ts`, `usage.ts`, `credits.ts`, `checkout.ts`                                                 |
+| `src/main/bootstrap.ts`                                                              | Creates the one Supabase client that account, usage, credits and bot network share                              |
+| `src/main/messaging/relay.ts`                                                        | Bot network channel                                                                                             |
+| `resources/plugins/kucedr/`                                                          | The provider plugin with the gateway's address                                                                  |
+| `electron.vite.config.ts`, `.github/workflows/pipeline.yml`                          | Build-time values locally and in CI                                                                             |

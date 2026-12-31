@@ -14,10 +14,10 @@ A coding agent that answers in a normal chat in place of a model runs in no term
 
 ### Where terminals show
 
-| Place | What runs there | How to open it |
-| --- | --- | --- |
-| Home page, in the place of the chat | The user's shells: one drawer for each workspace, each shell in the folder of the workspace | `` ⌃` `` (`` Ctrl+` `` on Windows and Linux), **Terminal** in the `/` menu of the prompt, **New Terminal** (+) beside **Terminal sessions** in the sidebar, or a row of that list |
-| A terminal chat of a bot, on `/bots/<bot>/<session>` and in the Bots window | A coding agent's own program as the bot, or the user's shell in the bot's folder | **Start terminal** in the bot's list of chats: **Terminal** for the shell, or a program under **Harness** |
+| Place                                                                       | What runs there                                                                             | How to open it                                                                                                                                                                    |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Home page, in the place of the chat                                         | The user's shells: one drawer for each workspace, each shell in the folder of the workspace | `` ⌃` `` (`` Ctrl+` `` on Windows and Linux), **Terminal** in the `/` menu of the prompt, **New Terminal** (+) beside **Terminal sessions** in the sidebar, or a row of that list |
+| A terminal chat of a bot, on `/bots/<bot>/<session>` and in the Bots window | A coding agent's own program as the bot, or the user's shell in the bot's folder            | **Start terminal** in the bot's list of chats: **Terminal** for the shell, or a program under **Harness**                                                                         |
 
 While the drawer shows, the navigation bar reads **Terminal** and holds **New Terminal**, **New
 Terminal on Another Shell**, **More Actions** (**Find**, **Recent Commands**, **Clear**, **Split
@@ -83,20 +83,20 @@ Restore** (⌘⇧↩, Ctrl+Shift+Enter) shows one pane alone while the others ru
 A new terminal runs the user's own shell. **New Terminal on Another Shell** lists the shells found on
 the computer, the user's own first. There is no setting for a default shell.
 
-| System | The user's own shell | Others offered |
-| --- | --- | --- |
-| macOS, Linux | `$SHELL`, else `/bin/zsh`, `/bin/bash`, `/bin/sh`; a login shell (`-l`) on macOS | `zsh`, `bash`, `fish`, `nu` and `pwsh` found in `/opt/homebrew/bin`, `/usr/local/bin`, `/usr/bin` or `/bin` |
-| Windows | PowerShell 7 (`pwsh.exe`), else Windows PowerShell, else `%ComSpec%`, else `cmd.exe` | The rest of that list |
+| System       | The user's own shell                                                                 | Others offered                                                                                              |
+| ------------ | ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| macOS, Linux | `$SHELL`, else `/bin/zsh`, `/bin/bash`, `/bin/sh`; a login shell (`-l`) on macOS     | `zsh`, `bash`, `fish`, `nu` and `pwsh` found in `/opt/homebrew/bin`, `/usr/local/bin`, `/usr/bin` or `/bin` |
+| Windows      | PowerShell 7 (`pwsh.exe`), else Windows PowerShell, else `%ComSpec%`, else `cmd.exe` | The rest of that list                                                                                       |
 
 In a shell with marked commands the terminal knows where each prompt, command and output starts and
 ends, how the command ended and which folder the shell is in. Commands with their marks, **Recent
 Commands** and the folder of file links build on that.
 
-| Shell | Marked commands |
-| --- | --- |
-| zsh, bash (bash 3.2 of macOS too) | Yes, through the app's own scripts; see [Shell integration](#shell-integration) |
-| fish | fish prints the marks itself |
-| Any other, PowerShell and Command Prompt too | The app adds none. The shell works, and its commands show without marks |
+| Shell                                        | Marked commands                                                                 |
+| -------------------------------------------- | ------------------------------------------------------------------------------- |
+| zsh, bash (bash 3.2 of macOS too)            | Yes, through the app's own scripts; see [Shell integration](#shell-integration) |
+| fish                                         | fish prints the marks itself                                                    |
+| Any other, PowerShell and Command Prompt too | The app adds none. The shell works, and its commands show without marks         |
 
 A coding agent's program has no such marks, until it exits and leaves its pane to the user's shell.
 
@@ -203,14 +203,14 @@ Terminals follow the app's theme. **Larger text**, **Smaller text** and **Reset 
 
 ### What survives
 
-| What happens | A shell, of the drawer or of a bot's terminal chat | A bot chat's program |
-| --- | --- | --- |
-| The drawer is hidden, or another chat, page or workspace is shown | Runs on | Runs on once the user wrote in it, or while it has work; otherwise it is closed, and opening the chat resumes the agent's session |
-| The window reloads or closes | Runs on; the next window that opens it draws its kept output again | As in the row above; one that runs on is drawn again the same way |
-| Kucedr quits, macOS and Linux | Runs on in the [agents daemon](#agents-daemon) | Runs on there; **Quit anyway** ends one that is at work |
-| Kucedr quits, Windows | Ends | Ends |
-| The computer restarts | Ends. The drawer lists its terminals again and starts each anew, on its shell and in the folder it was in | Ends. Opening the chat resumes the agent's session |
-| The workspace is deleted | Ends | Ends |
+| What happens                                                      | A shell, of the drawer or of a bot's terminal chat                                                        | A bot chat's program                                                                                                              |
+| ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| The drawer is hidden, or another chat, page or workspace is shown | Runs on                                                                                                   | Runs on once the user wrote in it, or while it has work; otherwise it is closed, and opening the chat resumes the agent's session |
+| The window reloads or closes                                      | Runs on; the next window that opens it draws its kept output again                                        | As in the row above; one that runs on is drawn again the same way                                                                 |
+| Kucedr quits, macOS and Linux                                     | Runs on in the [agents daemon](#agents-daemon)                                                            | Runs on there; **Quit anyway** ends one that is at work                                                                           |
+| Kucedr quits, Windows                                             | Ends                                                                                                      | Ends                                                                                                                              |
+| The computer restarts                                             | Ends. The drawer lists its terminals again and starts each anew, on its shell and in the folder it was in | Ends. Opening the chat resumes the agent's session                                                                                |
+| The workspace is deleted                                          | Ends                                                                                                      | Ends                                                                                                                              |
 
 - **Quitting does not end these shells on macOS and Linux.** They, and what runs in them, go on
   in the background until the terminal is killed, the shell exits or the computer restarts.
@@ -228,13 +228,13 @@ Terminals follow the app's theme. **Larger text**, **Smaller text** and **Reset 
 The layout is kept in `localStorage`, which all windows of the app share; `terminal-drawer`,
 `terminal-last` and `terminal-panes` are kept apart for each workspace:
 
-| Key | What it holds |
-| --- | --- |
-| `terminal-open` | Which workspaces show their drawer |
-| `terminal-drawer` | The terminals of a drawer, the one shown, their panes and the names the user gave |
-| `terminal-last` | For each pane its last name, folder and shell, and whether a command was at work |
-| `terminal-panes` | The panes of bots' terminals |
-| `terminal-font-size` | The text size, one for all workspaces |
+| Key                  | What it holds                                                                     |
+| -------------------- | --------------------------------------------------------------------------------- |
+| `terminal-open`      | Which workspaces show their drawer                                                |
+| `terminal-drawer`    | The terminals of a drawer, the one shown, their panes and the names the user gave |
+| `terminal-last`      | For each pane its last name, folder and shell, and whether a command was at work  |
+| `terminal-panes`     | The panes of bots' terminals                                                      |
+| `terminal-font-size` | The text size, one for all workspaces                                             |
 
 A terminal is the user's own shell: what is typed there runs with the user's rights, and the approvals,
 folder rules and sandbox that hold the assistant do not apply to it ([Permissions](PERMISSIONS.md)).
@@ -283,19 +283,19 @@ The preload exposes a narrow typed API, `window.terminalAPI` (`src/preload/termi
 window can only name one of the shells found on the computer, or one of the five programs `claude`,
 `codex`, `pi`, `cline` and `opencode`.
 
-| Call | Channel | What it does |
-| --- | --- | --- |
-| `create` | `terminal:create` | Starts a terminal, or shows a session's running one in this window too. Answers with the shell, folder, size and host, the replay, and whether a screen reader runs |
-| `write` | `terminal:write` | Types into a terminal this window shows |
-| `resize` | `terminal:resize` | Gives it this window's size |
-| `kill` | `terminal:kill` | Ends the program, in every window |
-| `detach` | `terminal:detach` | This window stops showing a session's terminal, which runs on |
-| `programs` | `terminal:programs` | The coding agents' programs installed on this computer |
-| `shells` | `terminal:shells` | The names of the shells installed, the user's own first |
-| `locate` | `terminal:locate` | Which of up to 64 paths, taken from a folder, exist |
-| `reveal` | `terminal:reveal` | Shows a file or folder in the file manager |
-| `focus` | `terminal:focus` | Tells main whether a terminal of the window has the focus, for the keys |
-| `onData`, `onExit` | `terminal:data`, `terminal:exit` | Output and the exit of the terminals this window shows |
+| Call               | Channel                          | What it does                                                                                                                                                        |
+| ------------------ | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `create`           | `terminal:create`                | Starts a terminal, or shows a session's running one in this window too. Answers with the shell, folder, size and host, the replay, and whether a screen reader runs |
+| `write`            | `terminal:write`                 | Types into a terminal this window shows                                                                                                                             |
+| `resize`           | `terminal:resize`                | Gives it this window's size                                                                                                                                         |
+| `kill`             | `terminal:kill`                  | Ends the program, in every window                                                                                                                                   |
+| `detach`           | `terminal:detach`                | This window stops showing a session's terminal, which runs on                                                                                                       |
+| `programs`         | `terminal:programs`              | The coding agents' programs installed on this computer                                                                                                              |
+| `shells`           | `terminal:shells`                | The names of the shells installed, the user's own first                                                                                                             |
+| `locate`           | `terminal:locate`                | Which of up to 64 paths, taken from a folder, exist                                                                                                                 |
+| `reveal`           | `terminal:reveal`                | Shows a file or folder in the file manager                                                                                                                          |
+| `focus`            | `terminal:focus`                 | Tells main whether a terminal of the window has the focus, for the keys                                                                                             |
+| `onData`, `onExit` | `terminal:data`, `terminal:exit` | Output and the exit of the terminals this window shows                                                                                                              |
 
 `src/main/ipc/terminal.ts` checks every call (`focus` goes to `src/main/shortcuts.ts`, which only uses
 it to decide whose keys come first):
@@ -428,13 +428,13 @@ A terminal chat the user starts asks first. One a bot opens itself does not ask;
 [Terminals a bot opens](#terminals-a-bot-opens). The main agent can start one either way, or to plan
 only ([Bots](BOTS.md)). How each program is held (`src/main/terminal/bot.ts`):
 
-| Program | Plan only | Ask first | Without asking |
-| --- | --- | --- | --- |
-| Claude Code | `--permission-mode plan` | `--permission-mode default` | `--permission-mode bypassPermissions` |
-| Codex | `-s read-only` | `-a on-request -s workspace-write` | `-a never -s danger-full-access` |
-| OpenCode | Everything denied but its reading tools | `edit`, `bash`, `webfetch` and `websearch` ask | Everything allowed |
-| Pi | Its tools `read`, `grep`, `find` and `ls` only | The app's extension asks before any other tool | The extension does not ask |
-| Cline | `--plan` | `--act --auto-approve false` | `--act --auto-approve true` |
+| Program     | Plan only                                      | Ask first                                      | Without asking                        |
+| ----------- | ---------------------------------------------- | ---------------------------------------------- | ------------------------------------- |
+| Claude Code | `--permission-mode plan`                       | `--permission-mode default`                    | `--permission-mode bypassPermissions` |
+| Codex       | `-s read-only`                                 | `-a on-request -s workspace-write`             | `-a never -s danger-full-access`      |
+| OpenCode    | Everything denied but its reading tools        | `edit`, `bash`, `webfetch` and `websearch` ask | Everything allowed                    |
+| Pi          | Its tools `read`, `grep`, `find` and `ls` only | The app's extension asks before any other tool | The extension does not ask            |
+| Cline       | `--plan`                                       | `--act --auto-approve false`                   | `--act --auto-approve true`           |
 
 In every mode the program may use the app's tools for the bot.
 
@@ -515,25 +515,25 @@ terminals as stopped; a chat that opened one is told so at the next start.
 
 ## Limits
 
-| What | Limit | Source |
-| --- | --- | --- |
-| Terminals open at once in the app, bots' included | 32 | `src/main/terminal/manager.ts` |
-| Terminals a bot opened itself, at work at once | 4 | `src/main/bots/harness.ts` |
-| Output kept to draw again, for each terminal | The last MiB, cut back to three quarters when full | `src/main/terminal/manager.ts`, `src/main/daemon/agents.ts` |
-| Kept by the daemon for the app, in all | 32 MiB | `src/main/daemon/agents.ts` |
-| Scrollback of a terminal | 10,000 lines | `live.ts` |
-| Marked commands held, for each terminal | 500 | `track.ts` |
-| **Recent Commands** | 200 commands and 200 folders | `Recent.tsx` |
-| Match counter of **Find** | `1000+` from 1,000 matches | `Find.tsx` |
-| Words of a line looked up for file links | 64 | `links.ts`, `src/main/ipc/terminal.ts` |
-| Output put in the chat by **Ask in Chat** | The last 20,000 characters | `ask.ts` |
-| Name of a terminal | 64 characters | `Row.tsx` |
-| Text size | 8 to 32, 12 at first | `size.ts` |
-| Size of a terminal | 1 to 1000 columns and rows | `src/main/ipc/terminal.ts` |
-| One write from a window | 1 MiB | `src/main/ipc/terminal.ts` |
-| Wait for the login shell's environment | 5 seconds, asked again after 60 seconds, then twice as long each time | `src/main/terminal/environment.ts` |
-| Notice for a command that ended | From 30 seconds on | `live.ts` |
-| Dictation | Ends after 2.5 seconds of silence, dropped after 10 seconds with nothing heard | `src/renderer/src/pages/home/hooks/useSilence.ts` |
+| What                                              | Limit                                                                          | Source                                                      |
+| ------------------------------------------------- | ------------------------------------------------------------------------------ | ----------------------------------------------------------- |
+| Terminals open at once in the app, bots' included | 32                                                                             | `src/main/terminal/manager.ts`                              |
+| Terminals a bot opened itself, at work at once    | 4                                                                              | `src/main/bots/harness.ts`                                  |
+| Output kept to draw again, for each terminal      | The last MiB, cut back to three quarters when full                             | `src/main/terminal/manager.ts`, `src/main/daemon/agents.ts` |
+| Kept by the daemon for the app, in all            | 32 MiB                                                                         | `src/main/daemon/agents.ts`                                 |
+| Scrollback of a terminal                          | 10,000 lines                                                                   | `live.ts`                                                   |
+| Marked commands held, for each terminal           | 500                                                                            | `track.ts`                                                  |
+| **Recent Commands**                               | 200 commands and 200 folders                                                   | `Recent.tsx`                                                |
+| Match counter of **Find**                         | `1000+` from 1,000 matches                                                     | `Find.tsx`                                                  |
+| Words of a line looked up for file links          | 64                                                                             | `links.ts`, `src/main/ipc/terminal.ts`                      |
+| Output put in the chat by **Ask in Chat**         | The last 20,000 characters                                                     | `ask.ts`                                                    |
+| Name of a terminal                                | 64 characters                                                                  | `Row.tsx`                                                   |
+| Text size                                         | 8 to 32, 12 at first                                                           | `size.ts`                                                   |
+| Size of a terminal                                | 1 to 1000 columns and rows                                                     | `src/main/ipc/terminal.ts`                                  |
+| One write from a window                           | 1 MiB                                                                          | `src/main/ipc/terminal.ts`                                  |
+| Wait for the login shell's environment            | 5 seconds, asked again after 60 seconds, then twice as long each time          | `src/main/terminal/environment.ts`                          |
+| Notice for a command that ended                   | From 30 seconds on                                                             | `live.ts`                                                   |
+| Dictation                                         | Ends after 2.5 seconds of silence, dropped after 10 seconds with nothing heard | `src/renderer/src/pages/home/hooks/useSilence.ts`           |
 
 Files named without a folder are in `src/renderer/src/pages/home/terminal`.
 
@@ -614,20 +614,20 @@ Proposals and open work are in the [roadmap](roadmap/TERMINAL.md).
 
 ## Implementation reference
 
-| Path | What is there |
-| --- | --- |
-| `src/main/terminal/manager.ts` | `PtyManager`: terminals, viewers, the replay, batches, shutdown, taking programs on from the daemon |
-| `src/main/terminal/shell.ts`, `environment.ts`, `login.ts`, `internal.ts` | The shells found, and the environment a terminal starts with |
-| `src/main/terminal/integrate.ts`, `resources/terminal/zsh`, `resources/terminal/bash` | Shell integration |
-| `src/main/terminal/locate.ts`, `screen.ts` | The files a line names; a terminal's screen as text |
-| `src/main/terminal/bot.ts`, `listen.ts`, `codex.ts`, `pi.ts`, `opencode.ts`, `cline.ts`, `extension.ts` | How a bot's program starts and how its turns are heard |
-| `src/main/terminal/handed.ts`, `continued.ts`, `allowed.ts`, `leftover.ts`, `adopt.ts` | Messages handed to a program, Claude Code's held turn end and ask rules, leftover files, programs taken on again |
-| `src/main/bots/engines/terminal.ts` | `TerminalChats`: the work of terminal chats, typing, pause, what closes a program |
-| `src/main/bots/tools/terminal.ts`, `src/shared/splits/bots.ts` | The bot's `terminal` tool and its two functions |
-| `src/main/daemon/agents.ts`, `client.ts`, `pty.ts` | The agents daemon and the app's side of it |
-| `src/main/ipc/terminal.ts`, `src/preload/terminal.ts`, `src/shared/terminal.ts` | The IPC handlers, the preload API and its types |
-| `src/main/shortcuts.ts`, `src/shared/app_types.ts` | Whose keys come first; the `SHORTCUTS` entries with `area: 'terminal'` |
-| `src/renderer/src/pages/home/terminal` | The window's side |
+| Path                                                                                                    | What is there                                                                                                    |
+| ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `src/main/terminal/manager.ts`                                                                          | `PtyManager`: terminals, viewers, the replay, batches, shutdown, taking programs on from the daemon              |
+| `src/main/terminal/shell.ts`, `environment.ts`, `login.ts`, `internal.ts`                               | The shells found, and the environment a terminal starts with                                                     |
+| `src/main/terminal/integrate.ts`, `resources/terminal/zsh`, `resources/terminal/bash`                   | Shell integration                                                                                                |
+| `src/main/terminal/locate.ts`, `screen.ts`                                                              | The files a line names; a terminal's screen as text                                                              |
+| `src/main/terminal/bot.ts`, `listen.ts`, `codex.ts`, `pi.ts`, `opencode.ts`, `cline.ts`, `extension.ts` | How a bot's program starts and how its turns are heard                                                           |
+| `src/main/terminal/handed.ts`, `continued.ts`, `allowed.ts`, `leftover.ts`, `adopt.ts`                  | Messages handed to a program, Claude Code's held turn end and ask rules, leftover files, programs taken on again |
+| `src/main/bots/engines/terminal.ts`                                                                     | `TerminalChats`: the work of terminal chats, typing, pause, what closes a program                                |
+| `src/main/bots/tools/terminal.ts`, `src/shared/splits/bots.ts`                                          | The bot's `terminal` tool and its two functions                                                                  |
+| `src/main/daemon/agents.ts`, `client.ts`, `pty.ts`                                                      | The agents daemon and the app's side of it                                                                       |
+| `src/main/ipc/terminal.ts`, `src/preload/terminal.ts`, `src/shared/terminal.ts`                         | The IPC handlers, the preload API and its types                                                                  |
+| `src/main/shortcuts.ts`, `src/shared/app_types.ts`                                                      | Whose keys come first; the `SHORTCUTS` entries with `area: 'terminal'`                                           |
+| `src/renderer/src/pages/home/terminal`                                                                  | The window's side                                                                                                |
 
 In the window's folder: `live.ts` holds one terminal (xterm, its link to the pty, and what the interface
 shows of it); `Shells.tsx` and `Drawer.tsx` the drawers and their list; `Terminal.tsx`, `Pane.tsx`,

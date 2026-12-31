@@ -23,11 +23,11 @@ No chat app ships with the app: neither bundled plugin has a channel. A chat app
 
 The plugins registry behind the catalogue has three plugins with a channel in its source. Which of them the catalogue offers, and in which version, is decided by what is registered there, not by the app; the plugin's own description in the catalogue is the reference.
 
-| Chat app | Account it uses | What its script passes on | Places it reports |
-| --- | --- | --- | --- |
-| Telegram | A Telegram bot you create, by its bot token | Text messages to the bot, direct or in a group | None |
-| Discord | A Discord bot you create, by its bot token | Direct messages and, in a server, messages that mention the bot | The server channels the bot may write in |
-| WhatsApp | Your own WhatsApp account as a linked device, through an unofficial library | Direct messages and your chat with yourself, never groups | None |
+| Chat app | Account it uses                                                             | What its script passes on                                       | Places it reports                        |
+| -------- | --------------------------------------------------------------------------- | --------------------------------------------------------------- | ---------------------------------------- |
+| Telegram | A Telegram bot you create, by its bot token                                 | Text messages to the bot, direct or in a group                  | None                                     |
+| Discord  | A Discord bot you create, by its bot token                                  | Direct messages and, in a server, messages that mention the bot | The server channels the bot may write in |
+| WhatsApp | Your own WhatsApp account as a linked device, through an unofficial library | Direct messages and your chat with yourself, never groups       | None                                     |
 
 - Telegram holds messages for a bot that is not connected, so one written while the app was closed can arrive late (see [Messages in](#messages-in)). Discord keeps nothing for a bot that is not connected: what is written while the app is closed never arrives.
 - Telegram sets the "/" menu per conversation. Discord registers `/link` and the three commands as slash commands for everyone, and keeps them when a person is unlinked. WhatsApp has no such menu.
@@ -45,12 +45,12 @@ A saved value never returns to the window: a set field shows **Change** in place
 
 **Status** shows one of these, followed by "It contacts …" with the hosts the plugin declares:
 
-| Status | Meaning |
-| --- | --- |
-| "Off. Save the settings below, then switch it on." | The channel is switched off |
-| "Connecting." | The script runs and has not connected yet |
-| "Connected as …" | Ready; the account name comes from the script |
-| An error text | The script reported an error or exited, or a required field is missing ("Set "…" first.") |
+| Status                                             | Meaning                                                                                   |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| "Off. Save the settings below, then switch it on." | The channel is switched off                                                               |
+| "Connecting."                                      | The script runs and has not connected yet                                                 |
+| "Connected as …"                                   | Ready; the account name comes from the script                                             |
+| An error text                                      | The script reported an error or exited, or a required field is missing ("Set "…" first.") |
 
 A switched-on channel starts with the app and stops when the app quits. A script that exits is started again after 2 seconds, then after twice as long each time, up to 60 seconds; the wait starts over once it has connected. Saving a field while the channel is on restarts it. A channel also restarts when its plugin is updated to another version, and stops when the plugin is switched off or uninstalled.
 
@@ -87,13 +87,13 @@ How bots run is in [BOTS.md](BOTS.md).
 
 A command must be the whole message.
 
-| Command | What it does |
-| --- | --- |
-| `/link <code>` | Links the sender. Read as a command only from a sender who is not linked yet |
-| `/new` | Starts another chat. The assistant's channel goes back to the Personal workspace ("Started a new chat in the Personal workspace."); a bot's channel answers "Started a new chat." Work the old chat handed to bots goes on and is reported in the new chat |
-| `/stop` | Cancels what is at work in every chat of the channel, the chats `/new` ended and those in sealed cases included. Answers "Stopped." or "Nothing is at work." The message that was at work gets no answer of its own |
-| `/help` | Sends the greeting and the three commands with their descriptions |
-| `/start` | Sends the greeting: where the assistant works and which other workspaces there are, or which bot answers |
+| Command        | What it does                                                                                                                                                                                                                                               |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/link <code>` | Links the sender. Read as a command only from a sender who is not linked yet                                                                                                                                                                               |
+| `/new`         | Starts another chat. The assistant's channel goes back to the Personal workspace ("Started a new chat in the Personal workspace."); a bot's channel answers "Started a new chat." Work the old chat handed to bots goes on and is reported in the new chat |
+| `/stop`        | Cancels what is at work in every chat of the channel, the chats `/new` ended and those in sealed cases included. Answers "Stopped." or "Nothing is at work." The message that was at work gets no answer of its own                                        |
+| `/help`        | Sends the greeting and the three commands with their descriptions                                                                                                                                                                                          |
+| `/start`       | Sends the greeting: where the assistant works and which other workspaces there are, or which bot answers                                                                                                                                                   |
 
 `/new`, `/stop` and `/help` are sent to the chat app as the "/" menu, with descriptions in the app's language. A conversation gets the menu when its sender links and again each time the channel connects. The menu is taken away when a person is unlinked and no other linked person uses that conversation.
 
@@ -169,11 +169,11 @@ This happens only while the channel is connected and you are still linked; other
 
 The `channels` tool lets an agent write without anyone having written first. Bots have its three actions as separate tools.
 
-| Action | Bot tool | What it does | Counts as |
-| --- | --- | --- | --- |
-| `list` | `channel_list` ("List channels") | Every channel with its id, chat app, account and state | Read |
-| `state` | `channel_state` ("Channel state") | One channel: switched on or not, state, error, the linked people with the conversation that reaches each, and its places | Read |
-| `send` | `channel_send` ("Send to channel") | Sends a text to a linked person's conversation or to a place | External effect |
+| Action  | Bot tool                           | What it does                                                                                                             | Counts as       |
+| ------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | --------------- |
+| `list`  | `channel_list` ("List channels")   | Every channel with its id, chat app, account and state                                                                   | Read            |
+| `state` | `channel_state` ("Channel state")  | One channel: switched on or not, state, error, the linked people with the conversation that reaches each, and its places | Read            |
+| `send`  | `channel_send` ("Send to channel") | Sends a text to a linked person's conversation or to a place                                                             | External effect |
 
 Rules of `send`:
 
@@ -188,14 +188,14 @@ Who has the tool: every main chat (tool group **Channels**), the assistant's bac
 
 These rows exist for a chat app's first channel, in the Channels window only. An added channel has none of them: its bot answers with what the bot has.
 
-| Row | What it sets | Unset |
-| --- | --- | --- |
-| **Harness** | A coding agent, such as Claude Code, that answers in place of the model. Only coding agents that offer models are listed | A model answers |
-| **Model** | The model the chat answers on. No effort level can be chosen here | The default model |
-| **Permissions** | With a harness: **The agent's own**, **Ask first** or **Allow edits and commands** | The agent's own |
-| **Skills** | The skills the chat may load. With none picked the chat has no skill tool | All |
-| **Allowed tools** | The built-in tools the chat may use, from the main chat's list. The skill tool follows the skills picked | All |
-| **MCP tools** | The MCP tools the chat may use. Shown only when MCP servers exist | All |
+| Row               | What it sets                                                                                                             | Unset             |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------ | ----------------- |
+| **Harness**       | A coding agent, such as Claude Code, that answers in place of the model. Only coding agents that offer models are listed | A model answers   |
+| **Model**         | The model the chat answers on. No effort level can be chosen here                                                        | The default model |
+| **Permissions**   | With a harness: **The agent's own**, **Ask first** or **Allow edits and commands**                                       | The agent's own   |
+| **Skills**        | The skills the chat may load. With none picked the chat has no skill tool                                                | All               |
+| **Allowed tools** | The built-in tools the chat may use, from the main chat's list. The skill tool follows the skills picked                 | All               |
+| **MCP tools**     | The MCP tools the chat may use. Shown only when MCP servers exist                                                        | All               |
 
 - A channel answers on a harness or on a model, never both: picking a harness clears the model.
 - In a sealed case the harness is not used; a model answers there.
@@ -210,11 +210,11 @@ Coding agents are described in [CODING.md](CODING.md), skills in [SKILLS.md](SKI
 
 The **Channels** button in the sidebar footer opens a window of its own, titled "Channels". A second click brings the open window forward. While the app is locked, the main window is shown instead. The window opens at 1240 by 760, is at least 900 by 480, and its three parts are resized by dragging; the widths are kept.
 
-| Part | What it holds |
-| --- | --- |
-| **Channels** (left, 200 to 420 pixels wide) | Every channel with its chat app's name and, below, its bot's name or else its account. The **New channel** button (+) opens a menu with "Another … account" for each installed chat app. At the bottom, **Open plugins** and **Settings** open the plugin catalogue and **Settings › Channels** in the main window |
-| **Settings** (middle) | The picked channel: name, description and switch; **Status**, the plugin's fields, **Add to a group or server**, **How to get these**, **Link a phone**, the linked people with **Unlink**, and on an added channel **Remove this channel**. Then **Harness**, **Model** and **Permissions** for a first channel, or **Bot** for an added one, and "Another … account" with **Add**. A first channel also has the section **Tools** with **Skills**, **Allowed tools** and **MCP tools** |
-| **Session History** (right) | The channel's chats, read-only: the newest open, the ones `/new` ended folded below with their start date. Empty: "No chats yet" |
+| Part                                        | What it holds                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Channels** (left, 200 to 420 pixels wide) | Every channel with its chat app's name and, below, its bot's name or else its account. The **New channel** button (+) opens a menu with "Another … account" for each installed chat app. At the bottom, **Open plugins** and **Settings** open the plugin catalogue and **Settings › Channels** in the main window                                                                                                                                                                       |
+| **Settings** (middle)                       | The picked channel: name, description and switch; **Status**, the plugin's fields, **Add to a group or server**, **How to get these**, **Link a phone**, the linked people with **Unlink**, and on an added channel **Remove this channel**. Then **Harness**, **Model** and **Permissions** for a first channel, or **Bot** for an added one, and "Another … account" with **Add**. A first channel also has the section **Tools** with **Skills**, **Allowed tools** and **MCP tools** |
+| **Session History** (right)                 | The channel's chats, read-only: the newest open, the ones `/new` ended folded below with their start date. Empty: "No chats yet"                                                                                                                                                                                                                                                                                                                                                         |
 
 With no channel plugin installed the window shows "No channel is installed" and **Open plugins**. The window has no pages of its own: a link in a chat shown there opens in the browser pane of the main window. The chat list holds the channel's chats in every workspace that is neither sealed nor missing; chats a channel had in a sealed case are not listed.
 
@@ -234,21 +234,21 @@ What tells a channel's chats apart is the channel's record in `~/.kucedr/setting
 
 ## Limits
 
-| Limit | Value |
-| --- | --- |
-| Link code | 6 digits, valid 10 minutes, dropped after 5 wrong codes, one pending per channel |
-| Messages per sender and channel | 20 a minute |
-| Longest incoming message | 8,000 characters |
-| Oldest message answered | 15 minutes |
-| Message ids remembered per channel | 200 |
-| Workspace moves for one message | 10 |
-| Typing sign | Every 4 seconds while a run works |
-| Restart of a script that exited | After 2 seconds, doubling up to 60 seconds |
-| Wait for a starting channel at app start | Up to 10 seconds |
-| Longest outgoing piece | `limits.text` of the plugin, between 100 and 100,000 characters |
-| Places a script can report | 1,000 |
-| Channels per plugin | 1 from the plugin; any number added in the app |
-| Channels of one chat app per bot | 1 |
+| Limit                                    | Value                                                                            |
+| ---------------------------------------- | -------------------------------------------------------------------------------- |
+| Link code                                | 6 digits, valid 10 minutes, dropped after 5 wrong codes, one pending per channel |
+| Messages per sender and channel          | 20 a minute                                                                      |
+| Longest incoming message                 | 8,000 characters                                                                 |
+| Oldest message answered                  | 15 minutes                                                                       |
+| Message ids remembered per channel       | 200                                                                              |
+| Workspace moves for one message          | 10                                                                               |
+| Typing sign                              | Every 4 seconds while a run works                                                |
+| Restart of a script that exited          | After 2 seconds, doubling up to 60 seconds                                       |
+| Wait for a starting channel at app start | Up to 10 seconds                                                                 |
+| Longest outgoing piece                   | `limits.text` of the plugin, between 100 and 100,000 characters                  |
+| Places a script can report               | 1,000                                                                            |
+| Channels per plugin                      | 1 from the plugin; any number added in the app                                   |
+| Channels of one chat app per bot         | 1                                                                                |
 
 - A channel carries text only: no voice notes, files, pictures or formatted text, in either direction.
 - Nothing answers while the app is closed. Whether a message written then arrives later depends on the chat app.
@@ -267,28 +267,28 @@ plugins/<id>/
 
 The plugin kind is `channels`; the plugin's manifest is described in [plugins/manifest.md](plugins/manifest.md). `channels/manifest.json` is checked when the plugin is installed, and an invalid one fails the install. At run time a manifest that cannot be read leaves the channel out of the list. Unknown keys are rejected.
 
-| Field | Meaning |
-| --- | --- |
-| `title`, `description`, `version` | `title` and `description` are shown in the app; `description` has at most 1,024 characters. `version` is a semver version |
-| `entry` | The script, as a relative path inside `channels/`. The file must exist |
-| `hosts` | The hosts the script contacts, at least one. Shown in the **Status** row and in **Settings › Privacy** under "Configured data destinations". It is a declaration for the user to read, not a network filter |
-| `carries` | `["text"]`; no other value is accepted |
-| `limits.text` | The longest message the chat app takes, a whole number from 100 to 100,000 |
-| `setup` | Optional `https://` page that explains how to get the settings |
-| `settings.inputSchema` | Optional. String properties with `title`, `description` and `format`, and a `required` list. `"format": "password"` makes a field secret. See [plugins/settings.md](plugins/settings.md) |
+| Field                             | Meaning                                                                                                                                                                                                     |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `title`, `description`, `version` | `title` and `description` are shown in the app; `description` has at most 1,024 characters. `version` is a semver version                                                                                   |
+| `entry`                           | The script, as a relative path inside `channels/`. The file must exist                                                                                                                                      |
+| `hosts`                           | The hosts the script contacts, at least one. Shown in the **Status** row and in **Settings › Privacy** under "Configured data destinations". It is a declaration for the user to read, not a network filter |
+| `carries`                         | `["text"]`; no other value is accepted                                                                                                                                                                      |
+| `limits.text`                     | The longest message the chat app takes, a whole number from 100 to 100,000                                                                                                                                  |
+| `setup`                           | Optional `https://` page that explains how to get the settings                                                                                                                                              |
+| `settings.inputSchema`            | Optional. String properties with `title`, `description` and `format`, and a `required` list. `"format": "password"` makes a field secret. See [plugins/settings.md](plugins/settings.md)                    |
 
 The script runs in a utility process of its own, started from the `channels/` folder when the channel is switched on, with a reduced environment (path, home, user, locale, terminal and temp variables, and the Windows basics). Every added channel has its own process. The script talks to the app through `process.parentPort`: it posts events and receives commands as the `data` of each message.
 
-| Direction | Message |
-| --- | --- |
-| app → script | `{ type: 'start', settings }` |
-| app → script | `{ type: 'send', conversation, text, reply? }` |
-| app → script | `{ type: 'typing', conversation }` |
-| app → script | `{ type: 'menu', conversation, commands: [{ command, description }] }` |
-| app → script | `{ type: 'stop' }` |
-| script → app | `{ type: 'ready', account?, invite? }` |
-| script → app | `{ type: 'status', state: 'starting' \| 'error', error? }` |
-| script → app | `{ type: 'places', places: [{ id, name, group? }] }` |
+| Direction    | Message                                                                                                                  |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| app → script | `{ type: 'start', settings }`                                                                                            |
+| app → script | `{ type: 'send', conversation, text, reply? }`                                                                           |
+| app → script | `{ type: 'typing', conversation }`                                                                                       |
+| app → script | `{ type: 'menu', conversation, commands: [{ command, description }] }`                                                   |
+| app → script | `{ type: 'stop' }`                                                                                                       |
+| script → app | `{ type: 'ready', account?, invite? }`                                                                                   |
+| script → app | `{ type: 'status', state: 'starting' \| 'error', error? }`                                                               |
+| script → app | `{ type: 'places', places: [{ id, name, group? }] }`                                                                     |
 | script → app | `{ type: 'message', id, conversation: { id, kind: 'direct' \| 'group' }, sender: { id, name? }, text, at?, forwarded? }` |
 
 - `start` carries the saved settings of that channel, secrets included.
@@ -312,22 +312,22 @@ The script passes on every text message it gets. It does not know who is linked.
 
 ## Implementation reference
 
-| Path | What it holds |
-| --- | --- |
-| `src/shared/channel.ts` | Types of a channel, its picks, and the messages between app and script; the link code's lifetime |
-| `src/main/channels/read.ts`, `list.ts` | The manifest schema; the channels of the enabled plugins |
-| `src/main/channels/start.ts`, `stop.ts`, `sync.ts`, `running.ts` | The script's process, its state and restart |
-| `src/main/channels/store.ts`, `record.ts` | The saved record of each channel |
-| `src/main/channels/receive.ts`, `code.ts`, `unlink.ts` | Incoming messages, limits, commands, linking and unlinking |
-| `src/main/channels/converse.ts`, `place.ts`, `case.ts`, `note.ts` | The assistant's chat, its workspace and its sealed-case chats |
-| `src/main/channels/talk.ts`, `bot.ts` | The chat of an added channel with its bot |
-| `src/main/channels/forward.ts`, `deliver.ts`, `reader.ts`, `report.ts` | Answers and reports on their way out |
-| `src/main/channels/commands.ts`, `menu.ts`, `hello.ts`, `brief.ts`, `forwarded.ts` | The commands, the "/" menu, the greeting and what the agent is told |
-| `src/main/channels/add.ts`, `remove.ts`, `picks.ts`, `places.ts`, `state.ts` | Added channels, picks, places and what the windows are shown |
-| `src/main/ipc/channels.ts` | The handlers behind the window and the Settings page |
-| `src/main/agent/tools/system/channels.ts`, `src/shared/splits/channels.ts` | The `channels` tool and its three bot tools |
-| `src/main/agent/tools/system/workspace.ts` | The `workspace` tool with `switch` |
-| `src/main/agent/agent.ts`, `src/main/agent/coded.ts`, `src/main/bots/harness.ts` | How a channel's chat runs for the assistant, on a coding agent and for a bot |
-| `src/main/channels_window.ts`, `src/renderer/src/Channels.tsx`, `src/renderer/src/pages/channels/` | The Channels window |
-| `src/renderer/src/pages/settings/pages/channels/Page.tsx` | **Settings › Channels** |
-| `src/main/plugins/plugins_validate_contents.ts`, `uninstall.ts` | The manifest check at install; what uninstalling does to channels |
+| Path                                                                                               | What it holds                                                                                    |
+| -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `src/shared/channel.ts`                                                                            | Types of a channel, its picks, and the messages between app and script; the link code's lifetime |
+| `src/main/channels/read.ts`, `list.ts`                                                             | The manifest schema; the channels of the enabled plugins                                         |
+| `src/main/channels/start.ts`, `stop.ts`, `sync.ts`, `running.ts`                                   | The script's process, its state and restart                                                      |
+| `src/main/channels/store.ts`, `record.ts`                                                          | The saved record of each channel                                                                 |
+| `src/main/channels/receive.ts`, `code.ts`, `unlink.ts`                                             | Incoming messages, limits, commands, linking and unlinking                                       |
+| `src/main/channels/converse.ts`, `place.ts`, `case.ts`, `note.ts`                                  | The assistant's chat, its workspace and its sealed-case chats                                    |
+| `src/main/channels/talk.ts`, `bot.ts`                                                              | The chat of an added channel with its bot                                                        |
+| `src/main/channels/forward.ts`, `deliver.ts`, `reader.ts`, `report.ts`                             | Answers and reports on their way out                                                             |
+| `src/main/channels/commands.ts`, `menu.ts`, `hello.ts`, `brief.ts`, `forwarded.ts`                 | The commands, the "/" menu, the greeting and what the agent is told                              |
+| `src/main/channels/add.ts`, `remove.ts`, `picks.ts`, `places.ts`, `state.ts`                       | Added channels, picks, places and what the windows are shown                                     |
+| `src/main/ipc/channels.ts`                                                                         | The handlers behind the window and the Settings page                                             |
+| `src/main/agent/tools/system/channels.ts`, `src/shared/splits/channels.ts`                         | The `channels` tool and its three bot tools                                                      |
+| `src/main/agent/tools/system/workspace.ts`                                                         | The `workspace` tool with `switch`                                                               |
+| `src/main/agent/agent.ts`, `src/main/agent/coded.ts`, `src/main/bots/harness.ts`                   | How a channel's chat runs for the assistant, on a coding agent and for a bot                     |
+| `src/main/channels_window.ts`, `src/renderer/src/Channels.tsx`, `src/renderer/src/pages/channels/` | The Channels window                                                                              |
+| `src/renderer/src/pages/settings/pages/channels/Page.tsx`                                          | **Settings › Channels**                                                                          |
+| `src/main/plugins/plugins_validate_contents.ts`, `uninstall.ts`                                    | The manifest check at install; what uninstalling does to channels                                |

@@ -27,13 +27,13 @@ How plugins are installed, enabled and removed is in [Plugins](PLUGINS.md) and [
 
 ## Opening an app
 
-| Place | What it does |
-| --- | --- |
-| **Settings › Apps**, **Open** on a card | Opens the app in its own mode. |
-| The app's page in Settings | **Open**, and **Open in window** for an app with mode `both`. |
-| Slash menu of the prompt, group **Apps** | One entry per app. In the bots window only apps with mode `window` are listed. |
-| Command menu, category **Apps** | One entry per app, with its icon and description. |
-| A plugin's page in **Settings › Plugins**, section **Apps** | Links to the app's page. |
+| Place                                                       | What it does                                                                   |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| **Settings › Apps**, **Open** on a card                     | Opens the app in its own mode.                                                 |
+| The app's page in Settings                                  | **Open**, and **Open in window** for an app with mode `both`.                  |
+| Slash menu of the prompt, group **Apps**                    | One entry per app. In the bots window only apps with mode `window` are listed. |
+| Command menu, category **Apps**                             | One entry per app, with its icon and description.                              |
+| A plugin's page in **Settings › Plugins**, section **Apps** | Links to the app's page.                                                       |
 
 The **Apps** group of the slash menu also lists **Browser** and, outside the bots window, **Terminal**. Those are parts of Kucedr, not apps.
 
@@ -43,19 +43,31 @@ Opening an app whose window is already open brings that window to the front. The
 
 The optional top-level `mode` of the app's `manifest.json` (or `kucedr.mode` in `package.json`) decides where it opens:
 
-| `mode` | Opens | Window settings |
-| --- | --- | --- |
-| `extension` (default) | Inside the main window, in place of the chat on Home | Not used |
-| `window` | In its own desktop window | The `window` section |
-| `both` | Inside the main window; **Open in window** on the app's page opens its own window | The `window` section |
+| `mode`                | Opens                                                                             | Window settings      |
+| --------------------- | --------------------------------------------------------------------------------- | -------------------- |
+| `extension` (default) | Inside the main window, in place of the chat on Home                              | Not used             |
+| `window`              | In its own desktop window                                                         | The `window` section |
+| `both`                | Inside the main window; **Open in window** on the app's page opens its own window | The `window` section |
 
 ```json
 {
 	"title": "Tetris",
 	"description": "Stack falling tetrominoes, clear lines and level up to chiptune music.",
 	"mode": "window",
-	"metadata": { "version": "1.0.0", "category": "games", "entry": "index.html", "image": "icon.svg" },
-	"window": { "width": 420, "height": 620, "resizable": false, "maximizable": false, "transparent": false, "titleBarStyle": "hidden" }
+	"metadata": {
+		"version": "1.0.0",
+		"category": "games",
+		"entry": "index.html",
+		"image": "icon.svg"
+	},
+	"window": {
+		"width": 420,
+		"height": 620,
+		"resizable": false,
+		"maximizable": false,
+		"transparent": false,
+		"titleBarStyle": "hidden"
+	}
 }
 ```
 
@@ -90,14 +102,14 @@ The app gets a desktop window with the size and frame its manifest asks for. Ins
 
 An app window loads the same preload script as the main window, so the same objects exist on `window`. The main process checks who is calling and refuses most calls from an app.
 
-| Area | From an app in its own window |
-| --- | --- |
-| Its own data: `window.app.getAppStoreValue`, `setAppStoreValue`, `deleteAppStoreValue`, `readAppStoreFile`, `writeAppStoreFile`, `deleteAppStoreFile` | Allowed. The app ID comes from the calling window, never from an argument, so an app reaches only its own data. |
-| Models: `window.models` (`text`, `embedding`, `image`, `sound`, `video`, `voice`, `transcribe`) | Allowed: generate and stream text, make embeddings, pictures, sounds, videos and speech, transcribe audio, and read which provider, model and options are selected. Changing a selection is refused. |
-| Look: theme and colours, language, font, zoom | Reading is allowed, and the app is told when the theme changes. Changing is refused. |
-| Its window: `window.win.setNavigationBarOptions`, `onNavigationBarButtonClick` | Allowed (see below). |
-| Workspace files: `window.agent.listWorkspaceFiles`, `readWorkspaceFile`, `writeWorkspaceFile` and the other workspace file calls | Refused, except for the bundled Notes app. |
-| Settings, chats, bots, tasks, plugins, skills, MCP servers, the terminal, coding agents and the other privileged calls | Refused. |
+| Area                                                                                                                                                  | From an app in its own window                                                                                                                                                                        |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Its own data: `window.app.getAppStoreValue`, `setAppStoreValue`, `deleteAppStoreValue`, `readAppStoreFile`, `writeAppStoreFile`, `deleteAppStoreFile` | Allowed. The app ID comes from the calling window, never from an argument, so an app reaches only its own data.                                                                                      |
+| Models: `window.models` (`text`, `embedding`, `image`, `sound`, `video`, `voice`, `transcribe`)                                                       | Allowed: generate and stream text, make embeddings, pictures, sounds, videos and speech, transcribe audio, and read which provider, model and options are selected. Changing a selection is refused. |
+| Look: theme and colours, language, font, zoom                                                                                                         | Reading is allowed, and the app is told when the theme changes. Changing is refused.                                                                                                                 |
+| Its window: `window.win.setNavigationBarOptions`, `onNavigationBarButtonClick`                                                                        | Allowed (see below).                                                                                                                                                                                 |
+| Workspace files: `window.agent.listWorkspaceFiles`, `readWorkspaceFile`, `writeWorkspaceFile` and the other workspace file calls                      | Refused, except for the bundled Notes app.                                                                                                                                                           |
+| Settings, chats, bots, tasks, plugins, skills, MCP servers, the terminal, coding agents and the other privileged calls                                | Refused.                                                                                                                                                                                             |
 
 Model calls use the providers and keys set up in Kucedr, so they count as your own use and are billed like any other call to that provider or to your Kucedr account. A generated picture, sound, video or voice file is also saved in the Library of the default workspace, as when the assistant makes one. Text passed to `window.models.voice.synthesize` is cut at 4,096 characters.
 
@@ -111,11 +123,11 @@ A window app can ask its window to draw a bar above the page: `window.win.setNav
 
 Every app has a private store and a private files folder that Kucedr keeps in its data folder, not in the plugin:
 
-| Location | Contents |
-| --- | --- |
-| `~/.kucedr/apps/<id>/data/store.json` | The app's key/value store |
-| `~/.kucedr/apps/<id>/data/files/` | The app's files |
-| `~/.kucedr/apps/<id>/window.json` | Window settings the user changed (see [Window settings](#window-settings)) |
+| Location                              | Contents                                                                   |
+| ------------------------------------- | -------------------------------------------------------------------------- |
+| `~/.kucedr/apps/<id>/data/store.json` | The app's key/value store                                                  |
+| `~/.kucedr/apps/<id>/data/files/`     | The app's files                                                            |
+| `~/.kucedr/apps/<id>/window.json`     | Window settings the user changed (see [Window settings](#window-settings)) |
 
 Kucedr run from the repository uses `~/.kucedr_debug` instead of `~/.kucedr`.
 
@@ -132,19 +144,19 @@ Kucedr run from the repository uses `~/.kucedr_debug` instead of `~/.kucedr`.
 
 A `window` or `both` app opens with the values of its manifest's `window` section. What the manifest leaves out comes from Kucedr's defaults:
 
-| Manifest key | Label in Settings | Default | Allowed |
-| --- | --- | --- | --- |
-| `width` | **Default width (px)** | 820 | Whole number from 1 to 32768 |
-| `height` | **Default height (px)** | 640 | Whole number from 1 to 32768 |
-| `minWidth` | **Minimum width (px)** | 620 | Whole number from 1 to 32768, not above the width |
-| `minHeight` | **Minimum height (px)** | 480 | Whole number from 1 to 32768, not above the height |
-| `resizable` | **Allow resizing** | on | on, off |
-| `maximizable` | **Allow maximizing** | on | on, off |
-| `frame` | **Show system frame** | on | on, off |
-| `transparent` | **Transparent background** | on | on, off |
-| `alwaysOnTop` | **Always on top** | off | on, off |
-| `type` | **Window type** | `normal` | `normal`, `panel` (macOS), `toolbar` (Windows, Linux) |
-| `titleBarStyle` | **Title bar style (macOS)** | `default` | `hidden`, `hiddenInset`, `default` |
+| Manifest key    | Label in Settings           | Default   | Allowed                                               |
+| --------------- | --------------------------- | --------- | ----------------------------------------------------- |
+| `width`         | **Default width (px)**      | 820       | Whole number from 1 to 32768                          |
+| `height`        | **Default height (px)**     | 640       | Whole number from 1 to 32768                          |
+| `minWidth`      | **Minimum width (px)**      | 620       | Whole number from 1 to 32768, not above the width     |
+| `minHeight`     | **Minimum height (px)**     | 480       | Whole number from 1 to 32768, not above the height    |
+| `resizable`     | **Allow resizing**          | on        | on, off                                               |
+| `maximizable`   | **Allow maximizing**        | on        | on, off                                               |
+| `frame`         | **Show system frame**       | on        | on, off                                               |
+| `transparent`   | **Transparent background**  | on        | on, off                                               |
+| `alwaysOnTop`   | **Always on top**           | off       | on, off                                               |
+| `type`          | **Window type**             | `normal`  | `normal`, `panel` (macOS), `toolbar` (Windows, Linux) |
+| `titleBarStyle` | **Title bar style (macOS)** | `default` | `hidden`, `hiddenInset`, `default`                    |
 
 A manifest that gives a size smaller than the default minimum, and no minimum of its own, gets its size as the minimum. On macOS, a title bar style other than `default` puts the window buttons 16 px from the left and 17 px from the top, over the app's page.
 
@@ -159,25 +171,25 @@ The user changes these on the app's page, section **App settings** ("Changes app
 
 All seventeen are in `resources/plugins/bootstrap/apps/` and have mode `window`, version 1.0.0 and a hidden title bar. Fourteen keep their state in the app store. Arcade's games use the browser storage of the app session instead, and Retro and Tetris use neither.
 
-| App | ID | Category | Window | What it is |
-| --- | --- | --- | --- | --- |
-| Arcade | `arcade` | games | 640×800, resizable | Seven classics: Space Invaders, Breakout, Asteroids, Lunar Lander, Galaga, Pac-Man and Snake |
-| Bubbles | `bubbles` | games | 400×640 | Aim, bounce and pop groups of three or more matching bubbles |
-| Calc | `calc` | utility | 300×540 | Pocket calculator with keyboard input and a tape of recent results |
-| Clock | `clock` | utility | 340×520 | Stopwatch, countdown timer, pomodoro timer and world clock |
-| Convert | `convert` | utility | 340×400 | Length, mass, temperature, data and time units; colours between hex, RGB and HSL |
-| Habits | `habits` | productivity | 400×460 | Daily habits on a seven-day grid, with streaks |
-| Kids | `kids` | kids | 600×520 | Six games for ages 5 to 7: counting, letters, pairs, shapes, painting and patterns |
-| Merge | `merge` | games | 400×560 | Slide numbered tiles and merge matching pairs |
-| Mines | `mines` | games | 680×520 | Clear a hidden minefield using the numbers as clues |
-| Notes | `notes` | productivity | 820×560, resizable | Markdown notes in a folder of the workspace |
-| Retro | `retro` | games | 820×540, resizable | Seventeen retro games from htmlgames.com, played online |
-| Reversi | `reversi` | games | 440×610 | Reversi against the computer on an eight-by-eight board |
-| Solitaire | `solitaire` | games | 720×640 | Klondike patience |
-| Sudoku | `sudoku` | games | 420×620 | The nine-by-nine number grid |
-| Tetris | `tetris` | games | 420×620 | Falling blocks with chiptune music |
-| Tiles | `tiles` | games | 600×500 | Clear a layered stack by matching pairs of free tiles |
-| Homeward | `triangle` | games | 960×600, resizable | A small cave platformer |
+| App       | ID          | Category     | Window             | What it is                                                                                   |
+| --------- | ----------- | ------------ | ------------------ | -------------------------------------------------------------------------------------------- |
+| Arcade    | `arcade`    | games        | 640×800, resizable | Seven classics: Space Invaders, Breakout, Asteroids, Lunar Lander, Galaga, Pac-Man and Snake |
+| Bubbles   | `bubbles`   | games        | 400×640            | Aim, bounce and pop groups of three or more matching bubbles                                 |
+| Calc      | `calc`      | utility      | 300×540            | Pocket calculator with keyboard input and a tape of recent results                           |
+| Clock     | `clock`     | utility      | 340×520            | Stopwatch, countdown timer, pomodoro timer and world clock                                   |
+| Convert   | `convert`   | utility      | 340×400            | Length, mass, temperature, data and time units; colours between hex, RGB and HSL             |
+| Habits    | `habits`    | productivity | 400×460            | Daily habits on a seven-day grid, with streaks                                               |
+| Kids      | `kids`      | kids         | 600×520            | Six games for ages 5 to 7: counting, letters, pairs, shapes, painting and patterns           |
+| Merge     | `merge`     | games        | 400×560            | Slide numbered tiles and merge matching pairs                                                |
+| Mines     | `mines`     | games        | 680×520            | Clear a hidden minefield using the numbers as clues                                          |
+| Notes     | `notes`     | productivity | 820×560, resizable | Markdown notes in a folder of the workspace                                                  |
+| Retro     | `retro`     | games        | 820×540, resizable | Seventeen retro games from htmlgames.com, played online                                      |
+| Reversi   | `reversi`   | games        | 440×610            | Reversi against the computer on an eight-by-eight board                                      |
+| Solitaire | `solitaire` | games        | 720×640            | Klondike patience                                                                            |
+| Sudoku    | `sudoku`    | games        | 420×620            | The nine-by-nine number grid                                                                 |
+| Tetris    | `tetris`    | games        | 420×620            | Falling blocks with chiptune music                                                           |
+| Tiles     | `tiles`     | games        | 600×500            | Clear a layered stack by matching pairs of free tiles                                        |
+| Homeward  | `triangle`  | games        | 960×600, resizable | A small cave platformer                                                                      |
 
 **Notes** is the only app that may use workspace files. It works on the `.md` files of one folder of the default workspace, which the user picks on first use, and keeps that folder, the open note and the state of its sidebar in its store. An edit is saved 500 ms after the last change. A note with formatting the editor would lose opens read-only. When a note changed on disk while it was being edited, the edits are saved as a new note named "`<name>` (edited)". `Cmd/Ctrl+N` makes a new note.
 
@@ -213,19 +225,19 @@ To try an app while writing it, put it in a plugin folder and enable that plugin
 
 ## Implementation reference
 
-| Path | Role |
-| --- | --- |
-| `src/main/apps/` | App list, manifest reading, IDs, window creation and closing, store and files, window settings |
-| `src/main/apps/app_list.ts`, `app_plugins.ts`, `app_directory.ts` | Where apps are read from and which one wins an ID |
-| `src/main/apps/app_render.ts`, `app_load.ts`, `app_destroy_all.ts` | The app window: one per app, show, close, quit |
-| `src/main/apps/app_values.ts`, `app_files.ts`, `app_registry.ts` | The store, the files folder, and which window belongs to which app |
-| `src/main/window_factory.ts`, `src/main/protocol.ts` | The sandboxed view, navigation limits, the `kucedr-app://` scheme, content policy, permission requests |
-| `src/main/ipc/apps.ts`, `src/main/ipc/app_store.ts` | IPC for the list, opening, window settings and the store |
-| `src/main/ipc/core/trusted.ts`, `core/model.ts`, `core/agent_renderer.ts`, `src/main/ipc/models.ts` | Who may call what: privileged calls, model calls, workspace file calls |
-| `src/shared/installed_app_types.ts`, `app_window_settings.ts`, `app_window_validate.ts`, `app_window_resolve.ts`, `navigationbar_validate.ts` | Modes, window defaults, validation |
-| `src/renderer/src/hooks/app.ts`, `src/renderer/src/pages/home/components/ExtensionPage.tsx` | Opening by mode; the host of an app inside the main window |
-| `src/renderer/src/AppWindow.tsx`, `src/renderer/src/components/app/navigationbar/AppShell.tsx` | The shell page of an app window |
-| `src/renderer/src/pages/settings/pages/apps/` | **Settings › Apps** and the app's page |
-| `resources/plugins/bootstrap/apps/` | The bundled apps |
+| Path                                                                                                                                          | Role                                                                                                   |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `src/main/apps/`                                                                                                                              | App list, manifest reading, IDs, window creation and closing, store and files, window settings         |
+| `src/main/apps/app_list.ts`, `app_plugins.ts`, `app_directory.ts`                                                                             | Where apps are read from and which one wins an ID                                                      |
+| `src/main/apps/app_render.ts`, `app_load.ts`, `app_destroy_all.ts`                                                                            | The app window: one per app, show, close, quit                                                         |
+| `src/main/apps/app_values.ts`, `app_files.ts`, `app_registry.ts`                                                                              | The store, the files folder, and which window belongs to which app                                     |
+| `src/main/window_factory.ts`, `src/main/protocol.ts`                                                                                          | The sandboxed view, navigation limits, the `kucedr-app://` scheme, content policy, permission requests |
+| `src/main/ipc/apps.ts`, `src/main/ipc/app_store.ts`                                                                                           | IPC for the list, opening, window settings and the store                                               |
+| `src/main/ipc/core/trusted.ts`, `core/model.ts`, `core/agent_renderer.ts`, `src/main/ipc/models.ts`                                           | Who may call what: privileged calls, model calls, workspace file calls                                 |
+| `src/shared/installed_app_types.ts`, `app_window_settings.ts`, `app_window_validate.ts`, `app_window_resolve.ts`, `navigationbar_validate.ts` | Modes, window defaults, validation                                                                     |
+| `src/renderer/src/hooks/app.ts`, `src/renderer/src/pages/home/components/ExtensionPage.tsx`                                                   | Opening by mode; the host of an app inside the main window                                             |
+| `src/renderer/src/AppWindow.tsx`, `src/renderer/src/components/app/navigationbar/AppShell.tsx`                                                | The shell page of an app window                                                                        |
+| `src/renderer/src/pages/settings/pages/apps/`                                                                                                 | **Settings › Apps** and the app's page                                                                 |
+| `resources/plugins/bootstrap/apps/`                                                                                                           | The bundled apps                                                                                       |
 
 For repository setup and checks, see [Development](DEVELOPMENT.md). For the whole feature list, see [Features](FEATURES.md).

@@ -4,13 +4,13 @@ Kucedr can let a coding agent answer in place of a model. It knows five: Claude 
 
 ## Two things called a coding agent
 
-| | Harness | Program in a bot's terminal |
-| --- | --- | --- |
-| What runs | The agent through its SDK or app server, in a process Kucedr starts for each turn | The program installed on the computer (`claude`, `codex`, `opencode`, `pi` or `cline`), in a terminal Kucedr opens for a bot |
-| Sign-in | Kept by Kucedr and made under **Settings › Coding**. OpenCode is the exception: it shares the sign-ins of the user's own `opencode` command | The program's own, the one it uses in any other terminal |
-| Where it answers | In a chat, as a model does | In a terminal that takes the place of the chat |
-| Where it can be used | A main chat, a bot's chat, a background task, a channel | A terminal chat of a bot |
-| Name in the interface | **Harness** | The programs under **Harness** in a bot's **Start terminal** menu |
+|                       | Harness                                                                                                                                     | Program in a bot's terminal                                                                                                  |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| What runs             | The agent through its SDK or app server, in a process Kucedr starts for each turn                                                           | The program installed on the computer (`claude`, `codex`, `opencode`, `pi` or `cline`), in a terminal Kucedr opens for a bot |
+| Sign-in               | Kept by Kucedr and made under **Settings › Coding**. OpenCode is the exception: it shares the sign-ins of the user's own `opencode` command | The program's own, the one it uses in any other terminal                                                                     |
+| Where it answers      | In a chat, as a model does                                                                                                                  | In a terminal that takes the place of the chat                                                                               |
+| Where it can be used  | A main chat, a bot's chat, a background task, a channel                                                                                     | A terminal chat of a bot                                                                                                     |
+| Name in the interface | **Harness**                                                                                                                                 | The programs under **Harness** in a bot's **Start terminal** menu                                                            |
 
 The five agents are fixed in the app; a plugin cannot add one. The interface lists Claude Code as **Claude**. The sections below are about the harness. [The program in a bot's terminal](#the-program-in-a-bots-terminal) covers the second kind.
 
@@ -31,13 +31,13 @@ The first-run setup shows the same rows under **Coding agents for bots** ([ui/ST
 
 ### Finding an agent
 
-| Agent | What it needs on the computer | Version shown |
-| --- | --- | --- |
-| Claude Code | The `claude` program | From `claude --version` |
-| Codex | The `codex` program | From `codex --version` |
-| OpenCode | The `opencode` program, version 1 | From `opencode --version` |
-| Pi | Nothing. It is built in (`@earendil-works/pi-coding-agent`) | The built-in package's |
-| Cline | Nothing. It is built in (`@cline/sdk`) | The built-in package's |
+| Agent       | What it needs on the computer                               | Version shown             |
+| ----------- | ----------------------------------------------------------- | ------------------------- |
+| Claude Code | The `claude` program                                        | From `claude --version`   |
+| Codex       | The `codex` program                                         | From `codex --version`    |
+| OpenCode    | The `opencode` program, version 1                           | From `opencode --version` |
+| Pi          | Nothing. It is built in (`@earendil-works/pi-coding-agent`) | The built-in package's    |
+| Cline       | Nothing. It is built in (`@cline/sdk`)                      | The built-in package's    |
 
 Kucedr looks for a program on the `PATH`, then in `~/.local/bin`, `~/.claude/local`, `/opt/homebrew/bin`, `/usr/local/bin`, `~/.bun/bin`, `~/.volta/bin`, `~/.npm-global/bin` and the Node versions of nvm, newest first. The version check gets 5 seconds. All five rows are always listed. Opening the page starts each agent once to check its sign-in, so a missing program shows in its row: "The codex program is not installed. Install it, then try again." With OpenCode 2 installed the agent refuses to start and asks for version 1.
 
@@ -45,13 +45,13 @@ Kucedr looks for a program on the `PATH`, then in `~/.local/bin`, `~/.claude/loc
 
 **Sign in** opens a dialog titled **Sign in to** and the agent's name. It asks one step at a time: a choice, a key, a code to enter in the browser, or a code to paste back.
 
-| Agent | Ways to sign in | Where the sign-in is kept |
-| --- | --- | --- |
-| Claude Code | A Claude account, through the browser sign-in of the `claude` program, or an Anthropic API key | `~/.kucedr/coder/claude/config`, apart from `~/.claude` |
-| Codex | A ChatGPT account by device code ("Enter this code at … to finish signing in."), or an OpenAI API key | `~/.kucedr/coder/codex/codex`, apart from `~/.codex` |
-| OpenCode | Any provider OpenCode offers, with an API key or the provider's browser sign-in | The user's own OpenCode sign-in file, shared with the `opencode` command |
-| Pi | A subscription account or a provider's API key | `~/.kucedr/coder/pi/agent/auth.json` |
-| Cline | A Cline account, a ChatGPT subscription or Oracle Code Assist. No API key | `~/.kucedr/coder/cline` |
+| Agent       | Ways to sign in                                                                                       | Where the sign-in is kept                                                |
+| ----------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Claude Code | A Claude account, through the browser sign-in of the `claude` program, or an Anthropic API key        | `~/.kucedr/coder/claude/config`, apart from `~/.claude`                  |
+| Codex       | A ChatGPT account by device code ("Enter this code at … to finish signing in."), or an OpenAI API key | `~/.kucedr/coder/codex/codex`, apart from `~/.codex`                     |
+| OpenCode    | Any provider OpenCode offers, with an API key or the provider's browser sign-in                       | The user's own OpenCode sign-in file, shared with the `opencode` command |
+| Pi          | A subscription account or a provider's API key                                                        | `~/.kucedr/coder/pi/agent/auth.json`                                     |
+| Cline       | A Cline account, a ChatGPT subscription or Oracle Code Assist. No API key                             | `~/.kucedr/coder/cline`                                                  |
 
 When an agent asks for an API key, the dialog offers the keys saved under **Settings › Providers** ("Use a key saved in Settings > Providers:"), or a typed one ("Or enter a key:"). Claude Code is offered only Anthropic keys and Codex only OpenAI keys; Pi and OpenCode are offered every saved key, those of the chosen provider first. A sign-in that is not finished within 10 minutes is dropped. Codex, OpenCode, Pi and Cline list the accounts they are signed in with: once one is, the row shows **Add account**, and the agent's page has a **Sign out** for each account. Claude Code shows **Sign out** once signed in.
 
@@ -71,12 +71,12 @@ Each agent signs in with its own account. Its prompts and the files it reads go 
 
 Every turn runs in a process of its own, named `Kucedr` and the agent's name. On macOS and Linux the turn runs inside the agents daemon (`kucedr-agents`), so it goes on when the app ends without the quit question, as after a crash. At the next start a bot's chat follows its turn again, and a turn nobody follows is ended ([TERMINAL.md](TERMINAL.md) describes the daemon). Stopping a turn asks the agent to stop, reports that it "did not stop" after 3 seconds, and ends the process with everything it started.
 
-| | Claude Code | Codex | OpenCode | Pi | Cline |
-| --- | --- | --- | --- | --- | --- |
-| Run through | The Claude Agent SDK with the user's `claude` program | `codex app-server` of the user's `codex` program | `opencode serve` of the user's `opencode` program | Its SDK, built in | Its SDK, built in |
-| Own slash commands | Those the SDK lists | `/goal` | None | `/compact`, `/export`, `/fork`, `/tree`, `/share` | None |
-| Files from the chat | Images, PDFs | Images | Images | Images | Images |
-| Usage figure | Tokens and its cost estimate | Tokens | Tokens and its cost figure | Tokens and its cost estimate | Tokens and its cost figure |
+|                     | Claude Code                                           | Codex                                            | OpenCode                                          | Pi                                                | Cline                      |
+| ------------------- | ----------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------- | ------------------------------------------------- | -------------------------- |
+| Run through         | The Claude Agent SDK with the user's `claude` program | `codex app-server` of the user's `codex` program | `opencode serve` of the user's `opencode` program | Its SDK, built in                                 | Its SDK, built in          |
+| Own slash commands  | Those the SDK lists                                   | `/goal`                                          | None                                              | `/compact`, `/export`, `/fork`, `/tree`, `/share` | None                       |
+| Files from the chat | Images, PDFs                                          | Images                                           | Images                                            | Images                                            | Images                     |
+| Usage figure        | Tokens and its cost estimate                          | Tokens                                           | Tokens and its cost figure                        | Tokens and its cost estimate                      | Tokens and its cost figure |
 
 - **Claude Code** gets Claude Code's own system prompt, then the text of every `CLAUDE.md` and `.claude/CLAUDE.md` from the working folder up to the home folder, the home folder itself left out, then Kucedr's instructions. No settings file of the user or of the folder is loaded, so hooks and permission settings found there do not apply. Its tools are Read, Grep, Glob, Skill, Agent, AskUserQuestion, Bash, Edit, NotebookEdit, the task tools, WebFetch, WebSearch and Write. A skill cannot run shell commands while it loads.
 - **Codex** runs with analytics, feedback and its update check off. Kucedr gives it a permission profile named `kucedr` that builds on Codex's read-only profile in **Plan** and on its workspace profile otherwise, and that denies Kucedr's key stores, the excluded folders and Codex's own sign-in file. With full access Codex runs without its sandbox, so without that profile, and without asking. The folders from the repository's root down to the working folder are marked as not trusted, and `AGENTS.override.md` or `AGENTS.md` is read as text, up to 32 KiB. `/goal <objective>` sets a goal that Codex keeps working on, `/goal pause`, `/goal resume` and `/goal clear` change it, and `/goal` alone tells it. Stopping a turn clears the goal.
@@ -88,12 +88,12 @@ Kucedr's skills, the user's and the plugins', are given to every agent in the ag
 
 ## Where a coding agent can answer
 
-| Place | How it is picked | What applies |
-| --- | --- | --- |
-| A main chat, `/home` | The model list under **Change model**: switch from **Model** to **Harness**, then pick the agent's **Default** or one of its models | The pick also becomes the start for new main chats; older chats keep theirs. Approval follows **Full access** of **Settings › Coding** |
-| A bot's chat, `/bots/<bot>/<session>` | The bot's new-chat menu, under **Harness**, or the model list of the chat. The main agent can start one with the `bot` tool, action `send`, by naming a `harness` | A bot has no coding agent of its own: each chat or task names the one it runs on. See [BOTS.md](BOTS.md) |
-| A background task | The row **Harness** in the task editor, then **Permissions**: **The agent's own**, **Ask first** or **Allow edits and commands**. For a bot's task the `bot` tool can set it too | A task runs on a harness or on a model, never both. See [TASKS.md](TASKS.md) |
-| A channel, `/channels/<id>` | The rows **Harness** and **Permissions** of a chat app's first channel, the one that reaches the assistant | A channel added beside it talks to a bot and has no such row. See [CHANNELS.md](CHANNELS.md) |
+| Place                                 | How it is picked                                                                                                                                                                 | What applies                                                                                                                           |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| A main chat, `/home`                  | The model list under **Change model**: switch from **Model** to **Harness**, then pick the agent's **Default** or one of its models                                              | The pick also becomes the start for new main chats; older chats keep theirs. Approval follows **Full access** of **Settings › Coding** |
+| A bot's chat, `/bots/<bot>/<session>` | The bot's new-chat menu, under **Harness**, or the model list of the chat. The main agent can start one with the `bot` tool, action `send`, by naming a `harness`                | A bot has no coding agent of its own: each chat or task names the one it runs on. See [BOTS.md](BOTS.md)                               |
+| A background task                     | The row **Harness** in the task editor, then **Permissions**: **The agent's own**, **Ask first** or **Allow edits and commands**. For a bot's task the `bot` tool can set it too | A task runs on a harness or on a model, never both. See [TASKS.md](TASKS.md)                                                           |
+| A channel, `/channels/<id>`           | The rows **Harness** and **Permissions** of a chat app's first channel, the one that reaches the assistant                                                                       | A channel added beside it talks to a bot and has no such row. See [CHANNELS.md](CHANNELS.md)                                           |
 
 An agent is listed for picking only when it is signed in and has models. A chat whose agent was signed out since fails and says so: "Sign in under Settings > Coding, or pick a model for this chat."
 
@@ -110,15 +110,15 @@ Runs on coding agents are counted apart from runs on models: the assistant runs 
 
 A bot's chat on a coding agent shows the agent's switches beside the model list. A main chat shows only the model list with the effort; it has no switches and follows **Settings › Coding**. The effort list offers only the levels the chosen model has, never **Off**, and nothing for OpenCode on **Default**.
 
-| Switch | What it does | Agents |
-| --- | --- | --- |
-| **Auto** | The agent changes files and runs commands without asking in this chat. Off, it asks first | All five |
-| **Plan** | The agent only reads and plans. It wins over **Auto** | All five |
-| **Goal** | Puts `/goal ` in front of the message being written. It is not saved with the chat | Claude Code, Codex |
-| **Fast** | Faster, pricier answers. Shown only when the chosen model has them | Codex |
-| **Ultra** | Splits big work over many agents of the agent's own: Claude's ultracode, shown as **Ultracode**, and Codex's ultra effort. Shown only when the chosen model has it | Claude Code, Codex |
-| **Worktree** | The chat works in a git worktree of its own, so the folder's files stay untouched | Cline |
-| Retries | Mistakes in a row before Cline gives up: **Default**, 1, 3, 6, 10 or 20 | Cline |
+| Switch       | What it does                                                                                                                                                       | Agents             |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------ |
+| **Auto**     | The agent changes files and runs commands without asking in this chat. Off, it asks first                                                                          | All five           |
+| **Plan**     | The agent only reads and plans. It wins over **Auto**                                                                                                              | All five           |
+| **Goal**     | Puts `/goal ` in front of the message being written. It is not saved with the chat                                                                                 | Claude Code, Codex |
+| **Fast**     | Faster, pricier answers. Shown only when the chosen model has them                                                                                                 | Codex              |
+| **Ultra**    | Splits big work over many agents of the agent's own: Claude's ultracode, shown as **Ultracode**, and Codex's ultra effort. Shown only when the chosen model has it | Claude Code, Codex |
+| **Worktree** | The chat works in a git worktree of its own, so the folder's files stay untouched                                                                                  | Cline              |
+| Retries      | Mistakes in a row before Cline gives up: **Default**, 1, 3, 6, 10 or 20                                                                                            | Cline              |
 
 The `bot` tool can set approval, plan, fast, ultra, worktree and retries (1 to 50) when it starts a bot on an agent.
 
@@ -138,11 +138,11 @@ The `bot` tool can set approval, plan, fast, ultra, worktree and retries (1 to 5
 
 The agent reaches Kucedr's tools as the tools of an MCP server named `kucedr`. A call may take up to 10 minutes on Codex and OpenCode.
 
-| Chat | Tools served |
-| --- | --- |
+| Chat                                         | Tools served                                                                                                                                                                                                                      |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | A main chat, and the chat of a first channel | `plugin_tool`, `workspace`, `channels`, `bot`, `board_post` and `board_read`. A tool denied under **Settings › Chat › Tools** is left out, and the board tools go with the `bot` tool. A channel's own tool picks take tools away |
-| A bot's chat | The bot's own bot tools (the other bots, terminals of its own, whoever handed it the task, its tasks, `notify`, the board) and `channels`, without the ones not picked for the bot. See [BOTS.md](BOTS.md) |
-| A background task of the assistant | None |
+| A bot's chat                                 | The bot's own bot tools (the other bots, terminals of its own, whoever handed it the task, its tasks, `notify`, the board) and `channels`, without the ones not picked for the bot. See [BOTS.md](BOTS.md)                        |
+| A background task of the assistant           | None                                                                                                                                                                                                                              |
 
 A call from a main chat runs as it does for a model: under the rules of **Settings › Chat › Tools**, shown in the chat, and asking there when the rule says so ([TOOLS.md](TOOLS.md)). In a chat from a chat app nobody is at a window, so these tools run without asking, as they do on a model there. A bot's coding agent cannot use a tool that needs the user's yes: the call is refused and says so. While Kucedr is closed and a turn goes on in the daemon, a call from Claude Code, Pi or Cline answers "Kucedr is closed, so this tool cannot be used now."
 
@@ -184,13 +184,13 @@ A bot's **Start terminal** menu offers **Terminal**, a plain shell, and under **
 
 The program is the user's own installation with the user's own sign-in. Kucedr starts it in the bot's folder (the workspace's files for a bot without one) and passes the bot's role, memory and notes folder as its instructions, the Kucedr tools as an MCP server named `kucedr`, and what whoever started the chat picked for it, such as a model or whether it asks first:
 
-| Program | Asks first | Without asking | Plan |
-| --- | --- | --- | --- |
-| Claude Code | `--permission-mode default` | `--permission-mode bypassPermissions` | `--permission-mode plan` |
-| Codex | `-a on-request -s workspace-write` | `-a never -s danger-full-access` | `-s read-only` |
-| OpenCode | Permission rules that ask | Rules that allow | Rules that deny all but reading |
-| Pi | Asks through Kucedr | No asking | Only `read`, `grep`, `find`, `ls` and Kucedr's tools |
-| Cline | `--auto-approve false` | `--auto-approve true` | `--plan` |
+| Program     | Asks first                         | Without asking                        | Plan                                                 |
+| ----------- | ---------------------------------- | ------------------------------------- | ---------------------------------------------------- |
+| Claude Code | `--permission-mode default`        | `--permission-mode bypassPermissions` | `--permission-mode plan`                             |
+| Codex       | `-a on-request -s workspace-write` | `-a never -s danger-full-access`      | `-s read-only`                                       |
+| OpenCode    | Permission rules that ask          | Rules that allow                      | Rules that deny all but reading                      |
+| Pi          | Asks through Kucedr                | No asking                             | Only `read`, `grep`, `find`, `ls` and Kucedr's tools |
+| Cline       | `--auto-approve false`             | `--auto-approve true`                 | `--plan`                                             |
 
 - A terminal the user starts asks first. One a bot opens by itself never asks, and only reads when the chat it came from had **Plan** on. A bot holds at most 4 terminals of its own at work, and the app at most 32 terminals in all.
 - **Fast** and **Worktree** do not exist in a terminal, and **Ultra** only for Claude Code.
@@ -206,16 +206,16 @@ The button shows the branch name, or the commit's short id, or **No branch**, th
 
 The popover shows the repository's name, the branch and what it follows, the last commit, and the branch's pull request with its state (**Open**, **Draft**, **Merged**, **Closed**) and its checks. The pull request is asked from the user's own `gh` program and is missing without `gh`, a sign-in or a pull request. Below are the changed files (the first 100), the commits to push and to pull (the first 50 each), and the actions.
 
-| Action | How | Rules |
-| --- | --- | --- |
-| Switch | Type in **Find a branch** and pick under **Switch to a branch**; 50 branches are listed, the search finds the rest | Switches the folder for every chat that works in it. Changes that are not committed come along, and git refuses when they would be lost. Refused while a chat, bot, task or terminal works in the folder |
-| Create | **New branch…**, or type a new name and pick **Create branch "…" and switch** | Starts at the current commit and follows no remote branch |
-| Worktree in a new chat | **New worktree in a new chat…**, **Create worktree "…" in a new chat**, or a branch under **Open a worktree in a new chat** | Opens a new chat, with the same bot, in a folder of the branch's own. Changes that are not committed stay behind. Needs at least one commit |
-| Add | The checkbox of a file, or **Add all** | A second click takes the file out of the next commit again |
-| Commit | **Commit message**, then **Commit** with the number of added files | Needs a message and at least one added file |
-| Fetch | The round arrow button, **Fetch** | Changes no file. Forgets branches the remote deleted, unless the remote is set to write over local branches |
-| Pull | **Pull**, shown when the branch follows a remote branch | Fetches, then moves the branch forward only. A branch with commits of its own is left as it is: "Merge or rebase them in a terminal, or ask in the chat." Refused while something works in the folder |
-| Push | **Push** | Pushes the branch under its own name, never by force, and makes it follow that name. When the remote is ahead: "Pull first, then push." |
+| Action                 | How                                                                                                                         | Rules                                                                                                                                                                                                    |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Switch                 | Type in **Find a branch** and pick under **Switch to a branch**; 50 branches are listed, the search finds the rest          | Switches the folder for every chat that works in it. Changes that are not committed come along, and git refuses when they would be lost. Refused while a chat, bot, task or terminal works in the folder |
+| Create                 | **New branch…**, or type a new name and pick **Create branch "…" and switch**                                               | Starts at the current commit and follows no remote branch                                                                                                                                                |
+| Worktree in a new chat | **New worktree in a new chat…**, **Create worktree "…" in a new chat**, or a branch under **Open a worktree in a new chat** | Opens a new chat, with the same bot, in a folder of the branch's own. Changes that are not committed stay behind. Needs at least one commit                                                              |
+| Add                    | The checkbox of a file, or **Add all**                                                                                      | A second click takes the file out of the next commit again                                                                                                                                               |
+| Commit                 | **Commit message**, then **Commit** with the number of added files                                                          | Needs a message and at least one added file                                                                                                                                                              |
+| Fetch                  | The round arrow button, **Fetch**                                                                                           | Changes no file. Forgets branches the remote deleted, unless the remote is set to write over local branches                                                                                              |
+| Pull                   | **Pull**, shown when the branch follows a remote branch                                                                     | Fetches, then moves the branch forward only. A branch with commits of its own is left as it is: "Merge or rebase them in a terminal, or ask in the chat." Refused while something works in the folder    |
+| Push                   | **Push**                                                                                                                    | Pushes the branch under its own name, never by force, and makes it follow that name. When the remote is ahead: "Pull first, then push."                                                                  |
 
 A new worktree is made beside the repository's first checkout, in `<checkout>-worktrees/<branch>`, and the chat works at the same place inside it as before. A worktree is refused when the workspace excludes a folder of the repository, because the worktree would show that folder again, and when its folder would be the home folder or one above it, would hold Kucedr's data, would overlap another workspace or is reached through a link. The worktrees of chats not sent yet are remembered for the next start, the last 50.
 
@@ -236,44 +236,44 @@ The repository may be one an agent made or changed, so git runs nothing the repo
 
 ## Limits
 
-| Where | Limit |
-| --- | --- |
-| All agents | No time limit, token ceiling or cost ceiling on a turn. Usage is the agent's own figure. Sign-ins are one set for all workspaces |
-| Claude Code, Codex, OpenCode | The program must be installed; Kucedr does not bring it |
-| Claude Code | Folder and user settings, hooks and plugins of Claude Code are not loaded |
-| Codex | No cost figure. No pictures together with a goal: "Send them first, then set the goal." Questions of its MCP servers are declined |
-| OpenCode | Version 1 only as a harness. Shares the user's own OpenCode sign-ins and data. No slash commands of its own. Does not work in a folder with an OpenCode plugin unless full access is on and **Plan** is off |
-| Pi | No extensions, prompt templates or themes. `/share` needs the `gh` program and an approval |
-| Cline | Sign-in with an account only. No slash commands of its own |
-| Windows | No agents daemon: turns and terminals run in the app and end with it. Only a program installed as an `.exe` is found, not one installed with npm |
-| Linux | Saving Claude Code's API key needs a system keyring. In an AppImage build, turns of coding agents run in the app and end with it |
-| Any system | A turn held by the daemon does not survive a restart of the computer |
+| Where                        | Limit                                                                                                                                                                                                       |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| All agents                   | No time limit, token ceiling or cost ceiling on a turn. Usage is the agent's own figure. Sign-ins are one set for all workspaces                                                                            |
+| Claude Code, Codex, OpenCode | The program must be installed; Kucedr does not bring it                                                                                                                                                     |
+| Claude Code                  | Folder and user settings, hooks and plugins of Claude Code are not loaded                                                                                                                                   |
+| Codex                        | No cost figure. No pictures together with a goal: "Send them first, then set the goal." Questions of its MCP servers are declined                                                                           |
+| OpenCode                     | Version 1 only as a harness. Shares the user's own OpenCode sign-ins and data. No slash commands of its own. Does not work in a folder with an OpenCode plugin unless full access is on and **Plan** is off |
+| Pi                           | No extensions, prompt templates or themes. `/share` needs the `gh` program and an approval                                                                                                                  |
+| Cline                        | Sign-in with an account only. No slash commands of its own                                                                                                                                                  |
+| Windows                      | No agents daemon: turns and terminals run in the app and end with it. Only a program installed as an `.exe` is found, not one installed with npm                                                            |
+| Linux                        | Saving Claude Code's API key needs a system keyring. In an AppImage build, turns of coding agents run in the app and end with it                                                                            |
+| Any system                   | A turn held by the daemon does not survive a restart of the computer                                                                                                                                        |
 
 Plans for coding agents are in [roadmap/CODING.md](roadmap/CODING.md).
 
 ## Implementation reference
 
-| Path | What it holds |
-| --- | --- |
-| `src/main/coding/harnesses.ts` | The five agents, their programs and features |
-| `src/main/coding/coding.ts` | Sign-in, models, commands, one turn, approvals |
-| `src/main/coding/background.ts` | Sessions, their records and the Activity list |
-| `src/main/coding/harness/sdk.ts`, `src/main/coding/host/worker.ts` | The process of a turn, stopping it |
-| `src/main/coding/agents/` | One adapter per agent, the excluded-folder and key-store checks, finding a program |
-| `src/main/coding/credentials.ts`, `src/main/coding/stores.ts`, `src/main/coding/store.ts` | Kept keys, what is closed to an agent, settings per agent |
-| `src/main/coding/skills/` | Skills given to an agent |
-| `src/main/agent/runner/coding.ts`, `src/main/agent/runner/interaction.ts` | A chat's run on a coding agent, approvals and questions in the chat |
-| `src/main/agent/coded.ts`, `src/main/agent/agent.ts` | The main chat, tasks and channels on a coding agent |
-| `src/main/agent/attachments/harness.ts` | The files a chat on a coding agent takes |
-| `src/main/agent/runner/serve.ts` | Kucedr's tools as an MCP server |
-| `src/main/bots/harness.ts`, `src/main/bots/tools/` | Bots on a coding agent, the `bot` tool's `harness` |
-| `src/main/terminal/bot.ts`, `src/main/bots/engines/terminal.ts` | A coding program in a bot's terminal |
-| `src/main/daemon/agents.ts` | The agents daemon |
-| `src/main/git/` | Every git call of the branch button; `run.ts` and `env.ts` hold the safety rules |
-| `src/main/ipc/coder.ts`, `src/main/ipc/agent.ts` | Window calls for coding and for git |
-| `src/renderer/src/pages/settings/pages/coding/` | **Settings › Coding** |
-| `src/renderer/src/pages/home/Model.tsx`, `src/renderer/src/bots/Controls.tsx` | The model list with **Harness**, the switches |
-| `src/renderer/src/pages/home/bots/Runner.tsx`, `src/renderer/src/pages/channels/Runner.tsx` | The rows **Harness** and **Permissions** of a task and a channel |
-| `src/renderer/src/components/app/navigationbar/ActivityAgent.tsx`, `ActivityDetails.tsx` | A session under **Activity** |
-| `src/renderer/src/pages/home/components/Branch.tsx` | The branch button |
-| `src/shared/coding_types.ts`, `src/shared/harness.ts`, `src/shared/git.ts` | Shared types |
+| Path                                                                                        | What it holds                                                                      |
+| ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `src/main/coding/harnesses.ts`                                                              | The five agents, their programs and features                                       |
+| `src/main/coding/coding.ts`                                                                 | Sign-in, models, commands, one turn, approvals                                     |
+| `src/main/coding/background.ts`                                                             | Sessions, their records and the Activity list                                      |
+| `src/main/coding/harness/sdk.ts`, `src/main/coding/host/worker.ts`                          | The process of a turn, stopping it                                                 |
+| `src/main/coding/agents/`                                                                   | One adapter per agent, the excluded-folder and key-store checks, finding a program |
+| `src/main/coding/credentials.ts`, `src/main/coding/stores.ts`, `src/main/coding/store.ts`   | Kept keys, what is closed to an agent, settings per agent                          |
+| `src/main/coding/skills/`                                                                   | Skills given to an agent                                                           |
+| `src/main/agent/runner/coding.ts`, `src/main/agent/runner/interaction.ts`                   | A chat's run on a coding agent, approvals and questions in the chat                |
+| `src/main/agent/coded.ts`, `src/main/agent/agent.ts`                                        | The main chat, tasks and channels on a coding agent                                |
+| `src/main/agent/attachments/harness.ts`                                                     | The files a chat on a coding agent takes                                           |
+| `src/main/agent/runner/serve.ts`                                                            | Kucedr's tools as an MCP server                                                    |
+| `src/main/bots/harness.ts`, `src/main/bots/tools/`                                          | Bots on a coding agent, the `bot` tool's `harness`                                 |
+| `src/main/terminal/bot.ts`, `src/main/bots/engines/terminal.ts`                             | A coding program in a bot's terminal                                               |
+| `src/main/daemon/agents.ts`                                                                 | The agents daemon                                                                  |
+| `src/main/git/`                                                                             | Every git call of the branch button; `run.ts` and `env.ts` hold the safety rules   |
+| `src/main/ipc/coder.ts`, `src/main/ipc/agent.ts`                                            | Window calls for coding and for git                                                |
+| `src/renderer/src/pages/settings/pages/coding/`                                             | **Settings › Coding**                                                              |
+| `src/renderer/src/pages/home/Model.tsx`, `src/renderer/src/bots/Controls.tsx`               | The model list with **Harness**, the switches                                      |
+| `src/renderer/src/pages/home/bots/Runner.tsx`, `src/renderer/src/pages/channels/Runner.tsx` | The rows **Harness** and **Permissions** of a task and a channel                   |
+| `src/renderer/src/components/app/navigationbar/ActivityAgent.tsx`, `ActivityDetails.tsx`    | A session under **Activity**                                                       |
+| `src/renderer/src/pages/home/components/Branch.tsx`                                         | The branch button                                                                  |
+| `src/shared/coding_types.ts`, `src/shared/harness.ts`, `src/shared/git.ts`                  | Shared types                                                                       |

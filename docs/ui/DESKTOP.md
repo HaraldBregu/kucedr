@@ -17,15 +17,15 @@ What the pages inside the windows hold is described in [Start](START.md), [Home]
 
 Only one copy of Kucedr runs per user. Starting it again brings a window of the running copy forward. Kucedr's own windows are frameless and draw their own top bar. On macOS the native traffic lights stay at the top left. On Windows and Linux the bar ends with **Minimize**, **Maximize** or **Restore**, and **Close**, and a main window starts with an **Application menu** button that pops up the native menu.
 
-| Window | Opens from | First size (smallest size) | Closing it |
-| --- | --- | --- | --- |
-| Start window | Launch, until setup is complete (see [Start](START.md)) | 880 × 680, fixed | Closes. Kucedr keeps running. |
-| Main window | Launch, the tray icon, the Dock icon, a notification, starting Kucedr again | **Window size** or the size used last (650 × 600) | Hides. Kucedr keeps running. |
-| Further main windows | **File › New Window**, **Open in new window** | As the main window | Closes. |
-| **Bots** | Tray menu **Bots**; **Open in window** in the right-click menu of the **Bots** heading in the sidebar | 1240 × 720 (680 × 440) | Hides, then closes by itself when nothing goes on in it. |
-| **Channels** | The **Channels** button in the sidebar footer | 1240 × 760 (900 × 480) | Closes. |
-| **Browser** | **Open in a new window** in the browser's toolbar | The place the browser had beside the chat, or 1100 × 800 (480 × 400) | Closes and puts the tabs back beside the chat. |
-| Plugin app window | Opening an app that runs in a window | Set by the app; 820 × 640 (620 × 480) when it sets nothing | Closes once the app's page agrees. |
+| Window               | Opens from                                                                                            | First size (smallest size)                                           | Closing it                                               |
+| -------------------- | ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | -------------------------------------------------------- |
+| Start window         | Launch, until setup is complete (see [Start](START.md))                                               | 880 × 680, fixed                                                     | Closes. Kucedr keeps running.                            |
+| Main window          | Launch, the tray icon, the Dock icon, a notification, starting Kucedr again                           | **Window size** or the size used last (650 × 600)                    | Hides. Kucedr keeps running.                             |
+| Further main windows | **File › New Window**, **Open in new window**                                                         | As the main window                                                   | Closes.                                                  |
+| **Bots**             | Tray menu **Bots**; **Open in window** in the right-click menu of the **Bots** heading in the sidebar | 1240 × 720 (680 × 440)                                               | Hides, then closes by itself when nothing goes on in it. |
+| **Channels**         | The **Channels** button in the sidebar footer                                                         | 1240 × 760 (900 × 480)                                               | Closes.                                                  |
+| **Browser**          | **Open in a new window** in the browser's toolbar                                                     | The place the browser had beside the chat, or 1100 × 800 (480 × 400) | Closes and puts the tabs back beside the chat.           |
+| Plugin app window    | Opening an app that runs in a window                                                                  | Set by the app; 820 × 640 (620 × 480) when it sets nothing           | Closes once the app's page agrees.                       |
 
 While the app is locked, the Bots window and the plugin app windows are hidden and every other window shows only the lock screen. Opening the Bots or Channels window then shows the main window instead. See [Privacy](../PRIVACY.md).
 
@@ -95,13 +95,13 @@ The bottom of the sidebar holds:
 
 **Activity**, the bell in the navigation bar, lists background work: approvals that wait come first, then, in one list with the newest first, coding-agent sessions, script runs, what bots ended with or wanted to tell, and background tasks with their last run. A ring shows round the bell while something runs and spins while an agent or a task works. A dot shows for approvals that wait (amber) or for bot outcomes you have not seen yet. Closing the list marks what it showed as seen.
 
-| Row | What it shows | Buttons | Opens in place |
-| --- | --- | --- | --- |
-| Approval card | What a coding agent asks for, with the agent, the tool and the folder | **Deny**, **Allow** | No |
-| Coding-agent session | Task, agent, model, usage, number of changed files, folder, the last event or the error | **Details**, **Open chat**, **Stop**, **Continue** (a stopped or failed session that is not a bot's), **Delete** | The changed files, for sessions of the open workspace |
-| Script run | Command, exit code, how long it took, folder | **Log** (read again every 2 seconds while the script runs), **Open chat**, **Stop** | No |
-| Bot | What a bot ended with, or a **Notice** it sent with its `notify` tool | **Open chat** | The last reply, **Items** and **Links** |
-| Background task | What starts it, the next run, failed runs, and of the last run the error, four lines of the report and up to 5 links | **Open task**, **Open chat** | The last reply, **Items** and **Links** |
+| Row                  | What it shows                                                                                                        | Buttons                                                                                                          | Opens in place                                        |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| Approval card        | What a coding agent asks for, with the agent, the tool and the folder                                                | **Deny**, **Allow**                                                                                              | No                                                    |
+| Coding-agent session | Task, agent, model, usage, number of changed files, folder, the last event or the error                              | **Details**, **Open chat**, **Stop**, **Continue** (a stopped or failed session that is not a bot's), **Delete** | The changed files, for sessions of the open workspace |
+| Script run           | Command, exit code, how long it took, folder                                                                         | **Log** (read again every 2 seconds while the script runs), **Open chat**, **Stop**                              | No                                                    |
+| Bot                  | What a bot ended with, or a **Notice** it sent with its `notify` tool                                                | **Open chat**                                                                                                    | The last reply, **Items** and **Links**               |
+| Background task      | What starts it, the next run, failed runs, and of the last run the error, four lines of the report and up to 5 links | **Open task**, **Open chat**                                                                                     | The last reply, **Items** and **Links**               |
 
 Each row carries a status: **Running**, **Waiting for you**, **Queued**, **Done**, **Stopped** or **Failed**. While there are tasks, the header has **Reports**, with the number of unread task reports, which opens `/settings/tasks/inbox`. While coding-agent sessions are queued, run or wait, it has **Stop all**, which stops them, the queued ones first. With nothing to list the bell reads **No activity yet**.
 
@@ -129,17 +129,17 @@ Kucedr puts an icon in the macOS menu bar, the Windows notification area or the 
 
 On macOS the menus are in the menu bar. On Windows and Linux they pop up from the **Application menu** button. The menus follow the app's language.
 
-| Menu | Items |
-| --- | --- |
-| App menu (macOS only) | **About**, **Services**, **Hide**, **Hide Others**, **Show All**, **Quit** |
-| **File** | **New Window**; **Lock Now** (enabled while the app lock is on); **Close** on macOS, **Quit** (Ctrl+Q) on Windows and Linux |
-| **Workspace** | **Personal** and every workspace, with a tick at the focused window's; picking one switches that window |
-| **Edit** | **Undo**, **Redo**, **Cut**, **Copy**, **Paste**, **Select All** |
-| **View** | **Back** and **Forward** (macOS only); **Reload**, **Force Reload**; **Actual Size**, **Zoom In**, **Zoom Out**; **Toggle Full Screen** (Windows and Linux only) |
-| **Browser** | **New tab**, **Reopen closed tab**; **Go to the address bar**, **Find in page**, **Next match**, **Previous match**; **Bookmark this page**, **Save page as…**, **Print…**; **Developer tools** |
-| **Settings** | **Open app data folder**, **Open data folder**; ticks for **Menu bar**, **Keep awake** and **Sound feedback**; **Microphone**; **Theme** (**System**, **Light**, **Dark**); **Font** (**Inter**, **Atkinson**, **System**); **Chat text size** (**Extra Small** to **Extra Large**); a tick for **Full width chat**; **Window size** (the five sizes); **Language** (English, Italiano) |
-| **Window** | **Minimize**; **Bring All to Front** on macOS, **Close** on Windows and Linux |
-| **Help** | **Keyboard shortcuts**, which opens **Settings › Shortcuts** |
+| Menu                  | Items                                                                                                                                                                                                                                                                                                                                                                                   |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| App menu (macOS only) | **About**, **Services**, **Hide**, **Hide Others**, **Show All**, **Quit**                                                                                                                                                                                                                                                                                                              |
+| **File**              | **New Window**; **Lock Now** (enabled while the app lock is on); **Close** on macOS, **Quit** (Ctrl+Q) on Windows and Linux                                                                                                                                                                                                                                                             |
+| **Workspace**         | **Personal** and every workspace, with a tick at the focused window's; picking one switches that window                                                                                                                                                                                                                                                                                 |
+| **Edit**              | **Undo**, **Redo**, **Cut**, **Copy**, **Paste**, **Select All**                                                                                                                                                                                                                                                                                                                        |
+| **View**              | **Back** and **Forward** (macOS only); **Reload**, **Force Reload**; **Actual Size**, **Zoom In**, **Zoom Out**; **Toggle Full Screen** (Windows and Linux only)                                                                                                                                                                                                                        |
+| **Browser**           | **New tab**, **Reopen closed tab**; **Go to the address bar**, **Find in page**, **Next match**, **Previous match**; **Bookmark this page**, **Save page as…**, **Print…**; **Developer tools**                                                                                                                                                                                         |
+| **Settings**          | **Open app data folder**, **Open data folder**; ticks for **Menu bar**, **Keep awake** and **Sound feedback**; **Microphone**; **Theme** (**System**, **Light**, **Dark**); **Font** (**Inter**, **Atkinson**, **System**); **Chat text size** (**Extra Small** to **Extra Large**); a tick for **Full width chat**; **Window size** (the five sizes); **Language** (English, Italiano) |
+| **Window**            | **Minimize**; **Bring All to Front** on macOS, **Close** on Windows and Linux                                                                                                                                                                                                                                                                                                           |
+| **Help**              | **Keyboard shortcuts**, which opens **Settings › Shortcuts**                                                                                                                                                                                                                                                                                                                            |
 
 **Open data folder** opens the folder where Kucedr keeps its settings, chats and logs (`~/.kucedr`). **Open app data folder** opens the profile folder of the app's built-in browser engine. The **Workspace** items work only while a main window has the focus, and the **Browser** items only while a main window or a Browser window has the focus. Zoom walks the steps of **Interface size**; while a browser tab has the keyboard, zoom and **Back** and **Forward** act on that page. A **Developer** menu shows in a development run only.
 
@@ -149,48 +149,48 @@ A right click on selected text gives **Copy** and **Select All**; in a text fiel
 
 The shortcuts cannot be changed. **Settings › Shortcuts** lists them for your platform in the five groups below. Two keys are not on that page: ⌘B / Ctrl+B toggles the sidebar, and Ctrl+Q quits on Windows and Linux.
 
-| Works in | Action | macOS | Windows and Linux |
-| --- | --- | --- | --- |
-| **Application** | **Open command menu** | ⌘F | Ctrl+F |
-| | **Open settings** | ⌘, | none |
-| | **Open a new window** | ⌘⇧N | Ctrl+Shift+N |
-| | **Lock the app** (while the app lock is on) | ⌘⇧L | Ctrl+Shift+L |
-| | **Zoom in** | ⌘+ or ⌘= | Ctrl++ or Ctrl+= |
-| | **Zoom out**, **Reset zoom** | ⌘−, ⌘0 | Ctrl+-, Ctrl+0 |
-| | **Go back**, **Go forward** | ⌘[, ⌘] | none |
-| **Chat** | **Start a new chat**, **Focus chat composer** | ⌘N, ⌘/ | Ctrl+N, Ctrl+/ |
-| | **Start or stop dictation**, **Open chat history** | ⌘⇧D, ⌘D | Ctrl+Shift+D, Ctrl+D |
-| **Workspace editor** | **Undo**, **Redo** | ⌘Z, ⌘⇧Z | Ctrl+Z, Ctrl+Shift+Z |
-| | **Heading 1**, **Heading 2**, **Heading 3** | ⌘⌥1, ⌘⌥2, ⌘⌥3 | Ctrl+Alt+1, Ctrl+Alt+2, Ctrl+Alt+3 |
-| | **Bold**, **Italic**, **Underline** | ⌘B, ⌘I, ⌘U | Ctrl+B, Ctrl+I, Ctrl+U |
-| | **Strikethrough**, **Inline code**, **Clear formatting** | ⌘⇧S, ⌘E, `⌘\` | Ctrl+Shift+S, Ctrl+E, `Ctrl+\` |
-| | **Bulleted list**, **Numbered list**, **Task list** | ⌘⇧8, ⌘⇧7, ⌘⇧9 | Ctrl+Shift+8, Ctrl+Shift+7, Ctrl+Shift+9 |
-| | **Block quote**, **Code block** | ⌘⇧B, ⌘⌥C | Ctrl+Shift+B, Ctrl+Alt+C |
-| | **Save file**, **Insert link**, **Insert file** | ⌘S, ⌘K, ⌘⇧I | Ctrl+S, Ctrl+K, Ctrl+Shift+I |
-| **Browser** | **New tab**, **Close tab**, **Reopen closed tab** | ⌘T, ⌘W, ⌘⇧T | Ctrl+T, Ctrl+W, Ctrl+Shift+T |
-| | **Next tab**, **Previous tab** | ⌃⇥, ⌃⇧⇥ | Ctrl+Tab, Ctrl+Shift+Tab |
-| | **Go to a tab by its place (9 is the last)** | ⌘1 to ⌘9 | Ctrl+1 to Ctrl+9 |
-| | **Go to the address bar** | ⌘L | Ctrl+L |
-| | **Reload**, **Reload without the cache** | ⌘R, ⌘⇧R | Ctrl+R, Ctrl+Shift+R |
-| | **Developer tools** | F12 | F12 |
-| | **Find in page**, **Next match**, **Previous match** | ⌘F, ⌘G, ⌘⇧G | Ctrl+F, Ctrl+G, Ctrl+Shift+G |
-| | **Bookmark this page**, **Save page as…**, **Print…** | ⌘D, ⌘S, ⌘P | Ctrl+D, Ctrl+S, Ctrl+P |
-| | **Zoom in**, **Zoom out**, **Actual size** | ⌘+, ⌘−, ⌘0 | Ctrl++, Ctrl+-, Ctrl+0 |
-| | **Move tab left**, **Move tab right** | ⌘⇧←, ⌘⇧→ | Ctrl+Shift+←, Ctrl+Shift+→ |
-| **Terminal** | **Show or hide the terminal** | `` ⌃` `` | `` Ctrl+` `` |
-| | **New terminal**, **Close terminal or pane** | ⌘T, ⌘W | Ctrl+Shift+T, Ctrl+Shift+W |
-| | **Split right**, **Split down** | ⌘D, ⌘⇧D | Ctrl+Shift+E, Ctrl+Shift+O |
-| | **Maximize or restore** | ⌘⇧↩ | Ctrl+Shift+Enter |
-| | **Go to the pane beside** | ⌘⌥ with an arrow key | Ctrl+Alt with an arrow key |
-| | **Next terminal**, **Previous terminal** | ⌘⇧], ⌘⇧[ | Ctrl+PageDown, Ctrl+PageUp |
-| | **Find** | ⌘F | Ctrl+Shift+F |
-| | **Go to the previous command**, **Go to the next command** | ⌘↑, ⌘↓ | Ctrl+↑, Ctrl+↓ |
-| | **Recent commands** | ⌃⌥R | Ctrl+Alt+R |
-| | **New line in a coding agent** | ⇧↩ | Shift+Enter |
-| | **Copy**, **Clear** | ⌘C, ⌘K | Ctrl+Shift+C, Ctrl+Shift+K |
-| | **Paste** | ⌘V | Ctrl+V on Windows, Ctrl+Shift+V on Linux |
-| | **Larger text**, **Smaller text**, **Reset text size** | ⌘+, ⌘−, ⌘0 | Ctrl++, Ctrl+-, Ctrl+0 |
-| | **Dictate into the terminal** | ⌘⇧M | Ctrl+Shift+M |
+| Works in             | Action                                                     | macOS                | Windows and Linux                        |
+| -------------------- | ---------------------------------------------------------- | -------------------- | ---------------------------------------- |
+| **Application**      | **Open command menu**                                      | ⌘F                   | Ctrl+F                                   |
+|                      | **Open settings**                                          | ⌘,                   | none                                     |
+|                      | **Open a new window**                                      | ⌘⇧N                  | Ctrl+Shift+N                             |
+|                      | **Lock the app** (while the app lock is on)                | ⌘⇧L                  | Ctrl+Shift+L                             |
+|                      | **Zoom in**                                                | ⌘+ or ⌘=             | Ctrl++ or Ctrl+=                         |
+|                      | **Zoom out**, **Reset zoom**                               | ⌘−, ⌘0               | Ctrl+-, Ctrl+0                           |
+|                      | **Go back**, **Go forward**                                | ⌘[, ⌘]               | none                                     |
+| **Chat**             | **Start a new chat**, **Focus chat composer**              | ⌘N, ⌘/               | Ctrl+N, Ctrl+/                           |
+|                      | **Start or stop dictation**, **Open chat history**         | ⌘⇧D, ⌘D              | Ctrl+Shift+D, Ctrl+D                     |
+| **Workspace editor** | **Undo**, **Redo**                                         | ⌘Z, ⌘⇧Z              | Ctrl+Z, Ctrl+Shift+Z                     |
+|                      | **Heading 1**, **Heading 2**, **Heading 3**                | ⌘⌥1, ⌘⌥2, ⌘⌥3        | Ctrl+Alt+1, Ctrl+Alt+2, Ctrl+Alt+3       |
+|                      | **Bold**, **Italic**, **Underline**                        | ⌘B, ⌘I, ⌘U           | Ctrl+B, Ctrl+I, Ctrl+U                   |
+|                      | **Strikethrough**, **Inline code**, **Clear formatting**   | ⌘⇧S, ⌘E, `⌘\`        | Ctrl+Shift+S, Ctrl+E, `Ctrl+\`           |
+|                      | **Bulleted list**, **Numbered list**, **Task list**        | ⌘⇧8, ⌘⇧7, ⌘⇧9        | Ctrl+Shift+8, Ctrl+Shift+7, Ctrl+Shift+9 |
+|                      | **Block quote**, **Code block**                            | ⌘⇧B, ⌘⌥C             | Ctrl+Shift+B, Ctrl+Alt+C                 |
+|                      | **Save file**, **Insert link**, **Insert file**            | ⌘S, ⌘K, ⌘⇧I          | Ctrl+S, Ctrl+K, Ctrl+Shift+I             |
+| **Browser**          | **New tab**, **Close tab**, **Reopen closed tab**          | ⌘T, ⌘W, ⌘⇧T          | Ctrl+T, Ctrl+W, Ctrl+Shift+T             |
+|                      | **Next tab**, **Previous tab**                             | ⌃⇥, ⌃⇧⇥              | Ctrl+Tab, Ctrl+Shift+Tab                 |
+|                      | **Go to a tab by its place (9 is the last)**               | ⌘1 to ⌘9             | Ctrl+1 to Ctrl+9                         |
+|                      | **Go to the address bar**                                  | ⌘L                   | Ctrl+L                                   |
+|                      | **Reload**, **Reload without the cache**                   | ⌘R, ⌘⇧R              | Ctrl+R, Ctrl+Shift+R                     |
+|                      | **Developer tools**                                        | F12                  | F12                                      |
+|                      | **Find in page**, **Next match**, **Previous match**       | ⌘F, ⌘G, ⌘⇧G          | Ctrl+F, Ctrl+G, Ctrl+Shift+G             |
+|                      | **Bookmark this page**, **Save page as…**, **Print…**      | ⌘D, ⌘S, ⌘P           | Ctrl+D, Ctrl+S, Ctrl+P                   |
+|                      | **Zoom in**, **Zoom out**, **Actual size**                 | ⌘+, ⌘−, ⌘0           | Ctrl++, Ctrl+-, Ctrl+0                   |
+|                      | **Move tab left**, **Move tab right**                      | ⌘⇧←, ⌘⇧→             | Ctrl+Shift+←, Ctrl+Shift+→               |
+| **Terminal**         | **Show or hide the terminal**                              | `` ⌃` ``             | `` Ctrl+` ``                             |
+|                      | **New terminal**, **Close terminal or pane**               | ⌘T, ⌘W               | Ctrl+Shift+T, Ctrl+Shift+W               |
+|                      | **Split right**, **Split down**                            | ⌘D, ⌘⇧D              | Ctrl+Shift+E, Ctrl+Shift+O               |
+|                      | **Maximize or restore**                                    | ⌘⇧↩                  | Ctrl+Shift+Enter                         |
+|                      | **Go to the pane beside**                                  | ⌘⌥ with an arrow key | Ctrl+Alt with an arrow key               |
+|                      | **Next terminal**, **Previous terminal**                   | ⌘⇧], ⌘⇧[             | Ctrl+PageDown, Ctrl+PageUp               |
+|                      | **Find**                                                   | ⌘F                   | Ctrl+Shift+F                             |
+|                      | **Go to the previous command**, **Go to the next command** | ⌘↑, ⌘↓               | Ctrl+↑, Ctrl+↓                           |
+|                      | **Recent commands**                                        | ⌃⌥R                  | Ctrl+Alt+R                               |
+|                      | **New line in a coding agent**                             | ⇧↩                   | Shift+Enter                              |
+|                      | **Copy**, **Clear**                                        | ⌘C, ⌘K               | Ctrl+Shift+C, Ctrl+Shift+K               |
+|                      | **Paste**                                                  | ⌘V                   | Ctrl+V on Windows, Ctrl+Shift+V on Linux |
+|                      | **Larger text**, **Smaller text**, **Reset text size**     | ⌘+, ⌘−, ⌘0           | Ctrl++, Ctrl+-, Ctrl+0                   |
+|                      | **Dictate into the terminal**                              | ⌘⇧M                  | Ctrl+Shift+M                             |
 
 Where each group works:
 
@@ -215,13 +215,13 @@ A failure reads **The update could not be installed. Try again later.** There is
 
 **Notifications** in **Settings › General** turns system notifications on or off as a whole. It is on at first on Windows and Linux and off on macOS, where turning it on sends a first notification, **Notifications are on.**, so that macOS asks for its permission. There is no choice per kind of event.
 
-| Text | When |
-| --- | --- |
-| **Reply ready**, **Reply failed** | A chat finished its reply, or the run failed or timed out |
-| **Needs your approval**, **Has a question** | A chat waits for you |
-| **Task finished**, **Task failed** | A run of a background task ended |
-| The bot's own message | A bot told you something with its `notify` tool |
-| **{{bot}} got a task from another user's bot** | The bot network handed one of your bots a task |
+| Text                                           | When                                                      |
+| ---------------------------------------------- | --------------------------------------------------------- |
+| **Reply ready**, **Reply failed**              | A chat finished its reply, or the run failed or timed out |
+| **Needs your approval**, **Has a question**    | A chat waits for you                                      |
+| **Task finished**, **Task failed**             | A run of a background task ended                          |
+| The bot's own message                          | A bot told you something with its `notify` tool           |
+| **{{bot}} got a task from another user's bot** | The bot network handed one of your bots a task            |
 
 - The title is the name of the chat, the task or the bot, followed by the workspace's name when it is not Personal. While the app is locked or the workspace is sealed, the title is only the app's name and a bot's message is replaced by **A bot has something for you**. The notification of an anonymous chat also carries only the app's name.
 - There is one notification per chat: a new one replaces the old one. None shows while the focused window shows that chat, and it is taken away when you look at the chat.
@@ -239,11 +239,11 @@ The app also sends short notices of its own, for example when a terminal command
 
 Quit comes from the tray menu, from the app menu on macOS, or from **File › Quit** on Windows and Linux. With nothing unfinished, Kucedr quits at once. Otherwise it asks **Agents still working: {{count}}**. The count adds the assistant's unfinished chats, background tasks and coding-agent sessions, those that wait for you too, to the work the bots have open.
 
-| Button | What happens |
-| --- | --- |
+| Button                                       | What happens                                                                                                                                                                                                      |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Keep running in the background** (default) | Voice conversations end. Every window hides, and on macOS the Dock icon too. Kucedr checks every 5 seconds and quits after two checks in a row find nothing unfinished. Showing a window again keeps Kucedr open. |
-| **Quit anyway** | The work stops and Kucedr quits. When you open Kucedr again, bots go on where they left off, except for their work in terminals. |
-| **Cancel** | Nothing changes. |
+| **Quit anyway**                              | The work stops and Kucedr quits. When you open Kucedr again, bots go on where they left off, except for their work in terminals.                                                                                  |
+| **Cancel**                                   | Nothing changes.                                                                                                                                                                                                  |
 
 A quit that goes ahead closes the plugin app windows, interrupts the runs that are left, stops the backup and knowledge schedules and then ends the app.
 
@@ -260,18 +260,18 @@ A quit that goes ahead closes the plugin app windows, interrupts the runs that a
 
 All of these are in **Settings › General**, save at once and apply to every window. Some are also in the native **Settings** and **View** menus. See [Settings](SETTINGS.md) for the whole page.
 
-| Setting | Values | Default |
-| --- | --- | --- |
-| **Language** | English, Italiano | English, whatever the system language is |
-| **Theme** | **System**, **Light**, **Dark** | **Dark** |
-| **Appearance theme** | **Default**, or a theme of an enabled plugin (see [Themes](../plugins/themes.md)) | **Default** |
-| **Interface size** | 100, 110, 125, 150, 175 or 200 %: text, icons and controls together | 100 % |
-| **Chat text size** | **Extra Small** (13 px), **Small** (14 px), **Medium** (16 px), **Large** (18 px), **Extra Large** (20 px): chat messages only | **Medium** |
-| **Font** | **Inter**, **Atkinson** (Atkinson Hyperlegible), **System** (the theme's own font): chat, formatted text and sidebar | **Inter** |
-| **Icon stroke** | Line width of every icon, from 0.5 to 3 in steps of 0.25 | 1 |
-| **Full width chat**, **Chat outline** | On or off; what they change is in [Home](HOME.md) | Off, on |
-| **Sidebar translucency** | On or off, macOS only: the desktop shows softly through the sidebar | Off |
-| **Sound feedback** | On or off | Off |
+| Setting                               | Values                                                                                                                         | Default                                  |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------- |
+| **Language**                          | English, Italiano                                                                                                              | English, whatever the system language is |
+| **Theme**                             | **System**, **Light**, **Dark**                                                                                                | **Dark**                                 |
+| **Appearance theme**                  | **Default**, or a theme of an enabled plugin (see [Themes](../plugins/themes.md))                                              | **Default**                              |
+| **Interface size**                    | 100, 110, 125, 150, 175 or 200 %: text, icons and controls together                                                            | 100 %                                    |
+| **Chat text size**                    | **Extra Small** (13 px), **Small** (14 px), **Medium** (16 px), **Large** (18 px), **Extra Large** (20 px): chat messages only | **Medium**                               |
+| **Font**                              | **Inter**, **Atkinson** (Atkinson Hyperlegible), **System** (the theme's own font): chat, formatted text and sidebar           | **Inter**                                |
+| **Icon stroke**                       | Line width of every icon, from 0.5 to 3 in steps of 0.25                                                                       | 1                                        |
+| **Full width chat**, **Chat outline** | On or off; what they change is in [Home](HOME.md)                                                                              | Off, on                                  |
+| **Sidebar translucency**              | On or off, macOS only: the desktop shows softly through the sidebar                                                            | Off                                      |
+| **Sound feedback**                    | On or off                                                                                                                      | Off                                      |
 
 The language covers the pages, the native menus, the tray menu, dialogs and notifications. The permission prompts of macOS follow the system language instead. With **Sound feedback** on, Kucedr plays a short click for navigation, a sent message, a finished reply and a change of theme, a second sound when a run starts and a third for each tool call in the main chat. The same sound does not play twice within 80 milliseconds, and there is no volume setting.
 
@@ -289,43 +289,43 @@ Kucedr has no accessibility page of its own. It follows the operating system:
 
 Links that start with `kucedr://` open Kucedr. The installer registers the scheme, and the app registers it again at each start. A link that arrives before the app is ready waits until it is.
 
-| Link | What it does |
-| --- | --- |
-| `kucedr://auth/callback…` | Finishes a sign-in to the Kucedr account and shows the main window |
-| `kucedr://plugins/<id>` | Opens the plugin's page in the catalogue, `/settings/plugins/marketplace/<id>`. The id is lowercase letters, digits and single hyphens; a link with a query or a fragment is ignored |
-| `kucedr://credits…` | Opens **Settings › Account** |
+| Link                      | What it does                                                                                                                                                                         |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `kucedr://auth/callback…` | Finishes a sign-in to the Kucedr account and shows the main window                                                                                                                   |
+| `kucedr://plugins/<id>`   | Opens the plugin's page in the catalogue, `/settings/plugins/marketplace/<id>`. The id is lowercase letters, digits and single hyphens; a link with a query or a fragment is ignored |
+| `kucedr://credits…`       | Opens **Settings › Account**                                                                                                                                                         |
 
 Every other `kucedr://` link is ignored, and so is one longer than 4,096 characters. Kucedr registers no file types, so no document opens it by double click.
 
 ## Platforms and package formats
 
-| Platform | Packages | Processors |
-| --- | --- | --- |
-| macOS | `pkg`, `dmg`, `zip` | x64 and arm64 |
-| Windows | Installer (asks for the folder, in English or Italian) and portable executable | x64 |
-| Linux | `deb`, `rpm`, `AppImage`, `tar.gz` | x64 |
+| Platform | Packages                                                                       | Processors    |
+| -------- | ------------------------------------------------------------------------------ | ------------- |
+| macOS    | `pkg`, `dmg`, `zip`                                                            | x64 and arm64 |
+| Windows  | Installer (asks for the folder, in English or Italian) and portable executable | x64           |
+| Linux    | `deb`, `rpm`, `AppImage`, `tar.gz`                                             | x64           |
 
 What differs between platforms in the shell:
 
-| Part | macOS | Windows and Linux |
-| --- | --- | --- |
-| Window buttons | Native traffic lights | **Minimize**, **Maximize** or **Restore**, **Close**, and **Application menu** |
-| **Sidebar translucency** | Yes | No |
-| **Open settings**, **Go back** and **Go forward** keys | Yes | No |
-| **Toggle Full Screen** menu item | No | Yes |
-| Update button | Opens the release page | Windows: opens the release page. Linux: installs the update |
-| **Notifications** at first | Off | On |
+| Part                                                   | macOS                  | Windows and Linux                                                              |
+| ------------------------------------------------------ | ---------------------- | ------------------------------------------------------------------------------ |
+| Window buttons                                         | Native traffic lights  | **Minimize**, **Maximize** or **Restore**, **Close**, and **Application menu** |
+| **Sidebar translucency**                               | Yes                    | No                                                                             |
+| **Open settings**, **Go back** and **Go forward** keys | Yes                    | No                                                                             |
+| **Toggle Full Screen** menu item                       | No                     | Yes                                                                            |
+| Update button                                          | Opens the release page | Windows: opens the release page. Linux: installs the update                    |
+| **Notifications** at first                             | Off                    | On                                                                             |
 
 On Windows the programs of bots' terminals and the turns of their coding agents end with the app; on macOS and Linux a separate helper can carry them on (in an AppImage build, the terminals only). See [Terminal](../TERMINAL.md). How the packages are built is in [Development](../DEVELOPMENT.md) and [Releasing](../RELEASING.md).
 
 ## Implementation reference
 
-| State | Kept in |
-| --- | --- |
-| App settings (tray, keep awake, notifications, update channel, language, theme, sizes, font, window size) | `settings/app.json` in the data folder (`~/.kucedr`, or `~/.kucedr_debug` in a development run) |
-| Sidebar open or collapsed, sidebar width | Local storage of the pages: `page_sidebar_layout_state`, `kucedr_sidebar_width` |
-| When the Activity bell was last closed | Local storage: `activity-seen-at` |
-| Work events behind the bell | `logs/events/events.jsonl` in the data folder, cut back to its last 2,000 lines when it passes 1,000,000 bytes |
+| State                                                                                                     | Kept in                                                                                                        |
+| --------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| App settings (tray, keep awake, notifications, update channel, language, theme, sizes, font, window size) | `settings/app.json` in the data folder (`~/.kucedr`, or `~/.kucedr_debug` in a development run)                |
+| Sidebar open or collapsed, sidebar width                                                                  | Local storage of the pages: `page_sidebar_layout_state`, `kucedr_sidebar_width`                                |
+| When the Activity bell was last closed                                                                    | Local storage: `activity-seen-at`                                                                              |
+| Work events behind the bell                                                                               | `logs/events/events.jsonl` in the data folder, cut back to its last 2,000 lines when it passes 1,000,000 bytes |
 
 Main process:
 

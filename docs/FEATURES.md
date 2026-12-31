@@ -24,26 +24,26 @@ This reference lists every feature in the current source tree, one page per subj
 
 ## Contents
 
-| Section | Page | What it covers |
-| --- | --- | --- |
-| 1. Conversation | [Conversation](features/conversation.md) | First-run setup, the prompt, attachments, "/" and `@`, the model list, effort, folder and branch buttons, voice, how replies are drawn, the chat list, the chat sidebars, special kinds of chat |
-| 2. Agent runtime and automation | [Agent runtime and tools](features/agent.md) | Runs and their limits, follow-ups, compaction, the system prompt, every tool, tool loading, subagents |
-| | [Permissions](features/permissions.md) | Tool permissions, trusted folders, approval cards, the sandbox, permissions across agents, operating-system permissions |
-| | [Skills](features/skills.md) | Sources, front matter, loading, who gets which skills |
-| | [MCP servers](features/mcp.md) | Kinds of server, where they come from, sign-in, tools in a run, permissions, limits |
-| | [Background tasks](features/tasks.md) | The two kinds, triggers, what a run gets, ceilings, Propose changes, reports |
-| | [Bots, channels, and the bot network](features/bots.md) | The bot and its settings, its tools and chats, the white board, chat apps, the bot network |
-| | [Memory, knowledge, and web search](features/memory.md) | Profile files, learning from chats, memory in chats, indexing and search, web search services |
-| 3. Providers and models | [Providers and models](features/models.md) | Where providers come from, model kinds and roles, effort, limits and pricing, speech services |
-| 4. Media generation and Library | [Media generation and Library](features/media.md) | Generated media, recordings, media settings, the Library |
-| 5. Workspaces, files, browser, and terminal | [Workspaces and files](features/workspaces.md) | Workspaces, the Workspace page and its editor, sealed cases and evidence |
-| | [Browser pane](features/browser.md) | Tabs, pages and downloads, routes and shield, bookmarks and history, passwords, the assistant in the browser |
-| | [Terminal, coding agents, and git](features/terminal.md) | Terminals, the five coding agents, the branch button |
-| 6. Desktop, settings, and extensibility | [Desktop and settings](features/desktop.md) | Windows, navigation, the Activity bell, the command menu, Settings, preferences, menus, shortcuts, updates |
-| | [Plugins, apps, scripts, and themes](features/plugins.md) | What a plugin adds, the catalogue, apps, scripts, hooks, themes |
-| | [Account, usage, and backup](features/account.md) | The Kucedr account, tokens and credits, the Usage page, folder backup |
-| 7. Privacy, storage, and security | [Privacy, storage, and security](features/privacy.md) | The data folder, retention and export, privacy controls, app lock and encryption, hidden values, window hardening |
-| 8. Platform and packaging | [Platform, packaging, and source map](features/platform.md) | Platforms and package formats, updates, the source tree |
+| Section                                     | Page                                                        | What it covers                                                                                                                                                                                  |
+| ------------------------------------------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Conversation                             | [Conversation](features/conversation.md)                    | First-run setup, the prompt, attachments, "/" and `@`, the model list, effort, folder and branch buttons, voice, how replies are drawn, the chat list, the chat sidebars, special kinds of chat |
+| 2. Agent runtime and automation             | [Agent runtime and tools](features/agent.md)                | Runs and their limits, follow-ups, compaction, the system prompt, every tool, tool loading, subagents                                                                                           |
+|                                             | [Permissions](features/permissions.md)                      | Tool permissions, trusted folders, approval cards, the sandbox, permissions across agents, operating-system permissions                                                                         |
+|                                             | [Skills](features/skills.md)                                | Sources, front matter, loading, who gets which skills                                                                                                                                           |
+|                                             | [MCP servers](features/mcp.md)                              | Kinds of server, where they come from, sign-in, tools in a run, permissions, limits                                                                                                             |
+|                                             | [Background tasks](features/tasks.md)                       | The two kinds, triggers, what a run gets, ceilings, Propose changes, reports                                                                                                                    |
+|                                             | [Bots, channels, and the bot network](features/bots.md)     | The bot and its settings, its tools and chats, the white board, chat apps, the bot network                                                                                                      |
+|                                             | [Memory, knowledge, and web search](features/memory.md)     | Profile files, learning from chats, memory in chats, indexing and search, web search services                                                                                                   |
+| 3. Providers and models                     | [Providers and models](features/models.md)                  | Where providers come from, model kinds and roles, effort, limits and pricing, speech services                                                                                                   |
+| 4. Media generation and Library             | [Media generation and Library](features/media.md)           | Generated media, recordings, media settings, the Library                                                                                                                                        |
+| 5. Workspaces, files, browser, and terminal | [Workspaces and files](features/workspaces.md)              | Workspaces, the Workspace page and its editor, sealed cases and evidence                                                                                                                        |
+|                                             | [Browser pane](features/browser.md)                         | Tabs, pages and downloads, routes and shield, bookmarks and history, passwords, the assistant in the browser                                                                                    |
+|                                             | [Terminal, coding agents, and git](features/terminal.md)    | Terminals, the five coding agents, the branch button                                                                                                                                            |
+| 6. Desktop, settings, and extensibility     | [Desktop and settings](features/desktop.md)                 | Windows, navigation, the Activity bell, the command menu, Settings, preferences, menus, shortcuts, updates                                                                                      |
+|                                             | [Plugins, apps, scripts, and themes](features/plugins.md)   | What a plugin adds, the catalogue, apps, scripts, hooks, themes                                                                                                                                 |
+|                                             | [Account, usage, and backup](features/account.md)           | The Kucedr account, tokens and credits, the Usage page, folder backup                                                                                                                           |
+| 7. Privacy, storage, and security           | [Privacy, storage, and security](features/privacy.md)       | The data folder, retention and export, privacy controls, app lock and encryption, hidden values, window hardening                                                                               |
+| 8. Platform and packaging                   | [Platform, packaging, and source map](features/platform.md) | Platforms and package formats, updates, the source tree                                                                                                                                         |
 
 ## Not in this version
 

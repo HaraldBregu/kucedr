@@ -36,24 +36,24 @@ A plugin with no contributions at all is rejected: `A plugin must contain at lea
 
 Validated by `pluginManifestSchema` (`src/shared/plugin_manifest.ts`). The object is **strict**: unknown keys fail.
 
-| Field | Required | Rule |
-|---|---|---|
-| `schemaVersion` | yes | Literal `5`. |
-| `id` | yes | Lowercase kebab-case: `^[a-z0-9]+(?:-[a-z0-9]+)*$`. |
-| `title` | yes | Non-empty. Shown as the plugin name. |
-| `version` | yes | Semver (`1.2.3`, optional `-pre` / `+build`). |
-| `description` | yes | Non-empty. |
-| `author` | yes | Non-empty. |
-| `categories` | no | Array of non-empty strings, e.g. `["LLM"]`, `["SEARCH"]`, `["CORE"]`. |
-| `website` | no | Must be an `https://` URL. |
-| `minAppVersion` | no | Semver. The plugin fails to load if the app version is lower. |
-| `icon` | no | File name in `assets/`: `png`, `svg`, `jpg`, `jpeg`, or `webp`. Must exist and be ≤ 256 KB. |
-| `iconDark` | no | Same rules; shown in dark mode. |
-| `iconFullBleed` | no | Boolean: meant to let the provider icon fill its avatar with no padding; no screen reads it. |
-| `order` | no | Whole number, 0 or more. Rank of the provider on the Providers page of Settings (`/settings/providers`): connected providers come first, then lower numbers first, providers without it last. |
-| `capabilities` | no | One to four of `read`, `write`, `external`, `spend`: what the tools of the plugin's remote MCP servers do. They apply to nothing else in the plugin. See [mcp.md](mcp.md#capabilities). |
-| `retention` | no | Non-empty text on how the provider keeps the data it is sent. Shown with the provider in **Settings › Privacy**, section **Configured data destinations**. |
-| `settings` | no | `{ inputSchema: { type: "object", properties, required? } }`. See [settings.md](settings.md). |
+| Field           | Required | Rule                                                                                                                                                                                          |
+| --------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `schemaVersion` | yes      | Literal `5`.                                                                                                                                                                                  |
+| `id`            | yes      | Lowercase kebab-case: `^[a-z0-9]+(?:-[a-z0-9]+)*$`.                                                                                                                                           |
+| `title`         | yes      | Non-empty. Shown as the plugin name.                                                                                                                                                          |
+| `version`       | yes      | Semver (`1.2.3`, optional `-pre` / `+build`).                                                                                                                                                 |
+| `description`   | yes      | Non-empty.                                                                                                                                                                                    |
+| `author`        | yes      | Non-empty.                                                                                                                                                                                    |
+| `categories`    | no       | Array of non-empty strings, e.g. `["LLM"]`, `["SEARCH"]`, `["CORE"]`.                                                                                                                         |
+| `website`       | no       | Must be an `https://` URL.                                                                                                                                                                    |
+| `minAppVersion` | no       | Semver. The plugin fails to load if the app version is lower.                                                                                                                                 |
+| `icon`          | no       | File name in `assets/`: `png`, `svg`, `jpg`, `jpeg`, or `webp`. Must exist and be ≤ 256 KB.                                                                                                   |
+| `iconDark`      | no       | Same rules; shown in dark mode.                                                                                                                                                               |
+| `iconFullBleed` | no       | Boolean: meant to let the provider icon fill its avatar with no padding; no screen reads it.                                                                                                  |
+| `order`         | no       | Whole number, 0 or more. Rank of the provider on the Providers page of Settings (`/settings/providers`): connected providers come first, then lower numbers first, providers without it last. |
+| `capabilities`  | no       | One to four of `read`, `write`, `external`, `spend`: what the tools of the plugin's remote MCP servers do. They apply to nothing else in the plugin. See [mcp.md](mcp.md#capabilities).       |
+| `retention`     | no       | Non-empty text on how the provider keeps the data it is sent. Shown with the provider in **Settings › Privacy**, section **Configured data destinations**.                                    |
+| `settings`      | no       | `{ inputSchema: { type: "object", properties, required? } }`. See [settings.md](settings.md).                                                                                                 |
 
 Provider fields are accepted as `unknown` here and validated later by `validateProviderManifest()` (`src/shared/providers/validation.ts`): `authentication`, `apiKeyUrl`, `baseUrl`, `modelsUrl`, `modelUrl`, `icon_dark_url`, `icon_light_url`, `instructions`, `models`, `mcp_servers`, `vector_databases`, `web_search`, `storage`.
 

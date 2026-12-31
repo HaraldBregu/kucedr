@@ -20,16 +20,16 @@ The builds are not code-signed. The full instructions are in
 
 ## Where to read more
 
-| Subject | Section |
-| --- | --- |
-| Repository variables the build needs | [One-time GitHub setup](DEVELOPMENT.md#one-time-github-setup) |
-| Rules that keep a release from starting by accident | [Release safety rules](DEVELOPMENT.md#release-safety-rules) |
-| The steps, with commands | [Release the Electron app](DEVELOPMENT.md#release-the-electron-app) |
-| What each job of the pipeline does | [The pipeline](DEVELOPMENT.md#the-pipeline) |
-| Installer formats per system | [Build installers](DEVELOPMENT.md#build-installers) |
-| Unsigned builds and what they mean for updates | [Code signing and notarization](DEVELOPMENT.md#code-signing-and-notarization) |
-| Who is offered a release | [Update channels](DEVELOPMENT.md#update-channels-seen-from-the-release-side) |
-| A wrong tag, a failed run | [Recovery and troubleshooting](DEVELOPMENT.md#recovery-and-troubleshooting) |
+| Subject                                             | Section                                                                       |
+| --------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Repository variables the build needs                | [One-time GitHub setup](DEVELOPMENT.md#one-time-github-setup)                 |
+| Rules that keep a release from starting by accident | [Release safety rules](DEVELOPMENT.md#release-safety-rules)                   |
+| The steps, with commands                            | [Release the Electron app](DEVELOPMENT.md#release-the-electron-app)           |
+| What each job of the pipeline does                  | [The pipeline](DEVELOPMENT.md#the-pipeline)                                   |
+| Installer formats per system                        | [Build installers](DEVELOPMENT.md#build-installers)                           |
+| Unsigned builds and what they mean for updates      | [Code signing and notarization](DEVELOPMENT.md#code-signing-and-notarization) |
+| Who is offered a release                            | [Update channels](DEVELOPMENT.md#update-channels-seen-from-the-release-side)  |
+| A wrong tag, a failed run                           | [Recovery and troubleshooting](DEVELOPMENT.md#recovery-and-troubleshooting)   |
 
 Plugins are released from the plugin catalogue's own repository, one release per plugin version;
 see [The registry repository](plugins/install.md#the-registry-repository).

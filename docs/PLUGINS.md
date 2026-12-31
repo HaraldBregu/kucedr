@@ -8,23 +8,23 @@ and local model downloads, are named in [roadmap/PLUGINS.md](roadmap/PLUGINS.md)
 A plugin is one folder that can contribute seven kinds of things (`PLUGIN_KINDS` in
 `src/shared/plugin_types.ts`):
 
-| Kind | Folder | Loaded by |
-| --- | --- | --- |
-| **apps** | `apps/<app-id>/` | The apps pipeline (`src/main/apps/`), opened inside Kucedr or in their own window (see [Apps](#apps)) |
-| **mcp** | `mcp/<server-id>/mcp.json` or `mcp/servers.json`; `mcp/<server-id>/manifest.json` for a remote server | The local MCP loader; remote servers join the provider catalog (see [plugins/mcp.md](plugins/mcp.md)) |
-| **providers** | Provider fields in the plugin's own `manifest.json`, `models/` and `services/` | The provider catalog (`readCatalog()`) |
-| **skills** | `skills/<skill-id>/SKILL.md` | The skills loader |
-| **scripts** | `scripts/<script-id>/manifest.json` | `pluginScripts()`: views in chats and documents, backups, vector databases and hooks (see [PLUGIN_SCRIPTS.md](PLUGIN_SCRIPTS.md)) |
-| **themes** | `themes/<theme-id>/manifest.json` | `listThemes()`, chosen in **Settings › General** (see [plugins/themes.md](plugins/themes.md)) |
-| **channels** | `channels/manifest.json` | `listChannels()`: one chat app. Its own channel reaches the main agent, and each channel added to it talks to one bot (see [CHANNELS.md](CHANNELS.md)) |
+| Kind          | Folder                                                                                                | Loaded by                                                                                                                                              |
+| ------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **apps**      | `apps/<app-id>/`                                                                                      | The apps pipeline (`src/main/apps/`), opened inside Kucedr or in their own window (see [Apps](#apps))                                                  |
+| **mcp**       | `mcp/<server-id>/mcp.json` or `mcp/servers.json`; `mcp/<server-id>/manifest.json` for a remote server | The local MCP loader; remote servers join the provider catalog (see [plugins/mcp.md](plugins/mcp.md))                                                  |
+| **providers** | Provider fields in the plugin's own `manifest.json`, `models/` and `services/`                        | The provider catalog (`readCatalog()`)                                                                                                                 |
+| **skills**    | `skills/<skill-id>/SKILL.md`                                                                          | The skills loader                                                                                                                                      |
+| **scripts**   | `scripts/<script-id>/manifest.json`                                                                   | `pluginScripts()`: views in chats and documents, backups, vector databases and hooks (see [PLUGIN_SCRIPTS.md](PLUGIN_SCRIPTS.md))                      |
+| **themes**    | `themes/<theme-id>/manifest.json`                                                                     | `listThemes()`, chosen in **Settings › General** (see [plugins/themes.md](plugins/themes.md))                                                          |
+| **channels**  | `channels/manifest.json`                                                                              | `listChannels()`: one chat app. Its own channel reaches the main agent, and each channel added to it talks to one bot (see [CHANNELS.md](CHANNELS.md)) |
 
 ## Where plugins live
 
-| Location | Contents |
-| --- | --- |
-| `resources/plugins/<id>/` | Built-in plugins, packaged with the app (`bundledPluginsRoot()`): `bootstrap` and `kucedr`. They can't be removed, and an installed plugin can't use their ids. |
-| `resources/plugins/bootstrap/` | The core plugin (`CORE_PLUGIN_ID`). It can't be disabled either. |
-| `~/.kucedr/plugins/<id>/` | Plugins installed from the catalogue (`pluginsRoot()`). |
+| Location                          | Contents                                                                                                                                                                   |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `resources/plugins/<id>/`         | Built-in plugins, packaged with the app (`bundledPluginsRoot()`): `bootstrap` and `kucedr`. They can't be removed, and an installed plugin can't use their ids.            |
+| `resources/plugins/bootstrap/`    | The core plugin (`CORE_PLUGIN_ID`). It can't be disabled either.                                                                                                           |
+| `~/.kucedr/plugins/<id>/`         | Plugins installed from the catalogue (`pluginsRoot()`).                                                                                                                    |
 | `~/.kucedr/plugins/settings.json` | `pluginsStore`: which plugins are on, and their settings, secrets, approved capabilities and script settings (see [plugins/loading.md](plugins/loading.md#enabled-state)). |
 
 The data folder is `~/.kucedr`; a development run uses `~/.kucedr_debug`.
@@ -90,15 +90,15 @@ plugin `id` and its name is the plugin `title`. `pluginProvider()` checks the re
 3. Loaders get the plugins' folders from `pluginDirs(kind)`, `pluginProviders()` or `pluginApps()`.
    Nothing of a disabled or unavailable plugin is used:
 
-   | Kind | Where plugins are added |
-   | --- | --- |
-   | apps | `listApps()` and `appDirectory()`, through `pluginApps()` |
-   | mcp | `mcpLocalDiscoveryRoots()` |
-   | providers | `readCatalog()` in `src/main/models.ts` |
-   | skills | `skills_registry.ts` |
-   | scripts | `pluginScripts()` |
-   | themes | `listThemes()` |
-   | channels | `listChannels()` |
+   | Kind      | Where plugins are added                                   |
+   | --------- | --------------------------------------------------------- |
+   | apps      | `listApps()` and `appDirectory()`, through `pluginApps()` |
+   | mcp       | `mcpLocalDiscoveryRoots()`                                |
+   | providers | `readCatalog()` in `src/main/models.ts`                   |
+   | skills    | `skills_registry.ts`                                      |
+   | scripts   | `pluginScripts()`                                         |
+   | themes    | `listThemes()`                                            |
+   | channels  | `listChannels()`                                          |
 
 4. Entries that come from a plugin carry `plugin: { id, name }` (`PluginSource`), so the UI can
    show where they came from. The user's own entries don't have it.
@@ -194,13 +194,13 @@ limited to the app's own windows, are listed in [plugins/ipc.md](plugins/ipc.md)
 
 ## Implementation reference
 
-| Subject | Files |
-| --- | --- |
-| Manifest schema, kinds, shared types | `src/shared/plugin_manifest.ts`, `src/shared/plugin_types.ts` |
-| Scan, read, contributions, state | `src/main/plugins/plugins_scan.ts`, `plugins_read.ts`, `plugins_contents.ts`, `plugins_store.ts`, `plugins_disabled.ts`, `plugins_set_enabled.ts`, `plugins_watch.ts` |
+| Subject                              | Files                                                                                                                                                                                                         |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Manifest schema, kinds, shared types | `src/shared/plugin_manifest.ts`, `src/shared/plugin_types.ts`                                                                                                                                                 |
+| Scan, read, contributions, state     | `src/main/plugins/plugins_scan.ts`, `plugins_read.ts`, `plugins_contents.ts`, `plugins_store.ts`, `plugins_disabled.ts`, `plugins_set_enabled.ts`, `plugins_watch.ts`                                         |
 | Catalogue, download, install, remove | `src/main/plugins/plugins_catalog.ts`, `plugins_available.ts`, `plugins_download.ts`, `plugins_install_archive.ts`, `plugins_install.ts`, `plugins_validate_contents.ts`, `plugins_remove.ts`, `uninstall.ts` |
-| Capabilities | `src/main/plugins/plugins_capabilities.ts`, `src/main/agent/permissions/plugin.ts` |
-| Providers, settings | `src/main/plugins/plugins_provider.ts`, `plugins_settings.ts`, `plugins_save_settings.ts` |
-| Scripts, themes | `src/main/plugins/scripts/`, `src/main/plugins/themes.ts` |
-| Agent tool | `src/main/agent/tools/plugins/` |
-| IPC and Settings pages | `src/main/ipc/plugins.ts`, `src/main/ipc/scripts.ts`, `src/renderer/src/pages/settings/pages/plugins/` |
+| Capabilities                         | `src/main/plugins/plugins_capabilities.ts`, `src/main/agent/permissions/plugin.ts`                                                                                                                            |
+| Providers, settings                  | `src/main/plugins/plugins_provider.ts`, `plugins_settings.ts`, `plugins_save_settings.ts`                                                                                                                     |
+| Scripts, themes                      | `src/main/plugins/scripts/`, `src/main/plugins/themes.ts`                                                                                                                                                     |
+| Agent tool                           | `src/main/agent/tools/plugins/`                                                                                                                                                                               |
+| IPC and Settings pages               | `src/main/ipc/plugins.ts`, `src/main/ipc/scripts.ts`, `src/renderer/src/pages/settings/pages/plugins/`                                                                                                        |

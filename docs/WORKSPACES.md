@@ -57,13 +57,13 @@ and so on added when the name is taken. It can be renamed afterwards.
 The same folder rules apply when a workspace is created and when its folder is located again. They
 are checked on the folder's real path, so a link to a refused folder is refused too.
 
-| The folder must                                                   | Message when it does not                                                                 |
-| ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| Exist, be a folder and be readable                                | "Choose a folder that exists and can be read."                                           |
-| On macOS and Linux, have none of `*`, `?`, `[`, `]` in its path   | "A folder with \*, ?, [ or ] in its path cannot be a workspace: commands cannot run in it." |
-| Not be a drive root, the home folder or a folder above it         | "The home folder and the folders above it cannot be a workspace."                        |
-| Not lie inside Kucedr's data folder, and not contain it           | "This folder holds Kucedr data, so it cannot be a workspace."                            |
-| Not lie inside another workspace's folder, and not contain one    | "This folder overlaps the workspace "{{name}}"."                                         |
+| The folder must                                                 | Message when it does not                                                                    |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Exist, be a folder and be readable                              | "Choose a folder that exists and can be read."                                              |
+| On macOS and Linux, have none of `*`, `?`, `[`, `]` in its path | "A folder with \*, ?, [ or ] in its path cannot be a workspace: commands cannot run in it." |
+| Not be a drive root, the home folder or a folder above it       | "The home folder and the folders above it cannot be a workspace."                           |
+| Not lie inside Kucedr's data folder, and not contain it         | "This folder holds Kucedr data, so it cannot be a workspace."                               |
+| Not lie inside another workspace's folder, and not contain one  | "This folder overlaps the workspace "{{name}}"."                                            |
 
 Every other readable folder is accepted. The folder is then trusted: the assistant reads and writes
 it without asking, so pick a folder that holds only what it may read and change.
@@ -75,25 +75,25 @@ window's workspace. Everything else is on the workspace's own page,
 `/settings/workspaces/:workspaceId`, opened from the list on **Settings › Workspaces**, where the
 window's workspace is marked **This window**.
 
-| Section     | What it holds                                                                              |
-| ----------- | ------------------------------------------------------------------------------------------ |
-| **Profile** | **Workspace name**, **Picture**, **Color**, **Shape**                                      |
-| **Folder**  | The path, **Open folder**, **Locate folder…**, **Excluded folders**                        |
-| **Case**    | **Sealed case**; for a sealed case also **Case log**, **Trusted timestamps** and captures  |
-| **Browser** | **Connection for new tabs**                                                                |
+| Section     | What it holds                                                                                                                               |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Profile** | **Workspace name**, **Picture**, **Color**, **Shape**                                                                                       |
+| **Folder**  | The path, **Open folder**, **Locate folder…**, **Excluded folders**                                                                         |
+| **Case**    | **Sealed case**; for a sealed case also **Case log**, **Trusted timestamps** and captures                                                   |
+| **Browser** | **Connection for new tabs**                                                                                                                 |
 | **Data**    | **Chats**, **Running**, **Waiting for you**, **ID**; unless sealed, the row **Memory, knowledge and Library** ("Shared by all workspaces.") |
-| **Window**  | **Switch to this workspace**, **Open in new window**                                       |
-| **Delete**  | **Delete workspace**                                                                       |
+| **Window**  | **Switch to this workspace**, **Open in new window**                                                                                        |
+| **Delete**  | **Delete workspace**                                                                                                                        |
 
 Personal's page has no name field, no **Locate folder…**, no excluded folders, no **Case** and no
 **Delete**.
 
-| Field              | Rules                                                                                 |
-| ------------------ | ------------------------------------------------------------------------------------- |
-| **Workspace name** | 1 to 64 characters after trimming; unique without regard to case; "Personal" is taken |
-| **Picture**        | PNG, JPEG or WebP up to 5 MB, recognised by the first bytes of the file, not its name |
+| Field              | Rules                                                                                                     |
+| ------------------ | --------------------------------------------------------------------------------------------------------- |
+| **Workspace name** | 1 to 64 characters after trimming; unique without regard to case; "Personal" is taken                     |
+| **Picture**        | PNG, JPEG or WebP up to 5 MB, recognised by the first bytes of the file, not its name                     |
 | **Color**          | One of 10 gradients, shown behind the initials when there is no picture. Choosing one removes the picture |
-| **Shape**          | **Circle** (the default), **Rounded square**, **Square**, **Hexagon**, **No avatar**   |
+| **Shape**          | **Circle** (the default), **Rounded square**, **Square**, **Hexagon**, **No avatar**                      |
 
 **Connection for new tabs** sets how new browser tabs of the workspace connect, for the user and
 the assistant. **Direct** is the default; the other choices are the tab routes described in
@@ -119,15 +119,15 @@ folders…** (several at once), and taken back with **Remove**. Personal cannot 
 - A workspace excludes at most 100 folders. A folder inside an excluded folder needs no entry of
   its own.
 
-| Where                          | What excluding does                                                        |
-| ------------------------------ | -------------------------------------------------------------------------- |
-| Workspace page                 | The file tree leaves the folders out and ignores changes in them           |
-| Assistant, bots and tasks on a model | Reading, writing and commands are refused there. The rule is derived from the list each time and shown under **Protected locations** in **Settings › Permissions**. The system prompt names the folders and leaves them out of the folder listing |
-| Coding agents                  | The agent is told to stay out, and Kucedr closes the folders through the agent's own controls where it has them. Commands the agent runs are held back only by that agent's own sandbox or rules ([CODING.md](CODING.md)) |
-| Bots, tasks and worktrees      | A bot's or a task's own folder cannot lie in an excluded folder. A chat gets no git worktree when the repository holds one. File-change triggers skip them. A task that proposes its changes works on a copy made without them |
-| File actions                   | Deleting a folder, copying or moving it to another workspace, packing it as a ZIP into a workspace folder, or replacing a folder of the same name in the other workspace is refused when an excluded folder would go along. The message says to change the excluded folders first |
-| Renaming and moving            | Renaming or moving an excluded folder, or a folder above it, on the Workspace page keeps it excluded |
-| Backup                         | **Include workspaces** backs up the whole folder, its excluded folders too ([BACKUP.md](BACKUP.md)) |
+| Where                                | What excluding does                                                                                                                                                                                                                                                               |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Workspace page                       | The file tree leaves the folders out and ignores changes in them                                                                                                                                                                                                                  |
+| Assistant, bots and tasks on a model | Reading, writing and commands are refused there. The rule is derived from the list each time and shown under **Protected locations** in **Settings › Permissions**. The system prompt names the folders and leaves them out of the folder listing                                 |
+| Coding agents                        | The agent is told to stay out, and Kucedr closes the folders through the agent's own controls where it has them. Commands the agent runs are held back only by that agent's own sandbox or rules ([CODING.md](CODING.md))                                                         |
+| Bots, tasks and worktrees            | A bot's or a task's own folder cannot lie in an excluded folder. A chat gets no git worktree when the repository holds one. File-change triggers skip them. A task that proposes its changes works on a copy made without them                                                    |
+| File actions                         | Deleting a folder, copying or moving it to another workspace, packing it as a ZIP into a workspace folder, or replacing a folder of the same name in the other workspace is refused when an excluded folder would go along. The message says to change the excluded folders first |
+| Renaming and moving                  | Renaming or moving an excluded folder, or a folder above it, on the Workspace page keeps it excluded                                                                                                                                                                              |
+| Backup                               | **Include workspaces** backs up the whole folder, its excluded folders too ([BACKUP.md](BACKUP.md))                                                                                                                                                                               |
 
 ## Deleting a workspace
 
@@ -152,18 +152,18 @@ deleted from a remote vector index, the list page names the index and the namesp
 
 ## What a workspace owns and what all share
 
-| Per workspace                                              | Shared by all workspaces                          |
-| ---------------------------------------------------------- | ------------------------------------------------- |
-| Files (the folder) and the excluded folders                | Memory and its settings                           |
-| Chats of every kind                                        | Knowledge: folders, index and settings            |
-| Bots, with their memory and their notes on the white board | Library (captures, recordings, generated media)   |
-| Background tasks                                           | Providers, keys and the model catalog             |
-| Terminals                                                  | Models for tasks, voice and the editor            |
-| Browser: tabs, history, passwords, bookmarks, sign-ins     | Plugins, skills, MCP servers and their sign-ins   |
-| Connection for new tabs                                    | Profile files `USER.md`, `SOUL.md`, `IDENTITY.md` |
+| Per workspace                                              | Shared by all workspaces                           |
+| ---------------------------------------------------------- | -------------------------------------------------- |
+| Files (the folder) and the excluded folders                | Memory and its settings                            |
+| Chats of every kind                                        | Knowledge: folders, index and settings             |
+| Bots, with their memory and their notes on the white board | Library (captures, recordings, generated media)    |
+| Background tasks                                           | Providers, keys and the model catalog              |
+| Terminals                                                  | Models for tasks, voice and the editor             |
+| Browser: tabs, history, passwords, bookmarks, sign-ins     | Plugins, skills, MCP servers and their sign-ins    |
+| Connection for new tabs                                    | Profile files `USER.md`, `SOUL.md`, `IDENTITY.md`  |
 | Folder rules (trusted and blocked locations)               | Tool settings, app settings, theme, language, lock |
-| The chat model, when one was picked there                  | Coding agents: sign-ins and session files         |
-| In a sealed case: memory, knowledge and Library            | Encryption key, backup settings                   |
+| The chat model, when one was picked there                  | Coding agents: sign-ins and session files          |
+| In a sealed case: memory, knowledge and Library            | Encryption key, backup settings                    |
 
 A chat belongs to one workspace. **Move to workspace** in the chat list moves chats to another one
 ([ui/HOME.md](ui/HOME.md)); a bot can be moved too ([BOTS.md](BOTS.md)). Because memory is shared,
@@ -177,20 +177,20 @@ provider that workspace uses. Facts that must not leave one client or matter bel
 Paths use `~/.kucedr`, the data folder of an installed app; a development run (`npm run dev`) uses
 `~/.kucedr_debug`. Only the files folder can lie outside the data folder.
 
-| Store                   | Personal                         | Other workspaces                 | Sealed case                     |
-| ----------------------- | -------------------------------- | -------------------------------- | ------------------------------- |
-| Files                   | `~/.kucedr/workspace`            | The folder the user picked       | The folder the user picked      |
-| Chats                   | `~/.kucedr/sessions`             | The same folder                  | The same folder                 |
-| Library                 | `~/.kucedr/library`              | The same folder                  | `~/.kucedr/sealed/<id>/library` |
-| Memory                  | `~/.kucedr/memory`               | The same folder                  | `~/.kucedr/sealed/<id>/memory`  |
-| Knowledge               | `~/.kucedr/rag`                  | The same folder                  | `~/.kucedr/sealed/<id>/rag`     |
-| Case log and timestamps | None                             | None                             | `~/.kucedr/sealed/<id>/log.jsonl`, `timestamp.json`, `timestamps/` |
-| Browser data            | `~/.kucedr/browser`              | `~/.kucedr/browser/<id>`         | As other workspaces             |
-| Browser partition       | `persist:agent-browser`          | `persist:agent-browser-<id>`     | As other workspaces             |
-| Folder rules            | `settings/chat.json`             | `settings/permissions-<id>.json` | As other workspaces             |
-| Chat model              | `settings/chat.json`             | `settings/chat-<id>.json`        | As other workspaces             |
-| Name and look           | `settings/personal.json` (look)  | `settings/workspaces.json`       | As other workspaces             |
-| Connection for new tabs | `settings/routes.json`           | The same file                    | The same file                   |
+| Store                   | Personal                        | Other workspaces                 | Sealed case                                                        |
+| ----------------------- | ------------------------------- | -------------------------------- | ------------------------------------------------------------------ |
+| Files                   | `~/.kucedr/workspace`           | The folder the user picked       | The folder the user picked                                         |
+| Chats                   | `~/.kucedr/sessions`            | The same folder                  | The same folder                                                    |
+| Library                 | `~/.kucedr/library`             | The same folder                  | `~/.kucedr/sealed/<id>/library`                                    |
+| Memory                  | `~/.kucedr/memory`              | The same folder                  | `~/.kucedr/sealed/<id>/memory`                                     |
+| Knowledge               | `~/.kucedr/rag`                 | The same folder                  | `~/.kucedr/sealed/<id>/rag`                                        |
+| Case log and timestamps | None                            | None                             | `~/.kucedr/sealed/<id>/log.jsonl`, `timestamp.json`, `timestamps/` |
+| Browser data            | `~/.kucedr/browser`             | `~/.kucedr/browser/<id>`         | As other workspaces                                                |
+| Browser partition       | `persist:agent-browser`         | `persist:agent-browser-<id>`     | As other workspaces                                                |
+| Folder rules            | `settings/chat.json`            | `settings/permissions-<id>.json` | As other workspaces                                                |
+| Chat model              | `settings/chat.json`            | `settings/chat-<id>.json`        | As other workspaces                                                |
+| Name and look           | `settings/personal.json` (look) | `settings/workspaces.json`       | As other workspaces                                                |
+| Connection for new tabs | `settings/routes.json`          | The same file                    | The same file                                                      |
 
 All chats lie in one folder. A chat's `info.json` names its workspace, and one without a name
 belongs to Personal. Bots, tasks and white board notes are kept the same way: one store for all
@@ -332,20 +332,20 @@ programs of the workspace's bots are stopped.
 
 ### What sealing changes
 
-| Area             | In a sealed case                                                                    |
-| ---------------- | ----------------------------------------------------------------------------------- |
-| Memory, knowledge, Library | The case's own. Bots of the case keep their memory inside the case too    |
-| Other workspaces | The case's folder under `sealed` is closed to them, and the shared Library to the case |
-| System prompt    | A part "This chat is in a sealed case" is added: facts come from the case's captures and are cited as `[capture:ID]`, a fact without a capture is called unverified, and nothing is called court-ready, forensically sound or anonymous |
-| Coding agents    | The assistant's chats run on a model only. A background task of the assistant with a coding agent is refused, and a channel's coding agent is not used |
-| Tool calls       | Every tool call of a model run is written to the case log                           |
-| Plugin scripts   | Hook scripts around tool and model calls do not run                                 |
-| Notifications    | Show only the app's name                                                            |
-| Tool use record  | **Recent activity** in **Settings › Permissions** gets no entries                   |
-| Git              | Pull and push are off: "This workspace does not go online, so it cannot pull or push." |
-| Web pages        | The text the assistant reads from a page, and the bytes `fetch_web_page` receives, are kept as captures |
-| Chat apps        | A channel gets a separate chat per sealed case, and nothing goes along when the `workspace` tool moves a chat into or out of a case |
-| Moving chats     | The memory of the target disregards a chat moved out of a case. A chat moved into a case is taken off the event log and the Activity bell |
+| Area                       | In a sealed case                                                                                                                                                                                                                        |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Memory, knowledge, Library | The case's own. Bots of the case keep their memory inside the case too                                                                                                                                                                  |
+| Other workspaces           | The case's folder under `sealed` is closed to them, and the shared Library to the case                                                                                                                                                  |
+| System prompt              | A part "This chat is in a sealed case" is added: facts come from the case's captures and are cited as `[capture:ID]`, a fact without a capture is called unverified, and nothing is called court-ready, forensically sound or anonymous |
+| Coding agents              | The assistant's chats run on a model only. A background task of the assistant with a coding agent is refused, and a channel's coding agent is not used                                                                                  |
+| Tool calls                 | Every tool call of a model run is written to the case log                                                                                                                                                                               |
+| Plugin scripts             | Hook scripts around tool and model calls do not run                                                                                                                                                                                     |
+| Notifications              | Show only the app's name                                                                                                                                                                                                                |
+| Tool use record            | **Recent activity** in **Settings › Permissions** gets no entries                                                                                                                                                                       |
+| Git                        | Pull and push are off: "This workspace does not go online, so it cannot pull or push."                                                                                                                                                  |
+| Web pages                  | The text the assistant reads from a page, and the bytes `fetch_web_page` receives, are kept as captures                                                                                                                                 |
+| Chat apps                  | A channel gets a separate chat per sealed case, and nothing goes along when the `workspace` tool moves a chat into or out of a case                                                                                                     |
+| Moving chats               | The memory of the target disregards a chat moved out of a case. A chat moved into a case is taken off the event log and the Activity bell                                                                                               |
 
 Bots of a sealed case can still run on a coding agent or in a terminal. What they do there is not
 in the case log, and the coding agent's own session files stay outside the case, in
@@ -358,12 +358,12 @@ The case log is the file `log.jsonl` in the case's folder: one JSON object per l
 without its `hash` field and `prev` is the hash of the entry before (64 zeros for the first), so a
 removed or changed entry breaks the chain. With encryption on, each line is encrypted.
 
-| Kind        | Written when                          | Fields                                                    |
-| ----------- | ------------------------------------- | --------------------------------------------------------- |
-| `tool`      | A tool call of a model run has ended  | `tool`, `input` (secret values removed, cut to 2,000 characters), `approval` when the call asked, `error`, `chat` |
-| `capture`   | A capture is saved                    | `file`, `sha256`, `captureKind`, `url`, `route`, `chat`   |
-| `download`  | A browser download has finished       | `file`, `site`, `sha256`                                  |
-| `timestamp` | A timestamp token is saved            | `service`, `entry`, `digest`, `token`                     |
+| Kind        | Written when                         | Fields                                                                                                            |
+| ----------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| `tool`      | A tool call of a model run has ended | `tool`, `input` (secret values removed, cut to 2,000 characters), `approval` when the call asked, `error`, `chat` |
+| `capture`   | A capture is saved                   | `file`, `sha256`, `captureKind`, `url`, `route`, `chat`                                                           |
+| `download`  | A browser download has finished      | `file`, `site`, `sha256`                                                                                          |
+| `timestamp` | A timestamp token is saved           | `service`, `entry`, `digest`, `token`                                                                             |
 
 When an entry cannot be written, the run stops with "The log of this sealed case could not be
 written: …"; for a download an error dialog is shown. The workspace's page shows the state under
@@ -400,15 +400,15 @@ was sent. It does not check who signed the token; the OpenSSL command in the bun
 time in UTC) into a folder the user picks. It is refused when a folder of that name is already
 there.
 
-| In the bundle     | Content                                                                             |
-| ----------------- | ----------------------------------------------------------------------------------- |
-| `captures/`       | Every capture with its record                                                       |
-| `evidence.csv`    | The records as one table: `id,file,kind,url,title,time,route,proxy,by,chat,sha256`. A value a spreadsheet would run as a formula has an apostrophe in front |
-| `case-log.jsonl`  | The case log as plain JSON lines                                                    |
-| `case-log.txt`    | The same log to read                                                                |
-| `timestamps/`     | The timestamp tokens, when the case has any                                         |
-| `integrity.md`    | How the bundle was made and how to check it by hand, with the OpenSSL command for a token |
-| `manifest.json`   | Creation time, app version, case name, the number of log entries with the last hash, and the SHA-256 of every file |
+| In the bundle    | Content                                                                                                                                                     |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `captures/`      | Every capture with its record                                                                                                                               |
+| `evidence.csv`   | The records as one table: `id,file,kind,url,title,time,route,proxy,by,chat,sha256`. A value a spreadsheet would run as a formula has an apostrophe in front |
+| `case-log.jsonl` | The case log as plain JSON lines                                                                                                                            |
+| `case-log.txt`   | The same log to read                                                                                                                                        |
+| `timestamps/`    | The timestamp tokens, when the case has any                                                                                                                 |
+| `integrity.md`   | How the bundle was made and how to check it by hand, with the OpenSSL command for a token                                                                   |
+| `manifest.json`  | Creation time, app version, case name, the number of log entries with the last hash, and the SHA-256 of every file                                          |
 
 ### Checking a bundle
 
@@ -474,33 +474,33 @@ There is no process-wide active workspace. A piece of work runs inside the scope
 (`scope.ts`, an `AsyncLocalStorage`). `currentWorkspace()` (`current.ts`) reads it and throws
 outside a scope, so a path that was never bound fails loudly instead of using Personal.
 
-| Entry into a scope               | Workspace                                                  |
-| -------------------------------- | ---------------------------------------------------------- |
-| An IPC call from a window        | The window's workspace (`wrapIpcHandler`, `sender.ts`)     |
-| A message sent from a chat       | The id the window held when the message was sent           |
+| Entry into a scope               | Workspace                                                    |
+| -------------------------------- | ------------------------------------------------------------ |
+| An IPC call from a window        | The window's workspace (`wrapIpcHandler`, `sender.ts`)       |
+| A message sent from a chat       | The id the window held when the message was sent             |
 | An agent run and its tools       | The workspace of the call that started it, for the whole run |
-| A background task                | The task's `workspaceId`                                   |
-| A message from a chat app        | The workspace saved in the channel's record                |
-| A voice call                     | The workspace of the window it was started in              |
-| A browser tab's own events       | The tab's workspace                                        |
-| Knowledge indexing on a schedule | Personal for the shared index, the case for a sealed one   |
+| A background task                | The task's `workspaceId`                                     |
+| A message from a chat app        | The workspace saved in the channel's record                  |
+| A voice call                     | The workspace of the window it was started in                |
+| A browser tab's own events       | The tab's workspace                                          |
+| Knowledge indexing on a schedule | Personal for the shared index, the case for a sealed one     |
 
 The window reaches workspaces through `window.workspaces` (`src/preload/workspaces.ts`). The
 channels are `WorkspacesChannels` in `src/shared/ipc_channels_definitions.ts` and their handlers
 are in `src/main/ipc/workspaces.ts`. Every dialog that picks a folder or a file runs in the main
 process, and `changed` tells the windows that the list, a name, a look or the activity changed.
 
-| Path                                                      | Holds                                              |
-| --------------------------------------------------------- | -------------------------------------------------- |
-| `src/shared/workspaces_types.ts`                          | Constants, the record, the window API              |
-| `src/main/workspaces/`                                    | List file, folder rules, create, rename, locate, excluded folders, seal, remove, window binding, scope |
-| `src/main/case/`                                          | Case log, captures list, timestamps, bundle, check |
-| `src/shared/case.ts`                                      | Capture record and check result types              |
-| `src/main/agent/override.ts`, `src/main/agent/agent_store.ts` | Chat model per workspace                       |
-| `src/main/agent/permissions/protected.ts`, `stored.ts`, `store.ts` | Closed places and folder rules per workspace |
-| `src/main/agent/system/case.ts`                           | The system prompt part of a sealed case            |
-| `src/main/agent/tools/system/workspace.ts`                | The `workspace` tool                               |
-| `src/main/create_window.ts`, `src/main/menu.ts`           | Windows, the last workspace, the **Workspace** menu |
-| `src/renderer/src/spaces/`                                | Workspace context, remount on switch, creation dialog, scoped storage keys |
-| `src/renderer/src/pages/home/Spaces.tsx`, `SpaceEdit.tsx` | Switcher and edit dialog                           |
-| `src/renderer/src/pages/settings/pages/workspaces/`       | **Settings › Workspaces** and the workspace's page |
+| Path                                                               | Holds                                                                                                  |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| `src/shared/workspaces_types.ts`                                   | Constants, the record, the window API                                                                  |
+| `src/main/workspaces/`                                             | List file, folder rules, create, rename, locate, excluded folders, seal, remove, window binding, scope |
+| `src/main/case/`                                                   | Case log, captures list, timestamps, bundle, check                                                     |
+| `src/shared/case.ts`                                               | Capture record and check result types                                                                  |
+| `src/main/agent/override.ts`, `src/main/agent/agent_store.ts`      | Chat model per workspace                                                                               |
+| `src/main/agent/permissions/protected.ts`, `stored.ts`, `store.ts` | Closed places and folder rules per workspace                                                           |
+| `src/main/agent/system/case.ts`                                    | The system prompt part of a sealed case                                                                |
+| `src/main/agent/tools/system/workspace.ts`                         | The `workspace` tool                                                                                   |
+| `src/main/create_window.ts`, `src/main/menu.ts`                    | Windows, the last workspace, the **Workspace** menu                                                    |
+| `src/renderer/src/spaces/`                                         | Workspace context, remount on switch, creation dialog, scoped storage keys                             |
+| `src/renderer/src/pages/home/Spaces.tsx`, `SpaceEdit.tsx`          | Switcher and edit dialog                                                                               |
+| `src/renderer/src/pages/settings/pages/workspaces/`                | **Settings › Workspaces** and the workspace's page                                                     |

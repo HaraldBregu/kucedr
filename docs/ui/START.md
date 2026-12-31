@@ -247,13 +247,13 @@ Setup has no stage that restores a backup. Restore is on **Settings › Cloud**;
 
 ## Session behavior
 
-| What                                  | Where it is kept                                                    | How long it lasts                                                      |
-| ------------------------------------- | ------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| **Get started** was pressed           | Session storage, key `kucedr-onboarding-started`                    | A reload of the start window, not a restart; Back to Welcome clears it |
-| The local-only choice                 | Local storage, key `kucedr-auth-local-only`                         | A restart; signing in clears it, and signing out sets it               |
-| The current stage and unsaved input   | Memory of the page                                                  | Until a reload; setup then starts again at Plugins                     |
-| The account session                   | The main process, encrypted with the system's secure storage        | A restart, where the system offers secure storage                      |
-| Plugins, keys, the chat model, agents | Their existing application stores                                   | As when they are changed in Settings                                   |
+| What                                  | Where it is kept                                             | How long it lasts                                                      |
+| ------------------------------------- | ------------------------------------------------------------ | ---------------------------------------------------------------------- |
+| **Get started** was pressed           | Session storage, key `kucedr-onboarding-started`             | A reload of the start window, not a restart; Back to Welcome clears it |
+| The local-only choice                 | Local storage, key `kucedr-auth-local-only`                  | A restart; signing in clears it, and signing out sets it               |
+| The current stage and unsaved input   | Memory of the page                                           | Until a reload; setup then starts again at Plugins                     |
+| The account session                   | The main process, encrypted with the system's secure storage | A restart, where the system offers secure storage                      |
+| Plugins, keys, the chat model, agents | Their existing application stores                            | As when they are changed in Settings                                   |
 
 Because signing out sets the local-only choice, it never sends a configured user back to the start
 page.

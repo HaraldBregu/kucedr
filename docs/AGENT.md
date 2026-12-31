@@ -33,15 +33,15 @@ A main chat sent from a window with no usable provider or model fails at step 4 
 
 Each engine has its own queue (`AgentRunScheduler` in `src/main/agent/agent_scheduler.ts`), so the main agent and the bots never take each other's turns. The locks on files and on chats are shared, because both write the same ones.
 
-| What | Limit |
-| --- | --- |
-| Runs in one chat | 1 at a time; a second one waits |
-| Runs on a model at once, main agent | 3 |
-| Runs on a coding agent at once, main agent | 3, a separate set |
-| Extra place for a chat while a background task holds a place | 1 |
-| Runs at once in the bots' engine | 8 on a model and 8 on a coding agent |
-| Model calls at once per provider, per engine | 9 |
-| Subagents at once, per engine | 9 |
+| What                                                         | Limit                                |
+| ------------------------------------------------------------ | ------------------------------------ |
+| Runs in one chat                                             | 1 at a time; a second one waits      |
+| Runs on a model at once, main agent                          | 3                                    |
+| Runs on a coding agent at once, main agent                   | 3, a separate set                    |
+| Extra place for a chat while a background task holds a place | 1                                    |
+| Runs at once in the bots' engine                             | 8 on a model and 8 on a coding agent |
+| Model calls at once per provider, per engine                 | 9                                    |
+| Subagents at once, per engine                                | 9                                    |
 
 - **Priority.** A chat run has priority `high`, a background task `low`. The highest priority starts first, the oldest first among equals. After three starts of a higher priority in a row, a waiting lower one goes next, so background work is never starved.
 - **The extra place.** A `high` run gets one more place while a `low` run holds one. In the coding set, a task on a coding agent is not counted against a chat at all.
@@ -70,24 +70,24 @@ A chat streams by default. Background tasks ask for the whole answer at once (`s
 
 The loop is written as async generators that yield runtime events. `runtimeEventToAgentEvents` maps them to the events a window receives on `agent:response`. Each carries `agentId`, `runId` and a sequence number `seq` that counts up within the run.
 
-| Event | Meaning |
-| --- | --- |
-| `run_started` | The run began; carries the chat id and the loaded skills |
-| `run_state` | `thinking`, `awaiting_input` or `error` (with the error text) |
-| `model_selected` | Model and effort of the call that just started |
-| `context_usage` | Estimated input tokens against the model's context window |
-| `text_delta` | A piece of the reply |
-| `tool_call_start`, `tool_call_args_delta`, `tool_call_input`, `tool_call_result` | A tool call from its first token to its result |
-| `tool_permission_request`, `tool_permission_result` | An approval card and its end |
-| `user_input_request`, `user_input_result` | A question card and its answer |
-| `capability_resolution_start`, `capability_resolution_result` | A `tool_search` call and the tools it loaded |
-| `subagent_progress` | Where the subagents of a call are |
-| `follow_up` | A queued follow-up was taken into the run |
-| `history_compacted` | The earlier part was summarized; carries the summary |
-| `model_retry` | A failed model call is tried again (`attempt` of `attempts`) |
-| `run_budget_warning` | 80 % of a run budget is used |
-| `model_usage` | Token use of one model call |
-| `run_finished` | The end, with `stopReason`, `outputChars`, `usage`, and `unsaved` when the messages were not stored |
+| Event                                                                            | Meaning                                                                                             |
+| -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `run_started`                                                                    | The run began; carries the chat id and the loaded skills                                            |
+| `run_state`                                                                      | `thinking`, `awaiting_input` or `error` (with the error text)                                       |
+| `model_selected`                                                                 | Model and effort of the call that just started                                                      |
+| `context_usage`                                                                  | Estimated input tokens against the model's context window                                           |
+| `text_delta`                                                                     | A piece of the reply                                                                                |
+| `tool_call_start`, `tool_call_args_delta`, `tool_call_input`, `tool_call_result` | A tool call from its first token to its result                                                      |
+| `tool_permission_request`, `tool_permission_result`                              | An approval card and its end                                                                        |
+| `user_input_request`, `user_input_result`                                        | A question card and its answer                                                                      |
+| `capability_resolution_start`, `capability_resolution_result`                    | A `tool_search` call and the tools it loaded                                                        |
+| `subagent_progress`                                                              | Where the subagents of a call are                                                                   |
+| `follow_up`                                                                      | A queued follow-up was taken into the run                                                           |
+| `history_compacted`                                                              | The earlier part was summarized; carries the summary                                                |
+| `model_retry`                                                                    | A failed model call is tried again (`attempt` of `attempts`)                                        |
+| `run_budget_warning`                                                             | 80 % of a run budget is used                                                                        |
+| `model_usage`                                                                    | Token use of one model call                                                                         |
+| `run_finished`                                                                   | The end, with `stopReason`, `outputChars`, `usage`, and `unsaved` when the messages were not stored |
 
 Events go to the window that sent the run. `agent:send` also resolves with the final text for its caller.
 
@@ -101,12 +101,12 @@ When the model asks for several tools in one reply, `runToolCalls` takes them in
 
 A run can wait for the user in four ways. While it waits it holds no place in the queue and its time limit is switched off.
 
-| Waiting for | Expires after |
-| --- | --- |
-| Approval of a tool call | 120 seconds |
-| A question from the `ask` tool | 10 minutes |
-| The run budget question | 10 minutes |
-| Authorization of an MCP server | 7 days |
+| Waiting for                    | Expires after |
+| ------------------------------ | ------------- |
+| Approval of a tool call        | 120 seconds   |
+| A question from the `ask` tool | 10 minutes    |
+| The run budget question        | 10 minutes    |
+| Authorization of an MCP server | 7 days        |
 
 ## Limits of a run
 
@@ -114,14 +114,14 @@ A run can wait for the user in four ways. While it waits it holds no place in th
 
 These apply to every run on a model and cannot be changed in the app.
 
-| Limit | Value | At the limit |
-| --- | --- | --- |
-| Turns (model calls of the loop) | 100 | Remaining calls are skipped with "Turn limit reached; …", then one final turn without tool use |
-| Tool calls | 100 | Remaining calls are skipped with "Execution budget exhausted; …", then one final turn |
-| Paid tool calls (video, sound, model operations) | 3 | Same as tool calls |
-| Tool output in total | 2,000,000 bytes | Same as tool calls |
-| One tool result | The tool's own cap, 200,000 bytes by default and 64 KiB for an MCP tool | Head and tail are kept around "[tool output truncated]" |
-| Time without activity | 11 minutes | The run ends with "Run timed out." |
+| Limit                                            | Value                                                                   | At the limit                                                                                   |
+| ------------------------------------------------ | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Turns (model calls of the loop)                  | 100                                                                     | Remaining calls are skipped with "Turn limit reached; …", then one final turn without tool use |
+| Tool calls                                       | 100                                                                     | Remaining calls are skipped with "Execution budget exhausted; …", then one final turn          |
+| Paid tool calls (video, sound, model operations) | 3                                                                       | Same as tool calls                                                                             |
+| Tool output in total                             | 2,000,000 bytes                                                         | Same as tool calls                                                                             |
+| One tool result                                  | The tool's own cap, 200,000 bytes by default and 64 KiB for an MCP tool | Head and tail are kept around "[tool output truncated]"                                        |
+| Time without activity                            | 11 minutes                                                              | The run ends with "Run timed out."                                                             |
 
 - **Warning before the end.** Once per run, when 10 or fewer tool calls or 5 or fewer turns are left, the model is told: "This run is close to its end: … Stop gathering and finish now: write what must be saved, then answer.".
 - **The time limit** restarts on every event and on every sign of life from a model stream or a subagent. It starts over, instead of firing, when the computer slept. A run on a coding agent has none.
@@ -177,16 +177,16 @@ A follow-up is a message typed while a run works. It is queued on the run record
 
 **Stop reasons.** Every `run_finished` carries one.
 
-| Stop reason | When |
-| --- | --- |
-| `end_turn` | The model answered without a tool call |
-| `max_tokens` | The last reply was cut at the output limit |
-| `max_iterations` | The turn limit ended the run |
-| `budget_exhausted` | A tool, output, token or cost limit ended the run, or the user chose **Stop run** |
-| `timeout` | 11 minutes passed without activity |
-| `cancelled` | Stop, a closed window, quitting, a changed chat, or an authorization that was not completed |
-| `moved` | The assistant switched the workspace; the run ends there |
-| `error` | Any other failure |
+| Stop reason        | When                                                                                        |
+| ------------------ | ------------------------------------------------------------------------------------------- |
+| `end_turn`         | The model answered without a tool call                                                      |
+| `max_tokens`       | The last reply was cut at the output limit                                                  |
+| `max_iterations`   | The turn limit ended the run                                                                |
+| `budget_exhausted` | A tool, output, token or cost limit ended the run, or the user chose **Stop run**           |
+| `timeout`          | 11 minutes passed without activity                                                          |
+| `cancelled`        | Stop, a closed window, quitting, a changed chat, or an authorization that was not completed |
+| `moved`            | The assistant switched the workspace; the run ends there                                    |
+| `error`            | Any other failure                                                                           |
 
 **Failures.** A thrown error becomes a `run_state` event with state `error` and the message, followed by `run_finished`. A model call refused by the budget becomes the reply "Execution budget exhausted; the model was not called again.". When a failed run still holds messages that were never stored, `run_finished` carries `unsaved: true` so the window can offer the message again.
 
@@ -194,14 +194,14 @@ A follow-up is a message typed while a run works. It is queued on the run record
 
 Two things share the word. Both summarize the older part of a chat with the same code (`src/main/agent/compaction/summarize.ts`), but they differ in what they leave on disk.
 
-| | Automatic | Manual |
-| --- | --- | --- |
-| Starts | Inside a run, when the model's context window is known and the estimated input reaches 80 % of the input limit or 200,000 tokens, whichever is lower, or when the provider reports a context overflow | The chat menu item **Compact conversation**, after a confirmation |
-| Keeps | The last 8 user turns, or half of them (rounded up) in a shorter chat | The last 8 user turns |
-| On disk | Every message stays in `messages.json`. The summary is stored on the first kept user message, and only the model sees the summary in place of the older part | `messages.json` is rewritten as one summary message plus the kept turns. The older messages are removed. The previous file stays as `messages.json.bak` until the next write |
-| In the chat | A foldable line **Earlier messages automatically summarized** | A **Conversation summary** message |
-| Does nothing | When the chat has no more user turns than it would keep, or the summary is not shorter than what it replaces | With 8 user turns or fewer |
-| On failure | The run goes on with the trimmed context. The chat is not compacted automatically again until a manual compaction succeeds, the chat is cleared or deleted, or the app restarts | The chat shows "Could not compact the conversation." |
+|              | Automatic                                                                                                                                                                                             | Manual                                                                                                                                                                       |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Starts       | Inside a run, when the model's context window is known and the estimated input reaches 80 % of the input limit or 200,000 tokens, whichever is lower, or when the provider reports a context overflow | The chat menu item **Compact conversation**, after a confirmation                                                                                                            |
+| Keeps        | The last 8 user turns, or half of them (rounded up) in a shorter chat                                                                                                                                 | The last 8 user turns                                                                                                                                                        |
+| On disk      | Every message stays in `messages.json`. The summary is stored on the first kept user message, and only the model sees the summary in place of the older part                                          | `messages.json` is rewritten as one summary message plus the kept turns. The older messages are removed. The previous file stays as `messages.json.bak` until the next write |
+| In the chat  | A foldable line **Earlier messages automatically summarized**                                                                                                                                         | A **Conversation summary** message                                                                                                                                           |
+| Does nothing | When the chat has no more user turns than it would keep, or the summary is not shorter than what it replaces                                                                                          | With 8 user turns or fewer                                                                                                                                                   |
+| On failure   | The run goes on with the trimmed context. The chat is not compacted automatically again until a manual compaction succeeds, the chat is cleared or deleted, or the app restarts                       | The chat shows "Could not compact the conversation."                                                                                                                         |
 
 - Both work only for chats of category `main` on a model. Background tasks, subagents and voice sessions are not compacted. A chat on a coding agent is refused ("A chat that a coding agent answers in cannot be compacted."), and its menu has no such item.
 - The automatic one is tried once per run.
@@ -213,17 +213,17 @@ Two things share the word. Both summarize the older part of a chat with the same
 
 The app builds the system prompt of a main agent's run on a model from fixed parts in a fixed order. A bot's chat starts with the bot's own prompt in place of parts 1 to 3 ([BOTS.md](BOTS.md)). The last version a model call accepted is saved as `SYSTEM.md` in the chat's folder.
 
-| # | Part | Present |
-| --- | --- | --- |
-| 1 | Opening line, then `# Profile` with `### IDENTITY`, `### SOUL` and `### USER`, then `## Rules`, `## Tool use`, `## Files and folders`, `## Honesty and untrusted content`, `## Voice` | Always; the profile only in main chats, not in an anonymous chat |
-| 2 | `## Workspace` with the workspace folder | Main chats; not background tasks or anonymous chats |
-| 3 | `## Tools`: the tools that can be loaded, each with the first sentence of its description, MCP tools grouped per server | When tool search is on and tools wait |
-| 4 | `## This chat is in a sealed case` | In a sealed case |
-| 5 | `# Run context`: `## Agent filesystem` (root folder and up to 200 top-level names), `## Current date`, the knowledge card, `## Tools to load`, `## Newer memory`, and the engine's note (running commands and tasks, the list of bots) | Always; the single sections when they apply |
-| 6 | `## MCP servers` and `## MCP server notes` (each note cut at 4,096 characters) | When a server is on |
-| 7 | `## Memory` | Main chats with memory in chats switched on; never anonymous |
-| 8 | The engine's ending, such as the note of a chat app | Chats from a chat app |
-| 9 | Notes of the run: limit warnings, a skill that could not load, the demand for a final answer | When they arise |
+| #   | Part                                                                                                                                                                                                                                   | Present                                                          |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| 1   | Opening line, then `# Profile` with `### IDENTITY`, `### SOUL` and `### USER`, then `## Rules`, `## Tool use`, `## Files and folders`, `## Honesty and untrusted content`, `## Voice`                                                  | Always; the profile only in main chats, not in an anonymous chat |
+| 2   | `## Workspace` with the workspace folder                                                                                                                                                                                               | Main chats; not background tasks or anonymous chats              |
+| 3   | `## Tools`: the tools that can be loaded, each with the first sentence of its description, MCP tools grouped per server                                                                                                                | When tool search is on and tools wait                            |
+| 4   | `## This chat is in a sealed case`                                                                                                                                                                                                     | In a sealed case                                                 |
+| 5   | `# Run context`: `## Agent filesystem` (root folder and up to 200 top-level names), `## Current date`, the knowledge card, `## Tools to load`, `## Newer memory`, and the engine's note (running commands and tasks, the list of bots) | Always; the single sections when they apply                      |
+| 6   | `## MCP servers` and `## MCP server notes` (each note cut at 4,096 characters)                                                                                                                                                         | When a server is on                                              |
+| 7   | `## Memory`                                                                                                                                                                                                                            | Main chats with memory in chats switched on; never anonymous     |
+| 8   | The engine's ending, such as the note of a chat app                                                                                                                                                                                    | Chats from a chat app                                            |
+| 9   | Notes of the run: limit warnings, a skill that could not load, the demand for a final answer                                                                                                                                           | When they arise                                                  |
 
 - The profile documents are read on every turn, so an edit during a run takes effect on the next turn.
 - The run context is taken once, at the start of the run. Its date has no time of day; the model is told to read the clock with a tool when the time matters.
@@ -243,14 +243,14 @@ Providers reuse work for the unchanged start of a request. The runtime keeps tha
 
 Every chat is a folder `sessions/<chat id>/` in the app's data folder: `~/.kucedr` for the installed app and `~/.kucedr_debug` for the app started from source. All workspaces share this one `sessions` folder; `info.json` names the workspace of a chat.
 
-| File | Holds |
-| --- | --- |
-| `info.json` | Type, workspace, and what applies of: anonymous, bot, model or coding agent, worktree, title, automatic title (first 60 characters of the first user message), pinned, archived, category |
-| `messages.json` | The messages, with tool calls and their results |
-| `messages.json.bak` | The file as it was before the last write |
-| `run.jsonl` | The run log |
-| `SYSTEM.md` | The last system prompt a model call accepted |
-| `attachments/<sha256>.blob` | Attached files, stored once by content hash |
+| File                        | Holds                                                                                                                                                                                     |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `info.json`                 | Type, workspace, and what applies of: anonymous, bot, model or coding agent, worktree, title, automatic title (first 60 characters of the first user message), pinned, archived, category |
+| `messages.json`             | The messages, with tool calls and their results                                                                                                                                           |
+| `messages.json.bak`         | The file as it was before the last write                                                                                                                                                  |
+| `run.jsonl`                 | The run log                                                                                                                                                                               |
+| `SYSTEM.md`                 | The last system prompt a model call accepted                                                                                                                                              |
+| `attachments/<sha256>.blob` | Attached files, stored once by content hash                                                                                                                                               |
 
 - Writes go to a temporary file that is then renamed into place.
 - With encryption on, these files are encrypted on disk, `run.jsonl` line by line ([PRIVACY.md](PRIVACY.md)).
@@ -297,25 +297,25 @@ A plugin can ship scripts that the app runs around model turns and tool calls: `
 
 ## Implementation reference
 
-| Path | What is there |
-| --- | --- |
-| `src/main/chats.ts` | `EveryChat`: picks the engine of a chat |
-| `src/main/agent/chats.ts` | `Chats`: admission, queue, events, snapshot, stop, follow-ups, chat operations, the 11-minute limit |
-| `src/main/agent/agent.ts` | `Agent`: the plan of a main run, the background task runner, the coding agent of a chat |
-| `src/main/agent/agent_scheduler.ts`, `limiter.ts`, `mutex.ts` | The queue, the provider and subagent limiters, the keyed lock |
-| `src/main/agent/state/` | The run registry: `queued`, `running`, `cancelling` |
-| `src/main/agent/runner/run_stream.ts` | Setup of a run and the turn loop |
-| `src/main/agent/runner/run_model_turn.ts` | One model call: context, compaction trigger, retries, budget |
-| `src/main/agent/runner/run_tool_calls.ts`, `run_tool_call.ts`, `together.ts` | Grouping of tool calls and the pipeline of one call |
-| `src/main/agent/runner/run_follow_ups.ts`, `settle.ts`, `run_agent_events.ts`, `run_stop_reason.ts` | Follow-up delivery, the end of a run, event mapping, stop reasons |
-| `src/main/agent/runner/run_model_context_budget.ts`, `run_model_input_limit.ts`, `run_model_output_limit.ts` | Fitting the context, input and output limits |
-| `src/main/agent/runner/run_tool_limits.ts`, `src/main/agent/execution/budget.ts`, `chat_budget.ts` | Fixed limits, the execution budget, the user's run budgets |
-| `src/main/agent/runner/run_discovery.ts`, `run_discovered.ts`, `run_request_tools.ts` | `tool_search`, restored tools, deferred tools |
-| `src/main/agent/runner/run_held_memory.ts`, `run_newer_memory.ts`, `run_prefix_hashes.ts` | The held copy of memory and the prefix hashes |
-| `src/main/agent/compaction/` | Automatic and manual compaction, the summary call |
-| `src/main/agent/system/` | The parts of the system prompt and the run context |
-| `src/main/agent/session/` | Chat files, the lease, the run log, insights and spend |
-| `src/main/agent/coded.ts`, `src/main/agent/runner/coding.ts`, `serve.ts` | A chat on a coding agent and the tools offered to it |
-| `src/main/plugins/scripts/plugin_script_hooks.ts` | The hook runner |
-| `src/main/ipc/agent.ts`, `src/preload/agent.ts` | The IPC handlers and the window's API |
-| `src/renderer/src/pages/home/hooks/useHomeAgent.ts` | The window's side: sending, follow-ups, snapshot and replay |
+| Path                                                                                                         | What is there                                                                                       |
+| ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| `src/main/chats.ts`                                                                                          | `EveryChat`: picks the engine of a chat                                                             |
+| `src/main/agent/chats.ts`                                                                                    | `Chats`: admission, queue, events, snapshot, stop, follow-ups, chat operations, the 11-minute limit |
+| `src/main/agent/agent.ts`                                                                                    | `Agent`: the plan of a main run, the background task runner, the coding agent of a chat             |
+| `src/main/agent/agent_scheduler.ts`, `limiter.ts`, `mutex.ts`                                                | The queue, the provider and subagent limiters, the keyed lock                                       |
+| `src/main/agent/state/`                                                                                      | The run registry: `queued`, `running`, `cancelling`                                                 |
+| `src/main/agent/runner/run_stream.ts`                                                                        | Setup of a run and the turn loop                                                                    |
+| `src/main/agent/runner/run_model_turn.ts`                                                                    | One model call: context, compaction trigger, retries, budget                                        |
+| `src/main/agent/runner/run_tool_calls.ts`, `run_tool_call.ts`, `together.ts`                                 | Grouping of tool calls and the pipeline of one call                                                 |
+| `src/main/agent/runner/run_follow_ups.ts`, `settle.ts`, `run_agent_events.ts`, `run_stop_reason.ts`          | Follow-up delivery, the end of a run, event mapping, stop reasons                                   |
+| `src/main/agent/runner/run_model_context_budget.ts`, `run_model_input_limit.ts`, `run_model_output_limit.ts` | Fitting the context, input and output limits                                                        |
+| `src/main/agent/runner/run_tool_limits.ts`, `src/main/agent/execution/budget.ts`, `chat_budget.ts`           | Fixed limits, the execution budget, the user's run budgets                                          |
+| `src/main/agent/runner/run_discovery.ts`, `run_discovered.ts`, `run_request_tools.ts`                        | `tool_search`, restored tools, deferred tools                                                       |
+| `src/main/agent/runner/run_held_memory.ts`, `run_newer_memory.ts`, `run_prefix_hashes.ts`                    | The held copy of memory and the prefix hashes                                                       |
+| `src/main/agent/compaction/`                                                                                 | Automatic and manual compaction, the summary call                                                   |
+| `src/main/agent/system/`                                                                                     | The parts of the system prompt and the run context                                                  |
+| `src/main/agent/session/`                                                                                    | Chat files, the lease, the run log, insights and spend                                              |
+| `src/main/agent/coded.ts`, `src/main/agent/runner/coding.ts`, `serve.ts`                                     | A chat on a coding agent and the tools offered to it                                                |
+| `src/main/plugins/scripts/plugin_script_hooks.ts`                                                            | The hook runner                                                                                     |
+| `src/main/ipc/agent.ts`, `src/preload/agent.ts`                                                              | The IPC handlers and the window's API                                                               |
+| `src/renderer/src/pages/home/hooks/useHomeAgent.ts`                                                          | The window's side: sending, follow-ups, snapshot and replay                                         |
