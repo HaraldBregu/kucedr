@@ -1,10 +1,12 @@
 # Cloud file synchronization design
 
-Status, checked 2026-12-23: this is a design. The code in `src/main/storage/cloud` and
-`src/main/storage/local` is not wired into the app: no setting, schedule, start-up step or IPC
-channel calls it, Settings has no Version history sync switch, and there is no folder watcher or
-retry timer. Only `local/paths.ts` is in use, by the folder backup that Settings → Cloud runs (see
-[Backup](BACKUP.md)). Read the present tense below as the intended behavior.
+Status, read from the code on 2026-12-31: this is a design, not a feature. The sync code in
+`src/main/storage/cloud` and `src/main/storage/local` is not connected to the interface: no
+setting, schedule, start-up step or IPC channel calls it, Settings has no Version history sync
+switch, and there is no folder watcher or retry timer. Only `local/paths.ts` is in use, by the
+folder backup that Settings › Cloud runs (see [Backup](BACKUP.md)). Its migrations and Edge
+Functions are checked in under `supabase/` and nothing in the app calls them. Read the present
+tense below as the intended behavior.
 
 ## Existing data and rollout
 
