@@ -181,7 +181,8 @@ line gives the place, what is wrong, and the corrected text.
     app lock passphrase hash and the terms you hide from the model) and saved provider entries in
     one file. Provider keys stay encrypted and the encryption key is left out; with encryption on,
     each chat's run record and the scheduled task prompts stay encrypted. Remote knowledge data is
-    not included."
+    not included." Rewritten 2026-12-23 with the export itself, which since then leaves out the app
+    lock and the terms hidden from the model, as the text now says (2026-12-31, read in code).
   - The sign-in step (`src/renderer/src/pages/start/components/AuthStep.tsx`:39 and :102, now
     also opened from Settings → Account) promises cloud sync, which is not wired in
     ([Privacy](PRIVACY.md), 1.9); remove it until 1.9 ships. Removed 2026-12-17. `it/main.json`:2231 calls case
