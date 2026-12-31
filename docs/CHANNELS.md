@@ -303,7 +303,7 @@ The script passes on every text message it gets. It does not know who is linked.
 
 ## Not built
 
-- Opening a channel's chat from **Settings › Chat history**; the page only deletes them. They are read in the Channels window.
+- Opening a channel's chat from **Settings › Chat history**, which lists and deletes chats but opens none. They are read in the Channels window.
 - Asking for an approval in the chat app for the agent's own calls, instead of running every call.
 - Voice notes, files, pictures and formatted replies.
 - The model, coding agent, skills, tools and MCP tools of a channel on the **Settings › Channels** page; they are set in the Channels window.
