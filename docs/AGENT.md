@@ -211,11 +211,11 @@ Two things share the word. Both summarize the older part of a chat with the same
 
 ## The system prompt
 
-The app builds the system prompt of a model run from fixed parts in a fixed order. The last version a model call accepted is saved as `SYSTEM.md` in the chat's folder.
+The app builds the system prompt of a main agent's run on a model from fixed parts in a fixed order. A bot's chat starts with the bot's own prompt in place of parts 1 to 3 ([BOTS.md](BOTS.md)). The last version a model call accepted is saved as `SYSTEM.md` in the chat's folder.
 
 | # | Part | Present |
 | --- | --- | --- |
-| 1 | Opening line, then `# Profile` with `### IDENTITY`, `### SOUL` and `### USER`, then `## Rules`, `## Tool use`, `## Files and folders`, `## Honesty and untrusted content`, `## Voice` | Always; the profile is left out in an anonymous chat |
+| 1 | Opening line, then `# Profile` with `### IDENTITY`, `### SOUL` and `### USER`, then `## Rules`, `## Tool use`, `## Files and folders`, `## Honesty and untrusted content`, `## Voice` | Always; the profile only in main chats, not in an anonymous chat |
 | 2 | `## Workspace` with the workspace folder | Main chats; not background tasks or anonymous chats |
 | 3 | `## Tools`: the tools that can be loaded, each with the first sentence of its description, MCP tools grouped per server | When tool search is on and tools wait |
 | 4 | `## This chat is in a sealed case` | In a sealed case |
