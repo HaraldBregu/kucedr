@@ -126,7 +126,7 @@ A saved server is matched to a plugin's service by its address (same origin and 
 - The Settings window never receives a secret. A saved token or client secret shows as a hint of its last four characters (`••••abcd`, or `••••` for one shorter than 12 characters). Environment values come back empty, and an empty value keeps the stored one.
 - Saving a changed address, token, client or command drops the stored sign-in and clears the server's tool list.
 - The `mcp` folder is kept at mode 0700 and its two settings files at 0600.
-- A backup does not carry `settings.json` and `tools.json`; see [BACKUP.md](BACKUP.md). Environment values written into an `mcp.json` by hand are plain text until the server is turned on or edited in Settings, which moves them into the encrypted store.
+- A backup does not carry `settings.json` and `tools.json`; see [BACKUP.md](BACKUP.md).
 
 ## The saved tool list
 
