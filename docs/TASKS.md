@@ -21,7 +21,7 @@ A background task is work Kucedr does with nobody in the chat. It is a saved tex
 | Tools, skills, MCP tools | Only those picked for the task | Those of the bot |
 | Works in | The workspace files, or a folder of its own | The bot's folder, else the workspace files |
 | Memory | None | The bot's |
-| What the assistant sets | Waits for **Approve** | Goes through the permission **Change bot task**, which asks by default |
+| What the assistant sets | Waits for **Approve** | Goes through the permissions **Change bot task** and **Change bot**, which ask by default |
 | At once | 3 on a model and 3 on a coding agent | The bots' queue: 8 runs on a model and 8 on a coding agent, shared by all bot work |
 | Ceilings, **Propose changes**, queue | Yes | No |
 | Pause | No | **Pause task**, and a stop after 3 failed runs in a row |
@@ -51,7 +51,7 @@ No place has every field:
 | Coding agent | **Harness**, **Permissions** | No | No |
 | Folder | **Folder** | No | `folder` |
 | **Propose changes** | Yes | Yes | `propose` |
-| Skills | **Skills** | No | `skills` |
+| Skills | **Skills** | No; on a task with no skills picked, **Skill** under **Allowed tools** gives it every skill | `skills` |
 | Tools | **Allowed tools** | **Allowed tools** | `toolsAllow` |
 | MCP tools | **MCP tools**, shown when the workspace has MCP servers | No | `mcp` |
 | Ceilings | **Token ceiling per run**, **Cost ceiling per month (USD)** | The same | `ceilings` with `runTokens` and `monthUsd` |
@@ -63,7 +63,7 @@ The Settings form does not show triggers it cannot edit: further schedules and f
 
 ### Tasks of a bot
 
-A bot's tasks are part of the bot's settings, in the right sidebar of a bot chat and in the Details column of the bots window, under **Background tasks** ("Work the bot does by itself in a chat of its own, on a schedule, on a trigger or when you start it. You can read that chat but not write in it."). **Add a background task** opens the fields **What to do** (up to 4,000 characters), **Starts**, **Harness**, **Model** and, with a coding agent picked, **Permissions**; **Add task** adds it. A saved task shows as one line with what starts it. Its menu, from the ⋮ button or a right-click, has **Open task**, **Run now**, **Pause task** or **Resume task**, and **Remove task**. A right-click on the section title offers **Add a background task**, **Run all now** and **Remove all tasks**, and the bot's own menu in the sidebar has **Run now: {{task}}**.
+A bot's tasks are part of the bot's settings, in the right sidebar of a bot chat and in the Details column of the bots window, under **Background tasks** ("Work the bot does by itself in a chat of its own, on a schedule, on a trigger or when you start it. You can read that chat but not write in it."). **Add a background task** opens the fields **What to do** (up to 4,000 characters), **Starts**, **Harness**, **Model** and, with a coding agent picked, **Permissions**; **Add task** adds it. A saved task shows as one line with what starts it. Its menu, from the ⋮ button or a right-click, has **Open task**, **Run now**, **Pause task** or **Resume task** (for a task that starts by itself), and **Remove task**. A right-click on the section title offers **Add a background task**, **Run all now** and **Remove all tasks**, and the bot's own menu in the sidebar has **Run now: {{task}}**.
 
 A task of a bot has no pick of tools, skills or MCP tools, no folder, no ceiling and no **Propose changes**: it uses what the bot has.
 
@@ -76,14 +76,14 @@ The kinds are the members of `BotTrigger` in `src/shared/bot.ts`. Both kinds of 
 | Start (kind) | In the editor | What the run is told | Rules |
 | --- | --- | --- | --- |
 | By hand (no trigger) | **Run now** on the task page and in Settings, `task` tool action `run`. For a bot: **Run now**, **Run all now**, `bot` tool action `run` | Nothing | Never held back by the 5-minute gap. Refused while the same task runs. |
-| At set times (`schedule`) | **Time**, **Repeats**: **Every hour**, **Every day**, **Monday to Friday**, **Every week** with **Day** and **Time**, or **Custom schedule**, a five-field cron expression. A new one starts as every day at 09:00. | Nothing | Local time. The times must lie at least 5 minutes apart: "A task can run at most once every 5 minutes." |
+| At set times (`schedule`) | **Time**, **Repeats**: **Every hour**, **Every day**, **Monday to Friday**, **Every week** or **Custom schedule**, a five-field cron expression. A daily, weekday or weekly one has a **Time**, a weekly one also a **Day**. A new one starts as every day at 09:00. | Nothing | Local time. The times must lie at least 5 minutes apart: "A task can run at most once every 5 minutes." |
 | The app starts (`start`) | **Time**, **Repeats**: **When the app starts** | Nothing | Once per app start. |
 | Files change (`files`) | **Files**: **Folder**, a folder inside the one the task works in, empty for all of it | The names of the changed files, up to 20, never their content | Starts once the folder has been quiet for 30 seconds. Ignored: `.git`, `node_modules`, system files such as `.DS_Store`, the excluded folders of the workspace, and what the task's own run writes. Subfolders are watched too, except on Linux for a task of the assistant. |
 | A web request (`webhook`) | **Web request**: **Address**, **Secret**, **Ready command** | The first 4,096 characters of the request body, marked as untrusted data | One per task. See [Web requests](#web-requests). |
 | A web page, feed or JSON address changes (`page`) | **Web page**: **Address**, **Check every** 5, 15 or 30 minutes, 1, 6 or 24 hours; 1 hour to start with | The lines added and removed, cut at 4,096 characters, marked as untrusted data | The address starts with `http://` or `https://` and anyone can read it. The first check only keeps a copy. Up to 200,000 characters of the page are read. Pages built by JavaScript or behind a sign-in are not seen. Not checked offline, nor in a workspace that connects through Tor, a proxy or a VPN. |
 | A bot ends its work (`event`) | **Another bot**: **Bot** or **Any bot**; **When it**: **Finishes or fails**, **Finishes**, **Fails** | The bot's last reply, cut at 4,000 characters, or its error | Bots of the same workspace. Any work counts: a reply in a chat with the user, a task handed to the bot, one of its own background tasks. |
 | A command ends in a bot's terminal (`event` with outcome `command`) | **Another bot**, **When it**: **Ends a command**; **Only commands with**, up to 200 characters, empty for every command | The command, its exit code and the last 2,000 characters of its output | A coding agent runs many commands, so the filter matters. The app reports ended commands only while a task of a bot waits for one, so a task of the assistant with this trigger starts only then. |
-| Another task starts or ends (`task`) | **Another task**: **Task**, then **Starts** or **Ends** | At an end, that task's last reply, cut at 4,000 characters | Same workspace, however that task was started. A task cannot wait for itself. A bot's task waits for a task of its own bot or of another bot; a task of the assistant also for another task of the assistant. |
+| Another task starts or ends (`task`) | **Another task**: **Task**, then **Starts** or **Ends** | At an end, that task's last reply, cut at 4,000 characters | Same workspace, however that task was started. A stopped run does not count as an end. A task cannot wait for itself. A bot's task waits for a task of its own bot or of another bot; a task of the assistant also for another task of the assistant. |
 | The computer (`device`) | **Computer**: **Wakes**, **Is unlocked**, **Is back online**, **Goes on battery** | Which signal came | From Electron's `powerMonitor` and `net`. Unlocking and battery are not reported on Linux. After waking, unlocking or going on battery the start waits up to 60 seconds for the network. For **Is back online** the network is looked at every 30 seconds. |
 
 Without a trigger the editor reads "It runs only when you or the assistant start it."
@@ -94,7 +94,7 @@ A task can have up to 10 triggers: "Any one of these starts it. Pick a kind to a
 
 ### The 5-minute gap
 
-No trigger starts a task more often than every 5 minutes. A cron expression whose times lie closer together is refused, and a page is checked every 5 minutes at the least. A file change that comes within 5 minutes of the task's last run waits until the gap has passed, a web request is answered 429, and a computer signal is dropped. A task of the assistant also drops a start after a bot or another task that comes within the gap; a task of a bot is not held back on those two. A start by hand is never held back.
+No trigger starts a task more often than every 5 minutes. A cron expression whose times lie closer together is refused, and a page is checked every 5 minutes at the least. A file change that comes within 5 minutes of the task's last run waits until the gap has passed, a web request is answered 429, and a computer signal is dropped. A task of the assistant also drops a start by a bot or another task that comes within the gap, and reads a changed page again at its next check; a task of a bot is not held back on those. A start by hand is never held back.
 
 ### Web requests
 
@@ -125,7 +125,7 @@ Each run is a new chat. Its message is the task's text, followed by what the sta
 ### A task of the assistant on a model
 
 - **Model.** The task's own, else the default task model set under **Settings › Background tasks** ("Runs on the model chosen for tasks."). An effort is kept only with a model of the task's own. When the task's model is no longer available the run fails with "The model "{{modelId}}" of "{{providerId}}" is no longer available. Choose another model for this task." No other model is used in its place.
-- **Tools.** A task can have at most these built-in tools: `read`, `write`, `edit`, `patch`, `bash`, `process`, `subagent`, `search_web`, `fetch_web_page`, `use_web_browser`, `application`, `channels`, `knowledge`, `skill`, `tool_search` and `task`. It gets only the ones picked under **Allowed tools**. With none picked it "Answers in text only until you choose tools." The `skill` tool is not picked: it comes with the skills. Which of the tools tasks may use at all is set under **Settings › Background tasks › Tools** (`/settings/tasks/tools`).
+- **Tools.** A task can have at most these built-in tools: `read`, `write`, `edit`, `patch`, `bash`, `process`, `subagent`, `search_web`, `fetch_web_page`, `use_web_browser`, `application`, `channels`, `knowledge`, `skill`, `tool_search` and `task`. It gets only the ones picked for it. **Allowed tools** offers all of them but `skill`, `tool_search` and `task`: the `skill` tool comes with the skills, and the other two reach a task only when the `task` tool names them in `toolsAllow`. A task with no tools picked is marked "Answers in text only until you choose tools." in **Settings › Background tasks**. Which of the tools tasks may use at all is set under **Settings › Background tasks › Tools** (`/settings/tasks/tools`).
 - **Skills.** "The skills the task may load. With none picked it has no skill tool." See [SKILLS.md](SKILLS.md).
 - **MCP tools.** "The MCP tools the task may use. It has none unless you pick them here." See [MCP.md](MCP.md).
 - **Folder.** "The folder the task works in. Without one it works in the workspace files." It must be the absolute path of an existing folder, and it may not be the home folder or one above it, hold Kucedr's own data, overlap another workspace, be excluded from the workspace or be reached through a link. The folder is checked again at each run.
@@ -149,12 +149,12 @@ A bot's task does not start while its bot is switched off, and no trigger starts
 
 ## Run limits and ceilings
 
-A run on a model, of either kind, ends after 100 tool calls or 100 model turns. A run of a task of the assistant on a model also ends when nothing has happened in it for 11 minutes ("The run timed out."); on a coding agent it has no time limit and ends with the agent or when it is stopped.
+A run on a model, of either kind, ends after 100 tool calls or 100 model turns, and when nothing has happened in it for 11 minutes ("The run timed out."). A run on a coding agent has no time limit: it ends with the agent or when it is stopped.
 
 A task of the assistant on a model can have two ceilings:
 
 - **Token ceiling per run.** "The run stops before a model call that could pass this number of tokens." The run then fails with "The run stopped at its ceiling of {{ceiling}} tokens." and its report carries **Stopped at token ceiling**.
-- **Cost ceiling per month (USD).** The cost of a task is added up per calendar month, in UTC. "When the cost of the month reaches this amount, the task waits for the next month." The badge is **Ceiling reached**, and the task starts again next month or after the ceiling is raised. The task also waits when a model call reported no cost this month, because the ceiling cannot be checked: badge **Cost unknown**, until the next month or until the ceiling is removed. A run that reports no usage at all counts as such a call. A task that waits starts neither by a trigger nor by hand.
+- **Cost ceiling per month (USD).** The cost of a task is added up per calendar month, in UTC. "When the cost of the month reaches this amount, the task waits for the next month." The badge is **Ceiling reached**, and the task starts again next month or after the ceiling is raised. The task also waits when a model call reported no cost this month, because the ceiling cannot be checked: badge **Cost unknown**, until the next month or until the ceiling is removed. A run that reports no usage at all counts as such a call. A task that waits starts neither by a trigger nor by hand. A run under way stops too, before a model call that would pass what is left of the month's amount, or at the next call after one that reported no cost: "The run stopped at its monthly cost ceiling.", with **Stopped at monthly cost ceiling** in its report.
 
 The **New task** dialog and the Settings form start with 200000 tokens per run and 5 USD per month. A task made by the `task` tool has no ceiling unless the call names one. **Used this month** shows the tokens and the cost of the month, and on a Kucedr account the Kucedr tokens (see [CLOUD.md](CLOUD.md)).
 
@@ -180,7 +180,7 @@ A task of the assistant that the assistant created, or changed in what it does o
 - The task shows the badge **Needs your approval** and the text "The assistant set or changed what this task does or may use. Check its settings, then approve it so it can run." The user approves with **Approve** on the task page. In Settings the detail page has **Check settings**, which opens that page.
 - **Approve** is enabled only while the page shows the saved task with no change of the user's own waiting to be saved. If the task changed after the page read it, the approval is refused: "This task changed after you opened it, so it was not approved. Check its settings again, then approve it."
 
-Tasks the user makes or edits in the interface run without approval. Tasks of a bot have no approval step: the assistant's changes to them go through the permission **Change bot task**, which asks by default.
+Tasks the user makes in the interface run without approval, and an edit of the user's own does not make a task wait; one that already waits still needs **Approve**. Tasks of a bot have no approval step: the assistant's changes to them go through the permissions **Change bot task** and **Change bot**, which ask by default.
 
 ## Propose changes
 
@@ -219,7 +219,7 @@ A task of a bot can be paused by itself with **Pause task** and set going with *
 
 ## Reports, the Activity bell and notifications
 
-- **Reports** (`/settings/tasks/inbox`): "What each task run reported, newest first." The page lists the 50 latest runs of all tasks of the assistant in the workspace. Each has what started it (**Scheduled**, **Run by hand**, **Files changed**, **Webhook**, **App start**, **Web page changed**, **Another bot**, **Another task**, **Computer**), **Took {{duration}}**, the first 2,000 characters of the run's last reply, the links in it and an **Unread** mark, with **Mark as read**, **Mark all as read** and **Open task**. A run without a reply reads "This run left no report." Proposed changes are reviewed here. A task keeps its 20 latest runs.
+- **Reports** (`/settings/tasks/inbox`): "What each task run reported, newest first." The page lists the 50 latest runs of all tasks of the assistant in the workspace. Each has its outcome (**Worked**, **Failed**, **Stopped**, **Stopped at token ceiling** or **Stopped at monthly cost ceiling**), what started it (**Scheduled**, **Run by hand**, **Files changed**, **Webhook**, **App start**, **Web page changed**, **Another bot**, **Another task**, **Computer**), **Took {{duration}}**, what it used, the first 2,000 characters of the run's last reply and an **Unread** mark, with **Open chat**, **Open task**, **Mark as read** and **Mark all as read**. A run without a reply reads "This run left no report." Proposed changes are reviewed here. A task keeps its 20 latest runs.
 - **Activity bell.** Each task of the assistant has a row with its last run: what starts it, **Never run** or **Next run**, the number of failed runs, the last error, the report and up to 5 of its links. **Open task** opens the task's detail page in Settings, **Open chat** the run on the task page, and **Reports** the Reports page with the number of unread reports. The ends of a bot's runs are listed there as entries of the bot. See [ui/DESKTOP.md](ui/DESKTOP.md).
 - **Notifications.** A run of a task of the assistant that ends shows the system notification **Task finished** or **Task failed**. A stopped run shows none.
 - **The chat that made the task.** A task the assistant created from a chat reports back to it: when a run ends, that chat is woken with the task's name, the outcome and the first 1,500 characters of the last reply, and the assistant tells the user in a sentence or two. This happens at most once a minute per chat and not while the chat is at work. While such a task runs, the chat shows "{{count}} tasks from this chat running" above the prompt.
@@ -278,7 +278,7 @@ A tasks file that cannot be read is not written over: "The tasks store could not
 | Shortest time between two starts by a trigger | 5 minutes |
 | Tasks of the assistant at once | 3 on a model, 3 on a coding agent |
 | Bot runs at once, tasks and other work | 8 on a model, 8 on a coding agent |
-| A run on a model | 100 tool calls or 100 model turns; for a task of the assistant also 11 minutes without activity |
+| A run on a model | 100 tool calls or 100 model turns; 11 minutes without activity |
 | Files trigger | 30 seconds of quiet; in the Settings form 5 to 3,600 seconds and a file ending of up to 20 characters without wildcards; 20 file names per run |
 | Web request | 64 KB body, 5 seconds to send it, 10 requests a minute per task, 4,096 characters given to the run |
 | Web page | Checked every 5 minutes to once a day; 200,000 characters read; 4,096 characters of changes given to the run; address up to 2,048 characters |
