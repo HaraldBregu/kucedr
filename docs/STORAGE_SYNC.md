@@ -156,11 +156,11 @@ Edge Functions from `supabase/functions/`. Configure
 `openssl rand -base64 32`, keep a secure backup, and never put it in a desktop build or local
 storage config. The backend registers the saved S3-compatible provider selected for sync and encrypts
 its S3 credentials at rest. Scope each provider's IAM credentials to its own bucket and prefix, reject
-overwrites, and enable S3 Versioning. See [Supabase backend](../supabase/README.md) for the
+overwrites, and enable S3 Versioning. See `supabase/README.md` for the
 legacy global S3 settings retained for older versions.
 
 The desktop build uses only the project's public Supabase URL and publishable key as described
-in [Supabase Adapter](SUPABASE.md). Validate with two separate accounts: each account must be
+in [Supabase back end](SUPABASE.md). Validate with two separate accounts: each account must be
 unable to list or publish the other's workspace, versions, and objects. Keep the old backup
 settings and S3 objects until an explicit import has checked the object bytes and installed the
 corresponding metadata; the version-sync database migration does not convert them.
