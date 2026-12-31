@@ -141,13 +141,9 @@ A bot never has the assistant's `profile` and `task` tools.
 
 The rules behind this are in [PERMISSIONS.md](PERMISSIONS.md).
 
-### Skills
+### Skills and MCP tools
 
-A bot loads only the skills picked in its **Skills** row. With none picked it has no skill tools. See [SKILLS.md](SKILLS.md).
-
-### MCP tools
-
-A bot has no MCP tool unless it is picked in its **MCP tools** row. See [MCP.md](MCP.md).
+A bot loads only the skills picked in its **Skills** row; with none picked it has no skill tools. See [SKILLS.md](SKILLS.md). It has no MCP tool unless one is picked in its **MCP tools** row. See [MCP.md](MCP.md).
 
 ### Folder
 
