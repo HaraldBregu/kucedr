@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useRef, useState, type ReactElement } from 'react';
+import { useCallback, useContext, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Check, ChevronRight, LoaderCircle, Plus, Search, SlidersHorizontal, X } from '@kucedr/icons';
@@ -36,7 +36,7 @@ const PREVIEWS: BotAvatar[] = [
 // ponytail: a bot row is 46px with a 2px gap; the list height is counted in rows from these
 const ROW = 48;
 // The Bots section of the home sidebar: a row per bot, each opening its latest chat.
-export function Bots(): ReactElement {
+export function Bots({ board }: { readonly board: ReactNode }): ReactElement {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const location = useLocation();
@@ -314,6 +314,13 @@ export function Bots(): ReactElement {
 						</div>,
 						slot
 					)}
+				<Collapsible open={!collapsed} onOpenChange={(open) => { setCollapsed(!open); localStorage.setItem('bots-collapsed', open ? '0' : '1'); }} render={<SidebarGroup />}>
+					<SidebarMenuButton type="button" size="lg" tooltip={t('bots.title', 'Bots')} aria-expanded={!collapsed} onClick={() => { setCollapsed(!collapsed); localStorage.setItem('bots-collapsed', collapsed ? '0' : '1'); }}>
+						<span className="truncate">{t('bots.title', 'Bots')}</span>
+						<ChevronRight className={cn('ml-auto size-4.5 transition-transform', !collapsed && 'rotate-90')} />
+					</SidebarMenuButton>
+					<CollapsibleContent>{board}</CollapsibleContent>
+				</Collapsible>
 				{edit}
 			</>
 		);
@@ -386,6 +393,7 @@ export function Bots(): ReactElement {
 							</Button>
 						</div>
 						{rows(most)}
+						{board}
 					</HoverCardContent>
 				</HoverCard>
 			</SidebarGroup>
@@ -399,12 +407,11 @@ export function Bots(): ReactElement {
 	}
 
 	// A single bot always shows; there is nothing to fold away.
-	const folded = collapsed && bots.length > 1;
+	const folded = collapsed;
 	const group = (
 		<Collapsible
 			open={!folded}
-			disabled={bots.length === 1}
-			onOpenChange={(next) => {
+						onOpenChange={(next) => {
 				setCollapsed(!next);
 				localStorage.setItem('bots-collapsed', next ? '0' : '1');
 			}}
@@ -486,14 +493,13 @@ export function Bots(): ReactElement {
 					className={cn('h-9 py-1.5 pl-2.5 text-sm group-data-[collapsible=icon]:justify-center', !folded && 'group-data-[collapsible=icon]:hidden', !folded && bots.length > 10 ? 'pr-30' : 'pr-16')}
 					aria-expanded={!folded}
 					onClick={() => {
-						if (bots.length === 1) return;
 						setCollapsed(!folded);
 						localStorage.setItem('bots-collapsed', folded ? '0' : '1');
 					}}
 				>
 					{folded && <BotAvatarView avatar={bots.reduce((last, bot) => (latest(bot) > latest(last) ? bot : last)).avatar} className="size-5.5 shrink-0" />}
 					<span className="truncate group-data-[collapsible=icon]:hidden">{t('bots.title', 'Bots')}</span>
-					{bots.length > 1 && (
+					{(
 						<ChevronRight
 							className={cn('pointer-events-none absolute top-2.5 right-2.5 size-4.5 text-muted-foreground transition-transform group-data-[collapsible=icon]:hidden', !folded && 'rotate-90')}
 						/>
@@ -569,6 +575,7 @@ export function Bots(): ReactElement {
 					</div>
 				)}
 				{rows(visible)}
+				{board}
 			</CollapsibleContent>
 		</Collapsible>
 	);

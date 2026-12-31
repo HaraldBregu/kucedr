@@ -1139,7 +1139,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 						</CollapsibleContent>
 					</Collapsible>
 				</SidebarMenu>
-				<Bots />
+				<Bots board={(
 				<SidebarMenu className="gap-1">
 					<SidebarMenuItem>
 						<SidebarMenuButton
@@ -1162,6 +1162,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 						</SidebarMenuButton>
 					</SidebarMenuItem>
 				</SidebarMenu>
+				)} />
 			</div>
 			{newTask && (
 				<Suspense fallback={null}>
