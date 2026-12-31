@@ -1,6 +1,6 @@
 # 7. Languages
 
-Part of the [Roadmap](README.md). Status: proposal.
+Part of the [Roadmap](README.md). Status: 7.1 done 2026-12-23 for the screens and the main process's texts; 7.2–7.4 proposal (2026-12-31, read in code).
 
 English and Italian exist today (`resources/i18n`).
 
