@@ -35,7 +35,7 @@ This repository ships no server: the two bundled plugins, `bootstrap` and `kuced
 
 Settings can switch a server on and off, change its name, approval rule and connection, sign in, test it, and set a permission for each tool.
 
-Settings cannot add a server from a typed address or command, import a folder, or delete a server. A server goes away when its plugin is removed, or when you delete its folder by hand. To add a server of your own, put a folder with an `mcp.json` into `~/.kucedr/mcp/servers/` (see [The `mcp.json` file format](#the-mcpjson-file-format)) and turn it on in Settings. The assistant's file tools and sandboxed commands can read that folder but cannot change it. The bundled skill `mcp-builder` builds a server in the workspace and asks for one approved command to copy it there.
+Settings cannot add a server from a typed address or command, import a folder, or delete a server. A server goes away when its plugin is removed, or when you delete its folder by hand. A remote entry of your `servers.json` that you turned on is kept as a saved record and stays after you delete the entry; Settings can then only switch it off. To add a server of your own, put a folder with an `mcp.json` into `~/.kucedr/mcp/servers/` (see [The `mcp.json` file format](#the-mcpjson-file-format)) and turn it on in Settings. The assistant's file tools and sandboxed commands can read that folder but cannot change it. The bundled skill `mcp-builder` builds a server in the workspace and asks for one approved command to copy it there.
 
 ### Which server wins
 
