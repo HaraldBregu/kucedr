@@ -37,7 +37,7 @@ All 17 apps are version 1.0.0 and open in their own window (`mode: window`).
 | `tiles` | Tiles | games | 600×500 | Clear a layered stack by matching pairs of free tiles |
 | `triangle` | Homeward | games | 960×600 | A small cave platformer |
 
-`notes` is the only app that reads and writes workspace files (see [apps.md](apps.md)). `retro` is the only one that loads its content from the internet.
+`notes` is the only app that reads and writes workspace files (see [apps.md](apps.md)). `retro` loads its games from htmlgames.com, so it needs an internet connection.
 
 ### Scripts
 
