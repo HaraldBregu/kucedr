@@ -51,7 +51,7 @@ Review inline questions and permission requests when they appear. Under the comp
 
 **Change model** under the composer opens one searchable list (**Search models**). The star on a row adds the model to **Favorites**, which the list shows first. The effort slider sets how long the model thinks: it offers only the levels the model declares, and **Automatic** leaves the choice to the model. The list has two kinds of entries, **Model** and **Harness**. A harness is a coding agent that answers in the chat in place of a model; only agents you are signed in to are listed (see [Coding agents and git](#coding-agents-and-git)).
 
-A model picked in a main chat becomes the default for new chats; older chats keep theirs. A workspace follows the chat model of Personal until **Use default model** is turned off for it. [Providers](PROVIDERS.md) lists the providers for each kind of model.
+A model or a coding agent picked in a main chat becomes the default for new chats; older chats keep theirs. A workspace follows the chat model of Personal until **Use default model** is turned off for it. [Providers](PROVIDERS.md) lists the providers for each kind of model.
 
 ### Chat history
 
