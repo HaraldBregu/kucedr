@@ -230,9 +230,6 @@ with the current passphrase.
 What encryption does not hide: object names still show folder and file names, and object sizes
 show file sizes.
 
-On macOS and Linux each object also carries the file's permissions, and a restore sets them again,
-never with write access for the group or for others.
-
 On record: on 2026-11-28 the script's backup and restore were run against a minimal local S3
 server. Every stored object started with `"\0kbackup"`, held no readable content and was 52 bytes
 longer than its file; a restore with the passphrase gave identical files; without it, with a wrong
