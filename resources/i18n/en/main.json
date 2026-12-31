@@ -364,6 +364,7 @@
 			"mcpDescription": "The MCP tools its chat may use."
 		},
 		"board": {
+			"navigation": "White board",
 			"title": "Agent white board",
 			"description": "What your bots, their tasks and the main assistant write on the white board of the workspace. It is a shared board, not messages between bots: a bot mentioned in a note with @ is shown it once and decides by itself whether to act on it.",
 			"from": "Written by {{name}}, {{time}}",

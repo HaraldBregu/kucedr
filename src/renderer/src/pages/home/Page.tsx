@@ -126,6 +126,7 @@ import { useSpaces } from '@/spaces/context';
 import { workspaceFileType } from '@shared/workspace';
 
 const LibraryPage = lazy(() => import('@/pages/library/Page'));
+const BoardPage = lazy(() => import('@/pages/settings/pages/board/Page'));
 const StableHomeSidebar = memo(HomeSidebar);
 const StableModel = memo(Model);
 
@@ -350,10 +351,11 @@ function PageContent(): ReactElement {
 		status: voiceStatus,
 	} = useVoiceInput({ voice, editor, sessionId: chatSessionId, loading: agent.isLoading, onSend: () => void files.send(agent, () => setChatSearch({ query: '' })), onSettings: () => navigate('/settings/general/media/microphone'), model: (agent.bot ?? startedBot)?.transcription });
 	const libraryOpen = location.pathname === '/library';
+	const boardOpen = location.pathname === '/board';
 	const taskRoute = matchPath('/tasks/:taskId/:sessionId?', location.pathname)?.params;
 	const channelRoute = matchPath('/channels/:channelId', location.pathname)?.params;
 	const historyOpen = Boolean(taskRoute ?? channelRoute);
-	const pageOpen = libraryOpen || historyOpen;
+	const pageOpen = libraryOpen || boardOpen || historyOpen;
 	const [historyList, setHistoryList] = useState<HTMLDivElement | null>(null);
 	const [historyTitle, setHistoryTitle] = useState<HTMLDivElement | null>(null);
 	// A task page has a container on the right only for the session open; a channel page always shows its chat there.
@@ -822,11 +824,20 @@ function PageContent(): ReactElement {
 						</ErrorBoundary>
 					</div>
 				)}
+				{boardOpen && (
+					<div className="min-h-0 flex-1 overflow-y-auto">
+						<ErrorBoundary level="route">
+							<Suspense fallback={<PageLoadingSkeleton />}>
+								<BoardPage key={space} />
+							</Suspense>
+						</ErrorBoundary>
+					</div>
+				)}
 				{historyOpen && <div ref={setHistoryList} className="min-h-0 flex-1 overflow-y-auto" />}
 				{openExtension && !pageOpen && (
 					<ExtensionPage extension={openExtension} onClose={() => setOpenExtension(null)} />
 				)}
-				<div className={cn('relative flex min-h-0 min-w-0 flex-1 flex-col', (libraryOpen || historyOpen || openExtension) && 'hidden')}>
+				<div className={cn('relative flex min-h-0 min-w-0 flex-1 flex-col', (pageOpen || openExtension) && 'hidden')}>
 				<div
 					ref={workspaceRef}
 					data-slot="home-workspace"

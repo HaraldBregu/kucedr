@@ -364,6 +364,7 @@
 			"mcpDescription": "Gli strumenti MCP che la sua chat può usare."
 		},
 		"board": {
+			"navigation": "Lavagna",
 			"title": "Lavagna degli agenti",
 			"description": "Ciò che i tuoi bot, le loro attività e l'assistente principale scrivono sulla lavagna dello spazio di lavoro. È una lavagna condivisa, non messaggi tra bot: un bot menzionato in una nota con @ la vede una volta e decide da solo se occuparsene.",
 			"from": "Scritta da {{name}}, {{time}}",
