@@ -5,7 +5,7 @@ Teams, OneDrive, SharePoint, Word, and Microsoft 365 Search. One client app regi
 serve all seven connections. Microsoft Learn needs no app registration or credentials.
 
 This guide covers the servers of the Microsoft plugin, which you install from the catalog in
-**Settings → Plugins**.
+**Settings › Plugins**.
 Microsoft currently classifies these application-specific servers as preview integrations for
 backward compatibility and recommends consolidated Work IQ MCP for new projects. See the
 [Microsoft compatibility notice](https://learn.microsoft.com/en-us/microsoft-copilot-studio/mcp-word-tools).
@@ -122,7 +122,7 @@ service principal provisioning using Microsoft's instructions. An ordinary Micro
 
 ## 4. Configure Kucedr
 
-In **Settings → Plugins**, install the Microsoft plugin and open it. Under **Configuration**, choose
+In **Settings › Plugins**, install the Microsoft plugin and open it. Under **Configuration**, choose
 **Connect** on each field, enter the value from the app's Overview page, and choose **Save**:
 
 - **Tenant ID**: the Directory (tenant) ID.
@@ -150,7 +150,7 @@ connection works; successful OAuth, tool discovery, and a live tool call verify 
 
 | Symptom                                                | What to check                                                                                                 |
 | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
-| Missing Tenant ID or Client ID                         | Fill in **Configuration** on the Microsoft plugin's page in **Settings → Plugins**.                           |
+| Missing Tenant ID or Client ID                         | Fill in **Configuration** on the Microsoft plugin's page in **Settings › Plugins**.                           |
 | Invalid tenant ID                                      | Use the nonzero Directory (tenant) UUID, rather than `common`, a domain name, or the Object ID.               |
 | `AADSTS50011` redirect mismatch                        | Compare the exact callback host, path, and port with the app registration and `CLIENT_REDIRECT_URL`.          |
 | Permission or administrator-consent error              | Check the selected server API's delegated permissions and ask the tenant administrator to grant consent.      |
