@@ -263,8 +263,9 @@ in place of the model, a folder, skills, and MCP tools. They save as they change
 
 ### Agent white board
 
-The page lists the notes that the bots and the assistant leave for each other, with what each bot named on a
-note did with it, and deletes them.
+The page lists what the bots, their tasks and the assistant wrote on the white board of the workspace, with
+what each bot mentioned in a note with `@` did with it, and deletes notes. The board is shared: it is not
+messages from one bot to another.
 
 ## Brain
 

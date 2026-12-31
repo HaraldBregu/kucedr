@@ -9,7 +9,7 @@ import Note from './Note';
 // ponytail: the board is read again every few seconds while it is shown; push its changes to the window if that ever weighs.
 const EVERY_MS = 5000;
 
-// The board of the window's workspace: the notes the bots and the main assistant left for each other, newest first, with what each bot named did with them.
+// The white board of the window's workspace: what the bots and the main assistant wrote on it, newest first, with what each bot mentioned did with it.
 export function Board(): React.JSX.Element | null {
 	const { t } = useTranslation();
 	const [notes, setNotes] = useState<BoardNote[] | null>(null);

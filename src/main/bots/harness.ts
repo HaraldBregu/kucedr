@@ -1712,7 +1712,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 			pendingBots.set(sessionId, bot.id);
 			delegatedSessions.set(sessionId, 'board');
 			const show = this.onStarted?.(sessionId, workspaceId);
-			void this.dispatch(`Note on the board from ${from}:\n${note.text}\n\nYou took it because: ${why}`, 'main', {
+			void this.dispatch(`${from} wrote on the white board and mentioned you:\n${note.text}\n\nYou took it because: ${why}`, 'main', {
 				type: 'background',
 				sessionId,
 				chain: [],

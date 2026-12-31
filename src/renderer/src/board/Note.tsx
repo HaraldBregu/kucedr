@@ -15,7 +15,7 @@ const LOOKS: Record<BoardRead['state'] | 'unread', React.ComponentProps<typeof B
 	failed: 'destructive',
 };
 
-// One note on the board: who left it and when, its text, and a row for each bot named on it with its state and why or report.
+// One note on the board: who wrote it and when, its text, and a row for each bot mentioned in it with its state and why or report.
 export default function Note({
 	note,
 	name,
@@ -44,7 +44,7 @@ export default function Note({
 				return (
 					<SettingsRow
 						key={id}
-						title={name(id)}
+						title={`@${name(id)}`}
 						description={said ? <span className="line-clamp-3 whitespace-pre-wrap break-words">{said}</span> : undefined}
 						actions={<Badge variant={LOOKS[state]}>{t(`settings.board.states.${state}`)}</Badge>}
 					/>

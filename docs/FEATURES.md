@@ -162,7 +162,7 @@ Home sends each prompt at the reasoning effort the user saved for the model, or 
 | Questions  | `ask` puts up to three questions, each with two or three options, to the user.                                                                                                                                      |
 | Subagents  | `subagent` runs one to nine independent tasks with a fresh conversation. A single one gets the parent's tools without the ones that spawn agents or ask the user; two or more run at once with read-only tools.     |
 | Bots       | `bot` lists, creates, changes, runs, and messages bots. See [Bots](#bots).                                                                                                                                          |
-| Board      | `board_post` leaves a note for the bots it names on the white board of the workspace, and `board_read` reads the notes.                                                                                             |
+| Board      | `board_post` writes a note on the white board of the workspace, mentioning bots in its text with `@` and their name, and `board_read` reads the notes. The board is not a message to a bot.                         |
 | Channels   | `channels` lists the channels, shows the state of one, and sends a message to a linked person or a place the channel can post in. See [Channels](CHANNELS.md).                                                      |
 | Extensions | `plugin_tool` lists, installs, updates, and removes plugins. `workspace` lists workspaces, and in a channel chat switches between them.                                                                              |
 
@@ -372,8 +372,9 @@ takes no messages and no work until it is on again. A background task that start
 One terminal can be paused by itself, in its header or in the bot's list of chats, and goes on when
 it is resumed or written in.
 
-Bots and the main agent can leave notes for named bots on the white board of the workspace. Each bot reads a note once and decides
-whether to take it on. **Settings › Agent white board** lists the notes and deletes them, and so does **Agent white board**,
+Bots, in their chats and their tasks, and the main agent write notes on the white board of the workspace. The board is shared and is
+not a way to message a bot: nobody answers there. A note mentions bots in its text with `@` and their name, or nobody. Each bot
+mentioned is shown the note once and decides whether to act on it; one whose own work led to the note is not started again. **Settings › Agent white board** lists the notes and deletes them, and so does **Agent white board**,
 the first row under each workspace in the bots window.
 
 **Settings › Bot network** can offer a bot to other users and use theirs. It is off by default and needs a Kucedr account. No bot can be found there yet: the public registry it reads did not exist on 2026-12-23.

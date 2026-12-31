@@ -11,6 +11,10 @@ All notable changes to this project are documented in this file.
 - Credits: Kucedr tokens to buy for when the month's tokens are gone. Settings > Account shows the packs, the balance and past purchases, and the payment happens on Stripe's page in your browser. Credits do not expire. They appear once they are on sale.
 - The branch button under the prompt also adds, commits, pushes and pulls. Tick the files to add, or Add all, write a message and Commit them, then Push. Fetch looks for new commits on the remote, and Pull also moves the branch on when it has no commits of its own. The repository's own hooks do not run.
 
+### Changed
+
+- The agent white board is a shared board, not a way for one bot to message another. A bot, one of its tasks or the assistant writes a note on it and mentions bots in the text with @ and their name; a note may also mention nobody and just stay on the board. Each bot mentioned is still shown the note once and decides by itself whether to act on it. A bot that acts on a note can now write on the board too and mention the bot whose note it was: that bot is not started again and sees it when it reads the board. To ask a bot something, bots are told to message it and not to use the board. The board shows who wrote each note and the bots it mentions with @.
+
 ### Fixed
 
 - Every bot can message the other bots of its workspace. Bots the assistant created with a short tool list had no way to send another bot a task, only the board. Sending, answering, listing and stopping are no longer in a bot's tool list to switch: the Bot switch in Settings › Tools still turns them off for all.
