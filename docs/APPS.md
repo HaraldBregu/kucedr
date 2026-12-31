@@ -194,7 +194,7 @@ A click on a card opens the app's page, `/settings/apps/<id>` (the old address `
 - **Configuration**, which always says "No configuration available.": apps have no settings of their own on this page;
 - **App settings**, the window form, for apps with mode `window` or `both`.
 
-An app of a plugin has no delete button. Asked to delete one, Kucedr answers "This app comes from the {{name}} plugin. Disable or remove the plugin instead." Failures on these pages read "Unable to load apps." and "Unable to open the app.".
+An app of a plugin has no delete button: disable or uninstall its plugin instead. Failures on these pages read "Unable to load apps." and "Unable to open the app.".
 
 ## What no longer has a way in
 
