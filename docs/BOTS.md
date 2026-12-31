@@ -312,8 +312,8 @@ A bot can also answer in a chat app: an added channel talks to exactly one bot. 
 | Run on the bot's model | 100 tool calls or 100 model turns |
 | Terminals a bot opened itself, at work | 4 |
 | Hand-offs in a row | 2 |
-| Wake-ups of a chat by its terminals in a row | 20 |
-| Reply passed on to the one that handed a task | 4,000 characters |
+| Wake-ups of a chat in a row by commands it left running | 20 |
+| Last reply given to a task that starts after another bot | 4,000 characters |
 | Coding agent's request shown to the one that answers | 1,000 characters |
 | Board note | 2,000 characters, 10 mentions |
 | Board notes kept per workspace | 200 |
