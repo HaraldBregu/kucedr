@@ -195,7 +195,7 @@ Every bot has six functions for the other bots: `bot_list`, `bot_show`, `bot_sen
 - **Triggers.** A background task can start when another bot ends a piece of work or another task starts or ends. It gets the first 4,000 characters of that bot's last reply. A bot or task is never started by work it led to itself.
 - **Commands left running.** When a command that a bot left running in the background ends, its chat is told, at most 20 times in a row.
 
-The app adds no words of its own to what one agent sends another.
+A task reaches the other bot as it was written: the app adds no words of its own to it.
 
 ## The white board
 
