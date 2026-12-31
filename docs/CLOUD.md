@@ -128,7 +128,7 @@ The gateway refuses a call with one of these answers.
 | "Sign in to Kucedr to use this model" | No valid sign-in |
 | "Confirm your email to use Kucedr models" | The account's email is not confirmed |
 | "This model is not available on Kucedr" | The model is not in the gateway's list |
-| "Not enough Kucedr tokens left. Buy credits in Settings > Account, or wait until <date>." | Nothing is left of the month's tokens and the credits. Where credits are not on sale the sentence only says to wait |
+| "Not enough Kucedr tokens left. Buy credits in Settings > Account, or wait until 2027-01-01." | Nothing is left of the month's tokens and the credits. The date is the first day of the next month. Where credits are not on sale the sentence only says to wait |
 | "Kucedr models are not available right now" | The gateway cannot reach the model provider with its own key |
 
 ## Kucedr tokens
