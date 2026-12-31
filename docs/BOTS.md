@@ -90,7 +90,7 @@ How terminals look, what a program reports and how its permissions are set is in
 
 ## The Enabled switch
 
-Switched off, a bot starts none of its tasks, takes no messages and no work, and what it works on stops. Its row shows **Disabled**, and **New Chat** and **Start terminal** are gone. Its chats and settings still open. Writing in one of its chats is refused with "This bot is disabled. Enable it in its settings first." A board note cannot mention it, and a task from another user's bot is answered "That bot is disabled by its owner."
+Switched off, a bot starts none of its tasks, takes no messages and no work, and what it works on stops. Its row shows **Disabled**, and the bot panel has no **New Chat** and **Start terminal** buttons. Its chats and settings still open. Writing in one of its chats is refused with "This bot is disabled. Enable it in its settings first." A board note cannot mention it, and a task from another user's bot is answered "That bot is disabled by its owner."
 
 The assistant can switch a bot on or off with `update`. It asks first, and it is told to switch a bot on only when you ask.
 
