@@ -688,13 +688,13 @@ settings. See [MCP](../MCP.md).
 `/settings/providers` is outside the sidebar; the command menu opens it. It has a card per model
 provider with its API key or sign-in, a **Custom provider** card that connects a provider by
 **URL** and **API key**, a **Search** section with the search services, and **Default MCP** with
-the MCP services that plugins offer. Some hints in the app point to "Settings › Providers"; this is
-the page they mean. See [Providers](../PROVIDERS.md).
+the MCP services that plugins offer. Some hints in the app point to "Settings › Providers"; this
+is the page they mean. See [Providers](../PROVIDERS.md).
 
 ## Loading, errors, and current limitations
 
-- Pages show a skeleton while their code loads, then rows, empty states, and inline notices for their own
-  data.
+- Pages show a skeleton while their code loads, then rows, empty states, and inline notices for
+  their own data.
 - A detail page shows a missing-item state or returns to its parent when an ID is not valid.
 - There are no Image, Video, or Audio studio pages. Media models are selected in Chat.
 - Permissions **Reset** is immediate.
