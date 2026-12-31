@@ -99,16 +99,16 @@ Every tool declares, for the arguments of a call, the paths it reads, writes and
 
 What was approved is what runs. The decision is taken again right before the call runs. The file tools open only the paths that were decided on, and refuse a file that changed in between ("File changed after authorization; request permission again.") or a path that turned into a link.
 
-## Reads outside trusted folders and what a chat remembers
+## Reads outside trusted folders and what a run remembers
 
 A read of a file outside the folders trusted for **Read** asks, on the same card as a write. The card's **Location** is the file's folder, and **Trust this location** trusts that folder and its subfolders for reading.
 
-A chat remembers two things, in memory and for that chat only. Neither is saved as a rule.
+A run, from your message to the finished reply, remembers two things in memory. Neither is saved as a rule, and the next message in the same chat starts without them.
 
 - **Folders it read from.** After the `read` tool read a file, it reads other files directly in the same folder without asking again. Subfolders ask again, and the memory does not open the folder to commands.
-- **Files it created.** A file the `write` tool created in this chat is written again without asking, unless it lies in a skill folder.
+- **Files it created.** A file the `write` tool created in this run is written again without asking, unless it lies in a skill folder.
 
-Voice keeps the same two lists per voice session.
+Voice keeps the same two lists for the length of a voice session.
 
 ## Protected locations
 
