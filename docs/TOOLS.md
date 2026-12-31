@@ -263,7 +263,7 @@ Each tool of an enabled server becomes `mcp__<server>__<tool>`, with ids kept to
 - A subagent sees nothing of the chat, starts with the core tools and loads others with `tool_search`, and cannot start subagents.
 - **Budget.** A tenth of the run's tool calls and output is kept for the parent; the rest of what is left is split evenly between the tasks.
 - **Reports.** Each report is cut to 12,000 characters, or to 36,000 divided by the number of tasks when that is less. Results come back in the order of the tasks, each as completed, cancelled, failed or exhausted. One failed subagent does not cancel the others.
-- **Time and slots.** One call may take 60 minutes. At most 9 subagents run at once in the app.
+- **Time and slots.** One call may take 60 minutes. At most 9 subagents run at the same time.
 - **Model.** A main chat uses the model picked under **Settings › Chat**, row **Subagent model**; without one, the chat's own. The pick is ignored when its provider is gone, when it is the chat's model anyway, or when the chat runs on a local model and the pick is hosted. Bots and tasks always use their own model.
 
 The chat shows the progress of each task while it runs.
