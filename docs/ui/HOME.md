@@ -289,7 +289,7 @@ between 240 and 640.
 | Section | Lists | A click |
 | --- | --- | --- |
 | **Items** | The files and folders of the workspace that a message or a tool call names | Opens a file in the document sidebar; shows a folder in the file manager |
-| **Library** | The pictures attached to messages and the generated pictures and videos | Opens a picture in the image viewer, a video in the video window |
+| **Library** | The pictures attached to messages and the generated pictures and videos | Opens a picture in the image viewer, a video in the video player of the system |
 | **Links** | The web addresses in messages and tool calls, each once | Opens a tab in the browser of the app |
 
 Two addresses that differ only in `www.` or in `utm_` parameters count as one. **Load previews** under
