@@ -166,10 +166,11 @@ The Chat stage, titled **Set up your chat**, has one **Chat model** row. Its lis
 models of the providers that need no key or have a saved key or sign-in. When no stored model is in
 the list, Kucedr selects the first available one.
 
-Below it, **Coding agents for bots** lists the built-in coding agents: Cline, Pi, Claude, Codex and
-OpenCode. This part is optional. An agent starts only when its **Check** is pressed, to see whether
-the user is signed in; the row then shows the state and, where they apply, **Sign in**, **Add
-account** or **Sign out**. [Coding agents](../CODING.md) describes them, and **Settings › Coding**
+Below it, **Coding agents for bots** lists the coding agents: Cline, Pi, Claude, Codex and OpenCode.
+Cline and Pi are built in; Claude, Codex and OpenCode run their own programs, which must be
+installed on the computer. This part is optional. An agent starts only when its **Check** is
+pressed, to see whether the user is signed in; the row then shows the state and, where they apply,
+**Sign in**, **Add account** or **Sign out**. [Coding agents](../CODING.md) describes them, and **Settings › Coding**
 shows the same rows later.
 
 **Continue** is disabled while models load, while the selection is saved, and until a chat model is
