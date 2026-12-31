@@ -11,7 +11,6 @@ import {
 	Lock,
 	LogOut,
 	Plug,
-	Radio,
 	Search,
 	Settings,
 	UserRound,
@@ -154,24 +153,6 @@ export function AppSidebarFooter(): React.JSX.Element {
 						</Button>
 						} />
 						<TooltipContent>{t('settings.title')}</TooltipContent>
-						</Tooltip>
-						<Tooltip>
-						<TooltipTrigger render={
-						<Button
-							type="button"
-							variant="ghost"
-							size="icon"
-							className={`absolute ${showUsage ? 'right-20' : 'right-11'} top-1 z-10 shrink-0 rounded-md group-data-[collapsible=icon]:static group-data-[collapsible=icon]:size-8 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground dark:hover:bg-sidebar-accent`}
-							aria-label={t('settings.channels.title')}
-							onClick={() => {
-								playSound('navigate');
-								window.win.openChannels();
-							}}
-						>
-							<Radio className="size-4.5" />
-						</Button>
-						} />
-						<TooltipContent>{t('settings.channels.title')}</TooltipContent>
 						</Tooltip>
 						{showUsage ? (
 							<Tooltip
