@@ -218,6 +218,7 @@ See [CODING.md](CODING.md) for the agents themselves.
   - **Diagnostics**: the errors and warnings of the skill, when it has any.
 - **Download** asks for a folder and copies the skill folder into it under its own name, with links resolved. An existing folder of that name is an error.
 - **Delete** asks first and then removes the skill folder for good.
+- A plugin's page under **Settings › Plugins** lists that plugin's skills too, and each opens the same skill page.
 
 What the page cannot do:
 
