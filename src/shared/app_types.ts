@@ -207,6 +207,7 @@ export const SHORTCUTS = [
 	{ id: 'terminalZoomIn', area: 'terminal', command: 'zoomIn', labelKey: 'terminalZoomIn', mac: '⌘+', win: 'Ctrl++', linux: 'Ctrl++' },
 	{ id: 'terminalZoomOut', area: 'terminal', command: 'zoomOut', labelKey: 'terminalZoomOut', mac: '⌘−', win: 'Ctrl+-', linux: 'Ctrl+-' },
 	{ id: 'terminalZoomReset', area: 'terminal', command: 'zoomReset', labelKey: 'terminalZoomReset', mac: '⌘0', win: 'Ctrl+0', linux: 'Ctrl+0' },
+	{ id: 'terminalDictate', area: 'terminal', command: 'dictate', labelKey: 'terminalDictate', mac: '⌘⇧M', win: 'Ctrl+Shift+M', linux: 'Ctrl+Shift+M' },
 ] as const;
 
 export type ShortcutId = (typeof SHORTCUTS)[number]['id'];
