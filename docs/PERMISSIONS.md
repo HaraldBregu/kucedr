@@ -11,7 +11,7 @@ Related: [TOOLS.md](TOOLS.md) for the tools and their settings pages, [AGENT.md]
 - **Reads ask like writes.** A file outside the trusted folders is read only after you allow it.
 - **Protected locations.** Keys, sign-ins, browser profiles, other workspaces and Kucedr's own stores stay closed whatever the settings say.
 - **An approval card.** It shows what is about to run and where, and expires after 120 seconds.
-- **A command sandbox** on macOS, Linux and Windows. It has no off switch. A command leaves it only when the model asks for `elevated: true`, and that asks every time.
+- **A command sandbox** on macOS, Linux and Windows. It has no off switch. A command leaves it only when the model asks for `elevated: true`, and that asks every time, except in a chat from a linked chat app, where nothing asks (see [Who can answer](#who-can-answer)).
 - **No silent approval in the background.** A run nobody can answer is refused what it would have to ask for. Two cases differ, and the app names both: your own bots at work in the background, and chats from a linked chat app.
 - **A record.** **Recent activity** lists the latest tool uses and what was decided.
 - **System permissions on a click.** Microphone, camera and the like are asked for when you press **Allow…**.
@@ -26,7 +26,7 @@ Related: [TOOLS.md](TOOLS.md) for the tools and their settings pages, [AGENT.md]
 
 ## Tool permissions
 
-The chat, voice and background tasks each keep their own settings, on `/settings/agent/tools`, `/settings/voice/tools` and `/settings/tasks/tools`. Single MCP tools are set for the chat on `/settings/agent/mcp-tools`. Bots, subagents, chats from chat apps and chats on a coding agent use the chat's settings. [TOOLS.md](TOOLS.md) lists the rows, [ui/SETTINGS.md](ui/SETTINGS.md) the pages.
+The chat, voice and background tasks each keep their own settings, on `/settings/agent/tools`, `/settings/voice/tools` and `/settings/tasks/tools`. Single MCP tools are set for the chat on `/settings/agent/mcp-tools`; each server's page under **Settings › MCP Servers** also sets a default for each of its tools ("Default permission for each tool on this server."), which counts for every agent. Bots, chats from chat apps and chats on a coding agent use the chat's settings; a subagent uses those of the run that started it. [TOOLS.md](TOOLS.md) lists the rows, [ui/SETTINGS.md](ui/SETTINGS.md) the pages.
 
 | Setting | Effect |
 |---|---|
@@ -41,15 +41,15 @@ The chat, voice and background tasks each keep their own settings, on `/settings
 | `memory` | **Ask** for a change; a search is allowed |
 | `bot` actions `create`, `update`, `delete`, `task` | **Ask** |
 | Model operation tools (`mdl__…`) | **Ask** |
-| MCP tools | **Ask**, unless the server is saved with **Never require approval** |
+| MCP tools | **Ask**, unless the tool's default on the server's page says otherwise or the server is saved with **Never require approval** |
 | Voice | A call that only reads is allowed; a call that changes, runs, sends or costs something asks |
 | `ask`, `profile` | Cannot be turned off ("Required system tools cannot be disabled.") |
 
 A setting you saved replaces the default. Without one, the stricter of the agent's baseline (the voice row above; everything allowed for the chat and for tasks) and the tool's default counts. Tool settings are not per workspace, with one exception: **Allow for 1 hour** chosen on an approval card counts only in the workspace where it was given, and the row adds **(one workspace only)**.
 
-**Always Allow** for an MCP tool is tied to the tool's definition as the server described it. When the definition changes, the permission no longer counts and the tool asks again; **Ask** and **Deny** stay with the tool's name. A server saved under **Tool approval** with **Always require approval** makes each of its tools ask every time, except a single tool you set to **Always Allow**. The tools of a plugin's service ask with the badge **Plugin changed** when the capabilities the plugin declares differ from the list you approved.
+**Always Allow** for an MCP tool is tied to the tool's definition as the server described it. When the definition changes, the permission no longer counts and the tool asks again; **Ask** and **Deny** stay with the tool's name. A server saved under **Tool approval** with **Always require approval** makes each of its tools ask every time, except a tool set to **Always Allow** on the server's own page. Choosing **Ask** or **Deny** for a tool there also takes back a looser setting the chat, voice or tasks had for it. The tools of a plugin's service ask with the badge **Plugin changed** when the capabilities the plugin declares differ from the list you approved; the first list a plugin declares counts as approved.
 
-Some calls ask every time, whatever the setting: `profile` changes, `task` `run` and `delete`, `plugin_tool` `install`, `update` and `uninstall`, `application` `record_start`, `use_web_browser` `sign_in` and a tab through Tor, `bot` `send` to a bot of another user, `bot` `type` of a program command, a `process` `send-keys` to a process outside the sandbox, and `bash` in a folder where a coding session is writing. The four `bot` actions in the table stop asking once you choose **Allow always** on their card. In voice, a page action other than `hover`, `wait` and `scroll` always waits for a click.
+Some calls ask every time, whatever the setting: `profile` changes, `task` `run` and `delete`, `plugin_tool` `install`, `update` and `uninstall`, `application` `record_start`, `use_web_browser` `sign_in` and a tab through Tor, `bot` `send` to a bot of another user, `bot` `type` of a program command (text that starts with `/` or `!`), of keys other than Escape, Ctrl+C and, after text, Enter, or into a terminal that waits for your answer, a `process` `send-keys` to a process outside the sandbox, and `bash` in a folder where a coding session is writing. While such a session writes in a folder, the file tools cannot change files there; reading still works. The four `bot` actions in the table stop asking once you choose **Allow always** on their card or set them to **Always Allow**. In the main chat, a `bot` call that always asks is refused in a turn your own message did not start, such as one a bot's report started. In voice, a page action other than `hover`, `wait` and `scroll` always waits for a click.
 
 ## Folder rules
 
@@ -120,6 +120,7 @@ Protected locations are built in. No setting, rule or approval opens them for Ku
 | | macOS: `~/Library/Keychains`, `~/Library/Cookies`. Windows: `Microsoft\Credentials` under `%LOCALAPPDATA%` and `%APPDATA%` |
 | | The profile folders of the browsers found on this computer when the app starts, and the app's own browser data |
 | | Kucedr's stores under `<data>`: `providers`, `mcp`, `credentials`, `settings`, `logs`, `terminal`, `agents`, `browser`, `agent-browser`, `plugins/settings.json`, and under `coder` the credentials file, the coding agents' homes, `sessions` and `workspaces` |
+| | Under `npm run dev`, the installed app's whole `~/.kucedr` |
 | | The memory and knowledge folders, the task pages folder, and the working copies of tasks that propose their changes |
 | | Every other workspace: its folder, its chats and their attachments. In another workspace, the Personal workspace's files |
 | | Sealed cases other than the open one. Inside a sealed case, the main Library |
@@ -128,7 +129,7 @@ Protected locations are built in. No setting, rule or approval opens them for Ku
 | | The MCP servers folder `<data>/mcp/servers` |
 | | The shell start files in the home folder (`.zshrc`, `.zprofile`, `.zshenv`, `.zlogin`, `.zlogout`, `.bashrc`, `.bash_profile`, `.bash_login`, `.bash_logout`, `.profile`), and on macOS `~/Library/LaunchAgents` |
 
-Two kinds of folder stay readable inside a closed place: a skill folder, and the MCP servers folder. Every write there asks or is refused.
+Two kinds of folder stay readable inside a closed place: a skill folder that lies in another workspace's folder, and the MCP servers folder inside Kucedr's `mcp` store. Every write there asks or is refused.
 
 The list binds the tools and the sandbox. A command you allow to run outside the sandbox is not confined by it, which is why that card warns: "It can access other locations and reach this computer, your local network and any site."
 
@@ -141,11 +142,11 @@ Reading a file that may hold a password or a key asks every time, with the badge
 
 ### Settings files
 
-A write with a file tool to a path that contains one of these names asks every time, with the badge **Sensitive action** and no lasting choice: `.git`, `.claude`, `.codex`, `.pi`, `.opencode`, `opencode.json`, `opencode.jsonc`, `.cline`, `.clinerules`, `.vscode`, `.idea`, `.mcp.json`, `.gitconfig`, `.gitmodules`, `.ripgreprc`, `.bashrc`, `.bash_profile`, `.zshrc`, `.zprofile`, `.profile`. Such files can make a program run something later. A sandboxed command cannot write them at all; of `.git` it is kept from `hooks`, `config`, `config.worktree` and `commondir`.
+A write with a file tool to a path that contains one of these names asks every time, with no lasting choice (with the badge **Sensitive action** when the path lies in a trusted folder): `.git`, `.claude`, `.codex`, `.pi`, `.opencode`, `opencode.json`, `opencode.jsonc`, `.cline`, `.clinerules`, `.vscode`, `.idea`, `.mcp.json`, `.gitconfig`, `.gitmodules`, `.ripgreprc`, `.bashrc`, `.bash_profile`, `.zshrc`, `.zprofile`, `.profile`. Such files can make a program run something later. The sandbox also closes them to commands in the folders commands may write in; of `.git` it closes `hooks`, `config`, `config.worktree` and `commondir`.
 
 ### Skill folders
 
-The folders of installed skills, of plugins' skills and of enabled outside skill sources are read without asking, also when they lie inside another workspace. Every write there asks. See [SKILLS.md](SKILLS.md).
+The folders of installed skills, of plugins' skills and of enabled outside skill sources are read without asking, also when they lie inside another workspace. So are the MCP servers folder `<data>/mcp/servers` and the `mcp` folders of plugins. Writes there follow the folder rules: outside the trusted folders each one asks, also for a file the run created itself. The skills and MCP folders of plugins and the MCP servers folder cannot be written. See [SKILLS.md](SKILLS.md).
 
 ### The Library as an output folder
 
@@ -173,19 +174,19 @@ The card appears in the chat, in a bot's chat and in the voice view. Its title i
 | **Deny** | Always | The call is refused, and the model is told not to reach the same place or result another way |
 | **Allow once** | Nearly always | This call only. A folder allowed this way is opened for that one command |
 | **Allow for 1 hour** | When the call asks only because of the tool's setting | The tool is allowed for 60 minutes in this workspace |
-| **Trust this location** | For folders, when a lasting choice is possible | Each folder is saved as trusted, with subfolders, for the kind the call needed and for no other kind |
-| **Allow always** | For sites, MCP tools, the four `bot` actions and a changed plugin | Adds the sites to the allowed list, sets the tool to **Always Allow**, or accepts the plugin's new list |
+| **Trust this location** | For folders, when a lasting choice is possible | Each folder is saved as trusted, with subfolders, for the kind the call needed and for no other kind; new sites the call names go on the allowed list |
+| **Allow always** | For sites, MCP tools, the functions of the `bot` tool and a changed plugin (on that card the button reads **Trust this location**) | Adds the sites to the allowed list, sets the tool to **Always Allow**, or accepts the plugin's new list |
 
-- **Allow once** is missing in two cases: on Windows for a command that needs a folder outside the trusted ones, and when the `bot` tool gives a bot a folder of its own.
-- A request expires after 120 seconds. An expired request counts as refused; the card then reads "This permission request expired or is no longer active." Requests of one run are shown one after the other.
-- The card shows the call's input. Values under keys such as `password`, `token`, `api_key` or `authorization` show as "[redacted, N chars]". An input longer than 5 lines or 400 characters is folded, and the allow buttons stay off until you open it with **Show all** or **Show in full**.
-- An answer counts only for the request it was given to: the same run, tool and input, from the window that received it.
+- **Allow once** is missing in two cases: on Windows for a command that needs a folder outside the trusted ones, and when the `bot` tool gives a bot a folder of its own, where the other button approves the change.
+- A request expires after 120 seconds and then counts as refused. An answer given later is not accepted: "This permission request expired or is no longer active." Requests of one run are shown one after the other.
+- The card shows the call's input. Values under keys such as `password`, `token`, `api_key` or `authorization` show as "[redacted, N chars]". An input longer than 5 lines or 400 characters is folded, and the allow buttons stay off until you open it with **Show all {{count}} lines** (**Show in full** for a single long line).
+- An answer counts only for the request it was given to: the same run, tool and input, from the window that received it. A request in a bot's chat with you can be answered from any window that shows it.
 - A trusted folder that turned into a link to another place between the question and the answer is not saved, and the call is refused.
 - A call that runs only because of a permission you gave earlier is marked in the chat with **Allowed under a timed permission** or **Allowed under a standing permission**.
 
 ## Who can answer
 
-A run that no window started has nobody to ask. For Kucedr's own agents nothing is queued for later: tools set to **Ask** and tools that always ask are left out before the run starts, and a call that would still have to ask, for a folder outside the trusted ones, a credential file, a new site or a command outside the sandbox, is refused. The model reads that the permission was denied and that it must not reach the same result another way. The page puts it this way: "Tasks and other runs without a window can only use trusted locations."
+A run that no window started has nobody to ask. For Kucedr's own agents nothing is queued for later: tools set to **Ask** and tools that always ask are left out before the run starts, and a call that would still have to ask, such as one that always asks or one for a folder outside the trusted ones, a credential file, a new site or a command outside the sandbox, is refused. The model reads that the permission was denied and that it must not reach the same result another way. The page puts it this way: "Tasks and other runs without a window can only use trusted locations."
 
 | Run | Who answers | A call that would ask |
 |---|---|---|
@@ -206,12 +207,12 @@ A run that no window started has nobody to ask. For Kucedr's own agents nothing 
 
 A coding agent works with its own tools under its own controls. Kucedr's folder rules, protected locations and sandbox are not applied to those tools. What Kucedr adds, in short ([CODING.md](CODING.md) has the detail):
 
-- **Asking or full access.** With **Full access** off on the agent's page under **Settings › Coding** (the default), the agent asks before it runs a command or changes a file it may not change on its own. With it on, "This agent changes files, runs commands and uses the network without asking, outside the project folder too." A bot's chat sets the same under **Permissions** (**Ask first** or **Allow edits and commands**), and **Plan** makes the agent change nothing.
-- **Where a request shows.** In a chat with you it is a card in the chat. In a run nobody watches it waits under **Activity** in the top bar. In a task another bot or a chat-app chat handed over, the request goes back to that chat, which must put it to you: it may not allow it itself. Requests answered by full access are listed under **Recent activity** as **Allowed**.
+- **Asking or full access.** With **Full access** off on the agent's page under **Settings › Coding** (the default), the agent asks before it runs a command or changes a file it may not change on its own. With it on, "This agent changes files, runs commands and uses the network without asking, outside the project folder too." A bot's chat on a coding agent has the toggle **Auto** under its prompt ("Change files and run commands without asking"), a task or a channel sets the same under **Permissions** (**The agent's own**, **Ask first** or **Allow edits and commands**), and **Plan** makes the agent change nothing.
+- **Where a request shows.** In a chat with you it is a card in the chat. In a run nobody watches it waits under **Activity** in the top bar. In a task another bot or a chat-app chat handed over, the request goes back to that chat, which must put it to you: it may not allow it itself. Your reply there is the answer, and it counts only when you wrote it after the request was put to you. A request in work for another user's bot is declined at once. Requests answered by full access are listed under **Recent activity** as **Allowed**.
 - **Kucedr's keys.** Kucedr's key stores, the homes of the other coding agents and the sign-in files of Codex and OpenCode are closed to an agent's file tools.
-- **Excluded folders.** Each agent is told to stay out of them, a file tool call that names a path there is refused, and Claude, Codex and OpenCode also get deny rules of their own kind. A command the agent runs is held back only by that agent's own sandbox or rules.
-- **Codex.** Codex runs commands in its own sandbox. The page states what that means: commands can read the files on this computer without asking, except where Kucedr keeps keys and sign-ins; without full access they ask before they use the network or write outside the bot's folder. With full access Codex runs without its sandbox, and on Windows the closing of those places holds only with Codex's elevated sandbox.
-- **Kucedr's tools in the agent's hands.** The tools Kucedr serves to a coding agent run under the chat's tool settings. In a main chat a call that needs your yes shows the approval card. A bot's coding agent is refused the tools on the bot's **Ask first** list and the calls that always ask.
+- **Excluded folders.** A file tool call that names a path in one is refused with a note to leave the folder alone, and Claude, Codex and OpenCode also get deny rules of their own kind. A command the agent runs is held back only by that agent's own sandbox or rules.
+- **Codex.** Codex runs commands in its own sandbox. The page states what that means: commands can read the files on this computer without asking, except where Kucedr keeps keys and sign-ins; without full access they ask before they use the network or write outside the bot's folder. With full access Codex runs without its sandbox, so its commands can read those places too; on Windows they can as well without Codex's elevated sandbox.
+- **Kucedr's tools in the agent's hands.** In a main chat, the tools Kucedr serves to the coding agent run under the chat's tool settings, and a call that needs your yes shows the approval card. A bot's coding agent gets the bot's own tools; those on the bot's **Ask first** list and the calls that always ask are refused there, with a note that they work in the bot's own chat.
 - **Terminal programs.** A coding program in a bot's terminal is started with that program's own flags for plan, ask or full access. From then on the program's own permission system decides. See [TERMINAL.md](TERMINAL.md).
 
 ## The command sandbox
@@ -221,7 +222,7 @@ Commands started with `bash`, and the processes kept running with `process`, run
 ### What a sandboxed command can reach
 
 - **Writing** is possible only in the folders trusted for **Execute** (the workspace first), in the shared git folder of a worktree chat, in a temporary folder of its own under `<data>/sandbox`, and in folders approved for that one command. It is never possible in a folder blocked for **Execute** or **Write**, in a location protected against writing, in the MCP servers folder or in the settings files named above.
-- **Reading**, on macOS and Linux: the home folder and the places where other disks appear are closed as a whole. So are folders blocked for **Execute** or **Read**, protected locations, the sign-in places listed under credential files and the workspace's chat folder. Inside the closed area these are opened again: folders trusted for **Read** or **Execute**, skill folders, folders approved for that command, the temporary folder, the folders of common toolchains in the home folder (such as `.gitconfig`, `.cache`, `.nvm`, `.npm`, `.cargo`, `.rustup`, `.m2`), the program folders on `PATH`, and Kucedr's data folder without its protected parts. System folders outside the home folder stay readable.
+- **Reading**, on macOS and Linux: the home folder and the places where other disks appear are closed as a whole. So are folders blocked for **Execute** or **Read**, protected locations, the sign-in places listed under credential files and the workspace's chat folder. Inside the closed area these are opened again: folders trusted for **Read** or **Execute**, skill folders, folders approved for that command, the temporary folder, the files and folders of common toolchains in the home folder (such as `.gitconfig`, `.cache`, `.nvm`, `.npm`, `.cargo`, `.rustup`, `.m2`), the program folders on `PATH`, and Kucedr's data folder without its protected parts. System folders outside the home folder stay readable.
 - **The environment** is built fresh. Only `PATH`, `HOME`, `USER`, `LOGNAME`, `LANG`, `LC_*`, `TERM`, `COLORTERM`, the temporary folder and the Windows system variables come from the app, and the model cannot set variables that load code into a program or a shell.
 - **Other limits.** A command cannot listen on a local port, cannot use Unix sockets and, on macOS, cannot send Apple Events.
 
@@ -236,7 +237,7 @@ Commands started with `bash`, and the processes kept running with `process`, run
 | Stays reachable | System folders | System folders | Places open to every user of the PC, such as a second drive, for reading and for changes |
 | A folder for one command | Yes | Yes | No. The opened folders belong to the whole sandbox, so the card has no **Allow once** for them |
 | Commands of two workspaces or worktrees at once | Yes | Yes | No. The second waits up to 60 seconds, then fails with a message |
-| A change of the rules | Counts from the next command | Counts from the next command | Restarts the sandbox; each running command gets 2 seconds to end |
+| A change of the rules | Counts from the next command | Counts from the next command | Restarts the sandbox and ends running commands; each gets up to 2 seconds to close |
 | Terminal for a command (`pty`) | Yes | Yes | No |
 
 On Linux, when the system does not let the app start the sandbox, the card says so and names the `.deb` package, which brings the permission it needs on Ubuntu. On Windows, blocked folders and other workspaces that are open to every user are closed to the `srt-sandbox` account explicitly.
@@ -245,7 +246,7 @@ On Linux, when the system does not let the app start the sandbox, the card says 
 
 A sandboxed command reaches the network only through a proxy inside Kucedr. Always refused: this computer, names ending in `.localhost`, `.local` or `.home.arpa`, names without a dot, private and special addresses such as those of cloud metadata services, and names that resolve to one of them. Every other site is open by default.
 
-With **Only allowed sites** on (**Settings › Privacy**, section **Command network access**), a command reaches only the listed sites and their subdomains. The model can name up to 20 more sites for one command; in a chat the card asks, with **Allow always** adding them to the list, and a run that cannot ask is refused. The list is stored in `<data>/settings/sites.json`. None of this binds a command that runs outside the sandbox.
+With **Only allowed sites** on (**Settings › Privacy**, section **Command network access**; the same switch is in the privacy menu of the navigation bar), a command reaches only the listed sites and their subdomains. The model can name up to 20 more sites for one command; in a chat the card asks, with **Allow always** adding them to the list, and a run that cannot ask is refused. The list is stored in `<data>/settings/sites.json`. None of this binds a command that runs outside the sandbox.
 
 ### Asking for more
 
@@ -285,15 +286,16 @@ The system decides what any app may use. Kucedr lists these permissions under **
 | **Microphone** | Yes | Yes | No row | macOS asks. On Windows the app opens the device once |
 | **Camera** | Yes | Yes | No row | The same |
 | **Notifications** | Yes | No row | No row | Turns Kucedr's notifications on, so macOS asks, and shows a test notification |
-| **Local Network** | From macOS 15 | No row | No row | Sends one small packet to the local link, so macOS asks |
+| **Local Network** | From macOS 15 | No row | No row | Opens a connection to the local link once, so macOS asks |
 | **Screen Recording** | Yes | No row | No row | Lists the screens once, so macOS asks |
 | **Files and folders** | Yes, in Settings only | No row | No row | Nothing to ask: the button opens System Settings, and macOS asks by itself when such a place is first opened |
 
 - macOS does not tell an app whether **Notifications** and **Local Network** are allowed, so these two rows never show a state.
-- After a change made in System Settings, a row offers **Reopen Kucedr** so that it takes effect.
+- When an administrator or parental controls block a permission on macOS, the row shows **Blocked** and says that Kucedr cannot ask for it.
+- On macOS, when a row still reads as refused after you asked or opened System Settings from it, a row **Allowed it in System Settings?** offers **Reopen Kucedr**, so that a change made there takes effect.
 - On Linux the section is not shown.
 
-**When the app asks.** On a click on **Allow…**: under **Settings › Permissions**, on the last step of the start page (**Check permissions**, where everything is optional), and on the one row each of the microphone, camera and screen pages under **Settings › General**. A recording you ask for in chat also asks macOS for the camera or microphone it needs, and stops with a message when the system blocks that source. Beyond that, macOS asks on its own when Kucedr, or a program you run in it, first opens a folder such as Documents or controls another app. The start page shows the system list on macOS, the sandbox card with **Microphone** and **Camera** on Windows, and the sandbox card alone on Linux. See [ui/START.md](ui/START.md).
+**When the app asks.** On a click on **Allow…**: under **Settings › Permissions**, on the last step of the start page (**Check permissions**, where everything is optional), and on the one row each of the microphone, camera and screen pages under **Settings › General**. A recording you ask for in chat asks macOS for the camera when it records the camera and for the microphone each time, and stops with a message when the source it records is blocked; on Windows a blocked microphone or camera stops it as well. Beyond that, macOS asks on its own when Kucedr, or a program you run in it, first opens a folder such as Documents or controls another app. The start page shows the system list on macOS, the sandbox card with **Microphone** and **Camera** on Windows, and the sandbox card alone on Linux. See [ui/START.md](ui/START.md).
 
 ## Limits
 
@@ -328,7 +330,7 @@ The system decides what any app may use. Kucedr lists these permissions under **
 | `src/main/workspaces/excluded.ts`, `src/shared/workspaces_types.ts` | Excluded folders and their limit |
 | `src/main/shared/secret_stores.ts`, `src/main/coding/stores.ts` | Kucedr's key and sign-in stores |
 | `src/main/ipc/agent.ts`, `src/main/ipc/app.ts` | The handlers behind the page; the system permission requests |
-| `src/renderer/src/pages/settings/pages/permissions/`, `src/renderer/src/pages/settings/components/grants.ts` | **Settings › Permissions** and the system permission rows |
+| `src/renderer/src/pages/settings/pages/permissions/`, `src/renderer/src/pages/settings/components/grants.ts`, `src/renderer/src/pages/settings/components/access.tsx` | **Settings › Permissions** and the system permission rows |
 | `src/renderer/src/pages/home/components/ToolPermissionCard.tsx` | The approval card |
 | `src/renderer/src/pages/start/components/SetupPermissionsStep.tsx` | The **Check permissions** step |
 | `resources/bwrap` | The launcher for the Linux sandbox |
