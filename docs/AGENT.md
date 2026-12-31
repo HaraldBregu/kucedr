@@ -143,7 +143,7 @@ Under **Settings › Chat**, the section **Run budgets** has the fields **Model 
 Before every model call the request is measured as JSON bytes divided by 3, plus 32 tokens, and cut to fit when it is over the input limit of the model (`src/main/agent/runner/run_model_context_budget.ts`).
 
 - The input limit is the context window minus the room kept for the answer and a margin of 1,024 tokens, or a declared input maximum minus 1,024; it stays between 256 and 1,000,000 tokens. An unknown context window counts as 128,000 tokens.
-- In a chat that can be compacted (see [Compaction](#compaction)) the input is held to at most 200,000 tokens, also on a model with a larger window.
+- In a chat that can be compacted (see [Compaction](#compaction)) the input is held to at most 200,000 tokens, also on a model with a larger window, unless the latest turn alone needs more.
 - Cut first: arguments and results of older tool calls, replaced by markers such as "[tool result omitted: N bytes]". Then whole earlier turns, oldest first, with "[Earlier conversation omitted to fit the model context budget.]" in their place. The system prompt can be shortened down to its first 1,536 characters.
 - Never cut: the latest user turn, the text of loaded skills, and the notes of the run.
 - When even that does not fit, the run fails with a message that names the needed and the available tokens, or only says that the budget was exceeded when the context window is unknown.
