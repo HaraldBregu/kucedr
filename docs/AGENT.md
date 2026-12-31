@@ -146,7 +146,7 @@ Before every model call the request is measured as JSON bytes divided by 3, plus
 - In a chat that can be compacted (see [Compaction](#compaction)) the input is held to at most 200,000 tokens, also on a model with a larger window.
 - Cut first: arguments and results of older tool calls, replaced by markers such as "[tool result omitted: N bytes]". Then whole earlier turns, oldest first, with "[Earlier conversation omitted to fit the model context budget.]" in their place. The system prompt can be shortened down to its first 1,536 characters.
 - Never cut: the latest user turn, the text of loaded skills, and the notes of the run.
-- When even that does not fit, the run fails with a message that names the needed and the available tokens.
+- When even that does not fit, the run fails with a message that names the needed and the available tokens, or only says that the budget was exceeded when the context window is unknown.
 - The app sends an output cap only when the model declares one or the user set one. When nothing is declared it keeps 8,192 tokens of room for the answer without sending a cap; the `messages` protocol needs a cap and is sent 8,192 in that case.
 
 ## Follow-up messages
