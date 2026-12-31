@@ -22,7 +22,7 @@ All bots are kept in one file, `bots.json` in the settings folder of the app dat
 
 ## Create a bot
 
-1. Open the menu of the **Bots** section in the home sidebar and choose **New bot**. The bots window has the same button; its form adds a **Workspace** picker.
+1. Press **New bot**, the + in the header of the **Bots** section of the home sidebar, or choose it from the section's right-click menu. The bots window has the same button; its form adds a **Workspace** picker.
 2. Type a **Name** and, if you want, a **Detail** and **What it does**. Set the rows below them as needed.
 3. Press **Create**.
 
@@ -43,7 +43,7 @@ You can also ask the assistant for a bot. It makes up to 20 in one call and asks
 | **Model** | The model the bot's chats answer through, with its effort. | Default: the app's model. An effort is kept only if the model has it. |
 | **Transcription model** | Writes down what you dictate in the bot's chats. | Default: the app's transcription model. |
 | **Folder** | The folder the bot works in and its terminals start in. | Default: **Workspace**, the workspace files. **Use the workspace** removes a folder. See [Folder](#folder). |
-| **Skills** | The skills the bot may load. | None by default. |
+| **Skills** | The skills the bot may load, picked from a list with a search field. | None by default. |
 | **Tools** | The tools the bot has. | See [Tools](#tools). |
 | **MCP tools** | The MCP tools the bot may use. Shown only when the workspace has MCP servers. | None unless picked here. |
 | **Ask first** | Tools the bot asks you about before each use, in a chat with you. | None by default. See [What a bot asks you](#what-a-bot-asks-you). |
@@ -70,9 +70,11 @@ You can also ask the assistant for a bot. It makes up to 20 in one call and asks
 
 **New Chat** lists only coding agents that are signed in; with none, it starts a chat on the model at once. Coding agents are set up in **Settings › Coding**; see [CODING.md](CODING.md).
 
-A chat on a coding agent shows that agent's switches under the prompt, where the agent and its model have them: **Auto** (change files and run commands without asking), **Plan**, **Goal**, **Fast**, **Worktree**, **Ultra** and **Retries** (1, 3, 6, 10 or 20). Without **Auto** set in the chat, the permissions from **Settings › Coding** apply. Each change counts from the chat's next turn.
+A chat on a coding agent shows that agent's switches under the prompt, where the agent and its model have them: **Auto** (change files and run commands without asking), **Plan**, **Goal**, **Fast**, **Worktree**, **Ultra** (**Ultracode** on Claude) and **Retries** (1, 3, 6, 10 or 20). Until you switch **Auto** in the chat, it follows the permissions in **Settings › Coding**. Each change counts from the chat's next turn.
 
 For the assistant a conversation keeps what it started on: `harness` starts a new chat, and a `send` into an existing chat goes on with what that chat runs on. A task from another user's bot always stays on the model.
+
+A chat that the assistant, another bot, a background task or a board note started can be read but not written in.
 
 ## Terminals of a bot
 
@@ -82,7 +84,7 @@ For the assistant a conversation keeps what it started on: `harness` starts a ne
 
 - The program changes files and runs commands without asking you. A terminal opened from a chat that only plans only plans too.
 - The terminal takes the settings of the chat that opens it when both run on the same coding agent.
-- At most 4 terminals a bot opened itself work at once. A bot that works for another bot opens none.
+- At most 4 terminals a bot opened itself work at once. The last bot of a row of hand-offs opens none; see [Work between bots](#work-between-bots).
 
 **The assistant and terminals.** The assistant starts a bot in a terminal with `send`, reads what the terminal shows with `read`, and types into it with `type`. Only the assistant starts another bot in a terminal.
 
@@ -101,7 +103,7 @@ A whole bot cannot be paused; use **Enabled** for that. Two things can:
 - **A background task.** **Pause task** in the task's menu. A paused task starts only when you run it. After **Resume task** its schedule counts from that moment; times that passed are not caught up.
 - **A terminal chat.** The **Pause** button on a terminal chat that is at work, in the bot's chat list. It goes on where it left off after **Resume**. The pause is kept over a restart.
 
-The app pauses a task by itself after 3 failed runs in a row. **Run now** starts it again.
+The app pauses a task by itself after 3 failed runs in a row. It starts by itself again once a run that you or the assistant start ends well, for example with **Run now**.
 
 ## Tools, skills, MCP tools and folder
 
@@ -109,7 +111,7 @@ The app pauses a task by itself after 3 failed runs in a row. **Run now** starts
 
 A bot has one tool per function. The assistant's tools with several actions are split, so `use_web_browser` becomes `web_browser_open`, `web_browser_click` and so on. All tools and their functions are in [TOOLS.md](TOOLS.md).
 
-The **Tools** row offers 63 tools in groups, with a search field and a switch for each group:
+The **Tools** row offers 63 tools in groups. A group's name picks or drops the whole group, and **Select all** and **Unselect all** take every tool:
 
 | Kind | Tools |
 | --- | --- |
@@ -122,8 +124,8 @@ Some tools are not in the list because the app gives them:
 
 | Tools | When the bot has them |
 | --- | --- |
-| `bot_list`, `bot_show`, `bot_send`, `bot_answer`, `bot_status`, `bot_stop` | Always: the other bots of the workspace. |
-| `memory_search`, `memory_remember`, `memory_forget` | Its own memory. |
+| `bot_list`, `bot_show`, `bot_send`, `bot_answer`, `bot_status`, `bot_stop` | Always, for the other bots of the workspace, except in a task from another user's bot and with the Bot tool set to deny. |
+| `memory_search`, `memory_remember`, `memory_forget` | Its own memory, except in a task from another user's bot. |
 | `skill_load`, `skill_list`, `skill_unload` | When at least one skill is picked. |
 | `setup_show`, `setup_add`, `setup_change`, `setup_remove` | In a chat with you: its own background tasks. |
 | `caller` | In a task that was handed to it. |
@@ -136,7 +138,7 @@ A bot never has the assistant's `profile` and `task` tools.
 - In a chat with you, a bot on its model asks before it uses a tool under **Ask first**. Its other tools run without a question.
 - In the background nobody can answer, so the bot uses **Ask first** tools without asking.
 - A call that asks because of what it touches still asks in a chat and is refused in the background: a place outside the trusted folders, a key file, a new site, a plugin's new rights.
-- In a chat from a chat app nothing can be approved; see [CHANNELS.md](CHANNELS.md).
+- In a chat from a chat app nobody can approve, so every call that would ask runs, **Ask first** tools too; see [CHANNELS.md](CHANNELS.md).
 - A coding agent has its own tools and its own permissions; see [CODING.md](CODING.md).
 
 The rules behind this are in [PERMISSIONS.md](PERMISSIONS.md).
@@ -153,11 +155,11 @@ Without a folder a bot works in the workspace files. A folder of its own must be
 
 Each bot has a memory of its own, apart from the assistant's, in the folder `bots/<bot id>` of the workspace's memory. It follows the switches, the model and the type in **Settings › Memory**. That page lists what each bot remembers under "What <name> remembers" and deletes single items. The **Memory** row of the bot opens the file. The workspace's knowledge is shared, not per bot. See [MEMORY.md](MEMORY.md).
 
-- Every chat leaves one line in the bot's memory: what it was asked last, how the reply ended and up to 10 changed files. The lines of the 3 latest chats are kept, so the next chat knows what the bot was doing.
+- While memory is on, every chat leaves one line in the bot's memory: what it was asked last, how the reply ended and up to 10 changed files. The lines of the 3 latest chats are kept, so the next chat knows what the bot was doing.
 - A bot's prompt names its other sessions: for a chat on its model those at work now, for a coding agent up to 5 chats of the last 24 hours.
-- Terminal programs share a notes folder, `notes` inside the bot's memory folder. `MEMORY.md` is the index the programs keep, and `sessions.md` has the app's line for each of the 6 latest terminal sessions. Of `MEMORY.md` the first 200 lines or 25,000 bytes (8,000 on Windows) go into a program's prompt. The notes are plain text files, not sealed like the chats, because the programs read and write them.
+- Terminal programs share a notes folder, `notes` inside the bot's memory folder. `MEMORY.md` is the index the programs keep, and `sessions.md` has the app's line for each of the 6 latest terminal sessions. Of `MEMORY.md` the first 200 lines or 25,000 bytes (8,000 on Windows) go into a program's prompt; Claude Code reads the file itself. The notes are plain text files, not sealed like the chats, because the programs read and write them.
 - A bot reads the profile files `SOUL.md` and `USER.md`, not the assistant's `IDENTITY.md`.
-- A task from another user's bot runs without the bot's memory.
+- A task from another user's bot runs without the bot's memory and without `USER.md`.
 
 ## How the assistant leads bots
 
@@ -165,7 +167,7 @@ The assistant has the tool `bot` (name "Bot"). Its prompt carries a list of the 
 
 | Action | What it does | Asks you first |
 | --- | --- | --- |
-| `list` | The bots with their detail, the first 300 characters of what they do, their tasks and what each works on. With `query`, also up to 50 bots of the bot network. | No |
+| `list` | The bots with their detail, the first 300 characters of what they do, their tasks and what each works on. With the bot network on, also up to 50 bots of the online registry; `query` finds them by name or description. | No |
 | `show` | One bot whole, in the fields `update` takes. | No |
 | `read` | What a bot has done: up to 20 chats, its last 10 runs with errors, paused tasks, what it remembers. With a session, the last 12 messages of that chat and what its terminal shows now. | No |
 | `create` | Up to 20 new bots. None is saved when one is invalid. | Yes |
@@ -176,16 +178,16 @@ The assistant has the tool `bot` (name "Bot"). Its prompt carries a list of the 
 | `send` | Hands a bot a task and returns at once. `harness` names a coding agent or a terminal for a new chat. | Only for a bot of the bot network |
 | `answer` | Answers what a bot's coding agent asks: `allow` for a permission, up to 10 `answers` for questions. | No, but see below |
 | `status` | Where each job is: running, waiting, done, failed or stopped. | No |
-| `type` | Types text or up to 20 keys into a bot's terminal. | When the text starts with `!` or `/`, for a key other than Enter, Escape or Ctrl+C, and whenever the terminal waits for you |
+| `type` | Types text or up to 20 keys into a bot's terminal. | When the text starts with `!` or `/`, for any key but Escape, Ctrl+C and an Enter after text, and whenever the terminal waits for you |
 | `stop` | Stops a bot, or one chat of it. | No |
 
-"No" means the action brings no question of its own; the permission settings of the chat still apply. The four that ask do so each time until you allow them for good in the question. They work only in a turn that your own message started: a report from a bot is not your word. For the same reason the assistant gives a coding agent a permission only after you replied to the request.
+"No" means the action brings no question of its own; the permission settings of the chat still apply. The four that ask do so each time until you allow them for good in the question; in a chat from a chat app nothing asks. They work only in a turn that your own message started: a report from a bot is not your word. For the same reason the assistant gives a coding agent a permission only after you replied to the request.
 
 The assistant is told in its chat when a bot finishes, fails or has a question, so it does not poll. A bot started with `send` sees nothing of the assistant's chat, so the task text must carry all it needs.
 
 ## Work between bots
 
-Every bot has six functions for the other bots: `bot_list`, `bot_show`, `bot_send`, `bot_answer`, `bot_status` and `bot_stop`. Creating, changing, deleting, reading and typing stay with the assistant.
+Every bot has six functions for the other bots: `bot_list`, `bot_show`, `bot_send`, `bot_answer`, `bot_status` and `bot_stop`. Creating, changing and deleting bots, reading their chats, changing and running their background tasks and typing into their terminals stay with the assistant.
 
 - **A job.** `bot_send` starts the other bot on a task in the background and returns at once. That bot's last reply comes back as the result and wakes the chat that sent the task.
 - **Chats.** Two bots keep one lasting chat with each other. A task for a lasting chat that is at work runs in a new chat beside it. The assistant starts a new chat for each task.
@@ -199,14 +201,14 @@ A task reaches the other bot as it was written: the app adds no words of its own
 
 ## The white board
 
-Each workspace has one white board. Bots, their tasks and the assistant write notes on it with `board_post` ("Write on board") and read it with `board_read`. It is a shared board, not a message: nothing comes back to the writer's chat.
+Each workspace has one white board. Bots, their tasks and the assistant write notes on it with `board_post` ("Write on board") and read it with `board_read` ("Read board"). It is a shared board, not a message: nothing comes back to the writer's chat.
 
 - A note has up to 2,000 characters. A bot is brought in by `@` and its name in the text, in any case, up to 10 bots a note. An `@` before a name that is no bot's is refused, so a misspelt name is not lost. A note that mentions nobody just stays on the board.
 - A note cannot mention its writer or a disabled bot. A bot whose own work led to the note is not shown it.
 - Each mentioned bot is shown the note once. It decides with one answer of its model whether the note is something for it. If so, it starts a background chat, and the first 1,000 characters of its last reply are kept beside the note.
 - `board_read` returns the 20 newest notes. The board keeps the 200 newest notes of each workspace.
 
-The board shows in two places, both the same list, newest first, read again every 5 seconds: **Settings › Agent white board** (`/settings/board`) for the workspace of the window, and the row **Agent white board** at the top of each workspace group in the bots window. Under each note there is a row for every mentioned bot with its state: **Waiting**, **Deciding**, **Skipped**, **Working**, **Done** or **Failed**, with the reason or the report. **Delete note** removes a note at once; bots at work on it go on. You cannot write or edit a note there.
+The board shows in two places, both the same list, newest first, read again every 5 seconds: **Settings › Agent white board** (`/settings/board`) for the workspace of the window, and the row **Agent white board** at the top of each workspace group in the bots window. A workspace without bots has no group there, and the row is hidden while a search is typed. Under each note there is a row for every mentioned bot with its state: **Waiting**, **Deciding**, **Skipped**, **Working**, **Done** or **Failed**, with the reason or the report. **Delete note** removes a note at once; bots at work on it go on. You cannot write or edit a note there.
 
 ## Notifications
 
@@ -228,7 +230,7 @@ The board shows in two places, both the same list, newest first, read again ever
 **Open in window** in the menu of the **Bots** section, or **Bots** in the tray menu, opens a window for the bots of all workspaces. While the app is locked, the main window comes up instead.
 
 - **Size.** 1240 x 720 px, at least 680 x 440 px.
-- **List.** 288 px wide, grouped by workspace, with a search field, **New bot** and **Settings** at the foot. Each workspace group starts with the row **Agent white board**.
+- **List.** 288 px wide, grouped by workspace, with **New bot** and a search field at the top and **Settings** at the foot. Each workspace group starts with the row **Agent white board**.
 - **Middle.** The chat of the picked bot, or the board.
 - **Details.** A column of 240 to 480 px (288 by default) with the bot's name, detail and description, its **Workspace**, model, folder, **Chats** and **Background tasks**. It hides under a window width of 999 px or with **Toggle bot sidebar**.
 - **Closing.** Closing only hides the window. A hidden window with nothing running is closed after about a minute. It opens again on the last bot and chat.
@@ -240,9 +242,9 @@ The board shows in two places, both the same list, newest first, read again ever
 | --- | --- |
 | **Disabled** | The bot is switched off. |
 | **Needs you** | One of its chats waits for you: an approval, a question, or a program that asks something in its terminal. |
-| Shimmer, with "2 sessions running" | The bot is at work; the count shows with more than one chat. |
+| Its current task, shimmering, and a spinner with a count | The bot is at work; the count is the number of its chats at work ("2 sessions running"). |
 | **Last run failed** | Its latest run ended with an error. |
-| The detail | Nothing runs. |
+| Its detail, else the title of its latest chat | Nothing runs. |
 
 The **Needs you** section of the bot panel lists the waiting chats first, background ones too. The assistant sees the same under `needs` in `list`, and a waiting job under `status`. Of what a terminal's program asks, 200 characters are kept. While a bot works, the computer does not go to sleep on its own; the display still may, and a closed lid still sleeps a Mac.
 
@@ -255,12 +257,12 @@ A bot has up to 20 background tasks. Each has a text of up to 4,000 characters, 
 | **Time** | `schedule`, `start` | A schedule in local time, or once at each app start. A missed time is caught up once at the next start. **Only when I start it** has no trigger. |
 | **Files** | `files` | A folder inside the bot's folder changed. Waits for 30 quiet seconds, at most every 5 minutes. |
 | **Web request** | `webhook` | `POST /hook/<task id>` on this computer with the task's secret as bearer token, at most every 5 minutes. |
-| **Web page** | `page` | The text of a public page, feed or JSON address changed. Checked every 5 minutes to 24 hours, while the app is open. |
+| **Web page** | `page` | The text of a public page, feed or JSON address changed. Checked every 5 minutes to 24 hours, while the app is open; not in a workspace that connects through Tor, a proxy or a VPN. |
 | **Another bot** | `event` | That bot finished or failed a piece of work, or ended a command in its terminal. |
 | **Another task** | `task` | That task started or ended a run. |
-| **Computer** | `device` | The computer woke, was unlocked, came back online or went on battery; at most every 5 minutes. |
+| **Computer** | `device` | The computer woke, was unlocked, came back online or went on battery; at most every 5 minutes. Linux reports no unlock and no battery. |
 
-A task runs once at a time. Nobody reads along, so the bot decides what is its to decide and ends with a short report. The bot keeps its 20 latest runs, and beyond those the 3 latest of each task. Triggers skip a disabled bot and a paused task.
+A task runs once at a time, and triggers work only while the app runs. Nobody reads along, so the bot decides what is its to decide and ends with a short report. The bot keeps its 20 latest runs, and beyond those the 3 latest of each task. Triggers skip a disabled bot and a paused task.
 
 ## Quitting and restarts
 
@@ -270,9 +272,9 @@ Quitting while bots or the assistant work asks "Agents still working" with their
 - **Quit anyway** stops them.
 - **Cancel** goes back.
 
-At the next start bots go on where they left off, except for their work in terminals after **Quit anyway**. A chat that was cut off is told "The app closed while you were working here. Continue where you left off." Work cut off by a crash is started again at most 3 times in a row, each within an hour of the last; after that it is ended as failed. A quit does not count as a crash. When the app's encrypted data cannot be read at a start, because the system does not hand out its key, triggers start no task and open work waits for the next start.
+At the next start bots go on where they left off, except for their work in terminals after **Quit anyway**. A chat that was cut off is told "The app closed while you were working here. Continue where you left off." Work cut off by a crash is started again at most 3 times in a row, each within an hour of the last; after that it is ended as failed. A quit does not count as a crash. Work that needs the network waits while the computer is offline; a bot on a local model starts at once. When the app's encrypted data cannot be read at a start, because the system does not hand out its key, triggers start no task and open work waits for the next start.
 
-On macOS and Linux the turns of coding agents and the terminals of bots run in the agents daemon, a process of its own that goes on when the app quits, crashes or updates. Windows has no daemon. What it keeps and its limits are in [TERMINAL.md](TERMINAL.md).
+On macOS and Linux the turns of coding agents and the terminals of bots run in the agents daemon, a process of its own that goes on when the app quits, crashes or updates. In an AppImage on Linux only the terminals run there. Windows has no daemon. What it keeps and its limits are in [TERMINAL.md](TERMINAL.md).
 
 ## Bot network
 
@@ -281,18 +283,18 @@ On macOS and Linux the turns of coding agents and the terminals of bots run in t
 What works:
 
 - **Allow the bot network** switches it on. The page then shows **Your address**, the account other bots reach you at.
-- **Sending.** The assistant finds bots of the online registry with `list` and a `query`, and hands one a task with `send`. Each such send asks you first. A bot of yours can do the same only if it is itself marked as reachable.
-- **Receiving.** A bot marked as reachable takes tasks from any signed-in user's bot, one at a time. It treats the task as someone else's text: it runs on the bot's model with a budget of 200,000 tokens, without memory, runs no commands, changes no files and writes to no chat app, and its **Ask first** tools are refused. It can read the files of its workspace and answer with what is in them, and use its MCP tools without asking.
+- **Sending.** The assistant finds bots of the online registry with `list`, searching with a `query`, and hands one a task with `send`. Each such send asks you first. A bot of yours can do the same only if it is itself marked as reachable.
+- **Receiving.** A bot marked as reachable takes tasks from any signed-in user's bot, one at a time. It treats the task as someone else's text: it runs on the bot's model with a budget of 200,000 tokens, without memory, runs no commands, changes no files and writes to no chat app, and its **Ask first** tools are refused. It can read the files of its workspace and answer with what is in them, and use its MCP tools without asking. It opens no terminal and hands the task to no other bot. You get a notification when a task arrives.
 - **On the way.** Tasks and replies pass through the Kucedr server while both apps are open and are not stored there; the server could read them. Passwords, keys and personal details are masked before a task leaves, and a message that still holds a credential is not sent.
 
 What has no way in:
 
-- **Marking a bot as reachable.** The bot editor has no switch for it. Only the assistant can set it, with `create` or `update`, after asking you.
+- **Marking a bot as reachable.** The bot editor has no switch for it. Only the assistant can set it, with `create` or `update`, after asking you. A copy of a reachable bot is reachable too.
 - **Listing a bot.** The app only reads the online registry, a public file on GitHub. Nothing in the app adds a bot to it, and other users find a bot only through that file.
 - **Browsing.** No page shows other people's bots; only the assistant's `list` does.
 - **Other agent networks.** Bots of other products cannot be reached. Plans are in [roadmap/A2A.md](roadmap/A2A.md) and [roadmap/BOTS.md](roadmap/BOTS.md).
 
-A bot can also answer in a chat app: an added channel talks to exactly one bot. See [CHANNELS.md](CHANNELS.md).
+A bot can also answer in a chat app: an added channel talks to exactly one bot, and a bot can have one channel of each chat app. See [CHANNELS.md](CHANNELS.md).
 
 ## Limits
 
@@ -323,7 +325,7 @@ A bot can also answer in a chat app: an added channel talks to exactly one bot. 
 | Restarts of cut-off work after crashes | 3 in a row, each within an hour of the last |
 | Network message | 32,000 characters |
 | Network tasks a minute | 10 sent; 20 received from one sender, 60 in all |
-| Wait for a network bot | 15 seconds to take a task, 60 minutes for its reply |
+| Wait for a network bot | 15 seconds to take a task; after a restart of your app, 60 minutes for the reply to a task still open |
 | Registry | Read again after 5 minutes; name up to 60, description up to 300 characters |
 
 ## Implementation reference
@@ -342,7 +344,7 @@ A bot can also answer in a chat app: an added channel talks to exactly one bot. 
 | White board | `src/shared/board.ts`, `src/main/bots/board/`, `src/renderer/src/board/` |
 | Memory and notes | `memory.ts`, `log.ts`, `notes.ts`, `noted.ts`, `handoff.ts`, `others.ts`, `now.ts` in `src/main/bots/` |
 | Background tasks | `src/main/bots/listen.ts`, `src/main/bots/listeners/`, `task.ts`, `ran.ts`, `pause.ts` in `src/main/bots/` |
-| Status, quit, keep awake | `status.ts`, `needs.ts`, `guard.ts`, `hidden.ts`, `awake.ts` in `src/main/bots/` |
+| Status, quit, keep awake | `status.ts`, `needs.ts`, `guard.ts`, `hidden.ts`, `awake.ts`, `online.ts` in `src/main/bots/` |
 | Notifications and Activity | `src/main/events/apply.ts`, `src/main/ipc/agent.ts` |
 | IPC | `src/main/ipc/bots.ts` |
 | Sidebar, editor, bot panel, cards | `src/renderer/src/pages/home/bots/` |
