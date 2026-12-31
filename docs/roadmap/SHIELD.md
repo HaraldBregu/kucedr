@@ -97,14 +97,24 @@ for the rest of the computer.
   no image or icon: it reads a linked page's title and description only after its "Load previews"
   button, never for a link from tool input or output or one the agent saw in a Tor or proxy tab,
   and not while Privacy Mode is on. Scripts and connections are limited to the app itself
-  (`src/renderer/index.html`).
+  (`src/renderer/index.html`). 2026-12-31, read in code: a finished reply outside bot chats that
+  names websites shows them as cards that load a title, text and picture as they come into view,
+  without a click: the page a web search found, otherwise only the site's home page
+  (`src/renderer/src/pages/home/components/Sites.tsx`). In a sealed case they wait for **Load
+  previews**, and in a workspace that connects through Tor, a proxy or a VPN no preview loads.
 - **Listeners:** the sign-in callback, only during a sign-in (port 3001 for preset and typed client
   IDs, a free port for servers that register themselves), the command sandbox's proxy on
   127.0.0.1 after the first sandboxed command, and since 2026-12-09 a server on 127.0.0.1 for webhooks,
   later also for the tools and hooks of bots, once one needs it; the agents daemon has one of its own (13.14).
+  2026-12-31, read in code: an OpenCode run also starts `opencode serve` on 127.0.0.1, on a free
+  port behind a password, for that call or turn only (`src/main/coding/agents/opencode.ts`).
 - **Block lists:** EasyPrivacy (trackers), EasyList (ads), the EasyList Cookie List and the
   urlhaus-filter malware host list ship in `resources/shield/`, read from disk only, never fetched
-  by the app. No phishing list.
+  by the app. No phishing list. 2026-12-31, read in code: the copies bundled now were refreshed
+  2026-12-30: EasyPrivacy and EasyList version 202612301153, the EasyList Cookie List of 2026-12-30
+  05:35 UTC, and the urlhaus-filter list of 2026-12-30 00:10 UTC with 2,568 hosts (691 names,
+  1,877 IPv4 addresses). The parser's rule takes 47,781 block hosts and 10 exceptions from
+  EasyPrivacy. The dates, versions and counts in 13.1, 13.12 and 13.15 are those of earlier copies.
 - **Routes:** private, proxy, Tor and VPN tabs (Settings → Browser → Connections; no VPN provider
   ships yet). App-wide Privacy Mode ([Privacy](PRIVACY.md), 1.10) is switched off since 2026-12-04.
 - **Not present:** a network log or view (13.8), a dedicated local-only switch (13.9) and site
