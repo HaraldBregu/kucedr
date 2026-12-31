@@ -196,13 +196,10 @@ A click on a card opens the app's page, `/settings/apps/<id>` (the old address `
 
 An app of a plugin has no delete button: disable or uninstall its plugin instead. Failures on these pages read "Unable to load apps." and "Unable to open the app.".
 
-## What no longer has a way in
+## Texts that do not match the interface
 
-The code still reads apps from two older places, but no button, menu or page adds to them: app folders with a manifest of their own in `~/.kucedr/apps/<id>/` (folder apps) and development folders listed in `~/.kucedr/apps/debug.json` (debug apps). What is left of them in the interface:
-
-- An app page for an unknown ID still says "Add an app folder that contains a manifest.json and entry file.". The way to add an app is a plugin.
-- The **Delete {{name}}** button, the **Remove {{name}}** button and the **Debug** badge are drawn only for apps from those two places, so they do not appear in a normal installation.
-- The bundled `plugin-creator` skill still mentions a debug section of Settings › Apps. That section does not exist.
+- An app page for an unknown ID says "Add an app folder that contains a manifest.json and entry file.". No button, menu or page adds an app folder; the way to add an app is a plugin.
+- The bundled `plugin-creator` skill mentions a debug section of **Settings › Apps**. That section does not exist.
 
 To try an app while writing it, put it in a plugin folder and enable that plugin (see [Installing plugins](plugins/install.md)).
 
