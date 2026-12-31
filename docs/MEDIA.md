@@ -262,7 +262,7 @@ A collection is a folder, and collections can lie inside collections. A breadcru
 - No bin and no undo: a deleted file is gone.
 - Search and filter look at the open collection only, not at the collections inside it.
 - Selection exists in **List** only and covers files, not collections.
-- No tags, no notes and no own index: the Library is a folder, and the page shows what is in it.
+- No tags and no notes: the Library is a folder, and the page shows what is in it.
 - The preview does not show text or office documents.
 
 ## Sound feedback
