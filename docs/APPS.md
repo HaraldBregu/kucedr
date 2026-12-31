@@ -198,7 +198,7 @@ An app of a plugin has no delete button. Asked to delete one, Kucedr answers "Th
 
 ## What no longer has a way in
 
-The code still reads apps from two older places, but no button, menu or page adds to them: app folders of their own in `~/.kucedr/apps/<id>/` (once installed by upload or from a folder) and development folders registered in `~/.kucedr/apps/debug.json` (debug apps). What is left of them in the interface:
+The code still reads apps from two older places, but no button, menu or page adds to them: app folders with a manifest of their own in `~/.kucedr/apps/<id>/` (folder apps) and development folders listed in `~/.kucedr/apps/debug.json` (debug apps). What is left of them in the interface:
 
 - An app page for an unknown ID still says "Add an app folder that contains a manifest.json and entry file.". The way to add an app is a plugin.
 - The **Delete {{name}}** button, the **Remove {{name}}** button and the **Debug** badge are drawn only for apps from those two places, so they do not appear in a normal installation.
