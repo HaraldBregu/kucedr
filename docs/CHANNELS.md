@@ -31,7 +31,7 @@ The plugins registry behind the catalogue has three plugins with a channel in it
 
 - Telegram holds messages for a bot that is not connected, so one written while the app was closed can arrive late (see [Messages in](#messages-in)). Discord keeps nothing for a bot that is not connected: what is written while the app is closed never arrives.
 - Telegram sets the "/" menu per conversation. Discord registers `/link` and the three commands as slash commands for everyone. WhatsApp has no such menu.
-- All WhatsApp channels share one account and one connection with the plugin's MCP server.
+- All WhatsApp channels share one account and one connection with the plugin's MCP server. The plugin keeps its sign-in and its messages in `~/.kucedr-whatsapp`, a folder that uninstalling the plugin does not delete.
 
 ## Set up a channel
 
