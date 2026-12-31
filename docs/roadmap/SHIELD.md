@@ -83,10 +83,13 @@ for the rest of the computer.
   run in the app); a hidden personal detail or term still leaves and is marked in the chat.
   Since 2026-12-11 a task sent to a bot counts as sending data out, as the `agent` tool's did from
   2026-12-08 until that tool was removed 2026-12-13.
-- **Web and connector content is marked.** Results of the web tools, MCP tools, other bots and computer use reach the model
+- **Web and connector content is marked.** Results of the web tools, MCP tools and other bots (and
+  of computer use, until it was removed 2026-12-23) reach the model
   inside an `<untrusted_content source="…">` envelope, with a system-prompt rule that it is data;
   hidden text is dropped from snapshots and page fetches; snapshots list at most 200 elements
-  (13.10).
+  (13.10). 2026-12-31, read in code: webhook bodies, watched pages, messages between bots and
+  messages forwarded from a chat app are wrapped too, and the bot and subagent prompts carry the
+  same rule line, which the ceilings of 13.10 say subagents lack.
 - **Remote images** in workspace documents, user messages and summary messages load only after a
   click (13.7); assistant messages turn them into links. The app window's content policy allows no
   remote image: a clicked image is fetched in main and shown as a `data:` URL
