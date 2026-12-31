@@ -1,6 +1,6 @@
 # 5. Reliability and updates
 
-Part of the [Roadmap](README.md). Status: 5.1–5.3 and 5.5 built; 5.4 open.
+Part of the [Roadmap](README.md). Status: 5.1–5.3 and 5.5 built; 5.4 open, with a part for bots built 2026-12-22 (2026-12-31, read in code).
 
 | # | Feature | What the user gets | Builds on | Size |
 | --- | --- | --- | --- | --- |
