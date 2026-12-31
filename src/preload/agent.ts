@@ -274,8 +274,8 @@ export const agent: AgentApi = {
 	getWorkspaceLocation: (): Promise<string> => {
 		return typedInvokeUnwrap(AgentChannels.getWorkspaceLocation);
 	},
-	listWorkspaceFiles: () => {
-		return typedInvokeUnwrap(AgentChannels.listWorkspaceFiles);
+	listWorkspaceFiles: (bot) => {
+		return typedInvokeUnwrap(AgentChannels.listWorkspaceFiles, bot);
 	},
 	onWorkspaceChanged: (callback) => {
 		return typedOn(AgentChannels.workspaceChanged, callback);

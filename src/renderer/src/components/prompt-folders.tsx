@@ -1,7 +1,7 @@
 import { useEffect, useId, useState, type KeyboardEvent, type ReactElement, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useEditorState, type Editor } from '@tiptap/react';
-import { Bot as BotIcon, Folder } from '@kucedr/icons';
+import { Bot as BotIcon, File, Folder } from '@kucedr/icons';
 import type { WorkspaceTreeEntry } from '@shared/agent_types';
 import type { Bot } from '@shared/bot';
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover';
@@ -10,20 +10,23 @@ import { cn } from '@/lib/utils';
 
 // Typing "@" lists the workspace's folders; picking one puts its path in the text for the agent to look in.
 // With the prompt's editor it lists the bots too, and picking one puts a link to it in the prompt.
+// In a bot's chat it lists the folders and files of the folder that bot works in instead.
 function PromptFolders({
 	value,
 	onValueChange,
 	editor,
+	bot,
 	children,
 }: {
 	readonly value?: string;
 	readonly onValueChange?: (value: string) => void;
 	readonly editor?: Editor | null;
+	readonly bot?: string;
 	readonly children: ReactNode;
 }): ReactElement {
 	const { t } = useTranslation();
 	const listId = useId();
-	const [folders, setFolders] = useState<string[]>([]);
+	const [folders, setFolders] = useState<{ path: string; file: boolean }[]>([]);
 	const [bots, setBots] = useState<Bot[]>([]);
 	const [selected, setSelected] = useState(0);
 	const [dismissed, setDismissed] = useState(false);
@@ -55,24 +58,25 @@ function PromptFolders({
 				.then((list) => current && setBots(list))
 				.catch(() => undefined);
 		void window.agent
-			.listWorkspaceFiles()
+			.listWorkspaceFiles(bot)
 			.then((entries) => {
-				const list: string[] = [];
+				const list: { path: string; file: boolean }[] = [];
 				const walk = (items: readonly WorkspaceTreeEntry[]): void =>
 					items.forEach((entry) => {
-						if (entry.type !== 'directory') return;
-						list.push(entry.path.replace(/\\/g, '/'));
+						const file = entry.type !== 'directory';
+						if (file && !bot) return;
+						list.push({ path: entry.path.replace(/\\/g, '/'), file });
 						walk(entry.children ?? []);
 					});
 				walk(entries);
-				list.sort((a, b) => a.split('/').length - b.split('/').length);
+				list.sort((a, b) => a.path.split('/').length - b.path.split('/').length);
 				if (current) setFolders(list);
 			})
 			.catch(() => undefined);
 		return () => {
 			current = false;
 		};
-	}, [active, editor]);
+	}, [active, editor, bot]);
 
 	const items =
 		query === null
@@ -83,9 +87,9 @@ function PromptFolders({
 						.map((bot) => ({ key: bot.id, label: bot.name, detail: bot.detail, icon: BotIcon, text: `@${bot.name}`, href: `${BOT_HREF}${bot.id}` })),
 					// ponytail: first 50 matches; a bigger tree narrows by typing
 					...folders
-						.filter((folder) => folder.toLowerCase().includes(query))
+						.filter((folder) => folder.path.toLowerCase().includes(query))
 						.slice(0, 50)
-						.map((folder) => ({ key: folder, label: folder, detail: undefined, icon: Folder, text: `@${folder}/`, href: undefined })),
+						.map((folder) => ({ key: folder.path, label: folder.path, detail: undefined, icon: folder.file ? File : Folder, text: folder.file ? `@${folder.path}` : `@${folder.path}/`, href: undefined })),
 				];
 	const open = items.length > 0 && !dismissed;
 	useEffect(() => {

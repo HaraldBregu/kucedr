@@ -17,6 +17,8 @@ export type PromptEditorProps = Omit<PromptInputProps, 'children'> & {
 	readonly skills?: readonly string[];
 	// The coding agent that answers in this chat; the slash menu then lists its commands.
 	readonly harness?: { readonly id: string; readonly name: string };
+	// The bot this chat talks to; "@" then lists the files of the folder it works in.
+	readonly bot?: string;
 	readonly hideEditor?: boolean;
 	readonly history?: readonly string[];
 	readonly onEditorReady?: (editor: Editor) => void;
@@ -29,6 +31,7 @@ function PromptEditorArea({
 	skillIds,
 	skills,
 	harness,
+	bot,
 	history,
 	onEditorReady,
 }: {
@@ -38,6 +41,7 @@ function PromptEditorArea({
 	readonly skillIds?: readonly string[];
 	readonly skills?: readonly string[];
 	readonly harness?: { readonly id: string; readonly name: string };
+	readonly bot?: string;
 	readonly history?: readonly string[];
 	readonly onEditorReady?: (editor: Editor) => void;
 }): ReactElement {
@@ -82,7 +86,7 @@ function PromptEditorArea({
 
 	return skillIds ? (
 		<PromptSlash skillIds={skillIds} allowed={skills} harness={harness}>
-			<PromptFolders editor={ready}>
+			<PromptFolders editor={ready} bot={bot}>
 				{editor}
 			</PromptFolders>
 		</PromptSlash>
@@ -97,6 +101,7 @@ function PromptEditor({
 	skillIds,
 	skills,
 	harness,
+	bot,
 	expanded,
 	value,
 	hideEditor,
@@ -120,6 +125,7 @@ function PromptEditor({
 				skillIds={skillIds}
 				skills={skills}
 				harness={harness}
+				bot={bot}
 				history={history}
 				onEditorReady={onEditorReady}
 			/>}

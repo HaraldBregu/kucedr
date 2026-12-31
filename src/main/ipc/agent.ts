@@ -53,6 +53,7 @@ import { channelSessions } from '../channels/sessions';
 import { createNotifier } from '../notifications/notifier';
 import { eventListeners } from '../events';
 import { sessionBot } from '../bots/session';
+import { listBots } from '../bots/list';
 import { sessionFolder } from '../folder';
 import { relist } from '../relist';
 import { pullRequest } from '../git/pull';
@@ -1195,7 +1196,12 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			AgentChannels.listWorkspaceFiles,
 			wrapAgentHandler(
 				workspaceAccess,
-				(): Promise<WorkspaceTreeEntry[]> => {
+				(bot: unknown): Promise<WorkspaceTreeEntry[]> => {
+					const found = typeof bot === 'string' ? listBots().find((entry) => entry.id === bot) : undefined;
+					if (found) {
+						const workspace = found.workspace ?? DEFAULT_WORKSPACE;
+						return readWorkspaceTree(found.folder ?? resolveWorkspace(workspace).files, excludedFolders(workspace));
+					}
 					const root = workspacePath(agent.config);
 					startWorkspaceWatcher(root);
 					return readWorkspaceTree(root, excludedFolders(agent.config.workspace.id));

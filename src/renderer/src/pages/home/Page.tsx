@@ -620,6 +620,7 @@ function PageContent(): ReactElement {
 						skillIds={activeSkillIds}
 						skills={(agent.bot ?? startedBot)?.skills}
 						harness={coder}
+						bot={(agent.bot ?? startedBot)?.id}
 						history={promptHistory}
 						isLoading={agent.isLoading}
 						maxHeight={360}

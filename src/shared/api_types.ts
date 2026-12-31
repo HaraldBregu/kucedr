@@ -259,7 +259,7 @@ export interface AgentApi {
 	clearMessages: (sessionId: string) => Promise<void>;
 	deleteSession: (sessionId: string) => Promise<void>;
 	getWorkspaceLocation: () => Promise<string>;
-	listWorkspaceFiles: () => Promise<WorkspaceTreeEntry[]>;
+	listWorkspaceFiles: (bot?: string) => Promise<WorkspaceTreeEntry[]>;
 	onWorkspaceChanged: (callback: (event: WorkspaceChangeEvent) => void) => () => void;
 	readWorkspaceFile: (filePath: string, workspaceId?: string) => Promise<string>;
 	readPromptFile: (filePath: string) => Promise<Uint8Array>;

@@ -203,7 +203,7 @@ export interface AgentInvokeChannelMap {
 	[AgentChannels.deleteSession]: { args: [sessionId: string]; result: void };
 	[AgentChannels.getWorkspaceLocation]: { args: []; result: string };
 	[AgentChannels.listWorkspaceFiles]: {
-		args: [];
+		args: [bot?: string];
 		result: import('./agent_types').WorkspaceTreeEntry[];
 	};
 	[AgentChannels.readWorkspaceFile]: { args: [filePath: string, workspaceId?: string]; result: string };
