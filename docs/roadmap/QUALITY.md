@@ -37,7 +37,7 @@ Not user-facing features, but what keeps the features above from regressing.
 ## What exists today
 
 - CI (`.github/workflows/pipeline.yml`) runs audit, typecheck, lint, unit tests and the build. The
-  full end-to-end suite (15 specs) runs on Ubuntu only; macOS and Windows run only
+  full end-to-end suite (15 specs; 17 on 2026-12-31, read in code) runs on Ubuntu only; macOS and Windows run only
   `plugin-links.spec.ts`. Packaging runs on all three for main and tags, and only checks that the
   installers exist (checked 2026-11-28). Found 2026-12-02: the pipeline runs only for `main`, which
   is about 10,000 commits behind `dev`, and its first step, `npm run quality:check`, stops at
