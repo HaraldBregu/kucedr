@@ -50,13 +50,13 @@ What a plugin may reach on the network is covered by the [Network shield](SHIELD
 ## Designs of the parts not built
 
 These designs come from the plugin system's design page, whose built parts are now in the plugin
-guides. None of what follows is in the code (2026-12-31, read in code). The design builds each
-part only when a real plugin needs it.
+guides. The bridge methods, the permissions and the phases are not in the code (2026-12-31, read
+in code). The design builds each part only when a real plugin needs it.
 
-**The app bridge and plugin permissions (8.1, 8.3, 8.8).** Plugin code never runs in the main
-process or in Kucedr's own window. Apps run in a sandboxed window or in a sandboxed frame inside the
-main window; MCP servers, scripts and channels run in processes of their own, with the user's
-rights. An app calls the host with `postMessage({ id, method, params })`, and the host checks each
+**The app bridge and plugin permissions (8.1, 8.3, 8.8).** The design keeps plugin code out of the
+main process and out of Kucedr's own window, as today: apps run in a sandboxed window or in a
+sandboxed frame inside the main window, and MCP servers, scripts and channels run in processes of
+their own, with the user's rights. An app calls the host with `postMessage({ id, method, params })`, and the host checks each
 call against the permissions the plugin declares and refuses anything not listed. Today an app
 inside the main window reaches only its own key-value store this way. The planned methods:
 
