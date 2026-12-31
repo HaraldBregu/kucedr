@@ -254,4 +254,4 @@ theme appearance, sound feedback, run notifications, menu bar, interface size, c
 application data. Microphone and camera searches open their detail pages; the screen recording
 page opens from Accessibility, while Screen Recording opens General. Typecheck and targeted ESLint pass; live command-menu navigation was not visually checked.
 2026-12-31, read in code: **Microphone**, **Camera** and **Screen Recording** each open their own page
-under Settings › General › Microphone, camera and screen.
+under Settings › General.
