@@ -416,9 +416,9 @@ Agent file/command operations apply their own permission checks and sandbox poli
 | Protection | Covers | Does not cover |
 | --- | --- | --- |
 | Permissions and sandbox (`src/main/agent/permissions`, `src/main/agent/sandbox`) | What the agent's tools read, write and run, and where commands can reach | What a program does once the user allowed it; see [Permissions](PERMISSIONS.md) |
-| Device encryption (`src/main/vault`) | Chats, memory, profile files, attachments, command and event records, browser data, coding-agent session records | Workspace files, the Library, the knowledge index, plugins and app data, most settings |
+| Device encryption (`src/main/vault`) | Chats, memory, profile files, attachments, command and event records, the browser's history, tabs, forms and passwords, coding-agent session records | Workspace files, the Library, the knowledge index, plugins and app data, most settings, the coding agents' own folders |
 | Secure device storage (`safeStorage`) | API keys, storage and MCP secrets, the account session | Keys a coding agent or another program keeps in its own files |
-| Masking (`src/main/mask`) | Personal data and keys in text sent to a model, as set in **Settings › Privacy** | Images, PDFs and audio, and what a coding agent sends by itself |
+| Masking (`src/main/mask`) | Personal data and keys in text sent to a model, as set in **Settings › Privacy** | Images, attached documents and spoken audio, and what a coding agent sends by itself |
 | App lock (`src/main/lock`) | Hides the windows until the user unlocks | It does not encrypt anything, and work in progress goes on |
 | Browser protection (`src/main/shield`) | Trackers, dangerous sites and leaks in the app's browser | Other browsers and programs |
 
