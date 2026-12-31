@@ -152,18 +152,22 @@ assistant, and an address that ends in `/chathistory` opens Chat history. Any ot
 
 ## Command menu
 
-**Open command menu**, `Cmd/Ctrl+F`, the **Find** button of the navigation bar, and **Find** in the
-account menu open one search dialog. It opens on a chat, on Workspace, Library, a task or channel
-page, and inside Settings, never on the start page. With the keyboard in a browser page the
+**Open command menu**, `Cmd/Ctrl+F`, the **Search** button of the navigation bar, and **Find** in
+the account menu open one search dialog. It opens on a chat, on Workspace, Library, a task or
+channel page, and inside Settings, never on the start page. With the keyboard in a browser page the
 shortcut finds in that page. On Workspace an open file takes the shortcut first for its own search.
 
 - The tabs are **All**, **Files**, **Plugins**, **Apps**, **Models**, and **Other**.
 - **Routes** lists Home, Library, Settings, and the Settings pages. This list has **Workspace**
   (`/workspace`) and no **Chat**; Chat is under **Other**.
-- **Other** always lists the pages of the second table above, **Providers** included. While you
-  search it also lists single settings of General: **Language**, **Theme**, **Appearance theme**,
-  **Sound feedback**, **Notifications**, **Show Tray Icon**, **Interface size**, **Chat text size**,
-  **Full width chat**, **Chat outline**, **Font**, **Icon stroke**, and **Application Data**.
+- **Other** always lists Chat, **Providers**, and these pages below a sidebar page: the media,
+  model, tools, and history pages, the four browser pages, and **Reports**. Pages that need an id,
+  such as a task or a plugin, are not listed.
+- While you search, **Other** also lists single settings of General (**Language**, **Theme**,
+  **Appearance theme**, **Sound feedback**, **Notifications**, **Show Tray Icon**, **Interface
+  size**, **Chat text size**, **Full width chat**, **Chat outline**, **Font**, **Icon stroke**, and
+  **Application Data**) and second names of some pages, such as **Installed apps** and **Scheduled
+  tasks**.
 - Search starts at two characters and matches label, description, and keywords. It also matches
   workspace files, at most 50.
 - Choosing a page opens it. Choosing a single setting opens its page, scrolls the row into view,
