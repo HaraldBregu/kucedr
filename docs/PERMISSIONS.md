@@ -190,7 +190,7 @@ A run that no window started has nobody to ask. For Kucedr's own agents nothing 
 | Run | Who answers | A call that would ask |
 |---|---|---|
 | Main chat in a window | You, on the card | Waits up to 120 seconds |
-| Voice | You, on the card. A spoken yes or no settles one kind of request only: a change in a folder outside the trusted ones, once, and only after you were heard since the question | Waits. The model is told to say aloud that a button on the card is needed |
+| Voice | You, on the card. A spoken answer settles one kind of request only, and only for that call: a change in a folder outside the trusted ones. A yes counts only after you were heard since the question | Waits. For every other request the model is told to say aloud that a button on the card is needed |
 | Background task | Nobody | Refused. The task has only the tools picked for it; tools set to **Ask** or **Deny** stay off |
 | Subagent | Nobody | Refused; tools that need approval are dropped. Two or more subagents at once get read-only tools |
 | Your bot on its own model, in a chat with you | You | Tools on the bot's **Ask first** list ask. A tool that asks only because of its setting and is not on that list runs without asking. Calls that ask for what they touch still ask |
