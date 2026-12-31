@@ -219,7 +219,7 @@ The popover shows the repository's name, the branch and what it follows, the las
 
 A new worktree is made beside the repository's first checkout, in `<checkout>-worktrees/<branch>`, and the chat works at the same place inside it as before. A worktree is refused when the workspace excludes a folder of the repository, because the worktree would show that folder again, and when its folder would be the home folder or one above it, would hold Kucedr's data, would overlap another workspace or is reached through a link. The worktrees of chats not sent yet are remembered for the next start, the last 50.
 
-Fetch, pull and push use the remote the branch follows, else `origin`, else the first. They and the pull request line are off while Privacy Mode is on and in a sealed case: "This workspace does not go online, so it cannot pull or push."
+Fetch, pull and push use the remote the branch follows, else `origin`, else the first. They and the pull request line are off in a sealed case: "This workspace does not go online, so it cannot pull or push."
 
 ### Safety rules git runs under
 
