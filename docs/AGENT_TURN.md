@@ -1,6 +1,8 @@
 # Agent Turn — Analysis & Changes
 
 > **Status:** analysis done on 2026-11-10. Implementation of the five items in "Order of work" started on 2026-11-11; see "Current state" for what landed, and rounds 2–5 after it. Since 2026-12-22 the run context, the memory and the app's notes are in the system prompt ([PROMPT_CACHE.md](PROMPT_CACHE.md#memory-back-in-the-system-prompt-2026-12-22)), and only a core set of tools is attached at the start.
+>
+> **Update, 2026-12-31:** the rounds below are as measured and written from 2026-11-10 to 2026-11-18, with the dated notes added since; most file and line references have moved. Today run admission, the run timeout and the run's events are in `agent/chats.ts`, not `agent/agent.ts`; a run takes up to 100 turns, not 32; `skill` is a core tool on every message (`run_skill_request.ts` is gone); and the development app keeps its sessions and traces under `~/.kucedr_debug/`, not `~/.kucedr/`. The living guides are [AGENT.md](AGENT.md) and [TOOLS.md](TOOLS.md), which replaces `TOOL_SELECTION.md` named below.
 
 ## Scope
 
