@@ -90,7 +90,7 @@ The temporary folder is always deleted.
 4. App ids must be valid and not provided by another plugin (`apps/<id> is already provided by <plugin>.`).
 5. If `~/.kucedr/plugins/<id>` exists, the channels and local MCP servers that run in it are ended (`plugins_stop.ts`) and the folder is renamed to `.backup-<id>.<uuid>`. Otherwise the plugin is new: it is switched on and the `capabilities` it declares are approved (see [mcp.md](mcp.md#capabilities)).
 6. The staging folder is renamed to `<id>`. If that fails, the backup is put back.
-7. The scan cache is cleared and the plugin's MCP servers are saved (see [mcp.md](mcp.md)).
+7. The scan cache is cleared, the plugin's MCP servers are saved, and each of its local servers that is on is started once to list its tools (see [mcp.md](mcp.md)).
 8. The staging and backup folders are deleted, and the plugins are reloaded, which starts the plugin's channels again.
 
 If the app quits during an install, `recoverPluginInstalls()` (`plugins_recover.ts`) puts a backup back whose plugin folder is missing and deletes the other leftovers at the next start.
