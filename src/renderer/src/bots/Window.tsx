@@ -14,6 +14,7 @@ import { Board } from '@/board/Board';
 import { openChat } from '@/chat/open';
 import { ChatSessionContext } from '@/contexts/chat-session';
 import { Provider } from '@/pages/home/context';
+import { SettingsPageShell } from '@/pages/settings/components';
 import { Chat } from './Chat';
 import { Details } from './Details';
 import { List } from './List';
