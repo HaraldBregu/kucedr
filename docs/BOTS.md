@@ -270,7 +270,7 @@ Quitting while bots or the assistant work asks "Agents still working" with their
 - **Quit anyway** stops them.
 - **Cancel** goes back.
 
-At the next start bots go on where they left off, except for their work in terminals after **Quit anyway**. A chat that was cut off is told "The app closed while you were working here. Continue where you left off." After 3 crashes within an hour the work is ended as failed. While the vault is locked, tasks start only by hand and open work is kept.
+At the next start bots go on where they left off, except for their work in terminals after **Quit anyway**. A chat that was cut off is told "The app closed while you were working here. Continue where you left off." Work cut off by a crash is started again at most 3 times in a row, each within an hour of the last; after that it is ended as failed. A quit does not count as a crash. When the app's encrypted data cannot be read at a start, because the system does not hand out its key, triggers start no task and open work waits for the next start.
 
 Coding agents and terminals of bots run in the agents daemon, a process of its own that outlives the app. It is described in [TERMINAL.md](TERMINAL.md).
 
