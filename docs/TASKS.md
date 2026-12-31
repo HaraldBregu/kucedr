@@ -278,7 +278,7 @@ A tasks file that cannot be read is not written over: "The tasks store could not
 | Shortest time between two starts by a trigger | 5 minutes |
 | Tasks of the assistant at once | 3 on a model, 3 on a coding agent |
 | Bot runs at once, tasks and other work | 8 on a model, 8 on a coding agent |
-| A run on a model | 100 tool calls or 100 model turns; 11 minutes without activity |
+| A run on a model | 100 tool calls or 100 model turns; for a task of the assistant also 11 minutes without activity |
 | Files trigger | 30 seconds of quiet; in the Settings form 5 to 3,600 seconds and a file ending of up to 20 characters without wildcards; 20 file names per run |
 | Web request | 64 KB body, 5 seconds to send it, 10 requests a minute per task, 4,096 characters given to the run |
 | Web page | Checked every 5 minutes to once a day; 200,000 characters read; 4,096 characters of changes given to the run; address up to 2,048 characters |
