@@ -56,8 +56,8 @@ The plugin manifest is strict: an older app refuses a plugin with a field it doe
 | `discoveryOnly`, `discoveryUrl` | The entry stands for models listed from the provider's API and is not itself in the model list. `discoveryUrl` lists the models of a type other than chat. |
 | `metadata.protocol` | Wire protocol id; selects the adapter. A discovery-only manifest carries it for the listed models. |
 | `metadata.description`, `metadata.documentationUrl` | A description for the model's page, and the provider page that documents the model. |
-| `metadata.documentationStatus` | `verified` when the inputs were checked against that page. Attachments, model settings, the `media` tool's options and the offer as a voice model exist only for verified models. |
-| `metadata.promptAttachments` | Required for the two chat types: the images, documents, audio and video the model accepts. Each entry has `kind`, `mimeTypes`, `extensions` (lower case, with the dot) and the optional limits `maxFiles`, `maxBytes` and `maxTotalBytes`. |
+| `metadata.documentationStatus` | `verified` when the inputs were checked against that page. Attachments, model settings, the `media` tool's options and the choice of voice of a realtime voice model exist only for verified models. |
+| `metadata.promptAttachments` | Required for the two chat types: the images, documents, audio and video the model accepts. Each entry has `kind`, `mimeTypes`, `extensions` (lower case, with the dot) and the optional limits `maxFiles`, `maxBytes` and `maxTotalBytes`. A chat uses only the image and document entries. |
 | `metadata.contextWindow`, `metadata.maxInputTokens`, `metadata.contextWindowDocumentationUrl` | Limits of the model and the page that states them. |
 | `metadata.defaultOutputTokens`, `metadata.outputTokensField` | The output limit when the user set none, and the request field it goes into (`max_tokens` or `max_completion_tokens`). |
 | `metadata.loadedContext` | `{ runningPath, parametersPath }`: two paths on the provider's host that report the context a local model runs with. |
