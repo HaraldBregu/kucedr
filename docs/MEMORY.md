@@ -124,7 +124,7 @@ A chat keeps the copy of the block it was first given. The system prompt therefo
 - a record in the copy was deleted, edited or retired;
 - the chat was compacted or cleared.
 
-New records alone do not renew the copy. When other chats saved records after the copy was taken, the run context gets a short note, `## Newer memory`, that gives the time of the latest one and points the model to the tool's search.
+New records alone do not renew the copy. When other chats saved records after the copy was taken and the run has the memory tool, the run context gets a short note, `## Newer memory`, that gives the time of the latest one and points the model to the tool's search.
 
 ### Voice, coding agents, tasks
 
