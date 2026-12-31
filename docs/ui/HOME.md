@@ -323,8 +323,8 @@ A coding agent picked under **Harness** in the model list answers in the chat in
 - a bot's chat has switches beside the model list, where the agent and its model have them: **Auto**,
   **Plan**, **Goal**, **Fast**, **Worktree**, **Ultra**, and **Retries**. A main chat has none.
 
-A coding agent cannot be picked in a sealed workspace, in an anonymous chat, or in a chat that came from
-a chat app.
+In a main chat a coding agent cannot be picked in a sealed workspace, in an anonymous chat, or in a
+chat that came from a chat app.
 
 ## Sidebar
 
