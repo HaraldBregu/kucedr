@@ -701,12 +701,9 @@ is the page they mean. See [Providers](../PROVIDERS.md).
 - MCP has no control to add a custom server or to remove a saved one.
 - A model selector shows no model as chosen when none is saved, or when the saved one is gone.
 - Pages with a **Save** action do not warn before navigation with unsaved changes.
-- Some optimistic application, assistant-option, channel, and folder actions do not surface a
-  failure or restore the prior value.
-- Local-command MCP arguments are split on whitespace once the field is edited, so an argument with a
-  space cannot be typed there. Saving any other field keeps the arguments as they are.
-- Messages of the operating system and of online services, and those about a broken plugin package,
-  appear as they come, mostly in English, also when the app is in Italian.
+- Some switches of General change on screen at once and show no error when saving fails.
+- Local-command MCP arguments are split on whitespace once the field is edited, so an argument
+  with a space cannot be typed there. Saving any other field keeps the arguments as they are.
 
 ## Implementation reference
 
