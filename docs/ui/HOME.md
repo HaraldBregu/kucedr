@@ -119,6 +119,8 @@ model. It opens one list (**Change model**):
   stays open after a model is picked, so the effort can be set. A model without levels shows **Effort
   unavailable for this model**. The level is kept per model on this device. With **Automatic**, most
   models that take an effort run at **Medium** or at the nearest level they have.
+- In a bot's chat on a model for which the bot sets an effort, that effort applies: the list has no
+  **Effort** slider and closes after a pick.
 
 A model or a coding agent picked in a main chat is also what new chats start on. Chats that already have
 a pick keep it. A pick in a bot's chat stays with that chat. **Model unavailable** shows beside the
