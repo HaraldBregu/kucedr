@@ -17,7 +17,7 @@ import { taskPaused } from '@shared/bot_paused';
 import { withNeeds } from '@shared/bot_needs';
 import { botSkills } from '@shared/bot_skills';
 import { mergeTasks } from '@shared/bot_tasks';
-import { BOT_DEFAULT_TOOLS, BOT_TOOL_IDS, botTools } from '@shared/bot_tools';
+import { BOT_ALWAYS_TOOLS, BOT_DEFAULT_TOOLS, BOT_TOOL_IDS, botTools } from '@shared/bot_tools';
 import { botIds } from '@shared/bot_ids';
 import { BotAvatarView } from '@/components/app/bots/avatar';
 import { avatarPrompt } from '@/components/app/bots/prompt';
@@ -629,12 +629,12 @@ export function BotEdit({
 					groups={BOT_TOOL_GROUPS.map((group) => ({
 						title: t(`agentTools.groups.${group.titleKey}`, { defaultValue: group.titleKey.charAt(0).toUpperCase() + group.titleKey.slice(1) }),
 						icon: group.icon,
-						items: group.tools.map(([label, id, description]) => ({
+						items: group.tools.filter(([, id]) => !BOT_ALWAYS_TOOLS.includes(id)).map(([label, id, description]) => ({
 							id,
 							label: t(`agentTools.names.${label}`, { defaultValue: label }),
 							description: description && t(`agentTools.descriptions.${id}`, { defaultValue: description }),
 						})),
-					}))}
+					})).filter((group) => group.items.length > 0)}
 					selected={BOT_TOOL_GROUPS.flatMap((group) => group.tools.map(([, id]) => id)).filter(on)}
 					onToggle={(ids, enabled) => {
 						toggle(ids, enabled);

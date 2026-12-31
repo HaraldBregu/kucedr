@@ -1085,7 +1085,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 			...(handed?.status === 'running'
 				? {
 						permit: (request: CoderInteraction) =>
-							!handed.silent && (boss ? botTools(boss).includes('bot_answer') : channelReady(handed.callerSession))
+							!handed.silent && (boss || channelReady(handed.callerSession))
 								? this.scheduler.waiting(callerSession, this.askCaller(handed, request))
 								: undefined,
 					}

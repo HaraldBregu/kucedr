@@ -13,6 +13,7 @@ All notable changes to this project are documented in this file.
 
 ### Fixed
 
+- Every bot can message the other bots of its workspace. Bots the assistant created with a short tool list had no way to send another bot a task, only the board. Sending, answering, listing and stopping are no longer in a bot's tool list to switch: the Bot switch in Settings › Tools still turns them off for all.
 - Bots now follow Settings > Memory. With Automatic Memory off no bot learns anything, and what is said meanwhile is not learned later; with Use Memory off no bot is given its memory; the memory model and type picked there are used for the bots too. Before, both switches left the bots as they were. Each bot still keeps records of its own.
 - Unsealing a case no longer lets a bot learn what was said in its chats inside the case. Sealing or unsealing a workspace closes its bots' terminal programs, which kept writing to the memory of the other side.
 - Deleting a bot also deletes the memory it kept in a sealed case it was moved out of, or in a case unsealed since.

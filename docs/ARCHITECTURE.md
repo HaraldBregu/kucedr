@@ -75,7 +75,7 @@ model list. Each way is an engine, `model` and `terminal` in `src/main/bots/engi
 | `terminal` | A coding agent's own program in a terminal, one program per chat | The program's own, and the app's bot tools through an MCP server or a plugin     |
 
 - **The app's bot tools** are one set for all three (`src/main/bots/tools/own.ts`): the other bots
-  (`bot_send` and the rest), `terminal_open` and `terminal_stop` for terminals of its own, `caller` for
+  (`bot_send` and the rest, which every bot has whatever was picked for it), `terminal_open` and `terminal_stop` for terminals of its own, `caller` for
   whoever handed the bot its task, and in a chat with the user `setup` for its background tasks. Coding agents reach them over the app's loopback hook server, each
   chat with a token of its own (`src/main/bots/tools/serve.ts`).
 - **Messages between bots** return at once. The reply, a question or a permission request comes back as

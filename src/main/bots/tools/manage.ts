@@ -14,7 +14,7 @@ import {
 import { withNeeds } from '../../../shared/bot_needs';
 import { botSkills } from '../../../shared/bot_skills';
 import { BOT_SPLITS } from '../../../shared/bot_splits';
-import { BOT_TOOL_IDS, botTools } from '../../../shared/bot_tools';
+import { BOT_ALWAYS_TOOLS, BOT_TOOL_IDS, botTools } from '../../../shared/bot_tools';
 import { botIds } from '../../../shared/bot_ids';
 import { CODING_THINKING_LEVELS } from '../../../shared/coding_types';
 import { AgentChannels } from '../../../shared/ipc_channels_definitions';
@@ -100,7 +100,7 @@ export const botProperties = z.strictObject({
 		.array(z.string())
 		.optional()
 		.describe(
-			`Every tool the bot has; required to create, and it has no other. Give it only what its work needs. In a chat on a coding agent the agent brings its own tools for files, commands and the web, and of these only the bot and terminal functions apply. A bot has one tool per function of each of your tools: a tool id of yours, such as use_web_browser, gives all its functions, a function's id only that one. A function that needs another, such as web_browser_click its snapshot, brings it along. The ids: ${BOT_TOOL_IDS.join(', ')}. Memory, asking the user, its own background tasks and the skill tool come by themselves.`
+			`Every tool the bot has; required to create, and it has no other. Give it only what its work needs. In a chat on a coding agent the agent brings its own tools for files, commands and the web, and of these only the bot and terminal functions apply. A bot has one tool per function of each of your tools: a tool id of yours, such as use_web_browser, gives all its functions, a function's id only that one. A function that needs another, such as web_browser_click its snapshot, brings it along. The ids: ${BOT_TOOL_IDS.join(', ')}. Memory, asking the user, the other bots (${BOT_ALWAYS_TOOLS.join(', ')}), its own background tasks and the skill tool come by themselves.`
 		),
 	mcp: z.array(z.string()).optional().describe('The MCP tools the bot may use, each as mcp__<server id>__<tool name>, the id the tool has in your own tool list; none when left out.'),
 	toolsAsk: z.array(z.string()).optional().describe('Tool ids that ask the user first in a chat with them; in background work they run without asking.'),
