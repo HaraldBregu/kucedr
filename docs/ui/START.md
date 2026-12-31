@@ -216,8 +216,8 @@ each entry with its reason, its state and its own button. It asks for nothing be
 ## Back, completion, and errors
 
 - Back from Permissions opens Chat, Back from Chat opens Model, and Back from Model opens Plugins.
-- Back from Plugins returns a local-only user to Account so they can sign in. A signed-in user returns
-  to Welcome.
+- Back from Plugins clears the local-only choice and returns the user to Account so they can sign
+  in. A signed-in user returns to Welcome.
 - Back and Continue are disabled while models load or the selection is saved.
 - An error keeps the user on the current stage. It shows above the footer until the user moves the
   focus into the page or changes the stage. The account form, the plugin rows, the provider cards and
