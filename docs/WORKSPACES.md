@@ -1,81 +1,201 @@
-# Multiple workspaces
+# Workspaces
 
-Status: built 2026-11-26, with one data folder for all workspaces since 2026-11-27
-([Layout](#layout)), except the items under [Not built](#not-built). What was checked in the
-running app, and what was not, is under [What was checked](#what-was-checked).
+A workspace is a folder on disk together with everything Kucedr keeps for the work done in it:
+chats, bots, background tasks, terminals, a browser profile and folder rules. Each window shows one
+workspace. **Personal** is built in; every other workspace is a folder the user picks. A workspace
+can also be a **Sealed case**, which keeps its own memory, knowledge and Library and logs what the
+assistant does. This page is for users who keep kinds of work apart, and for developers whose code
+depends on the workspace it runs in. The page that shows a workspace's files and the editor is
+described in [ui/WORKSPACE.md](ui/WORKSPACE.md).
 
-## What the user gets
+## What you get
 
-Several named workspaces, each with an optional picture, used side by side:
+- **Work kept apart.** Files, chats, bots, background tasks, terminals, browser sign-ins and folder
+  rules belong to one workspace. Memory, knowledge and the Library are shared by all workspaces that
+  are not sealed, so a fact learned in one is used in every other.
+- **A new workspace is a folder you pick.** Its files stay where they are, and creating the
+  workspace writes nothing into the folder. Kucedr keeps the chats and the rest in its own data
+  folder.
+- **Excluded folders.** Folders inside the workspace folder can be left out: the file tree does not
+  show them, and the assistant and bots neither read nor change them.
+- **One workspace per window.** Two windows can show two workspaces at once. Switching a window
+  changes only that window.
+- **Nothing in flight is interrupted.** A chat that is answering, running tools or waiting for an
+  approval goes on in the workspace it started in when its window switches away.
+- **A chat model per workspace.** A workspace follows the model chosen in Personal until another
+  one is picked there.
+- **Sealed cases.** A sealed case shares nothing with the other workspaces, keeps a chained log of
+  every tool call, and exports its captures and log as an evidence bundle that can be checked on
+  any computer.
 
-- **A workspace keeps its work apart.** Its files, chats, bots, browser sign-ins, scheduled tasks and
-  file-access grants stay inside it. Memory, knowledge and the Library are shared by all workspaces,
-  so a fact learned in one is used in every other. Setup is shared too.
-- **A sealed case keeps those three as well.** With **Sealed case** on, a workspace has its own
-  memory, knowledge and Library, which start empty, and neither reads nor fills the shared ones. The
-  assistant and its background tasks run there on a model only, so that the case log names what they
-  do. Bots can still run on a coding agent or in a terminal: what they do there is not in the case
-  log, and the agent's own session files stay outside the case.
-- **A new workspace is a folder the user picks.** The default workspace stays at
-  `~/.kucedr/workspace`, unchanged. Creating a workspace means choosing a folder anywhere on disk;
-  Kucedr keeps a reference to it. Its files stay where they are, and Kucedr keeps the workspace's
-  chats and the rest in its own data folder. Nothing is written into the picked folder.
-- **Each window has its own workspace.** Two windows can show two workspaces at once. Switching a
-  window only changes that window.
-- **Nothing in flight is interrupted.** A chat that is streaming, running tools or waiting for an
-  approval keeps going in the workspace it started in when its window switches away.
-- **The chat model can differ per workspace.** The default workspace uses the global model. Another
-  workspace follows it until the user picks a different model there.
+## What a workspace is
 
-These are items 10.1–10.4 and 10.6–10.10 of [roadmap/WORKSPACES.md](roadmap/WORKSPACES.md). Sharing
-memory, knowledge and the Library was decided on 2026-11-27, after the first version kept them apart.
+A workspace is one entry in the list of workspaces: an id, a name, the folder, and optionally a
+picture, a colour, an avatar shape, the sealed flag and the excluded folders. The files of the
+workspace are the folder itself; Kucedr does not copy them.
 
-## What a workspace owns
+**Personal** always exists and comes first in every list. Its id is `default` and its folder is
+`~/.kucedr/workspace`, which is created again when it is missing. Personal cannot be renamed,
+deleted or sealed and cannot exclude folders; it can have a picture, a colour and a shape. No other
+workspace can take the name "Personal". The starter file `BOOTSTRAP.md` is put only into Personal.
 
-| Per workspace                                          | Shared                                             |
-| ------------------------------------------------------ | -------------------------------------------------- |
-| Files                                                  | Memory, its settings and the memory model          |
-| Chats of every kind (main, voice, task, subagent)      | Knowledge folders, consent, index and settings     |
-| Bots                                                   | Library (captures, screenshots, recordings, media) |
-| Browser partition, history, passwords, bookmarks, tabs | Providers, keys, model catalog                     |
-| Scheduled tasks                                        | Plugins, skills, MCP servers and tokens            |
-| "Always allow" file rules                              | USER, SOUL, IDENTITY                               |
-| The chat model, when overridden                        | App settings, theme, language, lock, tray          |
-| In a sealed case: memory, knowledge and Library        | Vault key, backup account                          |
-|                                                        | Tor and proxy addresses, the task and voice models |
-|                                                        | Coder projects and harness sign-ins                |
+## Creating a workspace
 
-Chats cannot be shared: a chat stores its workspace path in its own history, and tool results
-return absolute paths.
+1. Choose **New workspace…** in the workspace switcher (the first item of the Home sidebar and of
+   the Workspace page's sidebar) or on **Settings › Workspaces** (`/settings/workspaces`).
+2. Pick a folder in the system dialog; a new folder can be made there. The dialog runs in the main
+   process, which holds the pick for that window, so the window never names a path.
+3. The dialog **New workspace** shows the folder. Optionally choose **Exclude folders…**
+   ([Excluded folders](#excluded-folders)).
+4. Choose **Create workspace**. From the switcher, the window switches to the new workspace; from
+   Settings, the page of the new workspace opens.
 
-Memory is shared, so up to 6,000 characters of `MEMORY.md` records go into the main turns of every
-workspace, whatever model provider that workspace uses. Keep facts that must not leave one client or
-case in a sealed case. Its memory and knowledge settings are whole, including the memory model and
-the embedding model, and start with knowledge off and no embedding model chosen.
+No name is asked. The workspace is named after its folder (cut to 60 characters), with " 2", " 3"
+and so on added when the name is taken. It can be renamed afterwards.
 
-Turning **Sealed case** off returns the workspace to the shared memory, knowledge and Library. What
-the case kept stays on disk until the workspace is deleted.
+The same folder rules apply when a workspace is created and when its folder is located again. They
+are checked on the folder's real path, so a link to a refused folder is refused too.
 
-## Layout
+| The folder must                                                   | Message when it does not                                                                 |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Exist, be a folder and be readable                                | "Choose a folder that exists and can be read."                                           |
+| On macOS and Linux, have none of `*`, `?`, `[`, `]` in its path   | "A folder with \*, ?, [ or ] in its path cannot be a workspace: commands cannot run in it." |
+| Not be a drive root, the home folder or a folder above it         | "The home folder and the folders above it cannot be a workspace."                        |
+| Not lie inside Kucedr's data folder, and not contain it           | "This folder holds Kucedr data, so it cannot be a workspace."                            |
+| Not lie inside another workspace's folder, and not contain one    | "This folder overlaps the workspace "{{name}}"."                                         |
 
-The default workspace's root is `~/.kucedr` itself.
+Every other readable folder is accepted. The folder is then trusted: the assistant reads and writes
+it without asking, so pick a folder that holds only what it may read and change.
 
-| Store          | Default workspace                | Other workspaces                                     | Sealed case                      |
-| -------------- | -------------------------------- | ---------------------------------------------------- | -------------------------------- |
-| Files          | `~/.kucedr/workspace`            | The folder the user picked                           | The folder the user picked       |
-| Chats          | `~/.kucedr/sessions`             | The same folder                                      | The same folder                  |
-| Library        | `~/.kucedr/library`              | The same folder                                      | `~/.kucedr/sealed/<id>/library`  |
-| Memory         | `~/.kucedr/memory`               | The same folder                                      | `~/.kucedr/sealed/<id>/memory`   |
-| Knowledge      | `~/.kucedr/rag`                  | The same folder                                      | `~/.kucedr/sealed/<id>/rag`      |
-| Browser        | `~/.kucedr/browser`              | `~/.kucedr/browser/<id>`                             | As other workspaces              |
-| Partition      | `persist:agent-browser`          | `persist:agent-browser-<id>`                         | As other workspaces              |
-| Rules          | `settings/chat.json` (unchanged) | `~/.kucedr/settings/permissions-<id>.json`           | As other workspaces              |
-| Model override | None                             | `~/.kucedr/settings/chat-<id>.json`                  | As other workspaces              |
+## Editing a workspace
 
-A chat's `info.json` names its workspace; one without a name belongs to the default workspace. The
-chat list, search and the read guard filter by it. Only the files folder can live outside `~/.kucedr`.
+**Edit workspace…** in the switcher (not for Personal) changes the name and the picture of the
+window's workspace. Everything else is on the workspace's own page,
+`/settings/workspaces/:workspaceId`, opened from the list on **Settings › Workspaces**, where the
+window's workspace is marked **This window**.
 
-The registry lives in `~/.kucedr/settings/workspaces.json`:
+| Section     | What it holds                                                                              |
+| ----------- | ------------------------------------------------------------------------------------------ |
+| **Profile** | **Workspace name**, **Picture**, **Color**, **Shape**                                      |
+| **Folder**  | The path, **Open folder**, **Locate folder…**, **Excluded folders**                        |
+| **Case**    | **Sealed case**; for a sealed case also **Case log**, **Trusted timestamps** and captures  |
+| **Browser** | **Connection for new tabs**                                                                |
+| **Data**    | **Chats**, **Running**, **Waiting for you**, **ID**; unless sealed, "Memory, knowledge and Library: Shared by all workspaces." |
+| **Window**  | **Switch to this workspace**, **Open in new window**                                       |
+| **Delete**  | **Delete workspace**                                                                       |
+
+Personal's page has no name field, no excluded folders, no **Case** and no **Delete**.
+
+| Field              | Rules                                                                                 |
+| ------------------ | ------------------------------------------------------------------------------------- |
+| **Workspace name** | 1 to 64 characters after trimming; unique without regard to case; "Personal" is taken |
+| **Picture**        | PNG, JPEG or WebP up to 5 MB, recognised by the first bytes of the file, not its name |
+| **Color**          | One of 10 gradients, shown behind the initials when there is no picture. Choosing one removes the picture |
+| **Shape**          | **Circle** (the default), **Rounded square**, **Square**, **Hexagon**, **No avatar**   |
+
+**Connection for new tabs** sets how new browser tabs of the workspace connect, for the user and
+the assistant. **Direct** is the default; the other choices are the tab routes described in
+[BROWSER_ROUTES.md](BROWSER_ROUTES.md).
+
+### A folder that is not found
+
+When the folder of a workspace is gone (moved, renamed outside the app, on a drive that is not
+connected), the workspace stays in the list with the status "Folder not found". A message sent
+there is refused with "This workspace folder was not found. Locate it to continue.", and the folder
+is never created again. **Locate folder…** (in the edit dialog while the folder is missing, and
+always on the workspace's page) picks the folder again under the rules above. Kucedr then starts
+the workspace's task schedules and bot triggers again and reloads the file tree.
+
+## Excluded folders
+
+Excluded folders are folders inside the workspace folder that are no part of the workspace. They
+are chosen in the creation dialog or under **Folder** › **Excluded folders** with **Exclude
+folders…** (several at once), and taken back with **Remove**. Personal cannot exclude folders.
+
+- Each folder must lie inside the workspace folder ("Choose folders inside the workspace folder.").
+- On macOS and Linux its path must hold none of `*`, `?`, `[`, `]`.
+- A workspace excludes at most 100 folders. A folder inside an excluded folder needs no entry of
+  its own.
+
+| Where                          | What excluding does                                                        |
+| ------------------------------ | -------------------------------------------------------------------------- |
+| Workspace page                 | The file tree leaves the folders out and ignores changes in them           |
+| Assistant, bots and tasks on a model | Reading, writing and commands are refused there. The rule is derived from the list each time and shown under **Protected locations** in **Settings › Permissions**. The system prompt names the folders and leaves them out of the folder listing |
+| Coding agents                  | The agent is told to stay out, and Kucedr closes the folders through the agent's own controls where it has them. Commands the agent runs are held back only by that agent's own sandbox or rules ([CODING.md](CODING.md)) |
+| Bots, tasks and worktrees      | A bot's or a task's own folder cannot lie in an excluded folder. A chat gets no git worktree when the repository holds one. File-change triggers skip them. A task that proposes its changes works on a copy made without them |
+| File actions                   | Deleting a folder, copying or moving it to another workspace, or replacing one there is refused when an excluded folder would go along. The message says to change the excluded folders first |
+| Renaming and moving            | Renaming or moving an excluded folder, or a folder above it, on the Workspace page keeps it excluded |
+| Backup                         | **Include workspaces** backs up the whole folder, its excluded folders too ([BACKUP.md](BACKUP.md)) |
+
+## Deleting a workspace
+
+**Delete workspace** on the workspace's page opens "Delete {{name}}?", which lists what happens to
+the data before anything is deleted. Typing the name confirms.
+
+- **Chats** are listed, archived ones marked. They move to Personal unless **Also delete these
+  {{count}} chats permanently** is ticked. Chats that move out of a sealed case leave the case.
+- **Deleted:** the scheduled tasks; the bots with their instructions, background tasks, memory and
+  notes on the white board; open terminals with the programs running in them; browser tabs,
+  history, passwords, bookmarks and sign-ins; the name, picture, chat model and "always allow"
+  rules. For a sealed case, and for a workspace that was one earlier, also what the case kept:
+  captures, case log, timestamps, memory, knowledge and Library. The dialog of a sealed case
+  offers **Export evidence…** first.
+- **Kept:** the folder and every file in it, and the shared memory, knowledge and Library.
+
+Deleting is refused while a chat of the workspace runs or waits or one of its bots is at work
+("Stop the chats running in this workspace first."), and while knowledge indexing runs. A window
+that showed the workspace goes back to Personal, and every window forgets what it stored for it.
+When the text of the workspace's documents could not be deleted from a remote vector index, the
+list page names the index and the namespace to delete there.
+
+## What a workspace owns and what all share
+
+| Per workspace                                              | Shared by all workspaces                          |
+| ---------------------------------------------------------- | ------------------------------------------------- |
+| Files (the folder) and the excluded folders                | Memory and its settings                           |
+| Chats of every kind                                        | Knowledge: folders, index and settings            |
+| Bots, with their memory and their notes on the white board | Library (captures, recordings, generated media)   |
+| Background tasks                                           | Providers, keys and the model catalog             |
+| Terminals                                                  | Models for tasks, voice and the editor            |
+| Browser: tabs, history, passwords, bookmarks, sign-ins     | Plugins, skills, MCP servers and their sign-ins   |
+| Connection for new tabs                                    | Profile files `USER.md`, `SOUL.md`, `IDENTITY.md` |
+| Folder rules (trusted and blocked locations)               | Tool settings, app settings, theme, language, lock |
+| The chat model, when one was picked there                  | Coding agents: sign-ins and session files         |
+| In a sealed case: memory, knowledge and Library            | Encryption key, backup settings                   |
+
+A chat belongs to one workspace. **Move to workspace** in the chat list moves chats to another one
+([ui/HOME.md](ui/HOME.md)); a bot can be moved too ([BOTS.md](BOTS.md)). Because memory is shared,
+what the assistant learns in one workspace reaches the chats of every other one, whatever model
+provider that workspace uses. Facts that must not leave one client or matter belong in a
+[sealed case](#sealed-cases). See [MEMORY.md](MEMORY.md), [KNOWLEDGE.md](KNOWLEDGE.md) and
+[MEDIA.md](MEDIA.md) for the three shared stores.
+
+## Layout on disk
+
+Paths use `~/.kucedr`, the data folder of an installed app; a development run (`npm run dev`) uses
+`~/.kucedr_debug`. Only the files folder can lie outside the data folder.
+
+| Store                   | Personal                         | Other workspaces                 | Sealed case                     |
+| ----------------------- | -------------------------------- | -------------------------------- | ------------------------------- |
+| Files                   | `~/.kucedr/workspace`            | The folder the user picked       | The folder the user picked      |
+| Chats                   | `~/.kucedr/sessions`             | The same folder                  | The same folder                 |
+| Library                 | `~/.kucedr/library`              | The same folder                  | `~/.kucedr/sealed/<id>/library` |
+| Memory                  | `~/.kucedr/memory`               | The same folder                  | `~/.kucedr/sealed/<id>/memory`  |
+| Knowledge               | `~/.kucedr/rag`                  | The same folder                  | `~/.kucedr/sealed/<id>/rag`     |
+| Case log and timestamps | None                             | None                             | `~/.kucedr/sealed/<id>/log.jsonl`, `timestamp.json`, `timestamps/` |
+| Browser data            | `~/.kucedr/browser`              | `~/.kucedr/browser/<id>`         | As other workspaces             |
+| Browser partition       | `persist:agent-browser`          | `persist:agent-browser-<id>`     | As other workspaces             |
+| Folder rules            | `settings/chat.json`             | `settings/permissions-<id>.json` | As other workspaces             |
+| Chat model              | `settings/chat.json`             | `settings/chat-<id>.json`        | As other workspaces             |
+| Name and look           | `settings/personal.json` (look)  | `settings/workspaces.json`       | As other workspaces             |
+| Connection for new tabs | `settings/routes.json`           | The same file                    | The same file                   |
+
+All chats lie in one folder. A chat's `info.json` names its workspace, and one without a name
+belongs to Personal. Bots, tasks and white board notes are kept the same way: one store for all
+workspaces, each entry naming its workspace. Coding agents keep their homes and sessions in
+`~/.kucedr/coder` for all workspaces.
+
+The list of workspaces is `~/.kucedr/settings/workspaces.json`:
 
 ```json
 {
@@ -84,320 +204,307 @@ The registry lives in `~/.kucedr/settings/workspaces.json`:
 			"id": "0f8b6c1e-52a7-4c3e-9d41-7a1c2e6b90d3",
 			"name": "Client work",
 			"folder": "/Users/me/Documents/Client work",
-			"image": "6d2e9a40-1b7c-4f35-8e02-c94d7f1a3b68.png"
+			"image": "6d2e9a40-1b7c-4f35-8e02-c94d7f1a3b68.png",
+			"excluded": ["archive", "notes/private"],
+			"sealed": true
 		}
 	]
 }
 ```
 
-- The default workspace is implicit: id `default`, shown as "Personal", never written to the file.
-- **IDs** come from `crypto.randomUUID()` and are never shown.
-- **Names** are trimmed, 1–64 characters, and unique ignoring case. A new workspace is named after
-  its folder, with a number added when that name is taken.
-- **Invalid data:** an entry without a UUID id, a name or an absolute `folder` is ignored. An unknown
-  id never resolves, so it is never joined into a path.
-- **Missing file:** only the default workspace exists, so existing installs need no migration. The
-  file is created with the first workspace.
-- **Damaged file:** a registry that cannot be parsed is renamed aside
-  (`workspaces.json.damaged-<time>`) and the copy taken before the last change
-  (`workspaces.json.bak`) is used; deleting a workspace takes it out of that copy too. The
-  workspaces' data folders are not touched.
+- **Personal** is never written to the file. Without the file only Personal exists; the file is
+  created with the first workspace.
+- **Ids** come from `crypto.randomUUID()`. An entry without a UUID id, a valid name or an absolute
+  `folder` is ignored, and an unknown id never resolves, so it is never joined into a path.
+- **Pictures** are copied to `~/.kucedr/settings/images/<uuid>.<ext>`; the entry holds the file
+  name. `preset` is the colour (0 to 9) and `shape` the avatar shape, left out for a circle.
+- **Excluded folders** are stored relative to the folder, with `/` between names, sorted.
+- **Writes** copy the current file to `workspaces.json.bak` first, then replace the file in one
+  step. The file is readable by the user only.
+- **A damaged file** is renamed to `workspaces.json.damaged-<time>` and the `.bak` copy is used.
+  The data of the workspaces is not touched.
 
-## How code finds its workspace
+## Windows and switching
+
+The workspace switcher (aria label "Switch workspace") lists all workspaces. Under each one it can
+show "{{count}} running", "{{count}} needs you" and "Folder not found". Its other entries are
+**New workspace…**, **Edit workspace…** and **Open in new window**. The application menu
+**Workspace** has one entry per workspace and switches the focused window.
+
+Switching a window:
+
+1. Main checks the id and binds it to that window. The last workspace is remembered.
+2. On the first use of a workspace since the app started, main starts watching its chat list,
+   starts its memory service and restores its browser tabs. They stay alive until the app quits.
+3. The window starts every page afresh under the new workspace, opens that workspace's last chat
+   and shows only its browser tabs. A browser tab of the old workspace is hidden and taken out of
+   full screen.
+
+A switch never touches running chats, pending approvals or questions, terminals, background tasks,
+indexing or other windows. A voice call in the window ends, because it runs in the chat the switch
+closes.
+
+- **New windows:** File › **New Window** (`CmdOrCtrl+Shift+N`) opens Personal. **Open in new
+  window** opens a chosen workspace; it is disabled on the workspace's page while the folder is
+  missing.
+- **The same workspace in two windows** is allowed. Both get its chat list, file and tab events. A
+  reply streams in the window that started it, and a browser tab is drawn in one window at a time.
+- **Events:** chat list, file tree and browser tab events go only to windows showing that
+  workspace. Theme, language, zoom and the model catalog are the same in every window.
+- **Restart:** one window opens, on the workspace used last, or on Personal when that is gone.
+- **Closing a window** cancels the chat runs it started.
+- **Window storage:** all windows share one `localStorage`. Keys that belong to a workspace carry
+  `@<id>` at the end (none for Personal): the open chat, drafts, the terminal layout, the last
+  opened file. They are removed when the workspace is deleted.
+- **Notifications** name the chat and, outside Personal, the workspace. A click opens the chat; a
+  window showing another workspace switches first. In a sealed case a notification shows only the
+  app's name.
+
+Windows, menus and the tray are described in [ui/DESKTOP.md](ui/DESKTOP.md).
+
+## Runs and background work
+
+A run reads its workspace once, when it starts, and keeps it to the end: file tools and commands
+work in that workspace's folder, generated media and screenshots go to its Library, browser tabs
+are opened in its browser profile, and folder rules are read for it. Popups inherit the workspace
+of their tab. A run is refused when the folder of its workspace is missing.
+
+- **Background tasks** carry the workspace they were made in and run there, whatever the windows
+  show. The task tools and pages list only the tasks of their own workspace ([TASKS.md](TASKS.md)).
+- **Bots** belong to one workspace and work in its folder, or in a folder of their own that does
+  not overlap another workspace ([BOTS.md](BOTS.md)).
+- **Chat apps:** a channel of the assistant works in the workspace saved for it, Personal at first.
+  In such a chat the `workspace` tool lists the workspaces and moves the chat to another one; in
+  every other chat it only lists them ([CHANNELS.md](CHANNELS.md), [TOOLS.md](TOOLS.md)).
+- **Waiting for the user:** the switcher's counts show chats in other workspaces that run or wait.
+  An approval still expires after 120 seconds and a question after 10 minutes
+  ([PERMISSIONS.md](PERMISSIONS.md)).
+
+## How workspaces are kept apart
+
+Separate folders alone would not keep workspaces apart, because the assistant can be allowed to
+read outside its workspace. For every run, Kucedr therefore closes a fixed list of places to the
+assistant's file tools and to sandboxed commands. These places come before the trusted locations,
+so no folder rule opens them.
+
+- The folder of every other workspace. One exception: a skills folder inside it stays readable,
+  because skills are shared by all workspaces.
+- The chats of every other workspace, with their attachments.
+- The folder of every other sealed case. To a sealed case, the shared Library too.
+- The memory and knowledge folders, which only the memory and knowledge tools read.
+- Every browser data folder, and the places where Kucedr keeps keys, sign-ins, settings and logs.
+- The homes and session files of coding agents.
+
+All of the data folder is closed for writing, except the workspace's files, its Library and the
+skills folder. Folder rules are stored per workspace, so a location trusted in one workspace is not
+trusted in another. The full list, the sandbox and what a coding agent follows instead are in
+[PERMISSIONS.md](PERMISSIONS.md).
+
+The screen recorder refuses to record the app window when no window shows the run's workspace.
+
+## Chat model per workspace
+
+Personal holds the default chat model. Another workspace follows it until a model is picked there,
+in the prompt or on **Settings › Chat** (`/settings/agent`). That page shows **Use default model**
+while the window is on another workspace: "This workspace follows the chat model chosen in
+Personal. Turn off to choose another model here." Turning it on again removes the workspace's own
+model.
+
+- The workspace's own choice holds the provider, the model, its options and the coding agent new
+  chats start on.
+- When the provider of that model was removed, the default model is used.
+- Background tasks and voice keep their own models, which are the same in every workspace.
+
+## Sealed cases
+
+**Sealed case** is a switch on the workspace's page, under **Case**. Personal cannot be sealed.
+
+Turning it on gives the workspace its own memory, knowledge and Library under
+`~/.kucedr/sealed/<id>`. They start empty: nothing is copied in, knowledge is off and no embedding
+model is chosen. Turning it off returns the workspace to the shared ones. Nothing is copied out,
+and the shared memory disregards what was said in the case's chats. What the case kept stays on
+disk, is used again when the workspace is sealed again, and is deleted with the workspace. Turning
+it off is refused while a chat or a bot of the workspace is at work. On either change the terminal
+programs of the workspace's bots are stopped.
+
+### What sealing changes
+
+| Area             | In a sealed case                                                                    |
+| ---------------- | ----------------------------------------------------------------------------------- |
+| Memory, knowledge, Library | The case's own. Bots of the case keep their memory inside the case too    |
+| Other workspaces | The case's folder under `sealed` is closed to them, and the shared Library to the case |
+| System prompt    | A part "This chat is in a sealed case" is added: facts come from the case's captures and are cited as `[capture:ID]`, a fact without a capture is called unverified, and nothing is called court-ready, forensically sound or anonymous |
+| Coding agents    | The assistant's chats run on a model only. A background task of the assistant with a coding agent is refused, and a channel's coding agent is not used |
+| Tool calls       | Every tool call of a model run is written to the case log                           |
+| Plugin scripts   | Hook scripts around tool and model calls do not run                                 |
+| Notifications    | Show only the app's name                                                            |
+| Tool use record  | The list of recent tool uses in **Settings › Permissions** gets no entries          |
+| Git              | Pull and push are off: "This workspace does not go online, so it cannot pull or push." |
+| Web pages        | The text the assistant reads from a page, and the bytes `fetch_web_page` receives, are kept as captures |
+| Chat apps        | A channel gets a separate chat per sealed case, and nothing goes along when the `workspace` tool moves a chat into or out of a case |
+| Moving chats     | The memory of the target disregards a chat moved out of a case                      |
+
+Bots of a sealed case can still run on a coding agent or in a terminal. What they do there is not
+in the case log, and the coding agent's own session files stay outside the case, in
+`~/.kucedr/coder`.
+
+### Case log
+
+The case log is the file `log.jsonl` in the case's folder: one JSON object per line with `seq`,
+`time`, `kind`, the fields of the entry, `prev` and `hash`. `hash` is the SHA-256 of the entry
+without its `hash` field and `prev` is the hash of the entry before (64 zeros for the first), so a
+removed or changed entry breaks the chain. With encryption on, each line is encrypted.
+
+| Kind        | Written when                          | Fields                                                    |
+| ----------- | ------------------------------------- | --------------------------------------------------------- |
+| `tool`      | A tool call of a model run has ended  | `tool`, `input` (secret values removed, cut to 2,000 characters), `approval` when the call asked, `error`, `chat` |
+| `capture`   | A capture is saved                    | `file`, `sha256`, `captureKind`, `url`, `route`, `chat`   |
+| `download`  | A browser download has finished       | `file`, `site`, `sha256`                                  |
+| `timestamp` | A timestamp token is saved            | `service`, `entry`, `digest`, `token`                     |
+
+When an entry cannot be written, the run stops with "The log of this sealed case could not be
+written: …"; for a download an error dialog is shown. The workspace's page shows the state under
+**Case log**: "{{count}} entries, each chained to the one before; the chain is intact." or "The
+chain breaks at entry {{entry}}: an entry was removed or changed."
+
+### Captures
+
+The page lists the case's captures, newest first, each with **Open**, which opens the file with the
+system's program. A capture is a file in the case's Library with a record beside it
+(`<file>.json`): a screenshot, a PDF, a page archive, the text the assistant read from a page, or
+the bytes of a fetched page. The record and how captures are made are described in
+[BROWSER.md](BROWSER.md).
+
+### Trusted timestamps
+
+**Trusted timestamps** asks an RFC 3161 timestamp service to sign the latest log entry, which fixes
+the whole log up to that entry in time.
+
+1. Enter the **Timestamp service address**. It is kept per case, starts with `http://` or
+   `https://` and has at most 2,048 characters. No service is preset.
+2. Choose **Timestamp the log**. Kucedr sends the SHA-256 of the last entry's hash to that service
+   and nothing else, and waits up to 30 seconds.
+3. The token is saved in the case as `timestamps/log-<entry>-<time>.tsr`, and the request is
+   written to the log as a `timestamp` entry.
+
+Kucedr keeps a token only when the service granted the request and the token holds the digest that
+was sent. It does not check who signed the token; the OpenSSL command in the bundle's
+`integrity.md` does.
+
+### Evidence bundle
+
+**Export evidence…** writes a folder named `<workspace name> evidence <YYYY-MM-DD-HH-MM>` into a
+folder the user picks. It is refused when a folder of that name is already there.
+
+| In the bundle     | Content                                                                             |
+| ----------------- | ----------------------------------------------------------------------------------- |
+| `captures/`       | Every capture with its record                                                       |
+| `evidence.csv`    | The records as one table: `id,file,kind,url,title,time,route,proxy,by,chat,sha256`. A value a spreadsheet would run as a formula has an apostrophe in front |
+| `case-log.jsonl`  | The case log, decrypted                                                             |
+| `case-log.txt`    | The same log to read                                                                |
+| `timestamps/`     | The timestamp tokens, when the case has any                                         |
+| `integrity.md`    | How the bundle was made and how to check it by hand, with the OpenSSL command for a token |
+| `manifest.json`   | Creation time, app version, case name, the number of log entries with the last hash, and the SHA-256 of every file |
+
+### Checking a bundle
+
+**Settings › Workspaces** › **Evidence bundle** › **Check a bundle…** checks a bundle folder on
+this computer or another, without the case itself. It checks:
+
+- every file against its hash in `manifest.json`, and that the folder holds no file the manifest
+  does not list;
+- the chain of the log, and that the log ends where the manifest says;
+- every capture and its record against the log entry made when it was captured (hash, address,
+  connection);
+- every timestamp token against the log entry it names.
+
+The result is "Checked: … files match manifest.json, every capture and its record match what the
+case log recorded, and the log's entries (…) chain together." or "The bundle does not match:" with
+the list of problems. It also says up to which entry a timestamp token covers the log, or "No
+trusted timestamp covers the log, so nothing here fixes when it was written." The signature of a
+token is not checked here. A bundle records what was captured and how; it does not say that
+anything is admissible or complete. Open proposals for evidence are in
+[roadmap/EVIDENCE.md](roadmap/EVIDENCE.md).
+
+## Backups and encryption
+
+- A backup holds only the folders chosen for it. `~/.kucedr/sessions` holds the chats of every
+  workspace, `library`, `memory` and `rag` what they share, and `sealed` what the sealed cases
+  keep. **Include workspaces** adds the folder of every workspace. A backup never holds `settings`
+  and `browser`, so the list of workspaces and the browser sign-ins are not in it
+  ([BACKUP.md](BACKUP.md)).
+- Switching encryption on or off converts the chats of every workspace, the shared memory, and the
+  memory and log of every sealed case. Kucedr never encrypts the picked folders themselves
+  ([PRIVACY.md](PRIVACY.md)).
+
+## Limits
+
+- Personal cannot be renamed, deleted or sealed, and cannot exclude folders.
+- After a restart one window opens. The other windows and their workspaces are not reopened.
+- Browser sign-ins are per workspace: the user signs in to a site again in each workspace.
+- MCP servers, their sign-ins, plugins, skills and provider keys are shared. A service connected
+  while one workspace is open can be called from every workspace
+  ([roadmap/INTEGRATIONS.md](roadmap/INTEGRATIONS.md)).
+- Coding agents keep their sign-ins and session files in one place for all workspaces, and follow
+  their own rules instead of the folder rules ([CODING.md](CODING.md)).
+- On Windows, sandboxed commands of two different folders cannot run at the same time. A command
+  of another workspace waits up to 60 seconds for the running ones and is then refused.
+- When the provider of a workspace's own chat model is removed, the default model is used without
+  a notice.
+- One encryption key covers every workspace.
+- Other programs can change a picked folder at any time; Kucedr only keeps a reference to it.
+- A sealed case does not make browsing anonymous, and the case log does not cover what a bot does
+  on a coding agent or in a terminal. When a hosted model is used, what the assistant reads is sent
+  to that provider.
+
+Open proposals for workspaces are in [roadmap/WORKSPACES.md](roadmap/WORKSPACES.md).
+
+## Implementation reference
 
 `src/main/workspaces/` resolves an id into one frozen value (`resolve.ts`, `build.ts`, `types.ts`):
 `id`, `root`, `files`, `sessions`, `library`, `memory`, `rag`, `browser`, `coder`, `settings`,
 `partition` and, for a sealed case, `case`.
 
-There is **no process-wide active workspace**. A piece of work runs inside the scope of one
-workspace (`scope.ts`, an `AsyncLocalStorage`), and `currentWorkspace()` (`current.ts`) reads it and
-**throws outside a scope**, so a path that was never bound fails loudly instead of using the default.
-The scope is entered in a few places only:
+There is no process-wide active workspace. A piece of work runs inside the scope of one workspace
+(`scope.ts`, an `AsyncLocalStorage`). `currentWorkspace()` (`current.ts`) reads it and throws
+outside a scope, so a path that was never bound fails loudly instead of using Personal.
 
-| Entry                      | Workspace                                                    |
-| -------------------------- | ------------------------------------------------------------ |
-| An IPC call from a window  | The window's workspace (`wrapIpcHandler`, `sender.ts`)        |
-| `agent.send` from the chat | The id the renderer captured when the user pressed Enter      |
-| An agent run and its tools | The workspace of the call that admitted it, kept for the whole run |
-| A scheduled task           | The schedule's `workspaceId`                                  |
-| A message from a channel   | The one saved in the channel's record, which its agent can change; `default` at first |
-| A voice call               | The workspace of the window it was started in, kept for the session |
-| A browser tab's own events | The tab's workspace                                           |
-| Knowledge indexing on a schedule | The workspace whose schedule fired                      |
-| Startup                    | `default`                                                     |
+| Entry into a scope               | Workspace                                                  |
+| -------------------------------- | ---------------------------------------------------------- |
+| An IPC call from a window        | The window's workspace (`wrapIpcHandler`, `sender.ts`)     |
+| A message sent from a chat       | The id the window held when the message was sent           |
+| An agent run and its tools       | The workspace of the call that started it, for the whole run |
+| A background task                | The task's `workspaceId`                                   |
+| A message from a chat app        | The workspace saved in the channel's record                |
+| A voice call                     | The workspace of the window it was started in              |
+| A browser tab's own events       | The tab's workspace                                        |
+| Knowledge indexing on a schedule | Personal for the shared index, the case for a sealed one   |
 
-`agentLocation()` still exists and means the default workspace's files: the bootstrap file and Coder
-projects use it. `libraryLocation()` and `sessionsRoot()` are gone; session code takes the sessions
-folder, and a run's `Config` carries its `workspace`.
+The window reaches workspaces through `window.workspaces` (`src/preload/workspaces.ts`,
+`WorkspacesChannels` in `src/shared/ipc_channels_definitions.ts`, handlers in
+`src/main/ipc/workspaces.ts`):
 
-## Creating a workspace
+| Channels                                                 | Purpose                                      |
+| -------------------------------------------------------- | -------------------------------------------- |
+| `list`, `select`, `openWindow`, `changed` (event)        | List with activity, switch, windows          |
+| `pick`, `pickExcluded`, `create`                         | Create from a folder the main process holds  |
+| `rename`, `pickImage`, `removeImage`, `setPreset`, `setShape`, `setRoute` | Name, look, connection for new tabs |
+| `locate`, `reveal`, `setExcluded`                        | Folder and excluded folders                  |
+| `contents`, `remove`                                     | What a deletion touches, and the deletion    |
+| `setSealed`, `caseInfo`, `caseOpen`, `caseExport`, `caseCheck` | Sealed case, captures, bundle          |
+| `caseTimestampService`, `caseTimestampServiceSet`, `caseTimestamp` | Trusted timestamps                 |
 
-**New workspace…** opens the system folder dialog in the main process; it is the only way to create
-one. The renderer never sends a path.
-
-Main checks the folder, using its real path, before saving it (`folder.ts`):
-
-- It exists and is a readable directory.
-- It is not the file-system root, the home folder or one of its ancestors.
-- It is not inside `~/.kucedr` and does not contain it.
-- It is not the folder of another workspace, and doesn't sit inside or contain one.
-- On macOS and Linux its path holds none of `*`, `?`, `[` and `]`. The command sandbox reads a path
-  with one of them as a pattern, so commands would be refused their own workspace and other
-  workspaces would not be closed to it. The test is on the real path, so a plainly named link to
-  such a folder is refused too.
-
-Behaviour:
-
-- **Nothing is written into the folder.** `BOOTSTRAP.md` is seeded only into the default workspace,
-  and the legacy `MEMORY.md` migration runs only there.
-- **The folder is trusted** like any workspace folder: the agent reads and writes it without
-  asking, and runs in every other workspace are denied it, except for reading a skills folder
-  inside it ([Isolation](#isolation)).
-- **Missing folder:** if the folder is moved, deleted or on a drive that isn't connected, the
-  switcher shows "Folder not found" and the edit dialog offers **Locate folder…**, which runs the
-  same checks. New runs are refused until then. The folder is never recreated.
-- **File watching:** the Files watcher ignores `.git` and `node_modules`.
-
-## Runs keep their workspace
-
-`Agent.send()` reads the current workspace once and runs the whole run inside its scope. Everything
-the run does reads that value:
-
-- **Files and bash:** read, write, edit, patch and bash resolve against the workspace's files.
-- **Media:** generated media, recordings and browser screenshots are saved in the run's Library, the
-  shared one except in a sealed case.
-- **Memory:** `memoryFor(workspace)` is a lazy map of memory services by folder: one for the shared
-  memory, one for each sealed case and one for each bot.
-- **Knowledge:** the settings store, vector file, search worker, indexing job and schedule are shared
-  too, and separate only in a sealed case.
-- **Browser:** tabs carry their workspace and are created in its partition. Popups inherit it. Tab
-  listing, `targetId` lookups and "the tab on screen" only match the run's workspace. History,
-  passwords, bookmarks, saved tabs and the closed tabs that can be reopened are kept per workspace.
-- **Permissions and sandbox:** rules and protected folders are read for the run's workspace, before
-  and after an approval wait.
-- **Deferred session operations** (edit, clear, delete, rename, pin) capture the workspace before
-  they are queued.
-- **Profile files:** `USER.md`, `SOUL.md` and `IDENTITY.md` are read from `~/.kucedr/system` in
-  every workspace, and `BOOTSTRAP.md` stays in the default workspace.
-
-A run is refused when its workspace's folder is missing.
-
-## Switching a window
-
-1. The renderer calls `workspaces.select(id)`. Main validates the id, binds it to that window
-   (`bind.ts`, keyed by the window's web contents) and tells that window.
-2. On the first use of a workspace, main starts its chat-list watcher and its memory service and
-   restores its browser tabs (`open.ts`). They stay alive until the app quits.
-3. The renderer (`src/renderer/src/spaces/Gate.tsx`) remounts its routes under the new id, opens
-   that workspace's last chat and shows only its browser tabs.
-
-The switch never touches runs, pending approvals or questions, the run scheduler, the sandbox,
-processes, tasks, index jobs or other windows. A voice call in the window ends, since it runs in the
-chat the switch closes (2026-12-14).
-
-### Seeing other workspaces' activity
-
-- `Agent.listActivity()` counts live chat and task runs per workspace: running, or waiting for an
-  approval or an answer. Every window is told when it changes.
-- The switcher shows it next to each workspace, for example "Client work · 1 running · 1 needs you".
-- A notification names the workspace, unless it is the default one or a sealed case. Clicking it
-  opens the chat; a window showing another workspace switches to the chat's workspace first.
-- Approvals still expire after 120 seconds and questions after 10 minutes.
-
-## Windows
-
-- **New windows:** File → New Window opens the default workspace, as before. **Open in new
-  window** in the switcher opens a chosen workspace.
-- **Same workspace in two windows** is allowed. Both get its chat-list, file and tab events. As
-  before, a reply streams in the window that started it. Another window that has a bot's chat open shows
-  it once it ends, and so it is with any chat opened while the reply is written; a chat with the
-  assistant that was open there before shows it when it is opened again. A browser tab is drawn in one
-  window at a time.
-- **Events:** chat-list, file-tree and browser-tab events go only to windows showing that workspace.
-  Theme, language, zoom, tray and the model catalog stay global.
-- **Voice:** a call runs in the window's chat, in that window's workspace. The voice window and the
-  tray's Voice item were removed on 2026-12-14.
-- **Window storage:** all windows share one `localStorage`. `scoped(key)` returns `key` for the
-  default workspace and `key@<id>` for others, for the open chat, chat categories and collapsed
-  groups, draft attachments, per-chat runtime and the selected file. The window's workspace id is
-  never stored there.
-- **Files in the window:** `local-resource://agent/…` carries `?workspace=<id>` for a non-default
-  workspace. Plugin app views cannot pass it and always get the default workspace.
-- **Restart:** one window opens, on the workspace used last (since 2026-12-01), or on the default one
-  when that is gone.
-- **Closing a window** still cancels its runs.
-
-## Background work
-
-- **Scheduled tasks** stay in the one shared task store (`settings/tasks`). Each schedule has a
-  `workspaceId`, with a missing value meaning `default`. A schedule fires in its own workspace,
-  whatever the windows show. Task tools and the task IPC only see the caller's workspace, and a call
-  on another workspace's schedule is refused as not found.
-
-## Isolation
-
-Interactive runs can read any path that is not protected (one outside the trusted folders after an
-approval, since 2026-12-21), so separate folders alone would be cosmetic. `protectedRoots()` is
-computed for the run's workspace:
-
-- **read** adds every other workspace's picked folder (and the default's `workspace`), the chats of
-  every other workspace with their attachments, the folders of every other sealed case, the copies in
-  `~/.kucedr/proposals` that tasks propose their changes in (a proposing task keeps its own), the
-  coding sessions in `~/.kucedr/coder`, every `browser` folder, the whole Electron `Partitions`
-  directory, `~/.kucedr/agent-browser`, `~/.kucedr/settings` and `~/.kucedr/logs`. The shared
-  `memory` and `rag` folders are closed in every workspace, because only the memory and knowledge
-  tools read them. The shared `library` is closed to a sealed case only.
-- **write** is unchanged: all of `~/.kucedr` stays write-protected.
-- **writable** is the workspace's files and Library, plus the app's skills folder, where each write
-  asks first.
-
-Protected roots are checked before allow rules, so no rule can open another workspace, and the same
-list feeds the command sandbox.
-
-Skills are shared by every workspace, so another workspace's picked folder (and the default's
-`workspace` folder) has one exception: a skills folder inside it stays readable to the file tools and
-to commands. That covers the app's own skills folder, a plugin's, and a skills source the user
-switched on, the bundled skills of a development build included, which sit in the repository. The
-rest of that workspace stays closed, the skills folder stays closed for writing from outside its
-workspace, and the exception does not count for a skills folder reached through a link or lying in
-any other protected place (`permissions/protected_target.ts`, `permissions/shared.ts`,
-`sandbox/policy.ts`). On macOS the sandbox gets such a workspace folder as a pattern that matches
-only that folder, not as a plain path: the sandbox closes a plain path again when a folder the user
-trusted lies above it, and the skills folder inside would close with it.
-
-The MCP store (`mcp`) has one exception of the same kind, for reading only: `mcp/servers`, where
-the user's own local servers live, is read without asking by the file tools and by commands, so a
-command can also run a server there to test it. A plugin's `mcp` folder is read without asking too.
-`settings.json` and `tools.json` beside `servers` stay closed, and the exception does not count
-when `mcp` or `mcp/servers` is a link (`permissions/servers.ts`).
-Writing into `mcp/servers` stays refused like the rest of the store, also when it is a link to a
-folder elsewhere: the app starts a server that is switched on outside the sandbox, so a file there
-is a program on the host. Two cases are not covered when `mcp/servers` is such a link: a workspace
-whose own folder is the link's target or lies inside it stays writable like any workspace, and
-while the link's target does not exist yet nothing is refused there.
-
-"Always allow" rules are stored per workspace: the default keeps the `permissions` key in
-`settings/chat.json`, others use `~/.kucedr/settings/permissions-<id>.json`.
-
-On macOS and Linux the sandbox policy is built per command, so saving rules no longer stops running
-commands there.
-
-**Screen recorder:** the `application` and `workspace` targets are refused when no window shows the
-run's workspace.
-
-## Chat model per workspace
-
-A non-default workspace stores an override in `~/.kucedr/settings/chat-<id>.json`
-(`llm`: provider, model and options together).
-
-- The existing model getters and setters work on the caller's workspace: in a non-default workspace
-  the composer picker and Settings → Chat read and write the override; in the default workspace they
-  read and write the global model.
-- If the override's provider was removed, the global model is used.
-- Settings → Chat shows **Use default model** in a non-default workspace. Turning it on deletes the
-  override (`clearModel`); `getModelScope` says whether one exists.
-- A run pins its provider and model when it is admitted.
-- Tasks and voice keep their own shared models.
-
-## Workspace management
-
-`WorkspacesChannels`, exposed as `window.workspaces`:
-
-| Channel       | Behavior                                                               |
-| ------------- | ---------------------------------------------------------------------- |
-| `list`        | The caller window's workspace, and every workspace with its activity   |
-| `select`      | Validate the id and bind it to the caller's window                     |
-| `create`      | Open the folder dialog, check the folder, save the reference           |
-| `rename`      | Validate the name and update the registry                              |
-| `locate`      | Pick a new folder for a workspace whose folder is missing              |
-| `openWindow`  | Open a new window on the given workspace                               |
-| `pickImage`   | Open the file dialog, check and copy the image, update the registry    |
-| `removeImage` | Clear the image and delete its file                                    |
-| `setSealed`   | Turn **Sealed case** on or off                                         |
-| `remove`      | Delete a workspace, never its folder; its chats go too, or to Personal |
-| `changed`     | Event: the list, a name, a picture or the activity changed             |
-
-**Pictures:** PNG, JPEG and WebP up to 5 MB, checked by size and leading bytes in the main process.
-The file is copied to `~/.kucedr/settings/images/<new uuid>.<ext>` and the previous one deleted.
-
-**Interface:** the switcher is the first item of the Home sidebar (`pages/home/Spaces.tsx`). It
-lists the workspaces with their activity and offers **New workspace…**, **Edit workspace…** (name,
-folder path, picture, **Locate folder…**) and **Open in new window**. Text is under `spaces.*`,
-because `settings.workspace.*` already means the Files page.
-
-## Backups and encryption
-
-- Nothing is backed up until its folder is chosen in Settings → Cloud. `~/.kucedr/sessions` holds the
-  chats of every workspace, `~/.kucedr/library`, `~/.kucedr/memory` and `~/.kucedr/rag` what they
-  share, and `~/.kucedr/sealed` what the sealed cases keep. The backup script always skips `browser`
-  and `settings`.
-- The folders of the other workspaces are backed up with **Include workspaces** on, or when chosen one
-  by one. After a restore a workspace whose folder is missing asks to locate it.
-- Switching encryption on or off converts the chats of every workspace, the shared memory and the
-  memory of every sealed case.
-
-## Not built
-
-- **Renaming the default workspace.**
-- **A system-folder check** when picking a folder (the root, home and its ancestors, Kucedr's data
-  and other workspaces are refused).
-- **Commands of two folders at once on Windows:** the sandbox has one policy for all its commands, so
-  a command in another workspace, or in another folder of a bot or task, waits up to a minute for the
-  running ones to end and is then refused. Checked with stand-ins, not on Windows.
-- **Coder storage per workspace:** harness homes and Coder sessions stay in `~/.kucedr/coder`.
-- **A prompt sent in the instant before a switch** (while its attachments are read) is not sent,
-  as when switching chats; since 2026-12-09 its text comes back as that chat's draft. Follow-ups
-  queued for a run are not re-sent after a switch.
-- **A notice for a stale model override.** The global model is used silently.
-- **Connected accounts per workspace.** A connector linked in one workspace can be called from
-  another ([Integrations](roadmap/INTEGRATIONS.md), 17.4).
-- **Reopening every window on its workspace after a restart.**
-
-## Known limits
-
-- **Existing data stays in the default workspace.** Confidential work should start in a new one,
-  made a sealed case.
-- **Sign-ins:** users sign in again in each workspace's browser.
-- **Not covered by isolation:** elevated host commands after approval, MCP servers,
-  `local-resource://file` in the main window, the shared sandbox temp folder, and reads of folders
-  outside `~/.kucedr` that are not another workspace's.
-- **One vault key and one backup passphrase** cover every workspace.
-- **Sign-ins and the list of workspaces are not in a backup**, because the backup script skips
-  `browser` and `settings`.
-- **Picked folders are not encrypted** by Kucedr, and other apps can change them at any time.
-- **Approvals expire** if the user stays away longer than the timeout.
-
-## What was checked
-
-In a production build on macOS, with an isolated profile and home folder and a mock model
-(2026-11-26, a day before chats moved to one folder and memory, knowledge and the Library became
-shared):
-
-- **Default unchanged:** with no registry, every folder is today's; no registry is written.
-- **Create:** a picked folder becomes a workspace with nothing written into it; its chats land in
-  `~/.kucedr/workspaces/<id>/sessions`; the model is told the picked folder as its root. The home
-  folder, a folder inside `~/.kucedr`, a folder nested in a workspace and a folder containing one
-  are refused.
-- **Isolation, both directions:** the read tool and sandboxed bash are denied the other workspace's
-  files, chats and memory; each reads and writes its own. An "always allow" rule saved in one
-  workspace is absent in the other.
-- **Windows:** two windows on two workspaces list different chats; switching one leaves the other.
-- **Continuity:** a slow reply started in B finished in B after its window switched to A, with
-  nothing in A; the running count appeared and cleared.
-- **Tasks:** a task is listed only in its workspace, the other workspace cannot run it, and it ran
-  in its own workspace while every window showed another.
-- **Browser:** a tab opened in B is listed only in B and uses `persist:agent-browser-<id>`;
-  bookmarks are separate and stored under the workspace.
-- **Missing folder:** shown as missing, runs refused, folder not recreated, **Locate** restores it.
-- **Rename and pictures:** rename shows in the switcher, a duplicate name is refused; a picture can
-  be set, replaced and removed, and a renamed text file is refused.
-- **Model:** picking a model in B leaves the default's unchanged, runs in B use it, and **Use
-  default model** restores the global one.
-- **Open chat from another workspace:** the open-chat event switches the window and shows the chat.
-- **Damaged list:** a registry that does not parse is kept aside, the previous copy is used, and a
-  window whose workspace is no longer listed goes back to the default workspace.
-
-Not checked: voice (needs a realtime key), Windows and Linux, encryption and backup of a second
-workspace, a real system notification, the screen-recorder refusal, memory generation and knowledge
-indexing in a second workspace, a real site sign-in in two workspaces, saved passwords per
-workspace, and tabs restored per workspace after a restart.
+| Path                                                      | Holds                                              |
+| --------------------------------------------------------- | -------------------------------------------------- |
+| `src/shared/workspaces_types.ts`                          | Constants, the record, the window API              |
+| `src/main/workspaces/`                                    | List file, folder rules, create, rename, locate, excluded folders, seal, remove, window binding, scope |
+| `src/main/case/`                                          | Case log, captures list, timestamps, bundle, check |
+| `src/shared/case.ts`                                      | Capture record and check result types              |
+| `src/main/agent/override.ts`, `src/main/agent/agent_store.ts` | Chat model per workspace                       |
+| `src/main/agent/permissions/protected.ts`, `stored.ts`, `store.ts` | Closed places and folder rules per workspace |
+| `src/main/agent/system/case.ts`                           | The system prompt part of a sealed case            |
+| `src/main/agent/tools/system/workspace.ts`                | The `workspace` tool                               |
+| `src/main/create_window.ts`, `src/main/menu.ts`           | Windows, the last workspace, the **Workspace** menu |
+| `src/renderer/src/spaces/`                                | Workspace context, remount on switch, creation dialog, scoped storage keys |
+| `src/renderer/src/pages/home/Spaces.tsx`, `SpaceEdit.tsx` | Switcher and edit dialog                           |
+| `src/renderer/src/pages/settings/pages/workspaces/`       | **Settings › Workspaces** and the workspace's page |
