@@ -111,7 +111,7 @@ The model has one tool for skills, `skill`, whenever at least one skill can load
 | `list` | Returns the names with their descriptions, one entry per name |
 | `unload` | Ends a loaded skill when its task is done. Its instructions stay for the rest of the reply and are gone from the next message. Unloading a skill that is not loaded is an error |
 
-- The tool is read-only, so it asks for no approval. Its calls run one after another, never in parallel.
+- The tool counts as reading and needs no approval of its own. Its calls run one after another, never in parallel.
 - It is one of the core tools that are always present when tools load on demand (see [TOOLS.md](TOOLS.md)).
 - The chat shows its calls as **Using skill '…'**, **Finished with skill '…'** and **Listed skills**.
 - It sits in **Settings › Chat › Tools**, group **Skills**, row **Skill**. Set to **Deny**, skills are off in chats on a model: there is no tool, loaded skills are not applied, and `/skill <name>` only tells the model that skill loading is unavailable. Background tasks have a tools page of their own with the same row.
