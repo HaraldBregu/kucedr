@@ -26,7 +26,7 @@ What a workspace is, how one is created, what is kept apart per workspace, exclu
 
 The header of the page's sidebar has the workspace switcher (**Switch workspace**) and **Back to home**. Under it are the field **Search files** and the **Create** menu. With no file open the page says "Choose a file to view it here." In an empty folder the tree says "Workspace is empty."
 
-The page remembers the last opened file per workspace in the window's local storage. A file named in a chat can also open beside the chat, in the same viewer and with the same reading options; see [Home](HOME.md).
+The page remembers the last opened file per workspace in the window's local storage. The older addresses `/code/*` and `/settings/workspace` lead here. A file named in a chat can also open beside the chat, in the same viewer and with the same reading options; see [Home](HOME.md).
 
 ## File tree
 
@@ -34,7 +34,7 @@ The tree lists the whole workspace folder, folders first and then by name. A cli
 
 The tree leaves out:
 
-- System files: `.DS_Store`, `.LSOverride`, `.VolumeIcon.icns`, `Thumbs.db`, `ehthumbs.db`, `ehthumbs_vista.db`, `desktop.ini`, and every name that starts with `._`.
+- System files: `.DS_Store`, `.LSOverride`, `.VolumeIcon.icns`, the macOS custom-icon file `Icon`, `Thumbs.db`, `ehthumbs.db`, `ehthumbs_vista.db`, `desktop.ini`, and every name that starts with `._`.
 - The folders `.git`, `node_modules`, `.AppleDouble`, `.DocumentRevisions-V100`, `.Spotlight-V100`, `.TemporaryItems`, `.Trashes`, `.fseventsd`, `$RECYCLE.BIN`, `System Volume Information` and `lost+found`.
 - The excluded folders of the workspace (see [Workspaces](../WORKSPACES.md)).
 - Symbolic links. The file actions refuse them as well.
@@ -63,9 +63,7 @@ When a Markdown file moves to another folder, the relative links in it (`](...)`
 
 ### What delete means
 
-**Delete** removes the file, or the folder with everything in it, from the disk. Nothing goes to the system's Trash, and the app has no way to bring it back. The confirmation says "Delete {{name}}?" or "Delete {{count}} items", with "This permanently deletes the item and its contents." The workspace folder itself cannot be deleted. A folder that holds an excluded folder is not deleted either; the message says to change the excluded folders in Settings first.
-
-The only action on this page that uses the Trash is **Move unused assets to Trash**.
+**Delete** removes the file, or the folder with everything in it, from the disk. Nothing goes to the system's Trash, and the app has no way to bring it back. The confirmation says "Delete {{name}}?" or "Delete {{count}} items", with "This permanently deletes the item and its contents." The workspace folder itself cannot be deleted. A folder that holds an excluded folder is not deleted either; the message says to change the excluded folders in Settings first. The only action on this page that uses the Trash is **Move unused assets to Trash**.
 
 ### Several files and the keyboard
 
@@ -98,7 +96,7 @@ The command menu has a **Files** tab. It lists workspace files by name, with the
 
 ### Live refresh
 
-One watcher per workspace follows the folder, so changes made by another program, by the assistant or in a terminal show up without a reload. The tree reloads 100 ms after a change. An open text file reloads when it changed on disk and holds no unsaved edit. Spreadsheets, Word documents, PDFs and pictures reload 300 ms after a change. Changes inside `.git`, `node_modules` and the excluded folders are not followed.
+One watcher per workspace follows the folder, so changes made by another program, by the assistant or in a terminal show up without a reload. The tree reloads 100 ms after a file or folder appears, disappears or gets a new name. An open text file reloads when it changed on disk and holds no unsaved edit. Spreadsheets, Word documents, PDFs and pictures reload 300 ms after a change. Changes inside `.git`, `node_modules` and the excluded folders are not followed.
 
 ## How a file opens
 
@@ -117,9 +115,7 @@ The extension decides.
 | Video | `.m4v`, `.mov`, `.mp4`, `.ogv`, `.webm` | Video with the standard controls | No |
 | Not shown | `.7z`, `.bin`, `.dmg`, `.doc`, `.exe`, `.gz`, `.jar`, `.rar`, `.tar`, `.wasm`, `.zip` | "This file cannot be previewed." | No |
 
-Markdown, text and diagram files open up to 10 MB ("This file is too large to open here. The limit is 10 MB."). A file with NUL bytes or with text that is not valid UTF-8 is refused ("This binary file cannot be displayed as code."). Since every unknown extension counts as text, a binary file with an unusual extension ends in that message.
-
-Diagram files are recognised, but nothing draws them: they are edited as text.
+Markdown, text and diagram files open up to 10 MB ("This file is too large to open here. The limit is 10 MB."). A file with NUL bytes or with text that is not valid UTF-8 is refused ("This binary file cannot be displayed as code."). Since every unknown extension counts as text, a binary file with an unusual extension ends in that message. Diagram files are recognised, but nothing draws them: they are edited as text.
 
 ## Around the open file
 
@@ -152,7 +148,7 @@ A document is read-only in Text when it has one of these:
 - a reference-style link definition that nothing uses, or one that points at a `#` anchor;
 - math between `$` signs that contains `\`, `_` or `*`;
 - a picture inside a line of text, not on a line of its own;
-- anything else that a trial of reading the file and writing it back shows would come out different.
+- anything else that would come out different when the Text view reads the file and writes it back. The editor tries this when the file opens.
 
 ### Slash menu, toolbar and selection toolbar
 
@@ -184,11 +180,11 @@ Selecting text shows a small floating toolbar. Its **Text style** button opens *
 
 ### Pictures and other files in a document
 
-**Insert from computer** (`Cmd/Ctrl+Shift+I`), a paste or a drop puts files into the document. Pictures, audio, video and PDFs are taken; other files are ignored. Each file is copied into a folder named `assets` beside the document and linked from there. In the copy's name, spaces and the characters `( ) < > [ ] # % ?` become `-`, and a taken name gets `-1`, `-2` and so on. A picture shows in the document, and a click on it opens a larger preview. An audio, video or PDF file is added as a link with the file's name. Audio written in picture form (`![description](file.mp3)`) shows as a player. Paste and drop work in Raw too, where the Markdown for the file is inserted.
+**Insert from computer** (`Cmd/Ctrl+Shift+I`), a paste or a drop puts files into the document. Only pictures, audio, video and PDFs are taken. Each file is copied into a folder named `assets` beside the document and linked from there. In the copy's name, spaces and the characters `( ) < > [ ] # % ?` become `-`, and a taken name gets `-1`, `-2` and so on. A picture shows in the document, and a click on it opens a larger preview. An audio, video or PDF file is added as a link with the file's name. Audio written in picture form (`![description](file.mp3)`) shows as a player. Paste and drop work in Raw too, where the Markdown for the file is inserted.
 
 **Insert from library** opens the dialog **Insert from Library**: "Choose a file. Images are linked from the Library; other files are copied next to this document." It lists the pictures, audio, video and PDFs of the Library, with the field **Search library**. A Library picture is not copied: the link holds the file's place in the Library on this computer, so the document shows the picture only while that file is there. Other Library files are copied into `assets`. The Library is described in [Media](../MEDIA.md).
 
-**Insert from URL** opens the dialog **Insert image from URL**: "The image stays online and is linked, not downloaded." The address must start with `https://` ("Enter a valid https:// URL."), and a description is optional. A picture on the web is not fetched when the document opens. It shows as a **Load image** button and loads on a click, up to 10 MB. In a workspace whose new tabs connect through Tor, a proxy or a VPN the button says "Remote images are off in this workspace".
+**Insert from URL** opens the dialog **Insert image from URL**: "The image stays online and is linked, not downloaded." The address must start with `https://` ("Enter a valid https:// URL."), and a description is optional. A picture on the web is not fetched when the document opens. It shows as a **Load image** button and loads on a click, up to 10 MB. In a workspace whose new tabs connect through Tor, a proxy or a VPN the picture is not loaded, and the button then says "Remote images are off in this workspace".
 
 ### Unused assets
 
@@ -215,7 +211,7 @@ What the prompt can say:
 
 ### Plugin script blocks and their properties
 
-A script that a plugin provides, such as a chart, can stand in a Markdown document as a live block. **Insert script** in the toolbar, or the script's title in the slash menu, inserts it. In the file the block is a fenced code block whose language is the script's name and whose body is JSON. With the cursor outside the block, the document shows the script's output. When the body is not valid JSON, the block says "Invalid {{name}} JSON".
+A script that a plugin provides, such as a chart, can stand in a Markdown document as a live block. **Insert script** in the toolbar, or the script's title in the slash menu, inserts it. In the file the block is a fenced code block whose language is the script's name and whose body is JSON. The document shows the script's output; the JSON shows as well while the cursor is inside the block. When the body is not valid JSON, the block says "Invalid {{name}} JSON".
 
 **Edit** on the block opens a form named "{{name}} properties", built from what the script says about its input: lists of choices, switches, text and number fields, rows for lists with **Add** and remove, free objects with **New field**, and a JSON box where nothing else fits ("Invalid JSON"). Changes are applied 400 ms after the last one. **Done** closes the form. The scripts themselves are in [Plugin scripts](../PLUGIN_SCRIPTS.md).
 
@@ -251,7 +247,7 @@ Only Markdown, text, code and diagram files can be written. Everything else is r
 
 ## Readers and the code editor
 
-- **Code editor.** The language is picked from the file name. It has line numbers, and a fold gutter for JSON, JSONC, JSON5, TOML, XML and YAML files. The colours follow the reading theme. The context menu has the usual edit commands and **Save**.
+- **Code editor.** The language is picked from the file name. It has line numbers, and a fold gutter for JSON, JSONC, JSON5, TOML, XML and YAML files. With a dark reading theme it uses dark colours. The context menu has the usual edit commands and **Save**.
 - **Word documents.** A `.docx` file is drawn as pages and cannot be edited or searched here. The older `.doc` format is not shown.
 - **Spreadsheets.** CSV, TSV, XLS and XLSX files show as a table, with a tab per sheet when there are several. The first 200 rows are drawn, and more follow while scrolling. Cells cannot be edited.
 - **PDFs.** The built-in PDF viewer shows the file. Its context menu has **Copy**, **Select All** and **Copy Path**.
@@ -281,11 +277,11 @@ The browser itself is described in [Browser](../BROWSER.md).
 | **Text size** | 12 to 22 px | 13 px |
 | **AI model** | "Model used to edit text in the workspace." | The chat's model at the time it is first read |
 | **Image model** | A model that makes pictures from text | None |
-| **Default aspect ratio** | The aspect ratio for new pictures | The model's own default |
+| **Default aspect ratio** | The aspect ratio for new pictures | The model's default, or its first choice |
 | **Voice model** | A model that turns text into speech | None |
-| **Default voice** | The voice for new audio | The model's own default |
+| **Default voice** | The voice for new audio | The model's default, or its first choice |
 
-**Default aspect ratio** and **Default voice** show only for a model that declares such choices; they are kept per model. Model types are in [Providers](../PROVIDERS.md), and the other Settings pages in [Settings](SETTINGS.md).
+**Default aspect ratio** and **Default voice** show only for a model whose plugin declares such choices and marks its description as verified; they are kept per model. Model types are in [Providers](../PROVIDERS.md), and the other Settings pages in [Settings](SETTINGS.md).
 
 ## Shortcuts
 
@@ -317,8 +313,6 @@ The editor's shortcuts are fixed. **Settings › Shortcuts** lists them under **
 | Text turned into speech | 4,096 characters |
 | Pictures put into an HTML or PDF export | 2 MB each, 10 MB in all |
 | Picture loaded from the web | 10 MB |
-| Text size | 12 to 22 px |
-| Outline | From 4 headings |
 | Spreadsheet rows drawn at first | 200 |
 
 Not built: a drawing view for diagram files, editing of Word documents and spreadsheets, a search inside all files, a Trash for deleted files, and export of a single file as ZIP.
@@ -352,5 +346,3 @@ Not built: a drawing view for diagram files, editing of Word documents and sprea
 | `src/main/remote_image.ts` | Loading a picture from the web |
 | `src/main/editor/store.ts`, `src/main/settings_store.ts` | The editor's models and options (`settings/editor.json` in the app's data folder); reading options and full width |
 | `src/main/protocol.ts`, `src/main/pdf.ts` | The address the window loads workspace media through; the PDF context menu |
-
-`/code/*` and `/settings/workspace` redirect to `/workspace`.
