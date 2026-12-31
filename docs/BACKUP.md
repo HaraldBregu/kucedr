@@ -115,10 +115,12 @@ in a backup and in a restore alike:
   folders of the coding agents hold their sign-ins;
 - everything under `apps/<id>` except its `data` folder, and `apps/debug.json`.
 
-Symbolic links and anything named `.kucedr-recovery` are skipped everywhere, in any folder.
+Symbolic links and anything named `.kucedr-recovery` are skipped everywhere, in any folder. The
+other rules cover the app data folder only: a chosen folder that holds the sign-ins of other
+programs is backed up with them.
 
 So a backup of the app data folder carries the chats, memory, the Library, the knowledge index,
-skills, plugins, added MCP servers and the data of apps. It does not carry provider keys, the
+skills, plugins, the files of added MCP servers (not their settings) and the data of apps. It does not carry provider keys, the
 account session, the storage connection, the settings or the browser data. After a restore on
 another computer these are entered again.
 
