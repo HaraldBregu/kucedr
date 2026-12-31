@@ -1064,7 +1064,7 @@ describe('the tools of a bot', () => {
 		const bots = harness();
 		write(bots, 'Hello');
 		await flush();
-		expect(ids(last()).filter((id) => /^(bot|terminal)_/.test(id))).toEqual(['bot_list']);
+		expect(ids(last()).filter((id) => /^(bot|terminal)_/.test(id))).toEqual(['bot_list', 'bot_show', 'bot_send', 'bot_answer', 'bot_status', 'bot_stop']);
 		expect(last().input.toolsDeny).toEqual(expect.arrayContaining(['bash', 'write', 'patch', 'profile', 'task', 'skill_load']));
 		expect(last().input.toolsDeny).not.toContain('read');
 	});
@@ -1078,8 +1078,8 @@ describe('the tools of a bot', () => {
 		write(bots, 'Hello', session);
 		await flush();
 		const list = last().coding!.tools.list.map(({ name }) => name);
-		expect(list.filter((name) => /^(bot|terminal)_/.test(name))).toEqual(['bot_list']);
-		expect(await actServed(last(), 'bot_send', { name: 'Ada', text: 'Write the page' })).toEqual({ content: [{ type: 'text', text: 'bot_send cannot be used here.' }], isError: true });
+		expect(list.filter((name) => /^(bot|terminal)_/.test(name))).toEqual(['bot_list', 'bot_show', 'bot_send', 'bot_answer', 'bot_status', 'bot_stop']);
+		expect(await actServed(last(), 'terminal_open', {})).toEqual({ content: [{ type: 'text', text: 'terminal_open cannot be used here.' }], isError: true });
 		expect(await actServed(last(), 'bot_list', {})).toMatchObject({ isError: true, content: [{ text: expect.stringContaining("this needs the user's yes, which cannot be asked for here") }] });
 		change(BOT, { toolsAsk: [] });
 		expect((await actServed(last(), 'bot_list', {})).content[0].text).toContain('"name":"Ada"');
@@ -1220,14 +1220,11 @@ describe('what a coding agent asks in a task that was handed over', () => {
 		expect(answered).not.toHaveBeenCalled();
 	});
 
-	it('waits under Activity when the bot between cannot answer it, or its chat is gone', async () => {
+	it('waits under Activity when the chat of the bot between is gone', async () => {
 		const bots = harness();
 		const { mine, hers } = await handed(bots);
 		bots.hush(mine.session);
 		expect(hers.coding!.permit!(PERMISSION)).toBeUndefined();
-
-		change(BOT, { tools: ['bot_send'] });
-		expect((await handed(bots)).hers.coding!.permit!(PERMISSION)).toBeUndefined();
 	});
 
 	it('is never a key or a password', async () => {
@@ -1701,7 +1698,7 @@ describe('the terminals a bot opens by itself', () => {
 describe('a note on the board', () => {
 	const decide = jest.spyOn(LlmModel.prototype, 'generate');
 	const decides = (take: boolean): unknown => decide.mockResolvedValue({ content: JSON.stringify({ take, why: 'It is about prices.' }) } as never);
-	const post = (): unknown => postNote({ workspace: 'default', from: 'main', chain: [], text: 'The prices are wrong.', names: ['Ada'] });
+	const post = (): unknown => postNote({ workspace: 'default', from: 'main', chain: [], text: '@Ada the prices are wrong.' });
 	const read = (id = ADA) => loadNotes()[0]?.reads[id];
 
 	beforeEach(() => {
@@ -1715,7 +1712,7 @@ describe('a note on the board', () => {
 		bots.start();
 		post();
 		await flush();
-		expect(last().text).toBe('Note on the board from The main assistant:\nThe prices are wrong.\n\nYou took it because: It is about prices.');
+		expect(last().text).toBe('The main assistant wrote on the white board and mentioned you:\n@Ada the prices are wrong.\n\nYou took it because: It is about prices.');
 		expect(last().input.type).toBe('background');
 		expect(chat(bots, last().session, ADA)).toMatchObject({ delegatedBy: 'board' });
 		expect(read()).toMatchObject({ state: 'working', session: last().session });
@@ -1747,11 +1744,14 @@ describe('a note on the board', () => {
 		bots.start();
 		write(bots, 'Look at the prices');
 		await flush();
-		await act(last(), 'board_post', { text: 'The prices are wrong.', bots: ['Ada'] });
+		await act(last(), 'board_post', { text: '@Ada the prices are wrong.' });
 		await flush();
 		const hers = last();
-		expect(hers.text).toContain('Note on the board from Engel:');
-		await expect(act(hers, 'board_post', { text: 'You do it.', bots: ['Engel'] })).rejects.toThrow('Engel led to the work you are doing');
+		expect(hers.text).toContain('Engel wrote on the white board and mentioned you:');
+		await act(hers, 'board_post', { text: '@Engel you do it.' });
+		await flush();
+		expect(last()).toBe(hers);
+		expect(loadNotes().at(-1)!.reads).toMatchObject({ [BOT]: { state: 'skipped', why: 'Its own work led to this note.' } });
 	});
 
 	it('is told as failed when the user stops the work or it was cut by the end of the app', async () => {
@@ -1901,7 +1901,7 @@ describe('a note on the board', () => {
 		const state = (id: string): string | undefined => loadNotes().find((note) => note.id === id)?.reads[ADA]?.state;
 		expect([state('cut'), state('read')]).toEqual(['working', 'read']);
 		decides(false);
-		postNote({ workspace: 'default', from: 'main', chain: [], text: 'Another one.', names: ['Engel'] });
+		postNote({ workspace: 'default', from: 'main', chain: [], text: '@Engel another one.' });
 		await flush();
 		expect([state('cut'), state('read')]).toEqual(['failed', 'failed']);
 		expect(loadNotes().find((note) => note.reads[ADA]?.session === session)?.reads[ADA].state).toBe('working');
@@ -1914,7 +1914,7 @@ describe('a note on the board', () => {
 			bots.start();
 			let answered!: (reply: unknown) => void;
 			decide.mockReturnValue(new Promise((resolve) => (answered = resolve)) as never);
-			postNote({ workspace: 'default', from: 'main', chain: [], text: 'The prices are wrong.', names: ['Ada'] });
+			postNote({ workspace: 'default', from: 'main', chain: [], text: '@Ada the prices are wrong.' });
 			await flush();
 			change(ADA, { disabled: true });
 			answered({ content: JSON.stringify({ take: true, why: 'Mio.' }) });

@@ -7,8 +7,8 @@ import { chatHarness } from '../../../../src/shared/harness';
 
 describe('the tools of a bot', () => {
 	it('are the ones listed, and none that no bot can have', () => {
-		expect(botTools({ tools: ['read', 'bot_list', 'root', 'memory'] })).toEqual(['read', 'bot_list']);
-		expect(botTools({ tools: [] })).toEqual([]);
+		expect(botTools({ tools: ['read', 'bot_list', 'root', 'memory'] })).toEqual(['read', 'bot_list', 'bot_show', 'bot_send', 'bot_answer', 'bot_status', 'bot_stop']);
+		expect(botTools({ tools: [] })).toEqual(['bot_list', 'bot_show', 'bot_send', 'bot_answer', 'bot_status', 'bot_stop']);
 	});
 
 	it('are files, commands, bots and terminals when nobody picked any, and nothing that costs or reaches outside', () => {

@@ -17,6 +17,7 @@ jest.mock('../../../../src/main/tasks/tasks_hook_serve', () => ({ serveHooks: mo
 import * as models from '../../../../src/main/agent/agent_store';
 import { held } from '../../../../src/main/bots/hold';
 import { listenBots } from '../../../../src/main/bots/listen';
+import { pageFile } from '../../../../src/main/bots/page_file';
 import { scheduleListener } from '../../../../src/main/bots/listeners/schedule';
 import { botStore } from '../../../../src/main/bots/store';
 import { emit } from '../../../../src/main/events/emit';
@@ -379,7 +380,8 @@ describe('a web page', () => {
 			await pass(1);
 			expect(run).toHaveBeenCalledTimes(1);
 			expect(getVault().enabled).toBe(true);
-			expect(fs.readFileSync(copy, 'latin1')).not.toMatch(/Two|example\.com/u);
+			expect(fs.existsSync(copy)).toBe(false);
+			expect(fs.readFileSync(pageFile(path.dirname(copy), 'watch', URL_), 'latin1')).not.toMatch(/Two|example\.com/u);
 			await pass(5);
 			expect(mockFetch).toHaveBeenCalledTimes(2);
 			expect(run).toHaveBeenCalledTimes(1);

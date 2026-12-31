@@ -32,7 +32,7 @@ afterEach(() => {
 describe('a bot', () => {
 	it('is saved trimmed, with only the fields a bot has', () => {
 		const saved = checkBot({ ...input({ name: ' Engel ', detail: ' Researcher ', avatar: { ...AVATAR, angle: 450 }, tools: ['read', 'nothing'], skills: ['a', 'a'], online: true }), id: 'mine', workspace: 'other', runs: [], status: {} } as never);
-		expect(saved).toEqual({ name: 'Engel', detail: 'Researcher', description: 'Researches markets.', avatar: { ...AVATAR, angle: 90 }, tools: ['read'], skills: ['a'], online: true });
+		expect(saved).toEqual({ name: 'Engel', detail: 'Researcher', description: 'Researches markets.', avatar: { ...AVATAR, angle: 90 }, tools: ['read', 'bot_list', 'bot_show', 'bot_send', 'bot_answer', 'bot_status', 'bot_stop'], skills: ['a'], online: true });
 	});
 
 	it('that talks through a voice model keeps no chat model', () => {

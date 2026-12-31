@@ -27,7 +27,7 @@ import { writeWorkspaces } from '../../../../src/main/workspaces/write';
 const SHOP = '11111111-1111-4111-8111-111111111111';
 const bot = (id: string, name: string, more: Partial<Bot> = {}): Bot => ({ id, name, description: `${name} works.`, createdAt: '2026-01-01T00:00:00.000Z', ...more }) as Bot;
 const note = (id: string, more: Partial<BoardNote> = {}): BoardNote => ({ id, workspace: 'default', from: 'main', text: id, at: '2026-01-01T00:00:00.000Z', bots: ['one'], chain: [], reads: {}, ...more });
-const post = (names: string[], more: Partial<Parameters<typeof postNote>[0]> = {}): BoardNote => postNote({ workspace: 'default', from: 'main', chain: [], text: 'The form is broken.', names, ...more });
+const post = (text: string, more: Partial<Parameters<typeof postNote>[0]> = {}): BoardNote => postNote({ workspace: 'default', from: 'main', chain: [], text, ...more });
 
 beforeEach(() => {
 	mkdirSync(path.dirname(boardFile()), { recursive: true });
@@ -37,25 +37,29 @@ beforeEach(() => {
 });
 
 describe('a note', () => {
-	it('is kept for the bots it names, each once, and they are told', () => {
+	it('is kept for the bots it mentions, each once, and they are told', () => {
 		const told = jest.fn();
 		posted.add(told);
-		const made = post([' ada ', 'Engel', 'ADA'], { chain: ['third'] });
-		expect(made).toMatchObject({ workspace: 'default', from: 'main', text: 'The form is broken.', bots: ['two', 'one'], chain: ['third'], reads: {} });
+		const made = post('@ada and @Engel, @ADA: the form is broken.', { chain: ['third'] });
+		expect(made).toMatchObject({ workspace: 'default', from: 'main', text: '@ada and @Engel, @ADA: the form is broken.', bots: ['two', 'one'], chain: ['third'], reads: {} });
 		expect(loadNotes()).toEqual([made]);
 		expect(told.mock.calls).toEqual([[made]]);
 	});
 
+	it('may mention nobody, or a bot whose work led to it, which is not shown it', () => {
+		expect(post('The form is broken, mail me at ada@example.com.')).toMatchObject({ bots: [], reads: {} });
+		expect(post('@Ada fixed it.', { from: 'one', chain: ['two', 'one'] })).toMatchObject({ bots: ['two'], reads: { two: { state: 'skipped', why: 'Its own work led to this note.' } } });
+	});
+
 	it.each([
-		['nobody', ['Engel', 'Ghost'], {}, 'no bot is called "Ghost". The bots are: Engel, Ada.'],
-		['a bot of another workspace', ['Engel', 'Eve'], {}, 'no bot is called "Eve"'],
-		['a disabled bot', ['Engel', 'Tim'], {}, 'Tim is switched off by the user, so it takes no work.'],
-		['the bot that posts it', ['Engel'], { from: 'one', chain: ['one'] }, 'you cannot name yourself.'],
-		['a bot whose work led to it', ['Ada'], { from: 'one', chain: ['two', 'one'] }, 'Ada led to the work you are doing'],
-	])('for %s is not posted', (_name, names, more, message) => {
+		['a name that is no bot', '@Engel @Ghost', {}, '"@Ghost" mentions no bot. The bots are: Engel, Ada.'],
+		['a bot of another workspace', '@Engel @Eve', {}, '"@Eve" mentions no bot'],
+		['a disabled bot', '@Engel @Tim', {}, 'Tim is switched off by the user, so it takes no work.'],
+		['the bot that posts it', '@Engel', { from: 'one', chain: ['one'] }, 'you cannot mention yourself.'],
+	])('mentioning %s is not posted', (_name, text, more, message) => {
 		const told = jest.fn();
 		posted.add(told);
-		expect(() => post(names, more)).toThrow(message);
+		expect(() => post(text, more)).toThrow(message);
 		expect(loadNotes()).toEqual([]);
 		expect(told).not.toHaveBeenCalled();
 	});
@@ -124,7 +128,7 @@ describe('the board', () => {
 
 	it('that cannot be read is never written over', () => {
 		writeFileSync(boardFile(), 'half a boa');
-		expect(() => post(['Engel'])).toThrow();
+		expect(() => post('@Engel')).toThrow();
 		expect(() => markRead('first', 'one', { state: 'read' })).toThrow();
 		expect(() => unpostNote('default', 'first')).toThrow();
 		const warned = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
@@ -140,10 +144,10 @@ describe('the tools', () => {
 	const tools = (from = 'one', chain: string[] = ['one']) => new Map(boardTools(from, 'default', () => chain).map((tool) => [tool.id, tool]));
 
 	it('post as the bot that calls them, never as another', async () => {
-		expect(await tools().get('board_post')!.run({ text: 'The form is broken.', bots: ['Ada'] })).toMatchObject({ for: ['Ada'] });
+		expect(await tools().get('board_post')!.run({ text: '@Ada the form is broken.' })).toMatchObject({ mentioned: ['Ada'] });
 		expect(loadNotes()).toMatchObject([{ from: 'one', chain: ['one'], bots: ['two'] }]);
-		await expect(tools().get('board_post')!.run({ text: 'x', bots: ['Ada'], from: 'main' })).rejects.toThrow();
-		await expect(tools().get('board_post')!.run({ text: 'x'.repeat(2001), bots: ['Ada'] })).rejects.toThrow();
+		await expect(tools().get('board_post')!.run({ text: '@Ada x', from: 'main' })).rejects.toThrow();
+		await expect(tools().get('board_post')!.run({ text: '@Ada ' + 'x'.repeat(2001) })).rejects.toThrow();
 		expect(loadNotes()).toHaveLength(1);
 	});
 
@@ -154,8 +158,8 @@ describe('the tools', () => {
 			note('second', { bots: ['two', 'gone'], reads: { two: { state: 'skipped', at: '', why: 'Not mine.' } } }),
 		]);
 		expect(await tools().get('board_read')!.run({})).toEqual([
-			{ id: 'second', from: 'the main assistant', at: expect.any(String), text: 'second', bots: [{ name: 'Ada', state: 'skipped', why: 'Not mine.' }, { name: 'a deleted bot', state: 'unread' }] },
-			{ id: 'first', from: 'Ada', at: expect.any(String), text: 'first', bots: [{ name: 'Engel', state: 'done', report: 'r'.repeat(500) }] },
+			{ id: 'second', from: 'the main assistant', at: expect.any(String), text: 'second', mentioned: [{ name: 'Ada', state: 'skipped', why: 'Not mine.' }, { name: 'a deleted bot', state: 'unread' }] },
+			{ id: 'first', from: 'Ada', at: expect.any(String), text: 'first', mentioned: [{ name: 'Engel', state: 'done', report: 'r'.repeat(500) }] },
 		]);
 	});
 });

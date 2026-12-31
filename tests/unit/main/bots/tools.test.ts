@@ -111,7 +111,7 @@ describe('making bots', () => {
 			{ name: 'Ada', id: expect.any(String) },
 			{ name: 'Tim', id: expect.any(String) },
 		]);
-		expect(saved()[2]).toMatchObject({ name: 'Ada', workspace: 'default', tools: ['read', 'bot_send', 'bot_answer'], skills: [], mcp: ['mcp__shop__orders.list'] });
+		expect(saved()[2]).toMatchObject({ name: 'Ada', workspace: 'default', tools: ['read', 'bot_send', 'bot_list', 'bot_show', 'bot_answer', 'bot_status', 'bot_stop'], skills: [], mcp: ['mcp__shop__orders.list'] });
 	});
 
 	it.each<[string, Record<string, unknown>, string]>([
@@ -147,7 +147,7 @@ describe('changing bots', () => {
 	it('changes only the fields given', async () => {
 		botStore().set('bots', [bot('one', { description: 'Old.', detail: 'Baker', online: true, tools: ['read'], toolsAsk: ['read'], effort: 'high', model: { providerId: 'custom', modelId: 'a' } })]);
 		await run({ action: 'update', name: 'ONE', properties: { description: 'New.' } });
-		expect(saved()[0]).toMatchObject({ name: 'one', description: 'New.', detail: 'Baker', online: true, tools: ['read'], toolsAsk: ['read'], effort: 'high' });
+		expect(saved()[0]).toMatchObject({ name: 'one', description: 'New.', detail: 'Baker', online: true, tools: ['read', 'bot_list', 'bot_show', 'bot_send', 'bot_answer', 'bot_status', 'bot_stop'], toolsAsk: ['read'], effort: 'high' });
 		await run({ action: 'update', name: 'one', properties: { model: { providerId: 'custom', modelId: 'b' } } });
 		expect(saved()[0]).not.toHaveProperty('effort');
 
