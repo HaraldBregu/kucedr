@@ -57,7 +57,7 @@ The checks run in this order, and the first that matches blocks the request: `.o
 7. **Hidden ads and cookie banners.** In the pane, the element-hiding rules of EasyList and the EasyList Cookie List are applied to each page as a style sheet (`src/main/shield/cosmetic.ts`). Rules in extended syntax and rules with excluded or wildcard domains are skipped.
 8. **Third-party cookies.** In the pane, a request for anything but the page itself that goes to another site than the tab's page is sent without its `Cookie` header, and `Set-Cookie` is taken from the answer (`guard.ts`, `src/main/shield/third_party.ts`). Content embedded from another site is therefore never signed in.
 
-Blocked requests are listed per tab (last 50, cleared on each new page) and counted on a toolbar button. Tracker requests are counted one by one and listed once per tracker origin; the list starts with "N tracker and ad requests blocked on this page". The reasons shown are local network, stored key, connection not ready, download, `.onion` outside Tor, tracker or ad, dangerous site, and pop-up with too many tabs open.
+Blocked requests are listed per tab (last 50, cleared on each new page) and counted on a toolbar button. Tracker requests are counted one by one and listed once per tracker origin; the list starts with "N tracker and ad requests blocked on this page". The reasons shown are **Local network**, **Stored key or token**, **Connection not ready**, **Download**, **Onion address, open it in a Tor tab**, **Tracker or ad**, **Known malware site** and **Pop-up, too many tabs open**.
 
 ## Background browsing (headless Chrome in background runs)
 
