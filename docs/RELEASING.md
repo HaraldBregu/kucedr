@@ -32,4 +32,4 @@ The builds are not code-signed. The full instructions are in
 | A wrong tag, a failed run | [Recovery and troubleshooting](DEVELOPMENT.md#recovery-and-troubleshooting) |
 
 Plugins are released from the plugin catalogue's own repository, one release per plugin version;
-see [Installing plugins](plugins/install.md).
+see [The registry repository](plugins/install.md#the-registry-repository).
