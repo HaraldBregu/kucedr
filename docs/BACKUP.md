@@ -159,7 +159,8 @@ deleted for a folder:
   they are deleted there;
 - when it is stored under a shared name; see the next section.
 
-To keep older versions of files, turn on versioning in the bucket itself.
+The app keeps no older versions of a file. If they are needed, use the versioning of the storage
+service, where it offers one.
 
 ### Results
 
