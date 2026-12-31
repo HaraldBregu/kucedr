@@ -28,7 +28,8 @@ contribution are in `CONTRIBUTING.md` at the root of the repository.
 - Python 3, only for the catalogue page of the icon package.
 
 The lockfile pins Electron 44, electron-vite 6 with Vite 8, TypeScript 5.9, React 19, Tailwind
-CSS 4, Jest 30, Playwright 1.66 and electron-builder 26.
+CSS 4, Jest 30, Playwright 1.66 and electron-builder 26. Tailwind runs through
+`@tailwindcss/postcss` without a config file; the theme is in `src/renderer/src/index.css`.
 
 ## First-time setup
 
@@ -58,11 +59,14 @@ The tools write into these folders, all ignored by Git:
 | Folder | Written by |
 | --- | --- |
 | `out/` | `npm run dev` and every build: the compiled app |
-| `dist/` | The `dist:*` scripts: installers, update feed files, the network report |
+| `dist/` | The `dist:*` scripts (installers, update feed files) and the network check (its report) |
 | `dist-check/` | The separate build of the clean-install network check |
 | `packages/icons/dist/`, `resources/plugins/bootstrap/**/dist/` | The workspace builds |
 | `resources/bin/owner` | `scripts/owner.mjs` on macOS |
 | `coverage/`, `playwright-report/`, `test-results/` | The test runs |
+
+Vite keeps the renderer's dependency cache outside the repository, in `kucedr-vite-cache` under the
+system's temporary folder.
 
 ## npm workspaces
 
@@ -96,8 +100,8 @@ How the root scripts treat the workspaces:
 ### Icon package
 
 `packages/icons` holds every icon of the app as a React component: the Lucide outline icons (2,212)
-and 20 icons drawn for Kucedr, in a category of their own named "Bots". The renderer imports them
-from `@kucedr/icons`.
+and 20 icons drawn for Kucedr, in a category named "Bots" that also lists nine Lucide icons. The
+renderer imports them from `@kucedr/icons`.
 
 | File | Purpose |
 | --- | --- |
@@ -175,6 +179,7 @@ What changes the app's behaviour is whether it is packaged, not the mode:
 | A provider named **Fake VPN (development only)** is offered for browser tabs; it opens no connection | It is offered only with `KUCEDR_FAKE_VPN=1` |
 | The pages of the development server allow inline scripts, which React Refresh needs | The pages keep the strict script policy |
 | The app accepts a remote debugging port | The app exits at once when started with one |
+| Screen sharing picks the screen or window with the app's own dialog | On macOS 15 or newer, screen sharing uses the macOS system picker |
 
 The built app can also be started without an installer. It is still an unpackaged app in the sense
 of the table above:
@@ -196,8 +201,9 @@ never touch real chats, keys or settings, and the two can be open at the same ti
 
 The rule is in `src/main/shared/user_data_location.ts`: `KUCEDR_E2E_DATA_ROOT` wins when it is set;
 otherwise the debug folder is used whenever Electron was started with a script path, which is the
-case for every script in the table of run modes, for `npx electron .` and for the test launches.
-When `--user-data-dir` is passed, Electron's profile is that folder as it is.
+case for every script in the table of run modes and for `npx electron .`. When `--user-data-dir` is
+passed, Electron's profile is that folder as it is. The tests and the check scripts set both to a
+temporary folder.
 
 - The first start is a new, empty profile. To start over, delete `~/.kucedr_debug` and the
   `Kucedr_debug` folder.
@@ -216,9 +222,10 @@ When `--user-data-dir` is passed, Electron's profile is that folder as it is.
 
 ## Environment variables
 
-Keep local values in a root `.env` file. Git ignores it, and only a run from source reads it.
-`.env.example` names one variable, `CLIENT_REDIRECT_URL`. Provider keys are not environment
-variables: they are set in the app's settings.
+Keep local values in a root `.env` file. Git ignores it. A run from source reads it at start, a
+build takes only its `SUPABASE_*` values and writes them into the bundle, and a packaged app never
+reads it. `.env.example` names one variable, `CLIENT_REDIRECT_URL`. Provider keys are not
+environment variables: they are set in the app's settings.
 
 | Variable | Read | Effect |
 | --- | --- | --- |
@@ -249,7 +256,7 @@ the main process, and the name, version, author, home page, licence and `links` 
 
 Sign-in to an HTTP MCP server runs between Kucedr and the authorization server that the MCP server
 names. It does not use the account back end. Kucedr listens on a loopback address for the answer,
-and only while a sign-in is open.
+only while a sign-in is open and for at most five minutes.
 
 The port depends on where the OAuth client comes from:
 
@@ -561,8 +568,9 @@ release. Run the narrower scripts only on your own machine.
 
 - App id `com.kucedr.kucedr`, product name `Kucedr`, URL scheme `kucedr`.
 - The package holds `out/`, the production `node_modules` and `THIRD_PARTY_NOTICES.md` in an asar
-  archive, without source maps. The sandbox runtime's binaries, the image library and `node-pty`
-  are unpacked from the archive.
+  archive, without source maps and without the per-platform packages of the Claude Agent SDK
+  (`@anthropic-ai/claude-agent-sdk-*`). The sandbox runtime's binaries, the image library and
+  `node-pty` are unpacked from the archive.
 - The `resources` folder is copied next to the archive, without the plugins' `smoke.mjs` files and
   without `sounds`, which the renderer bundles.
 - Electron fuses: cookie encryption on, the `NODE_OPTIONS` variable ignored, Node's inspect
@@ -580,8 +588,9 @@ lock.
 
 The app's `Info.plist` carries 15 usage descriptions (microphone, camera, local network, the
 Documents, Desktop and Downloads folders and others), for the app itself and for programs that run
-in its terminal and ask through it. [Permissions](PERMISSIONS.md) explains them. The `.pkg`
-upgrades an installed copy in place.
+in its terminal and ask through it; the Italian texts are in `resources/it.lproj/InfoPlist.strings`.
+[Permissions](PERMISSIONS.md) explains them. The app is built with the hardened runtime and the
+entitlements in `resources/entitlements.mac.plist`. The `.pkg` upgrades an installed copy in place.
 
 ### Windows
 
@@ -596,11 +605,12 @@ temporary or user-writable places needs an exception.
 The executable is `kucedr-desktop`. The `.deb` depends on `bubblewrap`, `socat` and `ripgrep`, which
 the command sandbox and the search tools use; the `.rpm` only recommends them.
 
-The command sandbox starts bubblewrap through the wrapper `resources/bwrap`, which the package puts
-under `/opt/Kucedr`, where commands cannot change it. The wrapper keeps the AppArmor profile that
-the package installs for `kucedr-desktop`. The name in that file must stay the `executableName` of
-`electron-builder.json`, and the folder its `productName`. [Permissions](PERMISSIONS.md) describes
-the sandbox.
+When the package has installed its AppArmor profile (`/etc/apparmor.d/kucedr-desktop`), the command
+sandbox starts bubblewrap through the wrapper `resources/bwrap`, which the package puts under
+`/opt/Kucedr`, where commands cannot change it; the wrapper keeps that profile. The profile name in
+the wrapper must stay the `executableName` of `electron-builder.json`, and the folder named in
+`src/main/agent/sandbox/bwrap.ts` its `productName`. [Permissions](PERMISSIONS.md) describes the
+sandbox.
 
 The `.tar.gz` is the fallback where an AppImage cannot be mounted. All portable forms (the macOS
 `.zip`, the Windows portable `.exe`, the AppImage and the `.tar.gz`) keep their data in the user's
@@ -661,7 +671,8 @@ releases.
 - A newer run cancels an older one for the same branch and event, so a cancelled run is not a
   failed test: look at the newest run. A tag run always finishes.
 - The workflow may only read the repository; only the `release` job may write to it. Every action
-  is pinned to a commit. Every job uses Node 24.
+  is pinned to a commit. The jobs that install dependencies (`verify`, `links`, `build`) use
+  Node 24; `prepare` reads the version with the runner's own Node.
 - A manual run takes one input, `network_idle`: the idle minutes of the network check, 30 by
   default.
 
@@ -755,8 +766,8 @@ before the merge into `main`.
 
 The repository also carries settings for coding agents. `AGENTS.md` and `CLAUDE.md` hold their
 working rules. With Claude Code, `.claude/settings.json` commits every file the agent writes or
-edits and runs `git push` when a session stops; with Codex, `.codex/hooks.json` commits after each
-tool use. Know this before you let one of them work in your clone.
+edits and runs `git push` when a session stops; with Codex, `.codex/hooks.json` commits every
+change in the clone after each tool use. Know this before you let one of them work in your clone.
 
 ## Deployment
 
@@ -833,8 +844,8 @@ an AppImage or an installed package. The `build` job of the pipeline makes the s
 check on all three systems and uploads the reports with the installers.
 
 **Third-party notices.** When dependencies changed since the last release, regenerate the notices
-that ship with the app and are linked from **Settings › General** as **Third-Party Notices**, and
-commit the result:
+that ship with the app, and commit the result. **Third-Party Notices** in **Settings › General**
+opens the copy on the `main` branch on GitHub:
 
 ```sh
 npm run notices
@@ -921,9 +932,11 @@ needs Node.js 22 or newer and `curl`, and supports x64 everywhere and arm64 on m
 
 ## Logs and diagnostics
 
-- The main process writes one log file per day to `<data folder>/logs/YYYY-MM-DD.log`, so
-  `~/.kucedr_debug/logs` in a run from source. Files are kept for 30 days.
-- An uncaught error in the main process is logged, then the app quits.
+- The main process writes one log file per day (UTC) to `<data folder>/logs/YYYY-MM-DD.log`, so
+  `~/.kucedr_debug/logs` in a run from source. Files are kept for 30 days. Every 30 seconds it logs
+  its own memory use.
+- An uncaught error or an unhandled promise rejection in the main process is logged, then the app
+  quits.
 - Crash dumps stay on the machine; the crash reporter uploads nothing. The path is printed at
   start.
 - A failure during start-up shows the system dialog **Kucedr could not start** and the app exits
@@ -971,8 +984,10 @@ npm ci
 
 ### A release run fails part of the way
 
-Files are published only after all three platform builds succeeded. Fix the failure and run the
-workflow again for the same tag. Never point an existing release tag at another commit.
+Files are published only after all three platform builds succeeded. When the cause is outside the
+code (a runner or a download), run the failed jobs again, or start the workflow by hand on the same
+tag. When the code must change, raise the version and push a new tag. Never point an existing
+release tag at another commit.
 
 ## Implementation reference
 
