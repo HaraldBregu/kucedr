@@ -211,8 +211,8 @@ the ranges **Until today**, the current year, and last year; it also shows witho
 A signed-in user also sees:
 
 - **Identity**: status, email, and **Account ID**.
-- **Plan & usage**: **Monthly tokens**, **Used this month**, **Remaining**, **Resets**, and the split
-  between Chat, Voice, Transcription, and Images.
+- **Plan & usage**: **Monthly tokens**, **Used this month**, **Remaining**, **Resets**, and the
+  split between Chat, Voice, Transcription, and Images.
 - **Credits**, when packs are on sale or were bought: the **Balance**, the packs with their price
   and a **Buy** button, and past purchases. **Buy** opens the payment page in the browser. Credits
   are used after the monthly tokens and do not expire.
