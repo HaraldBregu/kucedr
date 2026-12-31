@@ -64,11 +64,11 @@ You can also ask the assistant for a bot. It makes up to 20 in one call and asks
 
 | Runs on | How it starts | Who answers |
 | --- | --- | --- |
-| The bot's model | **New chat** › **Model**, a plain task from the assistant or another bot, a background task without an agent. | The bot's **Model** with the bot's own tools. |
-| A coding agent | **New chat** › an agent under **Harness**, the model list under the chat's prompt, `harness` in the assistant's `send`, the **Agent** row of a background task. | The agent, as the bot: it gets the bot's description and memory, keeps its own tools for files and commands, and is offered the app's bot tools beside them. |
+| The bot's model | **New Chat** › **Model**, a plain task from the assistant or another bot, a background task without an agent. | The bot's **Model** with the bot's own tools. |
+| A coding agent | **New Chat** › an agent under **Harness**, the model list under the chat's prompt, `harness` in the assistant's `send`, the **Agent** row of a background task. | The agent, as the bot: it gets the bot's description and memory, keeps its own tools for files and commands, and is offered the app's bot tools beside them. |
 | A terminal | **Start terminal**, `terminal: true` in the assistant's `send`, the bot's own `terminal_open`. | The agent's own program in a terminal, or your shell. |
 
-**New chat** lists only coding agents that are signed in; with none, it starts a chat on the model at once. Coding agents are set up in **Settings › Coding**; see [CODING.md](CODING.md).
+**New Chat** lists only coding agents that are signed in; with none, it starts a chat on the model at once. Coding agents are set up in **Settings › Coding**; see [CODING.md](CODING.md).
 
 A chat on a coding agent shows that agent's switches under the prompt, where the agent and its model have them: **Auto** (change files and run commands without asking), **Plan**, **Goal**, **Fast**, **Worktree**, **Ultra** and **Retries** (1, 3, 6, 10 or 20). Without **Auto** set in the chat, the permissions from **Settings › Coding** apply. Each change counts from the chat's next turn.
 
@@ -90,7 +90,7 @@ How terminals look, what a program reports and how its permissions are set is in
 
 ## The Enabled switch
 
-Switched off, a bot starts none of its tasks, takes no messages and no work, and what it works on stops. Its row shows **Disabled**, and **New chat** and **Start terminal** are gone. Its chats and settings still open. Writing in one of its chats is refused with "This bot is disabled. Enable it in its settings first." A board note cannot mention it, and a task from another user's bot is answered "That bot is disabled by its owner."
+Switched off, a bot starts none of its tasks, takes no messages and no work, and what it works on stops. Its row shows **Disabled**, and **New Chat** and **Start terminal** are gone. Its chats and settings still open. Writing in one of its chats is refused with "This bot is disabled. Enable it in its settings first." A board note cannot mention it, and a task from another user's bot is answered "That bot is disabled by its owner."
 
 The assistant can switch a bot on or off with `update`. It asks first, and it is told to switch a bot on only when you ask.
 
@@ -223,7 +223,7 @@ The board shows in two places, both the same list, newest first, read again ever
 
 - **Sidebar.** The **Bots** section lists the workspace's bots. A click opens the chat that waits for you, else the latest chat, else a new one. With more than 10 bots it has a search field and **Sort**: **Date created**, **Latest activity** or **Name**. The rest of the sidebar is in [ui/HOME.md](ui/HOME.md).
 - **Routes.** A bot's chat is at `/bots/<bot id>/<session id>`. Back and forward go from chat to chat.
-- **Bot panel.** The right sidebar of a bot's chat: **Needs you**, **Chats** and the bot's settings. It is 384 px wide, resizable from 240 to 640 px, and **Toggle bot sidebar** hides it. **New chat** and **Start terminal** sit above the chat list.
+- **Bot panel.** The right sidebar of a bot's chat: **Needs you**, **Chats** and the bot's settings. It is 384 px wide, resizable from 240 to 640 px, and **Toggle bot sidebar** hides it. **New Chat** and **Start terminal** sit above the chat list.
 - **Bot cards.** When you ask the assistant for your bots or for one bot, its reply shows them as cards: one bot as a large card with its description, model and background tasks, several as a grid. A click opens the bot's chat, a right-click its menu. Chats on a coding agent and chats from a chat app show no cards.
 - **Hover links.** In a bot's chat that names files, library items or web links, a thin mark shows at the right edge. Moving the pointer within 32 px of that edge opens a panel with **Items**, **Library** and **Links**.
 
