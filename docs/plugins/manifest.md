@@ -106,12 +106,13 @@ Provider fields are accepted as `unknown` here and validated later by `validateP
 
 1. `manifest.json` exists and is valid JSON.
 2. Schema passes; issues are joined as `path: message`.
-3. Folder name equals `id`. A staged install compares with the catalog id instead, or skips the check when it did not come from the catalog.
-4. `minAppVersion` ≤ app version.
+3. Folder name equals `id`. A staged install, whose folder has a temporary name, compares with the catalogue id instead.
+4. `minAppVersion` ≤ app version (`Requires Kucedr <version> or newer.`).
 5. No symbolic links anywhere in the folder — **user plugins only**. Bundled plugins skip this because their script workspaces can contain npm `.bin` links.
 6. `icon` / `iconDark` exist under `assets/` and are ≤ 256 KB.
 7. `models/` is read (see [providers.md](providers.md)).
 8. The provider is built from manifest + `models/` + `services/` + remote `mcp/` and validated.
-9. Contribution ids are computed; at least one must exist.
+9. Only a bundled plugin may use `"authentication": "account"`, on the provider or on a model. A user plugin that does is refused.
+10. Contribution ids are computed; at least one must exist.
 
 Per-contribution validation (apps, MCP, scripts, skills, themes, channels) runs only at install time, in `validatePluginContents()`. See [install.md](install.md).
