@@ -125,7 +125,7 @@ The assistant can open pages and act on them in this pane; a colored border show
 
 ## Terminal
 
-⌃` (Ctrl+` on Windows and Linux), or **Terminal** in the `/` menu, opens the terminal in the place of the chat, in the folder of the workspace. **Terminal sessions** in the sidebar lists its shells and starts new ones (**New Terminal**, or **New Terminal on Another Shell**). A terminal splits into panes and has **Find**, **Recent Commands**, and links to files and web pages. **Ask in Chat** on a command hands the command and its output to the chat, and **Dictate** (⌘⇧M or Ctrl+Shift+M) types what you say. Its shells keep running while the terminal is hidden. At most 32 terminals can be open in the app, those of bots included. See [Terminal](TERMINAL.md).
+`` ⌃` `` (`` Ctrl+` `` on Windows and Linux), or **Terminal** in the `/` menu, opens the terminal in the place of the chat, in the folder of the workspace. **Terminal sessions** in the sidebar lists its shells and starts new ones (**New Terminal**, or **New Terminal on Another Shell**). A terminal splits into panes and has **Find**, **Recent Commands**, and links to files and web pages. **Ask in Chat** on a command hands the command and its output to the chat, and **Dictate** (⌘⇧M or Ctrl+Shift+M) types what you say. Its shells keep running while the terminal is hidden. At most 32 terminals can be open in the app, those of bots included. See [Terminal](TERMINAL.md).
 
 ## Coding agents and git
 
