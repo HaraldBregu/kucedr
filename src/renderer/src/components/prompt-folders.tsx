@@ -65,6 +65,7 @@ function PromptFolders({
 						walk(entry.children ?? []);
 					});
 				walk(entries);
+				list.sort((a, b) => a.split('/').length - b.split('/').length);
 				if (current) setFolders(list);
 			})
 			.catch(() => undefined);
