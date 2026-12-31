@@ -202,7 +202,7 @@ The program is the user's own installation with the user's own sign-in. Kucedr s
 
 Under the prompt of a main chat and of a bot's chat, beside the folder button, a button shows the git branch of the folder the chat works in. It appears when that folder lies in a git repository, whether a model or a coding agent answers. A repository that spans the home folder or Kucedr's data is not used. A background task's chat shows the same button for reading only.
 
-The button shows the branch name, or the commit's short id, or **No branch**, then `●` with the number of changed files, `↑` with the commits to push and `↓` with the commits to pull. It reloads when the window gets the focus, when it opens and after each action, but not while a reply runs.
+The button shows the branch name, or the commit's short id, or **No branch**, then `●` with the number of changed files, `↑` with the commits to push and `↓` with the commits to pull. It reloads when the window gets the focus, when the popover opens, when a reply ends and after each action.
 
 The popover shows the repository's name, the branch and what it follows, the last commit, and the branch's pull request with its state (**Open**, **Draft**, **Merged**, **Closed**) and its checks. The pull request is asked from the user's own `gh` program and is missing without `gh`, a sign-in or a pull request. Below are the changed files (the first 100), the commits to push and to pull (the first 50 each), and the actions.
 
