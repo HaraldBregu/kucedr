@@ -162,7 +162,7 @@ The Bootstrap plugin ships one log hook per hook point, in `resources/plugins/bo
 | Post-model log (`post-model-log`) | `POST_MODEL_TURN` | `post-model-turn-YYYY-MM-DD.jsonl` | The model, usage, timings, the reply text and the names of the tool calls |
 
 - Each event is appended as one JSON line to the day's file in the chosen folder: the event without its `settings`, with a `time` field in front. The day in the file name is the UTC date.
-- A leading `~` in **Directory** stands for the home folder. The folder is created when it is missing.
+- A leading `~` in **Directory** stands for the home folder. Give an absolute folder: a relative one is read from the script's own folder. The folder is created when it is missing.
 - The files are never rotated, shortened or deleted by Kucedr, and they are plain text. The tool logs hold full inputs and outputs and the post-model log holds full reply texts, so keep the folder as private as the chats themselves.
 - The folders the settings suggest, `~/.kucedr/logs/tools` and `~/.kucedr/logs/models`, lie inside Kucedr's data folder. A [backup](BACKUP.md) never includes the `logs` folder.
 
