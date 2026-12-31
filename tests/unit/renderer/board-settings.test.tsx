@@ -43,10 +43,10 @@ it('shows who left a note and what each bot named on it did', async () => {
 	]);
 	show();
 	await screen.findByText('Note 1');
-	expect(screen.getByText(`From Bob, ${new Date('2026-12-29T10:00:00.000Z').toLocaleString()}`)).toBeInTheDocument();
-	expect(row('Ada')).toHaveTextContent('AdaThe invoice is sent.Done');
-	expect(row('Deleted bot')).toHaveTextContent('Deleted botNot for me.Skipped');
-	expect(row('Bob')).toHaveTextContent(/^BobWaiting$/);
+	expect(screen.getByText(`Written by Bob, ${new Date('2026-12-29T10:00:00.000Z').toLocaleString()}`)).toBeInTheDocument();
+	expect(row('@Ada')).toHaveTextContent('@AdaThe invoice is sent.Done');
+	expect(row('@Deleted bot')).toHaveTextContent('@Deleted botNot for me.Skipped');
+	expect(row('@Bob')).toHaveTextContent(/^@BobWaiting$/);
 });
 
 it('deletes the note picked and no other', async () => {
@@ -54,7 +54,7 @@ it('deletes the note picked and no other', async () => {
 	bots.board.mockResolvedValue([note('1'), note('2')]);
 	show();
 	await screen.findByText('Note 2');
-	expect(screen.getAllByText(/^From Main assistant, /)).toHaveLength(2);
+	expect(screen.getAllByText(/^Written by Main assistant, /)).toHaveLength(2);
 	bots.board.mockResolvedValue([note('1')]);
 	await user.click(within(row('Note 2')).getByRole('button', { name: 'Delete note' }));
 	await waitFor(() => expect(screen.queryByText('Note 2')).not.toBeInTheDocument());
@@ -67,13 +67,13 @@ it('follows the bots while it is open, and keeps the notes when one read fails',
 	bots.board.mockResolvedValue([note('1')]);
 	const { unmount } = show();
 	await act(async () => undefined);
-	expect(row('Ada')).toHaveTextContent('AdaWaiting');
+	expect(row('@Ada')).toHaveTextContent('@AdaWaiting');
 	bots.board.mockRejectedValueOnce(new Error('busy'));
 	await act(() => jest.advanceTimersByTimeAsync(5000));
-	expect(row('Ada')).toHaveTextContent('AdaWaiting');
+	expect(row('@Ada')).toHaveTextContent('@AdaWaiting');
 	bots.board.mockResolvedValue([note('1', { reads: { ada: { state: 'working', at: '2026-12-29T10:01:00.000Z' } } })]);
 	await act(() => jest.advanceTimersByTimeAsync(5000));
-	expect(row('Ada')).toHaveTextContent('AdaWorking');
+	expect(row('@Ada')).toHaveTextContent('@AdaWorking');
 	unmount();
 	bots.board.mockClear();
 	await jest.advanceTimersByTimeAsync(20_000);

@@ -5,7 +5,7 @@ import { BotEdit } from '../../../src/renderer/src/pages/home/bots/Edit';
 import { BOT_TOOL_GROUPS } from '../../../src/renderer/src/pages/home/bots/tools';
 import { loadCatalog } from '../../../src/renderer/src/lib/providers';
 import { mergeTasks } from '../../../src/shared/bot_tasks';
-import { BOT_DEFAULT_TOOLS, BOT_TOOL_IDS } from '../../../src/shared/bot_tools';
+import { BOT_ALWAYS_TOOLS, BOT_DEFAULT_TOOLS, BOT_TOOL_IDS } from '../../../src/shared/bot_tools';
 import type { Bot, BotTask } from '../../../src/shared/bot';
 
 jest.mock('../../../src/renderer/src/components/app/bots/images', () => ({ IMAGES: { fox: 'fox.png', owl: 'owl.png' } }));
@@ -230,7 +230,7 @@ describe('a bot in the sidebar', () => {
 		await user.click(item('Click page element'));
 		await user.click(item('Execute command'));
 		await settle(400);
-		expect(saved().input.tools).toEqual(['read', 'process_poll', 'web_browser_click', 'web_browser_snapshot']);
+		expect(saved().input.tools).toEqual(['read', 'process_poll', ...BOT_ALWAYS_TOOLS, 'web_browser_click', 'web_browser_snapshot']);
 		expect(saved().input.toolsAsk).toEqual(['read']);
 		expect([...saved().fields].sort()).toEqual(['tools', 'toolsAsk']);
 		await user.keyboard('{Escape}');
@@ -381,7 +381,7 @@ describe('the background tasks of a bot', () => {
 
 	it('are added one at a time, each only once it says what to do', async () => {
 		await show({ bot: bot({ tasks: [news] }), inline: true });
-		await page('Add a background task');
+		await user.click(screen.getAllByRole('button', { name: 'Add a background task' })[0]);
 		expect(screen.getByRole('button', { name: 'Add task' })).toBeDisabled();
 		type('What to do', 'Water the plants');
 		await settle(1000);
@@ -550,7 +550,7 @@ describe('the background tasks of a bot', () => {
 		await settle(400);
 		expect(saved().input.tasks).toEqual([inbox, { id: 'brief', text: 'Write the brief' }, other]);
 		await user.click(screen.getByText('Write the brief'));
-		expect(screen.getByRole('button', { name: 'By hand' })).toHaveAttribute('aria-pressed', 'true');
+		expect(screen.getByText('It runs only when you or the assistant start it.')).toBeInTheDocument();
 	});
 
 	it('are no longer paused once started by hand, also when they get a schedule again', async () => {
@@ -558,7 +558,7 @@ describe('the background tasks of a bot', () => {
 			bot({ ...input, id, tasks: input.tasks!.map(({ paused, ...item }) => ({ ...item, ...(paused && item.trigger ? { paused } : {}) })) })
 		);
 		await show({ bot: bot({ tasks: [{ ...news, paused: true }] }), inline: true, page: { task: 'news' } });
-		await user.click(screen.getByRole('button', { name: 'By hand' }));
+		await user.click(screen.getByRole('button', { name: 'Remove trigger: Time' }));
 		await settle(400);
 		await user.click(screen.getByRole('button', { name: 'Time' }));
 		await settle(400);
@@ -602,7 +602,7 @@ describe('the bot dialog', () => {
 		await page('Create');
 		await settle();
 		const [input] = bots.create.mock.calls[0];
-		expect(input).toMatchObject({ name: 'Adam copy', detail: 'Developer', disabled: true, tools: ['read'], tasks: [{ text: 'Read the news', trigger: { kind: 'webhook' } }] });
+		expect(input).toMatchObject({ name: 'Adam copy', detail: 'Developer', disabled: true, tools: ['read', ...BOT_ALWAYS_TOOLS], tasks: [{ text: 'Read the news', trigger: { kind: 'webhook' } }] });
 		expect(input.tasks[0].id).not.toBe('news');
 		expect(bots.update).not.toHaveBeenCalled();
 	});

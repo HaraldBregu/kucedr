@@ -117,8 +117,8 @@ describe('the bots of every workspace', () => {
 			{ bot: bot('Cleo'), chats: [chat('old', { lastMessageAtMs: 90, archived: true, needs: 'May I write?' }), chat('c', { lastMessageAtMs: 9 })] },
 		]);
 		const names = (group: string): (string | null)[] => within(screen.getByRole('region', { name: group })).getAllByRole('listitem').map((item) => item.querySelector('.font-medium')!.textContent);
-		expect(names('Personal')).toEqual(['Cleo', 'Ada']);
-		expect(names('Work')).toEqual(['Bea']);
+		expect(names('Personal')).toEqual(['Agent white board', 'Cleo', 'Ada']);
+		expect(names('Work')).toEqual(['Agent white board', 'Bea']);
 		expect(list().queryByTitle('May I write?')).not.toBeInTheDocument();
 	});
 

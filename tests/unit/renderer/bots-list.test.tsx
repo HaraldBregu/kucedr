@@ -170,7 +170,8 @@ it('deletes a bot only once the user confirms', async () => {
 	expect(api.remove).not.toHaveBeenCalled();
 
 	await pick('Brunel', 'delete');
-	await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete' }));
+	await userEvent.type(within(await screen.findByRole('dialog')).getByRole('textbox'), 'Brunel');
+	await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }));
 	await waitFor(() => expect(api.remove).toHaveBeenCalledWith('brunel'));
 });
 

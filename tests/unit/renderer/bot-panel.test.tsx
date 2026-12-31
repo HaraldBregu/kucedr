@@ -319,6 +319,7 @@ it('deletes the bot only once confirmed', async () => {
 	expect(bots.remove).not.toHaveBeenCalled();
 	bots.remove.mockRejectedValue(new Error('no'));
 	await userEvent.click(panel().getByRole('button', { name: 'Delete bot' }));
+	await userEvent.type(within(await screen.findByRole('dialog')).getByRole('textbox'), 'Ada');
 	await confirmed('Delete');
 	expect(bots.remove.mock.calls).toEqual([['ada']]);
 	expect(panel().getByRole('alert')).toHaveTextContent('The bot could not be deleted.');
