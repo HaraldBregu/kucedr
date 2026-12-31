@@ -35,7 +35,7 @@ How plugins are installed, enabled and removed is in [Plugins](PLUGINS.md) and [
 | Command menu, category **Apps** | One entry per app, with its icon and description. |
 | A plugin's page in **Settings › Plugins**, section **Apps** | Links to the app's page. |
 
-The **Apps** group of the slash menu also lists **Browser** and **Terminal**. Those are parts of Kucedr, not apps.
+The **Apps** group of the slash menu also lists **Browser** and, outside the bots window, **Terminal**. Those are parts of Kucedr, not apps.
 
 Opening an app whose window is already open brings that window to the front. There is one window per app.
 
