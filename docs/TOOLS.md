@@ -310,8 +310,6 @@ Which tools a bot has, **Ask first**, and what a bot may do alone are in [BOTS.m
 - **Nothing is preloaded from the text of a message.** The start set depends only on the run, which keeps the tool list stable from call to call.
 - **The start set is a list in code,** `CORE_TOOL_IDS`, not a flag on each tool. Only MCP tools carry a flag (`upfront`).
 - **Voice has a fixed list** and no `tool_search`.
-- **An MCP server's `readOnlyHint` does not make its tool read-only for the app.** It changes what kind of call the tool counts as, nothing else.
-
 ## Implementation reference
 
 | Path | What it holds |
