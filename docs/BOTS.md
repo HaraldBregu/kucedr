@@ -272,7 +272,7 @@ Quitting while bots or the assistant work asks "Agents still working" with their
 
 At the next start bots go on where they left off, except for their work in terminals after **Quit anyway**. A chat that was cut off is told "The app closed while you were working here. Continue where you left off." Work cut off by a crash is started again at most 3 times in a row, each within an hour of the last; after that it is ended as failed. A quit does not count as a crash. When the app's encrypted data cannot be read at a start, because the system does not hand out its key, triggers start no task and open work waits for the next start.
 
-Coding agents and terminals of bots run in the agents daemon, a process of its own that outlives the app. It is described in [TERMINAL.md](TERMINAL.md).
+On macOS and Linux the turns of coding agents and the terminals of bots run in the agents daemon, a process of its own that goes on when the app quits, crashes or updates. Windows has no daemon. What it keeps and its limits are in [TERMINAL.md](TERMINAL.md).
 
 ## Bot network
 
