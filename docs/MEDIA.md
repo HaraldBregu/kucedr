@@ -131,9 +131,9 @@ When a tool needs approval, the assistant asks aloud and the approval card appea
 
 Without a saved choice a conversation uses the default provider for voice models, then the model the plugin marks as default, else the first one. The provider needs a key. A voice selector appears on `/settings/voice/model` only for a model that lists its voices; a saved voice that the model no longer lists falls back to the model's default, else to the first one.
 
-The app speaks six voice protocols: `realtime`, `realtime-flat`, `realtime-beta`, `live`, `bidi` and `agent`. Sound travels as 16-bit PCM at 24,000 Hz, mono, in both directions. The provider's side decides when your turn is over; where the app sets the pause it is 1.2 seconds (`realtime`, `realtime-flat`, `live`) or 0.8 seconds (`realtime-beta`).
+The app speaks six voice protocols: `realtime`, `realtime-flat`, `realtime-beta`, `live`, `bidi` and `agent`. It captures and plays 16-bit PCM sound at 24,000 Hz, mono. The provider's side decides when your turn is over; where the app sets the pause it is 1.2 seconds (`realtime`, `realtime-flat`, `live`) or 0.8 seconds (`realtime-beta`).
 
-With a voice model of the Kucedr account, the account's server issues a short-lived key, the sound then goes straight to the model provider (OpenAI), and the app reports the usage of each answer back to the account; see [CLOUD.md](CLOUD.md). For every provider with a price list the app computes a cost in US dollars from the text, audio and image tokens of each answer, cached ones priced apart, and stores it with the conversation.
+With a voice model of the Kucedr account, the account's server issues a short-lived key, the sound then goes straight to the model provider (OpenAI), and the app reports the usage of each answer back to the account; see [CLOUD.md](CLOUD.md). For a model with a price list the app computes a cost in US dollars from the text, audio and image tokens the provider reports for each answer, cached ones priced apart, and stores it with the conversation.
 
 ## Read aloud
 
