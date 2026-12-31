@@ -63,7 +63,7 @@ The optional top-level `mode` of the app's `manifest.json` (or `kucedr.mode` in 
 
 ### Inside the main window (extension mode)
 
-Home shows the app in place of the chat, under a header with the app's title and a close button. While it is open, the app is also listed in the home sidebar. Opened from another page, Kucedr goes to `/home` first.
+Home shows the app in place of the chat, under a header with the app's title and a close button. While it is open, the app is also listed in the home sidebar. Opened from a page that shows no chat, Kucedr goes to `/home` first.
 
 The app runs in a frame with `sandbox="allow-scripts allow-downloads"`, loaded from `kucedr-app://<id>/<entry>`. Its files are served with this content policy:
 
