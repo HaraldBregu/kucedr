@@ -279,6 +279,8 @@ What a restore does:
   folder is gone; the folder is created again.
 - It never writes into the protected parts of the app data folder listed above, through a symbolic
   link, or to anything named `.kucedr-recovery`.
+- On macOS and Linux each stored object carries the file's permissions, and the restore sets them
+  again, never with write access for the group or for others.
 - When **Encrypt data on this device** is on, the restored files are encrypted on disk again
   afterwards.
 
