@@ -1,7 +1,8 @@
 # 19. Voice
 
 Part of the [Roadmap](README.md). Status: 19.1 and 19.2 built (checked 2026-11-25); 19.5 built
-2026-11-28 and 19.3 and 19.4 built 2026-12-09, none of them run live.
+2026-11-28 and 19.3 and 19.4 built 2026-12-09, none of them run live. States read in code
+2026-12-31: 19.1 holds for the voice panel only.
 
 ## What exists today
 
