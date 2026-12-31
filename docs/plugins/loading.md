@@ -80,7 +80,7 @@ Each consumer resolves duplicate ids itself:
 
 | Kind | Rule |
 |---|---|
-| Apps | A user-installed app in `~/.kucedr/apps` wins, then debug apps, then plugin apps: bundled plugins first, then user plugins by install date. |
+| Apps | Bundled plugins first, then user plugins by install date; the first plugin to use an app id keeps it. Install refuses a plugin whose app id another plugin already provides. |
 | MCP | First server per id across roots; the user root `~/.kucedr/mcp/servers` comes first. Duplicates inside one root are an error. |
 | Skills | User (`~/.kucedr/skills`) → plugins; later ones are shadowed with a `duplicate-name` warning. Skills of external sources keep an id of their own, so they are not shadowed. |
 | Scripts | Bundled plugins claim script names first, then user plugins in id order; later ones log a warning. |
