@@ -26,7 +26,7 @@ Kucedr posts one message on `process.parentPort`:
 {
 	"operation": "upload",
 	"provider": { "apiKey": "..." },
-	"indexName": "knowledge",
+	"indexName": "kucedr",
 	"generation": "kucedr-<uuid>",
 	"dimensions": 1536,
 	"records": [{ "id": "...", "path": "...", "text": "...", "vector": [0.1] }]
