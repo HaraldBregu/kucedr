@@ -130,7 +130,7 @@ New records alone do not renew the copy. When other chats saved records after th
 
 | Where | What it gets |
 | --- | --- |
-| Voice conversation | At the start, up to 6 Profile and Preferences records plus the records that match the last 10 messages, 12 records and 4,000 characters at most, as reference data. The same lookup runs for each spoken turn and is dropped when it takes longer than 1.5 seconds. No `memory` tool. See [MEDIA.md](MEDIA.md). |
+| Voice conversation | At the start, up to 6 Profile and Preferences records plus the records that match the last 10 messages, 12 records and 4,000 characters at most, as reference data. Some voice services also get this lookup for each spoken turn; it is dropped when it takes longer than 1.5 seconds. No `memory` tool. See [MEDIA.md](MEDIA.md). |
 | Chat answered by a coding agent | The same selection as a model's chat, plus up to 12 summaries that share words with the user's message, ahead of the chat's first message. No `memory` tool. See [CODING.md](CODING.md). |
 | Background task, subagent | No memory and no `memory` tool |
 | Anonymous chat | No memory and no `memory` tool |
