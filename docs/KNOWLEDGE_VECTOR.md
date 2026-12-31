@@ -65,7 +65,7 @@ before and after the upload rather than between batches; cancelling kills the ch
 
 ```
 Scripts → Vector DB ──database.saveKey──▶ providers/vector.json (encrypted)
-Knowledge → Storage ──saveDatabaseConfiguration──▶ rag_store (databaseId = script name)
+Knowledge → Storage ──agent.ragSaveConfiguration──▶ rag_store (databaseId = script name)
 rag_index ──▶ mirror ──▶ database/fork ──utilityProcess──▶ vector-db ──▶ Pinecone
 search ──▶ local SQLite
 ```
