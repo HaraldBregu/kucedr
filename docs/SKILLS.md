@@ -153,7 +153,7 @@ Chats of the assistant can load every skill that works in Kucedr's own agent. Bo
 | Channel of the assistant | The channel's settings, section **Tools**, row **Skills** | Every skill | No skill tool |
 
 - Picks are by name. The pickers offer the valid skills that load in Kucedr's own agent, one per name.
-- **Bots.** Whatever a bot does on a model (its chats, its own background tasks, its channel) runs with these skills. The skill tool comes by itself and is not in the bot's tool list. The `bot` tool refuses a name that is no skill. A bot record without a `skills` field has every skill. See [BOTS.md](BOTS.md).
+- **Bots.** Whatever a bot does on a model (its chats, its own background tasks, its channel) runs with these skills. The skill tool comes by itself and is not in the bot's tool list. The `bot` tool refuses a name that is no skill. A bot record without a `skills` field has every skill, unless the same record has the skill tool switched off. See [BOTS.md](BOTS.md).
 - **Tasks.** A task record without a `skills` field has every skill when its tools include `skill`, and its page then shows **Every skill.** When the assistant changes a task's skills, the task waits for your approval again. Names are not checked against the installed skills. See [TASKS.md](TASKS.md).
 - **Channels.** A channel added for a bot has no pick of its own: the bot answers there with its own skills. See [CHANNELS.md](CHANNELS.md).
 - These picks apply when a model answers. On a coding agent they narrow nothing, see the next section.
