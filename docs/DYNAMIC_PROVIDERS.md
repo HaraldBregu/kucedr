@@ -161,9 +161,9 @@ The tables below say what each id calls. Paths are relative to the base URL unle
 | `text-to-speech`, `text-to-dialogue` | `tts_voice.ts` | POST to `text-to-speech/<voice id>` or to `text-to-dialogue`, key in `xi-api-key`. |
 | `text-to-dialogue-stream` | `tts_voice.ts`, `dialogue.ts` | A socket at `text-to-dialogue/stream-input`. It gives up after 60 seconds without data. |
 | `tts` | `tts_plain.ts` | POST to `tts`. |
-| `tts-bytes`, `tts-bytes-2026-08-14` | `tts_bytes.ts` | POST to `tts/bytes` with a version header. The dated id sends the newer version and the voice as a plain id. |
+| `tts-bytes`, `tts-bytes-2026-08-14` | `tts_bytes.ts` | POST to `tts/bytes` with a version header. The dated id sends the version in its name and the voice as a plain id. |
 | `speak` | `tts_speak.ts` | POST to `speak`, `Token` authorization. |
-| `generate-content`, `generate-content-voice` | `tts_content.ts` | POST to `models/<model>:generateContent`, key in `x-goog-api-key`. The second id adds the fields of the provider's newer speech models. |
+| `generate-content`, `generate-content-voice` | `tts_content.ts` | POST to `models/<model>:generateContent`, key in `x-goog-api-key`. The first id names the voice in `prebuiltVoiceConfig`, the second in `voice`, and the second can add `speech_metadata`. |
 | `t2a` | `tts_t2a.ts` | POST to `t2a_v2`. |
 | `jobs` | `tts_jobs.ts` | A media job at `metadata.endpoint`, which is required. |
 | `speech-synthesizer` | `tts_synthesizer.ts` | POST to `/api/v1/services/audio/tts/SpeechSynthesizer`, then a download of the audio. |
