@@ -93,7 +93,7 @@ Escape closes it. Its groups, in order:
 | **Skills** | The skills the chat may use. An entry puts `/skill <id>` in the prompt; an active skill is checked and puts `/skill off <id>`. Not with a coding agent. |
 | **Tasks** | `/task_list`, `/create_task`, and `/delete_task`, which become a sentence for the agent when they are sent. Not with a coding agent. |
 | **Apps** | The installed apps, **Browser**, and **Terminal**. |
-| **Settings** | The pages `/settings/general`, `/settings/cloud`, `/settings/models`, and `/settings/plugins`; on macOS also **Sidebar translucency**. |
+| **Settings** | **Models**, **General**, **Cloud**, and **Plugins**, which open those pages of Settings; on macOS also **Sidebar translucency**. |
 | **Theme** | **Default** and the themes of the enabled plugins. Moving to a theme with the arrow keys previews it. |
 | **Files** | **Upload files**. For a model that takes no files it is disabled and reads **This model doesn't accept files.** |
 
