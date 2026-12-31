@@ -196,7 +196,8 @@ Every bot has six functions for the other bots: `bot_list`, `bot_show`, `bot_sen
 - **Depth.** Work is handed on at most twice in a row. The last bot in that row hands nothing on and opens no terminal.
 - **Questions.** A bot that cannot go on asks whoever handed it the task with `caller` and ends its turn. The job then waits, and the answer comes with a `send` into the same session.
 - **Coding agents.** When a coding agent asks for a permission or has a question in a task a bot handed over, the request goes to that bot, which answers with `bot_answer`. Up to 1,000 characters of the request are shown. A permission is yours to give: the bot passes it up until a chat with you has put it to you. A question for a key or a password is declined. In a task the assistant handed over from the app, the request waits in the app.
-- **Triggers.** A background task can start when another bot ends a piece of work or another task starts or ends. A bot or task is never started by work it led to itself.
+- **Triggers.** A background task can start when another bot ends a piece of work or another task starts or ends. It gets the first 4,000 characters of that bot's last reply. A bot or task is never started by work it led to itself.
+- **Commands left running.** When a command that a bot left running in the background ends, its chat is told, at most 20 times in a row.
 
 The app adds no words of its own to what one agent sends another.
 
