@@ -43,11 +43,16 @@ const latest = (item: BotChats): number => {
 // The bots of every workspace, grouped by workspace, the one talked to last first in each.
 export function List({
 	selected,
+	board,
 	onSelect,
+	onBoard,
 	onLoaded,
 }: {
 	readonly selected?: string;
+	// The workspace whose board is open.
+	readonly board?: string;
 	readonly onSelect: (bot: Bot, sessionId: string) => void;
+	readonly onBoard: (workspace: string) => void;
 	readonly onLoaded: (list: BotChats[]) => void;
 }): ReactElement {
 	const { t } = useTranslation();
