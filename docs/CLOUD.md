@@ -210,7 +210,7 @@ section only.
 
 | Place | What it shows |
 | --- | --- |
-| Sidebar footer, button **Kucedr usage** | Signed in only. The tooltip shows the percentage left, "{{remaining}} of {{total}} tokens left", the tokens in credits and the reset date. A click opens **Settings › Account** |
+| Sidebar footer, button **Kucedr usage** | Signed in only. The tooltip shows the percentage left, "{{remaining}} of {{total}} tokens left", the tokens in credits when there are any, and the reset date. A click opens **Settings › Account** |
 | Under the prompt of a chat and of a bot chat | "{{amount}} Kucedr tokens", when the chat used a Kucedr model |
 | Background tasks | The same figure at the end of a task's spend text, in the task lists, the task details and the Activity bell |
 | **Settings › Usage** (`/settings/usage`) | Model cost in US dollars for every provider, not only Kucedr; see [Settings](ui/SETTINGS.md) |
