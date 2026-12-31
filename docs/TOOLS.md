@@ -187,7 +187,7 @@ All four work on UTF-8 text files. A relative path starts at the workspace's fil
 **In a chat with a window** it drives the browser pane beside the chat ([BROWSER.md](BROWSER.md)).
 
 - `snapshot` returns the page title, its text (4,000 characters unless `maxChars` says otherwise) and up to 200 interactive elements with refs such as `e12`, those on screen first. Other actions use the refs.
-- `open` takes `route`: `direct`, `private`, `proxy`, `vpn` or `tor` ([BROWSER_ROUTES.md](BROWSER_ROUTES.md)). A Tor tab asks first. A workspace holds at most 50 tabs.
+- `open` takes `route`: `direct`, `private`, `proxy`, `vpn` or `tor` ([BROWSER_ROUTES.md](BROWSER_ROUTES.md)). A Tor tab asks first.
 - Without `targetId` an action goes to the tab the reply last used, else the tab on screen, else the chat's last tab. `close` and `stop` close only tabs the assistant opened in this chat.
 - `screenshot` (viewport, `fullPage` or one `ref`), `pdf` and `archive` (MHTML) save a file and a record `<file>.json` with address, title, time, route and SHA-256. The default folder is the workspace's library.
 - `console` returns the last 50 messages by default, out of 100 kept per tab.
