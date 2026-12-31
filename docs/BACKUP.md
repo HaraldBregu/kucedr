@@ -231,8 +231,8 @@ bucket, named `.kucedr-backup~` and the folder's place, for example
 `.kucedr-backup~Documents~1a2b3c4d`. It tells a later run whether the stored objects were made
 with the current passphrase.
 
-What encryption does not hide: object names still show folder and file names, and object sizes
-show file sizes.
+What encryption does not hide: object names still show folder and file names, object sizes show
+file sizes, and on macOS and Linux each object carries the file's permissions in readable metadata.
 
 On record: on 2026-11-28 the script's backup and restore were run against a minimal local S3
 server. Every stored object started with `"\0kbackup"`, held no readable content and was 52 bytes
