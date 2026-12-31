@@ -28,7 +28,7 @@ The run context, the MCP servers and memory are part of the system prompt. They 
 
 - The run context is taken once at the start of a run: the root folder with its top-level names, the date, the knowledge card, the built-in tools that wait to be loaded, a line about newer memory, and the engine's note about running commands, tasks and bots.
 - The date has no time of day. The model reads the clock with a tool when the time matters.
-- Within a run the run context does not change. Between two runs it changes only when one of its inputs did, for example a new top-level file or the next day.
+- Within a run the run context does not change. Between two runs it changes only when one of its inputs did, for example a new top-level file, the next day, or a built-in tool loaded in the run before, which then leaves the list of tools that wait to be loaded.
 - Notes that arise during a run, such as the warning near a limit or the demand for a final answer, are added after everything else.
 - Chats stored by earlier versions hold run contexts as internal user messages. They are left out when the chat is read.
 
