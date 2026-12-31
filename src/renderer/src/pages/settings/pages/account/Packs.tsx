@@ -31,7 +31,7 @@ export function Packs({ packs, opening, onBuy }: PacksProps): React.JSX.Element 
 				{packs.map(({ id, credits, amount, currency }, index) => (
 					<label
 						key={id}
-						className="flex min-h-13 cursor-pointer items-center gap-3 px-4 py-2 transition-colors hover:bg-muted/40 has-checked:bg-muted has-focus-visible:ring-2 has-focus-visible:ring-ring has-focus-visible:ring-inset"
+						className="flex min-h-13 cursor-pointer items-center gap-3 px-4 py-2 transition-colors hover:bg-foreground/3 has-checked:bg-foreground/5"
 					>
 						<input
 							type="radio"
@@ -39,12 +39,12 @@ export function Packs({ packs, opening, onBuy }: PacksProps): React.JSX.Element 
 							value={id}
 							checked={id === pack.id}
 							onChange={() => setPicked(id)}
-							className="size-4 shrink-0 accent-primary outline-none"
+							className="size-4 shrink-0 accent-primary"
 						/>
 						<span className="grid min-w-0 flex-1 gap-0.5">
 							<span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-13 font-medium leading-4 tabular-nums">
 								{t('settings.account.credits.tokens', { tokens: credits.toLocaleString(), defaultValue: '{{tokens}} tokens' })}
-								{rates[index] === best ? <Badge>{t('settings.account.credits.best', 'Best value')}</Badge> : null}
+								{rates[index] === best ? <Badge variant="outline">{t('settings.account.credits.best', 'Best value')}</Badge> : null}
 							</span>
 							<span className="text-xs leading-4 text-muted-foreground tabular-nums">
 								{t('settings.account.credits.rate', { price: price(rates[index], currency), defaultValue: '{{price}} per million tokens' })}
@@ -57,7 +57,7 @@ export function Packs({ packs, opening, onBuy }: PacksProps): React.JSX.Element 
 			<div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-border/60 px-4 py-3">
 				<div className="grid min-w-0 flex-1 basis-64 gap-0.5">
 					<span className="text-13 font-medium leading-4 tabular-nums">
-						{t('settings.account.credits.total', { price: price(pack.amount, pack.currency), defaultValue: 'Total {{price}}, paid once' })}
+						{t('settings.account.credits.total', { price: price(pack.amount, pack.currency), defaultValue: 'Total {{price}}, one-time payment' })}
 					</span>
 					<span className="text-xs leading-4 text-muted-foreground">
 						{t('settings.account.credits.secure', 'You pay on Stripe’s secure page in your browser. Kucedr never sees your card details.')}

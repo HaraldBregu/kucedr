@@ -3181,18 +3181,31 @@
 			"id": "Account ID",
 			"plan": "Plan & usage",
 			"monthlyTokens": "Monthly tokens",
-			"remaining": "Remaining",
-			"resets": "Resets",
 			"session": "Session",
 			"signOutDescription": "You can continue using Kucedr on this device after signing out.",
 			"signOutFailed": "Could not sign out.",
 			"credits": {
 				"title": "Credits",
 				"description": "Credits are Kucedr tokens you buy. They are used after the monthly tokens and do not expire.",
-				"waiting": "Finish the payment in your browser. The credits show up here once it goes through.",
+				"waiting": "Waiting for your payment",
+				"waitingText": "Pay {{price}} for {{tokens}} tokens on the page that opened in your browser. They are added here automatically.",
+				"late": "Payment not confirmed yet",
+				"lateText": "If you paid, the tokens are added as soon as Stripe confirms it. If you closed the page without paying, nothing was charged.",
+				"added": "{{tokens}} tokens added",
+				"addedText": "They are used when the month’s tokens run out. Stripe sends the receipt to your email.",
+				"check": "Check again",
+				"back": "Back to packs",
+				"done": "Done",
 				"balance": "Balance",
 				"tokens": "{{tokens}} tokens",
-				"buy": "Buy",
+				"choose": "Choose how many tokens to add",
+				"rate": "{{price}} per million tokens",
+				"best": "Best value",
+				"total": "Total {{price}}, one-time payment",
+				"secure": "You pay on Stripe’s secure page in your browser. Kucedr never sees your card details.",
+				"pay": "Continue to payment",
+				"opening": "Opening the payment page…",
+				"purchases": "Past purchases",
 				"refunded": "Refunded",
 				"partlyRefunded": "Partly refunded"
 			}
@@ -3443,6 +3456,7 @@
 		"charactersAndWords": "{{chars}} characters · {{words}} words"
 	},
 	"chat": {
+		"buyCredits": "Buy credits",
 		"git": {
 			"open": "Branch {{branch}}: details, switch or create",
 			"detached": "No branch",

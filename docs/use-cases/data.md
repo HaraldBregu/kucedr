@@ -74,6 +74,6 @@ This is a display check. Do not buy anything.
 
 1. Sign in to a Kucedr account. In **Settings › Account**, read **Plan & usage**.
 2. Point at the **Kucedr usage** button in the sidebar footer.
-3. If the page has a **Credits** section, read **Balance** and the listed packs. Do not choose **Buy**: it opens a payment page in your browser.
+3. If the page has a **Credits** section, read **Balance** and the listed packs. Do not choose **Continue to payment**: it opens a payment page in your browser.
 
-**Pass:** **Plan & usage** shows **Monthly tokens**, **Used this month**, **Remaining** and **Resets**, and one row each for **Chat**, **Voice**, **Transcription** and **Images**. The tooltip of **Kucedr usage** shows the same remaining and monthly tokens and the reset date. **Credits** appears only when the server offers packs or the account has purchases, so a missing section is not a failure. Mark the scenario **blocked** without an account. See the [application guide](../APPLICATION.md#kucedr-account-tokens-and-credits).
+**Pass:** **Plan & usage** shows **Monthly tokens** with a bar, the tokens left and the reset date, and **Used this month** with the use by kind; a kind that was not used is left out. The tooltip of **Kucedr usage** shows the same remaining and monthly tokens and the reset date. **Credits** appears only when the server offers packs or the account has purchases, so a missing section is not a failure. Mark the scenario **blocked** without an account. See the [application guide](../APPLICATION.md#kucedr-account-tokens-and-credits).

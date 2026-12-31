@@ -210,12 +210,14 @@ the ranges **Until today**, the current year, and last year; it also shows witho
 
 A signed-in user also sees:
 
+- **Plan & usage**, first on the page: a bar with the **Monthly tokens** left and the day they
+  reset, and **Used this month** with the split between Chat, Voice, Transcription, and Images.
+- **Credits**, when packs are on sale or were bought: the **Balance**, the packs to choose from with
+  their price and the price per million tokens, the total, and **Continue to payment**, which opens
+  the payment page in the browser. The section then waits for the payment and says when the tokens
+  are added. **Past purchases** opens the list of what was bought. Credits are used after the
+  monthly tokens and do not expire.
 - **Identity**: status, email, and **Account ID**.
-- **Plan & usage**: **Monthly tokens**, **Used this month**, **Remaining**, **Resets**, and the
-  split between Chat, Voice, Transcription, and Images.
-- **Credits**, when packs are on sale or were bought: the **Balance**, the packs with their price
-  and a **Buy** button, and past purchases. **Buy** opens the payment page in the browser. Credits
-  are used after the monthly tokens and do not expire.
 - **Session**: **Sign out**, which asks first. Kucedr stays usable on the device afterwards.
 
 See [Cloud](../CLOUD.md) for the account.

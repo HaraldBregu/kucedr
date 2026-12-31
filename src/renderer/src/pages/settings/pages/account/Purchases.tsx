@@ -10,7 +10,7 @@ export function Purchases({ purchases }: { readonly purchases: readonly CreditPu
 	return (
 		<SettingsPanel>
 			<details className="group">
-				<summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 text-13 font-medium transition-colors hover:bg-muted/40 focus-visible:bg-muted focus-visible:outline-none [&::-webkit-details-marker]:hidden">
+				<summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 text-13 font-medium transition-colors hover:bg-foreground/3 focus-visible:bg-muted focus-visible:outline-none [&::-webkit-details-marker]:hidden">
 					<ChevronRight className="size-3.5 shrink-0 text-muted-foreground transition-transform group-open:rotate-90" aria-hidden="true" />
 					<span className="flex-1">{t('settings.account.credits.purchases', 'Past purchases')}</span>
 					<span className="text-xs font-normal text-muted-foreground tabular-nums">{purchases.length.toLocaleString()}</span>

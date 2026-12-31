@@ -26,6 +26,7 @@ import { UserInputCard } from './UserInputCard';
 import { ScreenSourceCard } from './ScreenSourceCard';
 import { McpAuthorizationCard } from './McpAuthorizationCard';
 import { KeyCard } from './KeyCard';
+import { Topup } from './Topup';
 import { PluginScriptCard } from './PluginScriptCard';
 
 import { Hidden } from './Hidden';
@@ -595,6 +596,7 @@ export const AssistantMessage = memo(function AssistantMessage({
 			{message.state === 'error' && message.errorText && message.errorText !== messageText && (
 				<p className="text-sm text-destructive">{message.errorText}</p>
 			)}
+			{message.state === 'error' && message.errorText?.includes('Buy credits in Settings > Account') && <Topup />}
 			{onRegenerate && canRegenerate && message.state === 'error' && message.keyProvider && (
 				<KeyCard providerId={message.keyProvider} onSaved={() => onRegenerate(message.id)} />
 			)}

@@ -9,6 +9,7 @@ import { SignIn } from '@/components/app/SignIn';
 import { Activity, type ActivityRange } from './Activity';
 import { Credits } from './Credits';
 import { ActivityHeader } from './Header';
+import { Plan } from './Plan';
 import {
 	SettingsNotice,
 	SettingsPageHeader,
@@ -58,15 +59,21 @@ const AccountPage: React.FC = () => {
 				}
 			/>
 			<SignIn open={signInOpen && !signedIn} onOpenChange={setSignInOpen} />
-			<section className="my-2 flex flex-col gap-4">
-				<ActivityHeader range={activityRange} onRangeChange={setActivityRange} />
-				<Activity range={activityRange} />
-			</section>
 			{error || usageError ? (
 				<SettingsNotice icon={AlertCircle} variant="destructive">
 					{error || usageError}
 				</SettingsNotice>
 			) : null}
+			{signedIn ? (
+				<>
+					{usage ? <Plan usage={usage} /> : null}
+					<Credits key={state.user?.id} balance={usage?.purchased} onRefresh={loadUsage} />
+				</>
+			) : null}
+			<section className="my-2 flex flex-col gap-4">
+				<ActivityHeader range={activityRange} onRangeChange={setActivityRange} />
+				<Activity range={activityRange} />
+			</section>
 			{signedIn ? (
 				<>
 					<SettingsSection title={t('settings.account.identity', 'Identity')}>
@@ -82,40 +89,6 @@ const AccountPage: React.FC = () => {
 							</SettingsRow>
 						</SettingsPanel>
 					</SettingsSection>
-					{usage ? (
-						<SettingsSection title={t('settings.account.plan', 'Plan & usage')}>
-							<SettingsPanel>
-								<SettingsRow title={t('settings.account.monthlyTokens', 'Monthly tokens')}>
-									<SettingsValue>{usage.monthlyTokens.toLocaleString()}</SettingsValue>
-								</SettingsRow>
-								<SettingsRow title={t('settings.cron.ceilings.spent', 'Used this month')}>
-									<SettingsValue>{usage.used.toLocaleString()}</SettingsValue>
-								</SettingsRow>
-								<SettingsRow title={t('settings.account.remaining', 'Remaining')}>
-									<SettingsValue>{usage.remaining.toLocaleString()}</SettingsValue>
-								</SettingsRow>
-								<SettingsRow title={t('settings.account.resets', 'Resets')}>
-									<SettingsValue>{new Date(usage.periodEnd).toLocaleDateString()}</SettingsValue>
-								</SettingsRow>
-								{(
-									[
-										[t('navigationBar.chat', 'Chat'), usage.byKind.llm],
-										[
-											t('settings.tabs.voice', 'Voice'),
-											usage.used - usage.byKind.llm - usage.byKind.stt - usage.byKind.image,
-										],
-										[t('settings.modelServices.transcriptionName', 'Transcription'), usage.byKind.stt],
-										[t('settings.library.filters.images', 'Images'), usage.byKind.image],
-									] as const
-								).map(([title, used]) => (
-									<SettingsRow key={title} title={title}>
-										<SettingsValue>{used.toLocaleString()}</SettingsValue>
-									</SettingsRow>
-								))}
-							</SettingsPanel>
-						</SettingsSection>
-					) : null}
-					<Credits key={state.user?.id} balance={usage?.purchased} onRefresh={loadUsage} />
 					<SettingsSection title={t('settings.account.session', 'Session')}>
 						<SettingsPanel>
 							<SettingsRow

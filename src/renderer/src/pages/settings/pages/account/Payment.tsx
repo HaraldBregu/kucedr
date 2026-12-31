@@ -30,7 +30,7 @@ export function Payment({ pack, paid, late, onCheck, onClose }: PaymentProps): R
 			: t('settings.account.credits.waitingText', {
 					tokens: pack.credits.toLocaleString(),
 					price: price(pack.amount, pack.currency),
-					defaultValue: 'Pay {{price}} for {{tokens}} tokens on the page that opened in your browser. The tokens are added here by themselves.',
+					defaultValue: 'Pay {{price}} for {{tokens}} tokens on the page that opened in your browser. They are added here automatically.',
 				});
 
 	return (

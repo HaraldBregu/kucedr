@@ -60,7 +60,7 @@ export function Credits({ balance, onRefresh }: CreditsProps): React.JSX.Element
 
 	if (!credits)
 		return error ? (
-			<SettingsNotice icon={AlertCircle} variant="destructive">
+			<SettingsNotice icon={AlertCircle} variant="destructive" className="items-center">
 				{error}
 				<Button type="button" size="xs" variant="outline" className="ml-2 text-foreground" onClick={read}>
 					{t('browserPane.retry', 'Try again')}

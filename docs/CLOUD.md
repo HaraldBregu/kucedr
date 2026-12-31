@@ -128,7 +128,7 @@ The gateway refuses a call with one of these answers.
 | "Sign in to Kucedr to use this model" | No valid sign-in |
 | "Confirm your email to use Kucedr models" | The account's email is not confirmed |
 | "This model is not available on Kucedr" | The model is not in the gateway's list |
-| "Not enough Kucedr tokens left. Buy credits in Settings > Account, or wait until 2027-01-01." | Nothing is left of the month's tokens and the credits. The date is the first day of the next month. Where credits are not on sale the sentence only says to wait |
+| "Not enough Kucedr tokens left. Buy credits in Settings > Account, or wait until 2027-01-01." | Nothing is left of the month's tokens and the credits. The date is the first day of the next month. Where credits are not on sale the sentence only says to wait. In a chat a **Buy credits** button under it opens **Settings › Account** |
 | "Kucedr models are not available right now" | The gateway cannot reach the model provider with its own key |
 
 ## Kucedr tokens
@@ -162,18 +162,22 @@ the account has purchases; the server offers packs only when payments are set up
 | `medium` | 6,500,000 | 10.00 EUR |
 | `large` | 14,000,000 | 20.00 EUR |
 
-1. **Buy** on a pack asks the server for a payment page. The account needs a confirmed email.
+1. Choose a pack; the smallest is chosen at first, and **Best value** marks the lowest price per
+   token. **Continue to payment** asks the server for a payment page. The account needs a confirmed
+   email.
 2. The app opens the page in the system browser, and only when its address is on
    `https://checkout.stripe.com`. The payment is made on Stripe's page; the app never sees card
-   details. The section shows "Finish the payment in your browser. The credits show up here once
-   it goes through."
+   details. The section shows **Waiting for your payment** in place of the packs; **Back to packs**
+   returns to them and does not close the page in the browser.
 3. Stripe tells the server about the payment. Only that signed message grants credits: not the
    app, and not the page the browser returns to.
 4. The browser returns to the app through the link `kucedr://credits`, and the app opens
-   **Settings › Account**. After **Buy** the page reads the balance again every 3 seconds, at
-   most 10 times while the window has focus, and again whenever the window gets focus.
+   **Settings › Account**. The page reads the balance again every 3 seconds, at most 10 times
+   while the window has focus, and again whenever the window gets focus.
+5. When the purchase arrives the section says how many tokens were added. When it has not arrived
+   after those 10 times it says **Payment not confirmed yet** and offers **Check again**.
 
-**Balance** shows the bought tokens that are left. Below the packs the section lists the last 100
+**Balance** shows the bought tokens that are left. **Past purchases** opens the last 100
 purchases with their date and price. A refund takes back its share of the tokens and the purchase
 is marked **Partly refunded** or **Refunded**; an open or lost payment dispute takes back all of
 them.
@@ -185,18 +189,18 @@ section only.
 
 | Section | Rows |
 | --- | --- |
+| **Plan & usage** | **Monthly tokens**, a bar with what is left and the reset date, then **Used this month** with the use by kind: **Chat**, **Voice**, **Transcription**, **Images**; a kind that was not used is left out |
+| **Credits** | **Balance**, the packs to choose from, the total with **Continue to payment**, then **Past purchases** |
 | **Activity** | A calendar heatmap of events per day, with the ranges **Until today**, **Current year** and **Last year** |
 | **Identity** | **Status** (**Signed in**), **Email**, **Account ID** |
-| **Plan & usage** | **Monthly tokens**, **Used this month**, **Remaining**, **Resets**, then the month's use by kind: **Chat**, **Voice**, **Transcription**, **Images** |
-| **Credits** | **Balance**, one row per pack with **Buy**, then the purchases |
 | **Session** | **Sign out** |
 
 - **Activity** is counted on the device from the app's own log files, one figure per day. It needs
   no account and sends nothing. Because log files older than 30 days are removed at start, the
   heatmap covers about the last 30 days whatever range is chosen.
-- **Used this month** counts every token used, also those taken from credits. **Remaining** is
+- **Used this month** counts every token used, also those taken from credits. The bar shows
   what is left of the monthly allowance alone.
-- **Resets** is the end of the period, shown as a date in local time.
+- The reset date is the end of the period, shown as a date in local time.
 - **Voice** is what is left of the month's use after chat, transcription and images, so it covers
   speech and realtime voice together.
 
@@ -248,7 +252,7 @@ Nothing else leaves the device because of the account:
 | Reserved before a call | Up to 200,000 tokens |
 | Realtime voice key from the gateway | Valid 60 seconds |
 | Purchases listed | The last 100 |
-| Balance checks after **Buy** | Every 3 seconds, at most 10 |
+| Balance checks after **Continue to payment** | Every 3 seconds, at most 10 |
 
 - A build made without the address and key of an account service has no account features: the
   form shows **Kucedr account services are unavailable** and the Kucedr models cannot be used.
