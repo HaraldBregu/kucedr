@@ -145,7 +145,7 @@ The agent is told that it runs a background task, that nobody reads along and th
 
 The run is a new chat of the bot, listed among its chats and marked with what started it. It runs in the bots' own run loop, on the bot's model, on a model picked for the task ("Runs on the bot's model." otherwise), or on a coding agent picked under **Harness**. It has the bot's folder, skills, MCP tools, memory and notes, and every tool of the bot. The bot's **Ask first** list does not apply: "When it works in the background nobody can answer, so it uses them without asking." What needs the user's yes each time, such as starting a recording or a task for a bot of another user, is refused there. The `setup_*` tools are not given.
 
-A bot's task does not start while its bot is switched off or while the encrypted data of the app is locked (a start by hand is not held by the lock). While the network is down the start is held and looked at again every 30 seconds, unless the task runs on a model on this computer. See [BOTS.md](BOTS.md).
+A bot's task does not start while its bot is switched off, and no trigger starts it while the encrypted data of the app is locked. While the network is down the start is held and looked at again every 30 seconds, unless the task runs on a model on this computer. See [BOTS.md](BOTS.md).
 
 ## Run limits and ceilings
 
