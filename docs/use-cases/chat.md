@@ -38,7 +38,7 @@ These tests use Home (`/home`). The [Home reference](../ui/HOME.md) describes th
 ## Pin, group, and export a chat
 
 1. Open the context menu of a disposable chat in the sidebar and choose **Pin**.
-2. Choose **Move to new category**, name the category, and confirm.
+2. Choose **Move to new category**, type a name over **New category**, and press Enter.
 3. Choose **Export as Markdown** and save the file.
 
 **Pass:** The pinned chat moves under **Pinned**, and **Unpin** puts it back. The chat then appears under the new category, and **Remove from category** returns it to **Chat history**. The exported file holds the turns under **You** and **Assistant**. The export entries are off while the chat runs.
