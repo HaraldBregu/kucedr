@@ -20,7 +20,7 @@ So the app keeps what changes rarely at the front and what changes often at the 
 
 - The system prompt is built once and reused for the next turns. It is rebuilt only when the tools, the tools listed for loading, the profile documents or the MCP servers changed.
 - Its parts are in a fixed order, from the most stable to the least: the fixed rules and the profile, the workspace, the list of tools that can be loaded, the run context, the MCP servers, memory, and last the notes of the run. The order is in [AGENT.md](AGENT.md).
-- The list of tools that can be loaded names only tools outside the starting set and has no marks for loaded or not loaded, so loading a tool does not change it for the tools that still wait.
+- The list of tools that can be loaded names every eligible tool outside the starting set, in a fixed order and without a mark for loaded or not loaded, so loading a tool does not change it.
 
 ### Run context and memory in the system prompt
 
