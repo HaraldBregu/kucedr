@@ -146,7 +146,7 @@ A write with a file tool to a path that contains one of these names asks every t
 
 ### Skill folders
 
-The folders of installed skills, of plugins' skills and of enabled outside skill sources are read without asking, also when they lie inside another workspace. So are the MCP servers folder `<data>/mcp/servers` and the `mcp` folders of plugins. Writes there follow the folder rules: outside the trusted folders each one asks, also for a file the run created itself. The skills and MCP folders of plugins and the MCP servers folder cannot be written. See [SKILLS.md](SKILLS.md).
+The folders of installed skills, of plugins' skills and of enabled outside skill sources are read without asking, also when they lie inside another workspace. So are the MCP servers folder `<data>/mcp/servers` and the `mcp` folders of plugins. Writes there follow the folder rules: outside the trusted folders each one asks, also for a file the run created itself. Where such a folder lies in Kucedr's data folder outside the skills folder, as the MCP servers folder and the folders of installed plugins do, a write is refused. See [SKILLS.md](SKILLS.md).
 
 ### The Library as an output folder
 
