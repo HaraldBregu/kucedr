@@ -301,7 +301,7 @@ Otherwise the call fails and lists the tabs. Only tabs of the chat's workspace c
 
 ### Background runs
 
-A run with no chat on screen gets a browser of its own in place of your tabs: background tasks of the assistant and of bots, bot chats that another agent or the board started, chats that come from a chat app, and their subagents. See [Tasks](TASKS.md) and [Channels](CHANNELS.md).
+A background run gets a browser of its own in place of your tabs: background tasks of the assistant and of bots, work that one agent hands to a bot, a note a bot takes from the white board, chats that come from a chat app, and the subagents of such runs. See [Tasks](TASKS.md), [Bots](BOTS.md) and [Channels](CHANNELS.md).
 
 - It is Google Chrome, started headless on first use with a temporary profile. Chrome must be installed on the computer. The browser closes when the run ends.
 - It has none of your sign-ins, cookies or saved passwords. `sign_in` is refused.
