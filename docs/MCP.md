@@ -99,7 +99,7 @@ The card appears in two cases:
 - **A tool call fails for missing authorization.** The connection is dropped, the other calls of that step are skipped, and the card asks for a new sign-in. After it, the failed call is repeated by itself ("After authorization, <tool> will be retried automatically."). **Cancel** ends the run.
 - **Your message names a server whose tools were never listed.** When the message contains the id or the name of a switched-on remote server as a whole word, the card is shown before the model answers. When a token or a sign-in already exists, no card is shown: the tools are listed and loaded. **Cancel** lets the run go on without that server.
 
-The card works only in a chat with a window. A background task or a bot cannot show it. The request stays open for 7 days. A cancelled card reads **Authorization cancelled**; a sign-in that left no token reads **Authorization failed** and "No authorization was saved." Servers with a pasted access token, services that take an API key, and services that require a token (below) do not get the card.
+The card works only in a run that a window is following. A background run, such as a task, cannot show it. The request stays open for 7 days. A cancelled card reads **Authorization cancelled**; a sign-in that left no token reads **Authorization failed** and "No authorization was saved." Servers with a pasted access token, services that take an API key, and services that require a token (below) do not get the card.
 
 ### Rules a plugin sets for its service
 
