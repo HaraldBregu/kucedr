@@ -142,7 +142,7 @@ The browser has 21 shortcuts, among them new tab, close tab, reopen closed tab, 
 
 - While the browser has the keyboard, the app's command menu key is **Find in page** and the chat history key is **Bookmark this page**.
 - Escape stops a page that is loading.
-- Alt+Left and Alt+Right go back and forward on Windows and Linux; on macOS the app menu's Back and Forward do. The back and forward buttons of a mouse work too.
+- While a page has the keyboard, Back and Forward in the app menu move the tab, not the app. On Windows and Linux, Alt+Left and Alt+Right do the same. The back and forward buttons of a mouse work too.
 
 ## Bookmarks and history
 
