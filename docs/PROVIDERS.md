@@ -89,7 +89,7 @@ A base URL has at most 2,048 characters and must start with `http://` or `https:
 
 - `https://` is accepted for any host.
 - `http://` is accepted for this computer. For a host on the local network the app first asks "Connect to `<host>` without encryption?", because the key and the messages travel unencrypted; **Use anyway** accepts it. For any other host it is refused.
-- A changed address needs the key typed again, so a saved key is never sent to a new address unnoticed.
+- An address is changed together with the key: type the key again when you change it.
 
 A base URL typed for a plugin's provider is saved and used for that provider's calls.
 
