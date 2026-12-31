@@ -103,7 +103,8 @@ names, plus the role's prompt (10.17).
 
 ## Touches other features
 
-- Search across chats (3.2) searches the window's workspace.
+- Search across chats (3.2) searches the window's workspace. 2026-12-31, read in code: the interface
+  no longer offers search across chats.
 - Notifications (3.1) name the workspace.
 - Encryption (1.3) and backup (1.5) cover every workspace.
 - Storage limits (9.1) count all workspaces together.
