@@ -178,7 +178,7 @@ All workspaces that are not sealed share one memory. A sealed case keeps its own
 
 In a chat with **Anonymous mode** on, nothing is learned, no memory is placed in the prompt, and the `memory` and `profile` tools are missing. No transcript is kept.
 
-Deleting or clearing a chat removes its transcript and the note of what was read in it. Records already learned from it stay. In Settings they then show **From an earlier chat** instead of the chat's title. Editing an earlier message makes the app read the chat again.
+Deleting or clearing a chat removes its transcript and the note of what was read in it. Records already learned from it stay. In Settings they then show **From an earlier chat** instead of the chat's title. Editing an earlier message writes the transcript again, and the changed text is read as new.
 
 ## The tidy-up
 
