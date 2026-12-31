@@ -27,7 +27,7 @@ A script's name is its folder name, in kebab-case. A name is taken once across a
 For every type, Kucedr starts the entry file named in the script's manifest (`metadata.entry`) with its own program acting as Node:
 
 - The working directory is the script's folder.
-- The script gets a reduced environment: the search path, the home folder, the user name, the language settings, the terminal type and the temporary folders (plus the Windows system folders). Other variables of the app's environment are not passed on.
+- The script gets a reduced environment: the search path, the home folder, the user name, the language settings, the terminal type and the temporary folders (plus the Windows system folders), and a fixed set of variables that switch off the usage reporting of common developer tools. Other variables of the app's environment are not passed on.
 - Kucedr never installs dependencies and never builds a script. The entry must be ready to run as shipped.
 - A script is a program, not a web page. It runs with the rights of your user account, outside the sandbox that holds the assistant's commands, and it can read files and use the network. Only the page a `UI` script prints is locked into a frame (see [The frame](#the-frame)). Install plugins with scripts only from authors you trust.
 
