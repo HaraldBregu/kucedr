@@ -28,7 +28,7 @@ Use disposable data. File writes and commands can request permission outside the
 2. Choose **New task**, the plus button of **Background tasks** in the chat sidebar. Type `Kucedr files <RUN>` under **Name** and “Reply with the names of the changed files.” under **What to do**. Under **Starts** choose **Files**, type `inbox-<RUN>` under **Folder**, and choose **Save**.
 3. Put a file into `inbox-<RUN>`, with **New file** in Workspace or with the system's file manager, then leave the folder alone.
 
-**Pass:** The task starts by itself once the folder has been quiet for 30 seconds, and **Reports** lists the run as **Files changed** with the name of the new file. The task is told the names only, never the content. A task you save yourself needs no approval. It starts at most every 5 minutes, and only while Kucedr is open. Delete the task and the folder afterward.
+**Pass:** The task starts by itself once the folder has been quiet for 30 seconds, and **Reports** lists the run as **Files changed** with the name of the new file. The task is told the names only, never the content. A task you save yourself needs no approval. It starts at most every 5 minutes, and only while Kucedr is open. The **New task** dialog fills in **Ceilings** of 200000 tokens per run and 5 USD per month; with a model that reports no cost, the task waits after its first run and shows **Cost unknown** until you clear **Cost ceiling per month (USD)**. Delete the task and the folder afterward.
 
 ## Start a task when a web page changes
 
