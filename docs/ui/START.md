@@ -1,10 +1,11 @@
 # Start page: first-run setup
 
 The start page is the first-run setup of Kucedr. Every user meets it on the first launch, and again
-whenever Kucedr has no stored chat provider and model. It has a window of its own and leads through
-a welcome and five stages: an optional Kucedr account, plugins, a model provider, the chat model and
-the permissions of the system. Once a chat provider and model are stored, the main window opens on
-`/home`.
+whenever Kucedr has no stored chat provider and model, or the user is neither signed in nor
+local-only, for example when a saved account session could not be restored. It has a window of its
+own and leads through a welcome and five stages: an optional Kucedr account, plugins, a model
+provider, the chat model and the permissions of the system. After **Finish**, and at each later
+start with a chat provider and model stored, the main window opens on `/home`.
 
 ## Flow at a glance
 
