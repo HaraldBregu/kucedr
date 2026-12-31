@@ -1,6 +1,6 @@
 # Skills
 
-A skill is a folder with a `SKILL.md` file: front matter that names and describes it, then the instructions an agent follows once the skill is loaded. Skills give Kucedr's assistant, its bots, background tasks, channel chats and the coding agents a procedure for one kind of task without carrying it in every request. You meet them in the chat (the `/` menu and the **Active skills** badges), in **Settings › Skills**, and in the editors of bots, tasks and channels. The skills that ship with the app are listed in [BOOTSTRAP_SKILLS.md](BOOTSTRAP_SKILLS.md).
+A skill is a folder with a `SKILL.md` file: front matter that names and describes it, then the instructions an agent follows once the skill is loaded. Skills give Kucedr's assistant, its bots, background tasks, channel chats and the coding agents a procedure for one kind of task without carrying it in every request. You meet them in the chat (the `/` menu and the skill badges above the message box), in **Settings › Skills**, and in the editors of bots, tasks and channels. The skills that ship with the app are listed in [BOOTSTRAP_SKILLS.md](BOOTSTRAP_SKILLS.md).
 
 Related: [plugins/skills.md](plugins/skills.md) for skills inside plugins, [TOOLS.md](TOOLS.md), [BOTS.md](BOTS.md), [TASKS.md](TASKS.md), [CHANNELS.md](CHANNELS.md), [CODING.md](CODING.md), [PERMISSIONS.md](PERMISSIONS.md), [PROMPT_CACHE.md](PROMPT_CACHE.md).
 
