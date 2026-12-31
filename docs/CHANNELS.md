@@ -269,7 +269,7 @@ The plugin kind is `channels`; the plugin's manifest is described in [plugins/ma
 
 | Field | Meaning |
 | --- | --- |
-| `title`, `description`, `version` | Shown in the app. `description` has at most 1,024 characters |
+| `title`, `description`, `version` | `title` and `description` are shown in the app; `description` has at most 1,024 characters. `version` is a semver version |
 | `entry` | The script, as a relative path inside `channels/`. The file must exist |
 | `hosts` | The hosts the script contacts, at least one. Shown in the **Status** row and in **Settings › Privacy** under "Configured data destinations". It is a declaration for the user to read, not a network filter |
 | `carries` | `["text"]`; no other value is accepted |
