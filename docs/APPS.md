@@ -157,7 +157,7 @@ The user changes these on the app's page, section **App settings** ("Changes app
 
 ## The bundled apps
 
-All seventeen are in `resources/plugins/bootstrap/apps/`, have mode `window`, version 1.0.0 and a hidden title bar, and store their state with the app store.
+All seventeen are in `resources/plugins/bootstrap/apps/` and have mode `window`, version 1.0.0 and a hidden title bar. Fourteen keep their state in the app store. Arcade's games use the browser storage of the app session instead, and Retro and Tetris use neither.
 
 | App | ID | Category | Window | What it is |
 | --- | --- | --- | --- | --- |
