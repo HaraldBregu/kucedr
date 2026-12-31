@@ -62,7 +62,7 @@ The assistant reaches the scripts through three actions of its `application` too
 - `script_run` checks the input by drawing once with the light theme. When the script rejects the input, its error text goes back to the assistant, which is told to correct the input and retry once.
 - An unknown name is an error that lists the names that exist.
 - `script` in the answer records which script drew the view: its name and version, the plugin and its version, and the time.
-- All three count as reading actions; none of them asks for approval on its own account.
+- For approvals, all three are classed as reading actions (see [Permissions](PERMISSIONS.md)).
 - A bot gets each action as a tool of its own with the same name. Giving a bot `script_run` brings `script_list` and `script_load` with it.
 
 The other actions of the `application` tool are in [Tools](TOOLS.md).
