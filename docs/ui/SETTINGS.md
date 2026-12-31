@@ -357,12 +357,10 @@ Personal has no name field, **Locate folder…**, **Excluded folders**, **Case**
 - **Models**: **Music**, **Image**, and **Video**, each with a page for the model and its options.
 - **Tools**, **MCP tools**, and **Chat history** open the pages below.
 
-Run budgets set optional turn and token limits for each new main chat run. Token checks use
-estimated input before sending and provider usage when available afterward. When the next call
-exceeds the allowance, the user can stop or continue for one call. Compaction and subagent calls
-made during the run count toward both limits when each call ends; the run pauses only before its
-next main call. Memory updates run after the reply and are not limited. Background runs have no run
-budget; a background task has its own ceilings.
+A run budget limits the model calls of each new chat run, compaction and subagent calls included.
+The run pauses before its next main call and offers **Stop run** or **Continue for one model
+call**. Memory updates run after the reply and are not limited. Background tasks have ceilings of
+their own.
 
 See [Agent](../AGENT.md) for runs, budgets, and compaction, and [Media](../MEDIA.md) for the media
 models.
