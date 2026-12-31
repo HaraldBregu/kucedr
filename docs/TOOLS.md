@@ -116,7 +116,7 @@ Each call passes the same steps: the run's limits, whether the tool exists and i
 | Approval card | Expires after 120 seconds |
 | `ask` question | Expires after 10 minutes |
 
-- **At a limit.** The calls still waiting are skipped and the model gets one turn to write its answer. Once per run, when 10 or fewer tool calls or 5 or fewer turns are left, the model is told to finish. A call that Settings denies does not count against the limit.
+- **At a limit.** The calls still waiting are skipped and the model gets one turn to write its answer. Once per run, when 10 or fewer tool calls or 5 or fewer turns are left, the model is told to finish. A denied call does not count against the limit.
 - **Together or in order.** Read-only calls that follow each other in one model turn run at the same time: `read`, `search_web`, `fetch_web_page`, `knowledge`. `ask`, `subagent`, `skill` and `tool_search` always run alone, and every other call runs after the calls before it.
 - **Locks.** Calls that name the same file or folder wait for each other. The time limit of a call starts once it holds its locks.
 - **Hidden values.** A call whose arguments carry a key or password that the app hides from the model is blocked when the tool could send it off the computer.
