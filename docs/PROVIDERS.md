@@ -19,7 +19,7 @@ Every provider is described by a manifest. The code names no provider and no mod
 | Source | Contents |
 | --- | --- |
 | `resources/plugins/kucedr` | Bundled. The Kucedr provider: chat, transcription, speech, image and realtime voice models that run on a Kucedr account and need no API key. See [The Kucedr provider](CLOUD.md#the-kucedr-provider). |
-| `resources/plugins/bootstrap` | Bundled. The core plugin with the app's own skills and scripts. It has no models. |
+| `resources/plugins/bootstrap` | Bundled. The core plugin with the app's own apps, scripts, themes and skills. It has no models. |
 | `~/.kucedr/plugins/<id>` | Provider plugins installed from **Settings › Plugins** or during setup. |
 | `~/.kucedr/providers/<folder>/manifest.json` | Providers you write yourself, see [Your own manifests](#your-own-manifests). |
 | Custom provider | One OpenAI-compatible chat endpoint with its own address and key, see [Custom provider](#custom-provider). |
@@ -37,7 +37,7 @@ A file `~/.kucedr/providers/<folder>/manifest.json` is a complete provider manif
 - The folder is watched, so a change is picked up without a restart.
 - A manifest that fails the check is left out without a message.
 
-Limits: no page of the app adds or edits such a manifest. A provider from this folder is not listed in **Settings › Models**, and its key is saved on the **Providers** page.
+Limits: no page of the app adds or edits such a manifest. A provider from this folder is not listed in **Settings › Models**, and its key is saved on the **Providers** page. This also holds for a plugin's provider that such a manifest replaces: its models leave **Settings › Models**, and the key saved for the plugin no longer reaches it.
 
 ## Connect a provider
 
@@ -54,10 +54,10 @@ A provider and each of its models declare an `authentication` kind.
 
 | Kind | What you do | Notes |
 | --- | --- | --- |
-| `api-key` | Paste a key. **Get an API key** opens the provider's key page when the manifest names one. | A key has at most 16,384 characters. |
-| `eulogin` | **Sign in with EU Login** opens the provider's sign-in page in the system browser. | The browser returns to an address on this computer, and the app trades the code for a token within 30 seconds. The token is kept like a key. **Sign in again** renews it. |
+| `api-key` | Paste a key. **Get an API key** opens the provider's key page (`apiKeyUrl`), else its base URL. | A key has at most 16,384 characters. |
+| `eulogin` | **Sign in with EU Login** opens the provider's sign-in page in the system browser. | The browser has five minutes to return to an address on this computer; the app then trades the code for a token, with a 30-second limit. The token is kept like a key. **Sign in again** renews it. |
 | `account` | **Sign in to Kucedr**. | Only a plugin that comes with the app may declare it. The account's token is read at each call and never saved as a key. See [Kucedr account](CLOUD.md). |
-| `none` | Nothing. The card says **No API key needed**. | For a local server such as Ollama. |
+| `none` | Nothing. The card says **No API key needed**. | For a local server such as Ollama. Chat works without a key; speech, transcription, realtime voice, image, video and sound calls still need one. |
 | `oauth2` | Paste a key. | A manifest may declare it, but a model provider has no OAuth sign-in. OAuth is used by remote MCP servers ([MCP](MCP.md)) and by the coding agents' own sign-ins ([Coding agents](CODING.md)). |
 
 ### The Providers page
@@ -79,7 +79,7 @@ Some hints in the app say "Settings › Providers"; this is the page they mean.
 | A web search key, from **Settings › Services** or the Providers page | `~/.kucedr/plugins/settings.json` |
 | The model key of a plugin without a key field, an EU Login token, a base URL typed for a provider, the Custom provider's address and key, the key of a provider from your own manifest | `~/.kucedr/providers/settings.json` |
 
-Keys are encrypted with the operating system's secure storage in both files. When secure storage is unavailable a new key is refused with "Secure storage is unavailable." **Reset** removes the provider's key from both files. The window never receives a saved key, only a hint: the last four characters of a key of 12 characters or more.
+Keys are encrypted with the operating system's secure storage: always in `~/.kucedr/providers/settings.json`, and in `~/.kucedr/plugins/settings.json` when the plugin marks its key field as a password (`format: "password"`). When secure storage is unavailable a new key is refused with "Secure storage is unavailable." **Reset** removes the provider's key from both files. The window never receives a saved key, only a hint: the last four characters of a key of 12 characters or more.
 
 The encryption protects the key in the file. It does not change what a call sends: the request, its attachments and the key go to the provider, and the provider's billing, quotas, regional availability, safety rules and data retention apply. **Settings › Privacy** lists what each configured provider says it keeps under **Configured data destinations**, when its manifest declares `retention`. Under **Kept by providers**, the switch **Ask providers to keep less** adds the request values a model's manifest declares for that purpose; the switch shows only while an installed model declares some. The `listen`, `listen-v2`, `speak` and `agent` adapters always send `mip_opt_out`, which asks the provider not to use the audio and text to improve its models. See [Privacy](PRIVACY.md).
 
@@ -101,12 +101,12 @@ The endpoint must speak Chat Completions. Its models are read from `<URL>/models
 
 ### Live model lists
 
-A provider with a `modelsUrl` lists its chat models from its own API instead of from manifests. In the registry these are Cheaper Inference, EU, Hugging Face, IteraCompute, Ollama, OpenRouter and Venice.
+A provider with a `modelsUrl` lists chat models from its own API, next to the models its manifest names. In the registry these are Cheaper Inference, EU, Hugging Face, IteraCompute, Ollama, OpenRouter and Venice. A discovery entry with a `discoveryUrl` lists models of another type the same way.
 
-- The list is read only for a provider that needs no key or has one saved, with a 10-second limit.
+- The model pickers read the list only for a provider that needs no key or has one saved, with a 10-second limit.
 - A model that does not produce text, or that has a price for image output, is left out.
-- Each list is saved in `~/.kucedr/cache/models/<provider>.json`. **Refresh models** on the plugin's page, under **Models**, reads it again.
-- After a failed read the app waits an hour before it tries again by itself, unless the key or the sign-in changes.
+- Each list is saved in `~/.kucedr/cache/models/<provider>.json` and used from there. **Refresh models** on the plugin's page, under **Models**, reads it again.
+- After a failed read the app waits an hour before it tries again by itself, unless the key or the sign-in changes or the app restarts.
 
 ## Model types
 
@@ -126,7 +126,7 @@ The type is the `type` of a model manifest. A model runs when its `metadata.prot
 | `research-chat-model` | Listed in **Settings › Models** only. No picker offers it and nothing calls it. | None |
 | `coding-agent-model` | Nothing. The coding agents are built in, see [Coding agents](CODING.md). | None |
 
-The tables below name the registry plugins that offer each type. The registry is the current list. [Voice and media](MEDIA.md) describes what the speech, voice and media models do in the app.
+The tables below name the registry plugins that offer each type. The registry is the current list. The bundled Kucedr provider adds chat (`chat-completions`), recorded transcription (`transcriptions`), speech (`audio-speech`), image (`images`) and realtime voice (`realtime`) models. [Voice and media](MEDIA.md) describes what the speech, voice and media models do in the app.
 
 ### Chat
 
@@ -135,6 +135,8 @@ The tables below name the registry plugins that offer each type. The registry is
 | `messages` | Yes | Anthropic |
 | `responses` | Yes | OpenAI |
 | `chat-completions` | Only with `metadata.documentPart` | Cheaper Inference, DeepSeek, EU (Genesis), FreeAI, Google, Hugging Face, Inception, IteraCompute, Kimi, MiniMax, Mistral AI, Ollama, OpenRouter, Venice, xAI |
+
+A chat sends images (JPEG, PNG, WebP, GIF) and PDF documents only; audio and video entries of a model's `promptAttachments` are not used.
 
 A chat whose saved model left the catalogue fails with "The model "X" is no longer offered by `<provider>`. Choose another model." A provider answer of 400 or 404 that names the model gets the same advice. An answer of 401 or 403 brings the key card.
 
@@ -170,7 +172,7 @@ Registry plugins: Deepgram, ElevenLabs, Google, MiniMax, OpenAI and xAI. Mistral
 | `bidi` | Yes | Google |
 | `agent` | Yes | Deepgram |
 
-A voice session waits 15 seconds for the connection. Only models with `documentationStatus: verified` are offered for voice.
+A voice session waits 15 seconds for the connection. Every realtime voice model is offered for voice sessions, but a voice can be chosen only for a model with `documentationStatus: verified`; for any other the app sends none.
 
 ### Image
 
@@ -186,7 +188,7 @@ Registry plugins: ElevenLabs, Google and MiniMax. Google also lists a realtime m
 
 ### Embeddings
 
-Registry plugins: Google, Mistral AI and OpenAI. Knowledge sends document text and search queries to the provider only while **Allow embedding access** is on, and a changed provider, model, endpoint or account needs that consent again. See [Knowledge](KNOWLEDGE.md).
+Registry plugins: Google, Mistral AI and OpenAI. Knowledge sends document text and search queries to the provider only while **Allow embedding access** is on, and a changed provider, model, endpoint or key needs that consent again. See [Knowledge](KNOWLEDGE.md).
 
 ### Decision and code completion
 
@@ -225,7 +227,7 @@ A model row in Settings shows the options of the chosen model, built from `metad
 
 Effort is how much reasoning a chat model is asked to do. The levels are `none`, `instant`, `minimal`, `low`, `medium`, `high`, `xhigh` and `max`. A model offers the ones its manifest lists, as the choices of `reasoning.effort`, else `output_config.effort`, else `reasoning_effort` under `metadata.inputs`.
 
-The slider sits at the bottom of the model list under **Effort**, in the prompt and on a bot's model row. Its first stop is **Automatic**: no level is picked. A model without levels shows **Effort unavailable for this model**. The level is remembered per model in this window's local storage, not in a settings file.
+The slider sits at the bottom of the model list under **Effort**, in the prompt and on a bot's model row. Its first stop is **Automatic**: no level is picked. A model without levels shows **Effort unavailable for this model**. The level is remembered per model in the app's local storage, not in a settings file.
 
 What is sent follows the manifest:
 
@@ -241,7 +243,7 @@ The context window decides when a chat is compacted and how long an answer may b
 2. The maximum, else the default, of an input named `context_window`, `context_length` or `max_context_tokens`.
 3. `metadata.maxInputTokens`.
 4. The same for an input named `max_input_tokens`, `input_token_limit` or `maximum_input_tokens`.
-5. The provider's own model list, when it has a `modelsUrl`: the fields `context_length`, else `context_window`. It is read once per app run with a 10-second limit and tried again after 60 seconds when it fails.
+5. The provider's own model list, when it has a `modelsUrl`: the fields `context_length`, else `context_window`. It is read once per app run, without a key, with a 10-second limit, and tried again after 60 seconds when it fails.
 6. For a local server whose manifest has `metadata.loadedContext`: the context the server runs the model with (`num_ctx`), asked from that server with a 2-second limit per request.
 
 The output limit of a chat call is the first of:
@@ -255,9 +257,9 @@ The output limit of a chat call is the first of:
 
 ## Streaming and waiting
 
-Chat answers stream: text shows while the model writes. Three calls are taken whole instead, because nobody watches them: a run of a background task, the memory call and the relevance check of the bots' board.
+Chat answers stream: text shows while the model writes. Three calls are taken whole instead, because nobody watches them: a run of one of the assistant's background tasks, the memory call and the relevance check of the bots' board.
 
-A streamed call must start to answer within 20 seconds plus 1 millisecond per 100 characters of the request; otherwise the call fails. The limit does not apply to a provider that needs no key. A stream that breaks off ends with "The connection to the model ended before the reply was complete. Try again."
+A streamed call must start to answer within 20 seconds plus 1 millisecond per 100 characters of the request; otherwise the call fails. The limit does not apply to a provider that needs no key. A stream that breaks off before any text has shown is tried again, like other passing network errors (see [Agent runtime](AGENT.md)). If it keeps failing, or the connection breaks after text has shown, the chat shows "The connection to the model ended before the reply was complete. Try again." A stream that ends early without an error keeps its text, marked "This reply was cut off: the model reached its output limit or the connection ended."
 
 What each provider is sent for prompt caching is in [Prompt cache](PROMPT_CACHE.md).
 
@@ -299,14 +301,14 @@ The tokens and credits of a Kucedr account are a separate count, see [Kucedr acc
 
 ## The model list and favourites
 
-Every place that picks a chat model uses one list. **Search models** matches the model's name, its id and the provider's name. The star on a row (**Add to favorites**, **Remove from favorites**) puts the model in the **Favorites** group at the top. Favourites are kept in this window's local storage, not in a settings file. Models from a live list stand under the heading the provider's manifest gives them. Where coding agents can answer too, a switch separates models from coding agents. With no match the list says **No matching models.**
+Every place that picks a chat model uses one list. **Search models** matches the model's name, its id and the provider's name. The star on a row (**Add to favorites**, **Remove from favorites**) puts the model in the **Favorites** group at the top. Favourites are kept in the app's local storage, not in a settings file. Models from a live list stand under the heading the provider's manifest gives them. Where coding agents can answer too, a switch separates models from coding agents. With no match the list says **No matching models.**
 
 ## Search services
 
 A web search service is a `services/<id>/manifest.json` of a plugin. The registry plugins are Brave and Tavily. The key is saved in **Settings › Services** (`/settings/services`) or under **Search** on the Providers page.
 
 - The `search_web` tool exists only while at least one service is configured.
-- It uses the first service by name that has a key or needs none. With more than one configured, the call can name another one in `engine`.
+- It uses the first service by name that has a key. With more than one configured, the call can name another one in `engine`.
 - `count` is 1 to 20 results, 5 by default.
 - A search waits 20 seconds and reads at most 2,000,000 bytes of the answer.
 
@@ -322,7 +324,7 @@ A provider plugin can also carry entries that are not models:
 | Storage | Cloudflare | A preset in the storage form of the backup script, which works with any S3-compatible bucket. See [Backup](BACKUP.md). |
 | Vector databases | Pinecone | The plugin's page only. |
 
-The remote copy of the Knowledge index is not a provider. It runs through a `VECTOR` script with its own key, or with the key of the Pinecone plugin when it has none. See [Knowledge vector service](KNOWLEDGE_VECTOR.md).
+The remote copy of the Knowledge index is not a provider. It runs through a `VECTOR` script with its own key; the bundled `vector-db` script falls back to the key of the Pinecone plugin when it has none. See [Knowledge vector service](KNOWLEDGE_VECTOR.md).
 
 ## Where Settings shows this
 
