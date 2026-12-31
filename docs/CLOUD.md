@@ -88,11 +88,12 @@ file is readable only by the user. When the system offers no secure storage (on 
 includes the `basic_text` backend), the session is kept in memory only, the form warns "Your
 session will not persist after restart.", and the user signs in again after each start.
 
-At start the app asks the account service for the session and waits at most 3 seconds. When the
-answer takes longer, for example while the token is renewed over a slow network, the app uses the
-session saved on the device, so a signed-in user is shown as signed in at once. The token is then
-renewed in the background. A chat on a Kucedr model waits for this restore before its first
-request, so a message sent right after the start does not fail for want of a sign-in.
+At start the app reads the saved session and, when its token has run out, renews it with the
+account service. It waits at most 3 seconds for that. When it takes longer, for example over a
+slow network, the app goes on with the session saved on the device, so a signed-in user is shown
+as signed in at once, and the token is renewed in the background. A chat on a Kucedr model waits
+for this restore before its first request, so a message sent right after the start does not fail
+for want of a sign-in.
 
 ## The Kucedr provider
 
