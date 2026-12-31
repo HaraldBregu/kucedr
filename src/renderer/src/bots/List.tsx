@@ -249,6 +249,22 @@ export function List({
 						</CollapsibleTrigger>
 						<CollapsibleContent>
 							<ul className="flex min-w-0 flex-col gap-0.5">
+								{!search && (
+									<li>
+										<SidebarMenuButton
+											type="button"
+											isActive={workspace === board}
+											aria-current={workspace === board}
+											className="gap-2 rounded-lg px-2.5"
+											onClick={() => void show(workspace)}
+										>
+											<span className="flex size-8 shrink-0 items-center justify-center">
+												<ClipboardList className="size-4" aria-hidden="true" />
+											</span>
+											<span className="truncate text-xs font-medium">{t('settings.board.title')}</span>
+										</SidebarMenuButton>
+									</li>
+								)}
 								{group.map((item) => (
 									<li key={item.bot.id}>
 										<BotItem
