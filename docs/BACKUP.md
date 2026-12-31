@@ -141,7 +141,8 @@ file counts as unchanged when its stored object has the expected size and is not
 file's modification and status-change times. A file that changes while it is uploaded is uploaded
 again, at most three times.
 
-**Stop** ends a running backup. Nothing is lost: the next run uploads what is still missing.
+**Stop** ends a running backup. The files already uploaded stay in the bucket, and the next run
+uploads what is still missing.
 
 ### A mirror, without history
 
