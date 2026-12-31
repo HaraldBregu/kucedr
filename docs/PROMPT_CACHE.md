@@ -36,7 +36,7 @@ The run context, the MCP servers and memory are part of the system prompt. They 
 
 Memory is rewritten in the background, after replies and by other chats. If every rewrite reached the system prompt, each chat would lose its cache each time. So a chat keeps the copy of memory it was given (`src/main/agent/runner/run_held_memory.ts`).
 
-- The copy is the memory text for the prompt, at most 6,000 characters, without the line this chat left in memory about itself. It is not ranked against the message, so it does not differ from message to message.
+- The copy is the memory text for the prompt, with its facts capped at 6,000 characters, without the line this chat left in memory about itself. It is not ranked against the message, so it does not differ from message to message.
 - The system prompt says when the copy was taken: "Memory as of YYYY-MM-DD HH:MM UTC".
 - Only main chats with memory in chats switched on get it; an anonymous chat gets none. See [MEMORY.md](MEMORY.md).
 
@@ -75,7 +75,7 @@ Tool loading is described in [TOOLS.md](TOOLS.md).
 | --- | --- |
 | Another provider or model is picked | Everything; the chat also takes a new copy of memory |
 | A tool is loaded on a model without deferred tools | The tool list, once |
-| An MCP server is switched on or off, or its tools change | The tool list and the system prompt |
+| An MCP server is switched on or off, or its tools change | The system prompt, and the tool list when its tools load at once |
 | A profile document is edited | The system prompt, from the profile on |
 | A new run finds other top-level files, another date, other bots or tasks | The system prompt, from the run context on |
 | The chat takes a new copy of memory | The system prompt, from the memory section on |
