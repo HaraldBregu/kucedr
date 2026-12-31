@@ -50,8 +50,10 @@ Read from code on 2026-11-19; nothing here was run.
 - **Likely bug.** The navigation handler in `src/main/terminal/manager.ts` ends a window's
   terminals on any main-frame navigation and ignores the same-document flag. The app uses hash
   routing (`src/renderer/src/router.tsx`), so changing page would probably close every terminal.
+  Fixed 2026-11-25 ([14.1 progress](#141-progress-2026-11-25)).
 - **Start-up risk.** The native terminal module is imported when the app starts. If it fails to
-  load, the whole app may fail to start, not just the terminal _(inferred)_.
+  load, the whole app may fail to start, not just the terminal _(inferred)_. Fixed 2026-11-25: it
+  loads on the first terminal.
 - **Environment.** Fixed 2026-11-28 (14.4): the user's shell no longer gets the app's internal
   variables (`src/main/terminal/environment.ts`). The agent's own commands get a stricter,
   allow-list environment (`src/main/agent/execution/environment.ts`).
