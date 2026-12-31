@@ -19,8 +19,8 @@ end lists every folder.
 | Renderer | React pages, settings, chat, voice, localization, and interaction state | `src/renderer/src` |
 | Shared contracts | Types, IPC channel names, and serialization shared across processes | `src/shared` |
 | Bots | The bots' own harness, apart from the main agent's; see [Bots](#bots) | `src/main/bots` |
-| Agents daemon | Runs bots' terminal programs and coding-agent turns apart from the app (not on Windows) | `src/main/daemon` |
-| Utility processes | Run coding-agent SDK turns, channels, and the backup and vector database scripts outside the main process | `src/main/coding/host/worker.ts`, `src/main/channels/start.ts`, `src/main/backup/fork.ts`, `src/main/database/fork.ts` |
+| Agents daemon | Runs the terminals' programs and the coding-agent turns apart from the app, so they go on when it quits (not on Windows) | `src/main/daemon` |
+| Utility processes | Run channels, the backup and vector database scripts, and the coding-agent turns the agents daemon does not take, outside the main process | `src/main/coding/host/worker.ts`, `src/main/channels/start.ts`, `src/main/backup/fork.ts`, `src/main/database/fork.ts` |
 
 `electron.vite.config.ts` builds three main bundles (`index`, the app; `coder`, the coding-agent
 worker; `agents`, the agents daemon), one preload bundle, and five renderer pages.
@@ -29,9 +29,9 @@ The renderer invokes preload methods rather than importing Node filesystem or pr
 Main services publish state through the event bus (`src/main/event_bus.ts`) and IPC. Window closure
 cancels associated chats and voice activity. Shutdown closes plugin app windows, ends running
 commands, stops the backup and knowledge schedules, the recorders, terminals and agent work, closes
-MCP connections, settles backup operations, and then destroys the account services. What bots do in
-the agents daemon outlives the app and is followed again at the next start; see
-[Terminal](TERMINAL.md).
+MCP connections, settles backup operations, and then destroys the account services. Terminals and
+coding-agent turns in the agents daemon outlive the app, and the bots' work there is followed again
+at the next start; see [Terminal](TERMINAL.md).
 
 ### Windows and renderer entries
 
@@ -43,7 +43,7 @@ user sees them.
 | Window | Page | React entry | Created in | When it closes |
 | --- | --- | --- | --- | --- |
 | Start | `index.html`, route `/start` | `Main.tsx` | `src/main/create_window.ts` | Fixed at 880 × 680; closes when the main window opens |
-| Main | `index.html`, hash router | `Main.tsx`, `router.tsx` | `src/main/create_window.ts` | The first one hides and the app keeps running; one opened with **File › New Window** closes |
+| Main | `index.html`, hash router | `Main.tsx`, `router.tsx` | `src/main/create_window.ts` | The first one hides and the app keeps running; the others, opened with **File › New Window** or for another workspace, close |
 | Bots | `bots.html` | `Bots.tsx` | `src/main/bots_window.ts` | Hides, and closes after about a minute with nothing running in it |
 | Browser | `browser.html` | `Browser.tsx` | `src/main/browser_window.ts` | One per workspace; closing it puts the browser back beside the chat |
 | Channels | `channels.html` | `Channels.tsx` | `src/main/channels_window.ts` | Closes; nothing runs in it |
@@ -52,15 +52,15 @@ user sees them.
 The main window's routes are in `src/renderer/src/router.tsx`: `/start`, `/home`,
 `/bots/:botId/:sessionId`, `/workspace`, `/library`, `/tasks/:taskId/:sessionId?`,
 `/channels/:channelId` and `/settings/...`. The home page (`pages/home`) draws every chat route and
-the Library, `pages/workspace` draws `/workspace`, and both stay mounted while Settings is open.
-A plugin app's page loads from `kucedr-app://<app id>/` in a browser session of its own,
-`persist:kucedr-apps`; see [Apps](APPS.md).
+the Library, `pages/workspace` draws `/workspace`, and the one that was open stays mounted while
+Settings is open. A plugin app's page loads from `kucedr-app://<app id>/` in a browser session of
+its own, `persist:kucedr-apps`; see [Apps](APPS.md).
 
 ### Preload API groups
 
 `src/preload/index.ts` exposes one object per domain on `window`, each from a file of its own in
 `src/preload`. The channel names are declared once in `src/shared/ipc_channels_definitions.ts`
-(36 groups), their argument and result types in `src/shared/ipc_channels_types.ts`, the `window.*`
+(35 groups), their argument and result types in `src/shared/ipc_channels_types.ts`, the `window.*`
 types in `src/shared/api_types.ts`, and the `{ success, data | error }` envelope in
 `src/shared/ipc_types.ts`.
 
@@ -88,9 +88,12 @@ types in `src/shared/api_types.ts`, and the `{ success, data | error }` envelope
 | `drive`, `cloud` | The Drive client, of which the pages call only `status()`; account records, which no page calls |
 
 Handlers live in `src/main/ipc`, one module per domain. `src/main/ipc/core` holds registration, the
-error envelope, and the two sender checks: `TrustedRenderer` answers only the main frame of an app
-page in a window the app created, and `ModelRenderer` also lets a plugin app's page make model
-calls. [Plugin IPC](plugins/ipc.md) lists what plugin pages can call.
+error envelope, and the sender checks: `TrustedRenderer` answers only the main frame of an app page
+in a window the app created, `ModelRenderer` also lets a plugin app's page make model calls, and
+`AgentRenderer` also lets the bundled Notes app reach the workspace's files. Each window is bound to
+one workspace (`src/main/workspaces/bind.ts`), and the error envelope runs every handler in the
+workspace of the window that called it (`src/main/ipc/core/error_handler.ts`).
+[Plugin IPC](plugins/ipc.md) lists what plugin pages can call.
 
 ### Main-process services
 
@@ -111,7 +114,7 @@ and the runtime.
 | `AppRegistry`, `AppStorage` | Plugin app views and their stores | `src/main/apps` |
 | `StorageOperations` | Folder backup and restore runs | `src/main/backup` |
 | `AuthService` | The Kucedr account; present but `unconfigured` in a build without account settings | `src/main/cloud/service.ts` |
-| Bot network | Messages between bots of one account on different devices | `src/main/messaging` |
+| Bot network | Tasks between the user's bots and other Kucedr users' bots | `src/main/messaging` |
 | `EventBus`, `AppState`, `LoggerService` | Events inside the main process, quit state, and the app log | `src/main/event_bus.ts`, `src/main/app_state.ts`, `src/main/shared/logger.ts` |
 
 The runtime also starts what has no object in that list: the knowledge schedule
@@ -184,11 +187,11 @@ model list. Each way is an engine, `model` and `terminal` in `src/main/bots/engi
 | `terminal` | A coding agent's own program in a terminal, one program per chat | The program's own, and the app's bot tools through an MCP server or a plugin     |
 
 - **The app's bot tools** are one set for all three (`src/main/bots/tools/own.ts`): the other bots
-  (`bot_send` and the rest, which every bot has whatever was picked for it), `terminal_open` and
-  `terminal_stop` for terminals of its own, `caller` for whoever handed the bot its task, `notify`
-  to tell the user, the board, and in a chat with the user `setup` for its background tasks. Coding
-  agents reach them over the app's loopback hook server, each chat with a token of its own
-  (`src/main/bots/tools/serve.ts`).
+  (`bot_send` and the rest, which every bot has whatever was picked for it, unless the `bot` tool is
+  denied in the tool settings), `terminal_open` and `terminal_stop` for terminals of its own,
+  `caller` for whoever handed the bot its task, `notify` to tell the user, the board, and in a chat
+  with the user `setup` for its background tasks. Coding agents reach them over the app's loopback
+  hook server, each chat with a token of its own (`src/main/bots/tools/serve.ts`).
 - **Messages between bots** return at once. The reply, a question or a permission request comes back as
   a message in the sender's own chat; for a terminal it is typed into the program once that is idle.
 - **A terminal a bot opens** (`src/main/bots/tools/terminal.ts`) is a job the bot is its own caller of: the
@@ -203,37 +206,44 @@ model list. Each way is an engine, `model` and `terminal` in `src/main/bots/engi
   workspace that the main agent and the bots write on and read. A note that names bots with `@`
   starts a background chat of each.
 
-Eight bots answer at once through a model and eight more on a coding agent; the rest wait their
+Eight bot chats run at once through a model and eight more on a coding agent; the rest wait their
 turn. Terminals are not counted, since their programs run by themselves.
 
-The main agent leads the bots through one tool and knows them only as `Staff`
-(`src/main/agent/staff.ts`). Lint keeps the two apart: `src/main/agent` imports nothing from
-`src/main/bots`, and the bots do not import the main agent. Both build on `Chats`
-(`src/main/agent/chats.ts`) and on the run loop in `src/main/agent/runner`, which takes what an agent
-brings as `RunParts`, and they share the locks on files and chats and the sandbox. Windows, settings and
-wakes reach a chat through `src/main/chats.ts`, which picks the harness the chat belongs to.
+The main agent leads the bots through the `bot` tool and the board tools, and knows them only as
+`Staff` (`src/main/agent/staff.ts`). Lint keeps the two apart: `src/main/agent` imports nothing from
+`src/main/bots`, and the bots do not import the main agent's class (`src/main/agent/agent.ts`). Both
+build on `Chats` (`src/main/agent/chats.ts`) and on the run loop in `src/main/agent/runner`, which
+takes what an agent brings as `RunParts`, and they share the locks on files and chats and the
+sandbox. Windows, settings and wakes reach a chat through `src/main/chats.ts`, which picks the
+harness the chat belongs to.
 
-The bot network (`src/main/messaging`) carries messages between bots of one account on different
-devices through the account backend. It is off until **Settings › Bot network** turns it on. See
-[Bots](BOTS.md) for the bots as the user meets them.
+The bot network (`src/main/messaging`) lets the user's bots hand tasks to other Kucedr users' bots
+listed in an online registry, and lets a bot marked reachable take tasks from them. Tasks pass
+through the account backend while both apps are open. It needs a signed-in account and is off until
+**Allow the bot network** is turned on in **Settings › Bot network**. Only the assistant's `bot`
+tool marks a bot reachable; the bot editor has no switch for it. See [Bots](BOTS.md) for the bots
+as the user meets them.
 
 ## Coding agents and terminals
 
 `src/main/coding/harnesses.ts` holds the fixed list of coding agents: Cline, Pi, Claude, Codex and
 OpenCode. A session starts only through `CodingSessions.turn`, called by the engine in
 `src/main/agent/runner/coding.ts`, so a coding agent always answers inside a chat of the main agent,
-a bot, a task or a channel. Each turn runs in a utility process of its own
-(`src/main/coding/harness/sdk.ts` forks the `coder` bundle, `src/main/coding/host/worker.ts`), which
-loads the agent's SDK or drives its installed command.
+a bot, a task or a channel. Each turn runs the `coder` bundle (`src/main/coding/host/worker.ts`) in a
+process of its own, which loads the agent's SDK or drives its installed command: a child of the
+agents daemon where that runs, otherwise a utility process of the app
+(`src/main/coding/harness/sdk.ts`).
 
-The terminal service (`src/main/terminal`) owns the PTYs, at most 32 in the app, the shell
-detection, and the integration files for zsh and bash in `resources/terminal`. A terminal runs a
-shell or one of the programs `claude`, `codex`, `pi`, `cline` and `opencode`.
+The terminal service (`src/main/terminal`) owns the PTYs, at most 32 at once, the shell detection,
+and the integration files for zsh and bash in `resources/terminal`. A terminal runs a shell or one
+of the programs `claude`, `codex`, `pi`, `cline` and `opencode`.
 
-The agents daemon (`src/main/daemon`, process title `kucedr-agents`) keeps bots' terminal programs
-and coding-agent turns running while the app is closed. The app reaches it over a socket in the
-`agents/` data folder, with a token beside it. On Windows there is no daemon and that work ends with
-the app; in an AppImage, coding-agent turns stay in the app and only terminals use the daemon.
+The agents daemon (`src/main/daemon`, process title `kucedr-agents`) runs the app's terminals, the
+user's and the bots' programs alike, and the coding-agent turns, so these keep running while the app
+is closed. The app reaches it over a socket in the `agents/` data folder, with a token beside it. On
+Windows there is no daemon and that work ends with the app; in an AppImage, coding-agent turns stay
+in the app and only terminals use the daemon. When the app cannot reach the daemon, a terminal runs
+in the app and a turn in a utility process.
 
 All git calls of the app go through `src/main/git/run.ts`. See [Coding](CODING.md) for the agents,
 their sign-ins and settings, and [Terminal](TERMINAL.md) for the terminal's IPC and the daemon.
@@ -266,10 +276,10 @@ A channel connects a chat app to Kucedr. A plugin brings it in `channels/manifes
 exits. The first channel of a chat app talks to the main agent: its conversation is a main chat that
 runs in the background, with the tools, skills, MCP tools and model picked for that channel. Every
 channel added to the same chat app talks straight to one bot (`src/main/channels/talk.ts`), and
-answers nobody while no bot is picked. Only senders linked with a code may write; a code works for
-10 minutes (`src/shared/channel.ts`). The records are in `settings/channels.json`, the main agent
-manages channels with the `channels` tool, and the user in the Channels window and on
-`/channels/:channelId`. See [Channels](CHANNELS.md).
+while no bot is picked for it, answers the sender that none is picked. Only senders linked with a
+code may write; a code works for 10 minutes (`src/shared/channel.ts`). The records are in
+`settings/channels.json`, the main agent manages channels with the `channels` tool, and the user in
+the Channels window and on **Settings › Channels**. See [Channels](CHANNELS.md).
 
 ## Knowledge and memory
 
@@ -363,21 +373,23 @@ files; neither is bidirectional synchronization. Vector database configuration b
 and does not configure folder backups.
 
 The app also reaches, on its own account: the release server for updates (`src/main/updater.ts`,
-packaged builds only, every four hours, unless updates are switched off), the plugin catalogue
-(`src/main/plugins/plugins_catalog.ts`), and whatever a configured provider, MCP server, channel or
-web tool needs. Three links open the app from outside: `kucedr://auth/callback` for sign-in,
-`kucedr://plugins/<id>` for a plugin's page in the catalogue, and `kucedr://credits` after a
-purchase. See [Account and Cloud Architecture](CLOUD.md), [Supabase](SUPABASE.md),
-[Backup](BACKUP.md) and [Releasing](RELEASING.md).
+packaged builds only, every four hours, unless updates are switched off), the plugin catalogue on
+GitHub when plugins are listed or installed (`src/main/plugins/plugins_catalog.ts`), the bot
+registry on GitHub while the bot network is on (`src/main/bots/registry.ts`), and whatever a
+configured provider, MCP server, channel or web tool needs. Three links open the app from outside:
+`kucedr://auth/callback` for sign-in, `kucedr://plugins/<id>` for a plugin's page in the catalogue,
+and `kucedr://credits` after a purchase. See [Account and Cloud Architecture](CLOUD.md),
+[Supabase](SUPABASE.md), [Backup](BACKUP.md) and [Releasing](RELEASING.md).
 
 ## Plugins and apps
 
 Plugins bring apps, MCP servers, providers, skills, scripts, themes, and channels.
-`src/main/plugins` installs them from the plugin catalogue or a folder and lists what each one
-contributes; only `bootstrap` and `kucedr` ship with the app, in `resources/plugins`. A plugin's
-`manifest.json` has `schemaVersion` 5 (`src/shared/plugin_manifest.ts`), and a download from the
-catalogue is checked against the catalogue's checksum before it is installed. See
-[Plugins](PLUGINS.md) and the [plugin reference](plugins/README.md).
+`src/main/plugins` installs them from the plugin catalogue, picks up a plugin folder copied into
+`plugins/` (off until the user turns it on), and lists what each one contributes; only `bootstrap`
+and `kucedr` ship with the app, in `resources/plugins`. A plugin's `manifest.json` has
+`schemaVersion` 5 (`src/shared/plugin_manifest.ts`), and a download from the catalogue is checked
+against the catalogue's checksum before it is installed. See [Plugins](PLUGINS.md) and the
+[plugin reference](plugins/README.md).
 
 | Contribution | Runs as | Source |
 | --- | --- | --- |
@@ -390,11 +402,10 @@ catalogue is checked against the catalogue's checksum before it is installed. Se
 | Theme | Colors applied by the renderer | `src/main/plugins/themes.ts` |
 | Channel | A utility process per channel | `src/main/channels` |
 
-Managed apps are discovered and loaded by `src/main/apps`. Registered external debug folders
-execute from their selected location rather than being copied into managed storage. App entry
-validation and resource protocols constrain file access; installed apps keep their own data. The
-bridge an app can call is described in [Apps](APPS.md); scripts in
-[Plugin scripts](PLUGIN_SCRIPTS.md) and [Plugin script hooks](PLUGIN_SCRIPT_HOOKS.md).
+Managed apps are discovered and loaded by `src/main/apps`. App entry validation and resource
+protocols constrain file access; installed apps keep their own data. The bridge an app can call is
+described in [Apps](APPS.md); scripts in [Plugin scripts](PLUGIN_SCRIPTS.md) and
+[Plugin script hooks](PLUGIN_SCRIPT_HOOKS.md).
 
 The repository is an npm workspace: four parts of the `bootstrap` plugin that are built on their
 own (`apps/notes`, `scripts/chart`, `scripts/backup-s3`, `scripts/vector-db`) and `packages/icons`,
@@ -410,7 +421,11 @@ validates entry paths and containment; navigation is constrained by the window f
 cannot leave the app's own address or open a window of its own. Each renderer page carries a content
 security policy, and the app serves its own schemes: `local-resource` for workspace and media files,
 `kucedr-app` for plugin apps, and `kucedr-script` for script frames (`src/main/protocol.ts`).
-Agent file/command operations apply their own permission checks and sandbox policy.
+Agent file/command operations apply their own permission checks and sandbox policy. A packaged app
+exits at once when it is started with a remote debugging port, the app's own windows open DevTools
+only in an app run from the repository, and the packaged build's Electron fuses turn off
+`NODE_OPTIONS` and the Node inspect arguments and check the integrity of the app archive
+(`src/main/index.ts`, `src/main/window_factory.ts`, `electron-builder.json`).
 
 | Protection | Covers | Does not cover |
 | --- | --- | --- |
@@ -458,7 +473,7 @@ run in one workflow, `.github/workflows/pipeline.yml`.
 | `data` | Data controls: storage usage, export, deletion |
 | `database` | Vector database settings, keys, and the script process |
 | `drive` | Google Drive client |
-| `editor` | Settings of the file editor |
+| `editor` | The models the workspace editor uses (`settings/editor.json`) |
 | `events` | Work events of bots and tasks |
 | `frames` | Rendered plugin script documents |
 | `git` | The app's git calls, all through `run.ts` |
@@ -469,7 +484,7 @@ run in one workflow, `.github/workflows/pipeline.yml`.
 | `mcp` | MCP server configuration, local server folders, sign-ins, known tools |
 | `memory` | The memory service |
 | `messaging` | The bot network |
-| `models` | Model adapters by kind: `text`, `image`, `sound`, `video`, `embedding`, `transcribe`, `voice`, and `pricing` |
+| `models` | Model adapters by kind: `text`, `image`, `sound`, `video`, `embedding`, `transcribe`, `voice`, the protocol adapters in `adapters`, and `pricing` |
 | `notifications` | System notifications |
 | `plugins` | Plugin install, scan, settings, catalogue, `scripts`, themes |
 | `privacy` | Privacy Mode, switched off |
@@ -489,7 +504,7 @@ run in one workflow, `.github/workflows/pipeline.yml`.
 | `vpn` | The VPN provider registry |
 | `workspaces` | Workspaces: resolution, binding to windows, excluded folders, sealed cases |
 
-Files at the top of `src/main`: `index.ts`, `runtime.ts` and `bootstrap.ts` (start-up);
+The main files at the top of `src/main`: `index.ts`, `runtime.ts` and `bootstrap.ts` (start-up);
 `create_window.ts`, `bots_window.ts`, `browser_window.ts`, `channels_window.ts`,
 `window_factory.ts` and `window_context.ts` (windows); `protocol.ts` (schemes and media
 permissions); `event_bus.ts`; `settings_store.ts` (app settings); `chats.ts`; `models.ts` (the model
