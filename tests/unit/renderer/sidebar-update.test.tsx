@@ -26,7 +26,6 @@ jest.mock('../../../src/renderer/src/pages/home/hooks/audio', () => ({
 	ensureAppMicrophoneAccess: jest.fn(),
 }));
 
-jest.mock('@/pages/channels/Modal', () => ({ ChannelsModal: () => null }));
 
 const getAvailableUpdate = jest.fn();
 const installUpdate = jest.fn();

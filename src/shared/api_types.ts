@@ -161,6 +161,8 @@ export interface WindowApi {
 	openStart: () => void;
 	// Shows the window with only the bots.
 	openBots: () => void;
+	// Shows the window with only the channels.
+	openChannels: () => void;
 	popupMenu: () => void;
 	showContextMenu: (items: ContextMenuDescriptor[]) => Promise<string | null>;
 	confirmSignOut: () => Promise<boolean>;

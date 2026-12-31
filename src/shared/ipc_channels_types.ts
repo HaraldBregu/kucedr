@@ -1522,6 +1522,7 @@ export interface WindowSendChannelMap {
 	[WindowChannels.showRoute]: { args: [route: string] };
 	[WindowChannels.openStart]: { args: [] };
 	[WindowChannels.openBots]: { args: [] };
+	[WindowChannels.openChannels]: { args: [] };
 	[WindowChannels.navigationBarOptionsSet]: {
 		args: [options: import('./window_types').AppNavigationBarOptions | null];
 	};

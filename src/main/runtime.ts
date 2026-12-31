@@ -66,6 +66,7 @@ import { authLinks, creditLinks } from './cloud/links';
 import { pluginLinkId, pluginLinks } from './plugins/plugins_link';
 import { loadLocalEnvironment } from './cloud/environment';
 import { BotsWindow } from './bots_window';
+import { ChannelsWindow } from './channels_window';
 import { findBrowserProfiles } from './agent/permissions/browsers';
 import { paneEvents, paneTabs, paneWindows } from './agent/tools/web/browser/pane';
 import { history } from './browser/history';
@@ -126,6 +127,8 @@ const botsWindow = new BotsWindow(
 	(win) => win.webContents.isCurrentlyAudible() || chats.runsIn(win.id) || services.terminalManager.shells(win.webContents.id)
 );
 const openBots = (): void => (isLocked() ? mainWindow.showOrCreate() : botsWindow.show());
+const channelsWindow = new ChannelsWindow(appState, windowFactory, windowContextManager);
+const openChannels = (): void => (isLocked() ? mainWindow.showOrCreate() : channelsWindow.show());
 removeOutputs();
 privacyChanged.on('change', (state) => eventBus.broadcast(AppChannels.privacyChanged, state));
 let wasLocked = isLocked();
@@ -162,6 +165,7 @@ registerIpcHandlers(services, eventBus, {
 	showRoute: (route, workspaceId) => (isLocked() ? mainWindow.showOrCreate() : mainWindow.showRoute(route, workspaceId)),
 	openStart: () => mainWindow.openStart(),
 	openBots,
+	openChannels,
 	openWorkspaceWindow: (workspaceId) => void mainWindow.createAdditionalWindow(workspaceId),
 	onWorkspacesChanged: () => menuManager.create(),
 });

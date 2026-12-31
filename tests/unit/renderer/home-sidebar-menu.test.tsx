@@ -9,7 +9,6 @@ jest.mock('../../../src/renderer/src/contexts/AuthContext', () => ({ useAuth: ()
 const mockTranslation = { t: (key: string): string => key };
 jest.mock('react-i18next', () => ({ useTranslation: () => mockTranslation }));
 jest.mock('@/lib/html', () => ({ html: jest.fn() }));
-jest.mock('@/pages/channels/Modal', () => ({ ChannelsModal: () => null }));
 
 const showContextMenu = jest.fn(async (_items: { id?: string }[]) => null);
 const listSessions = jest.fn(async (_archived?: boolean, elsewhere?: boolean): Promise<unknown[]> =>

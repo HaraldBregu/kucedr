@@ -16,11 +16,14 @@ export function ChannelDetails({
 	state,
 	name,
 	run,
+	add,
 }: {
 	readonly channel: ChannelInfo;
 	readonly state: ChannelsState;
 	readonly name: string;
 	readonly run: (action: () => Promise<ChannelsState | void>) => void;
+	// Adds another account of this chat app in place; without it the row leads to Settings, where one is added.
+	readonly add?: () => void;
 }): ReactElement {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
@@ -48,8 +51,8 @@ export function ChannelDetails({
 					<ChannelRows key={channel.id} channel={channel} run={run} />
 					{added ? <ChannelBot channel={channel} state={state} run={run} /> : <ChannelRunner key={`${channel.id}-runner`} channel={channel} run={run} />}
 					<BotRow title={t('settings.channels.another', { name: channel.title })} hint={t('settings.channels.anotherDescription', { name: channel.title })}>
-						<Button variant="outline" size="sm" onClick={() => navigate('/settings/channels')}>
-							{t('settings.channels.open')}
+						<Button variant="outline" size="sm" onClick={add ?? (() => navigate('/settings/channels'))}>
+							{t(add ? 'settings.channels.add' : 'settings.channels.open')}
 						</Button>
 					</BotRow>
 				</div>

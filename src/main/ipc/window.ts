@@ -43,6 +43,7 @@ export interface WindowIpcDeps {
 	showRoute?: (route: string, workspaceId?: string) => void;
 	openStart?: () => void;
 	openBots?: () => void;
+	openChannels?: () => void;
 }
 
 /**
@@ -66,7 +67,7 @@ export class WindowIpc implements IpcModule<WindowIpcDeps> {
 	readonly name = 'window';
 
 	register(
-		{ logger, appRegistry, openMain, showRoute, openStart, openBots }: WindowIpcDeps,
+		{ logger, appRegistry, openMain, showRoute, openStart, openBots, openChannels }: WindowIpcDeps,
 		_eventBus: EventBus
 	): void {
 		const trusted = (event: Electron.IpcMainEvent | Electron.IpcMainInvokeEvent): boolean =>
@@ -113,6 +114,10 @@ export class WindowIpc implements IpcModule<WindowIpcDeps> {
 
 		ipcMain.on(WindowChannels.openBots, (event) => {
 			if (trusted(event)) openBots?.();
+		});
+
+		ipcMain.on(WindowChannels.openChannels, (event) => {
+			if (trusted(event)) openChannels?.();
 		});
 
 		ipcMain.on(WindowChannels.popupMenu, (event) => {

@@ -672,6 +672,7 @@ export const WindowChannels = {
 	showRoute: 'window:show-route',
 	openStart: 'window:open-start',
 	openBots: 'window:open-bots',
+	openChannels: 'window:open-channels',
 } as const;
 
 export const TerminalChannels = {

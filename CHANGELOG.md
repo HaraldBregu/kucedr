@@ -6,6 +6,7 @@ All notable changes to this project are documented in this file.
 
 ### Added
 
+- Channels open in a window of their own, from the Channels button at the bottom of the sidebar: every channel on the left, the picked one's settings in the middle, its chats on the right. The + above the list adds another account of a chat app, for one of your bots, and Remove in its settings deletes it. A chat app's first channel comes with its plugin: it can be switched off, and it goes when the plugin is uninstalled.
 - Credits: Kucedr tokens to buy for when the month's tokens are gone. Settings > Account shows the packs, the balance and past purchases, and the payment happens on Stripe's page in your browser. Credits do not expire. They appear once they are on sale.
 - The branch button under the prompt also adds, commits, pushes and pulls. Tick the files to add, or Add all, write a message and Commit them, then Push. Fetch looks for new commits on the remote, and Pull also moves the branch on when it has no commits of its own. The repository's own hooks do not run.
 

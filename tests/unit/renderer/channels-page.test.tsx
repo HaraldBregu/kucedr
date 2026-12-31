@@ -6,8 +6,8 @@ import { initReactI18next } from 'react-i18next';
 import { MemoryRouter, matchPath, useLocation, useNavigate, type NavigateFunction } from 'react-router-dom';
 import en from '../../../resources/i18n/en/main.json';
 import { ResizablePanelGroup } from '../../../src/renderer/src/components/ui/resizable';
-import { ChannelsModal } from '../../../src/renderer/src/pages/channels/Modal';
 import { ChannelsPanel } from '../../../src/renderer/src/pages/channels/Panel';
+import { ChannelsWindow } from '../../../src/renderer/src/pages/channels/Window';
 import type { ChannelInfo, ChannelsState } from '../../../src/shared/channel';
 
 jest.mock('../../../src/renderer/src/pages/tasks/Session', () => ({ TaskSession: ({ sessionId }: { sessionId: string }) => <p>session {sessionId}</p> }));
@@ -38,6 +38,7 @@ const app = {
 	channelsCode: jest.fn(),
 	channelsUnlink: jest.fn(),
 	channelsRemove: jest.fn(),
+	channelsAdd: jest.fn(),
 	channelsBot: jest.fn(),
 	channelsPicks: jest.fn(),
 	openExternalUrl: jest.fn(),
@@ -60,11 +61,11 @@ const open = async (): Promise<ReturnType<typeof userEvent.setup>> => {
 	const user = userEvent.setup();
 	render(
 		<MemoryRouter initialEntries={['/home']}>
-			<ChannelsModal open onOpenChange={jest.fn()} />
+			<ChannelsWindow />
 			<Place />
 		</MemoryRouter>
 	);
-	await screen.findByRole('dialog');
+	await screen.findByRole('heading', { name: 'Channels' });
 	return user;
 };
 
@@ -82,13 +83,22 @@ beforeEach(() => {
 	Object.assign(window, {
 		app: {
 			...app,
+			getZoomFactor: jest.fn().mockResolvedValue(1),
+			onZoomFactorChanged: () => () => undefined,
 			onChannelsChanged: (listen: () => void) => {
 				changed = listen;
 				return () => undefined;
 			},
 		},
 		plugins: { saveSettings },
-		agent: { listSessions, onSessionsChanged: () => () => undefined },
+		win: {
+			zoom: jest.fn(),
+			isFullScreen: jest.fn().mockResolvedValue(false),
+			isMaximized: jest.fn().mockResolvedValue(false),
+			onFullScreenChange: () => () => undefined,
+			onMaximizeChange: () => () => undefined,
+		},
+		agent: { listSessions, onSessionsChanged: () => () => undefined, viewSession: jest.fn().mockResolvedValue(undefined) },
 		skills: { list: jest.fn().mockResolvedValue([{ id: 'a', name: 'writer', manifest: {} }, { id: 'b', name: 'reviewer', manifest: {} }]) },
 		mcp: {
 			registry: jest.fn().mockResolvedValue({ servers: [{ id: 'mail', data: { name: 'Mail' } }] }),
@@ -343,6 +353,6 @@ describe('the page of a channel', () => {
 it('sends to the plugins when no chat app is installed', async () => {
 	show();
 	const user = await open();
-	await user.click(await screen.findByRole('button', { name: 'Open plugins' }));
+	await user.click((await screen.findAllByRole('button', { name: 'Open plugins' }))[0]);
 	expect(screen.getByTestId('place')).toHaveTextContent('/settings/plugins');
 });

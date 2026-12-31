@@ -389,7 +389,7 @@ export function isTrustedAppRendererUrl(url?: string): boolean {
 	}
 }
 
-// The app's own renderer pages: the main, app and bots windows.
+// The app's own renderer pages: the main, app, bots, browser and channels windows.
 export function isAppRendererPage(url?: string): boolean {
 	if (!url) return false;
 	const devOrigin = rendererDevOrigin();
@@ -398,7 +398,7 @@ export function isAppRendererPage(url?: string): boolean {
 		if (devOrigin && parsed.origin === devOrigin) return true;
 		if (parsed.protocol !== 'file:') return false;
 		const page = path.resolve(fileURLToPath(parsed));
-		return ['index.html', 'app.html', 'bots.html', 'browser.html'].some(
+		return ['index.html', 'app.html', 'bots.html', 'browser.html', 'channels.html'].some(
 			(html) => page === path.resolve(app.getAppPath(), 'out/renderer', html)
 		);
 	} catch {

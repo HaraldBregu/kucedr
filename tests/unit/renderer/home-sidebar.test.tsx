@@ -27,7 +27,6 @@ jest.mock('react-i18next', () => ({ useTranslation: () => mockTranslation }));
 
 jest.mock('@/lib/html', () => ({ html: jest.fn() }));
 
-jest.mock('@/pages/channels/Modal', () => ({ ChannelsModal: () => null }));
 
 const listSessions = jest.fn();
 const listElsewhere = jest.fn();
