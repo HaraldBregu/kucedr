@@ -16,6 +16,7 @@ import { Layout } from '../../../src/renderer/src/pages/settings/Layout';
 import { SpacesContext } from '../../../src/renderer/src/spaces/context';
 import type { WorkspaceInfo } from '../../../src/shared/workspaces_types';
 import type { ContextMenuDescriptor } from '../../../src/shared/apptypes';
+jest.mock('marked', () => jest.requireActual('../../../node_modules/marked/lib/marked.umd.js'));
 
 jest.mock('../../../src/renderer/src/pages/settings/Breadcrumb', () => ({ SettingsBreadcrumb: () => null }));
 jest.mock('../../../src/renderer/src/pages/settings/Sidebar', () => ({ SettingsSidebar: () => null }));

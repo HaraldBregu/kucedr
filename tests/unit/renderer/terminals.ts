@@ -96,5 +96,6 @@ export function terminals(): void {
 		},
 	});
 	Object.defineProperty(window, 'app', { configurable: true, value: { notify, getPathForFile: (file: File) => `/files/${file.name}` } });
+	Object.defineProperty(window, 'models', { configurable: true, value: {} });
 	Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText, readText } });
 }

@@ -61,7 +61,7 @@ describe('useMediaRecorderTest', () => {
 		getDisplayMedia = jest.fn();
 		Object.defineProperty(navigator, 'mediaDevices', {
 			configurable: true,
-			value: { getUserMedia, getDisplayMedia },
+			value: { getUserMedia, getDisplayMedia, enumerateDevices: jest.fn().mockResolvedValue([{ kind: 'audioinput', deviceId: 'usb-microphone' }]) },
 		});
 		Object.defineProperty(window, 'MediaRecorder', {
 			configurable: true,
@@ -80,7 +80,7 @@ describe('useMediaRecorderTest', () => {
 		});
 		expect(result.current.state).toBe('starting');
 		expect(getUserMedia).toHaveBeenCalledTimes(1);
-		expect(getUserMedia).toHaveBeenCalledWith({ audio: { deviceId: 'usb-microphone' } });
+		expect(getUserMedia).toHaveBeenCalledWith({ audio: { deviceId: { exact: 'usb-microphone' } } });
 
 		await act(async () => {
 			resolveStream(stream);
@@ -134,7 +134,7 @@ describe('useMediaRecorderTest', () => {
 
 		expect(getUserMedia).toHaveBeenCalledWith({
 			audio: {
-				deviceId: 'usb-microphone',
+				deviceId: { exact: 'usb-microphone' },
 				echoCancellation: true,
 				noiseSuppression: true,
 			},

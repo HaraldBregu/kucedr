@@ -4,6 +4,7 @@ import { Terminal } from '../../../src/renderer/src/pages/home/terminal/Terminal
 import type { Layout } from '../../../src/renderer/src/pages/home/terminal/layout';
 import { shown, watchers, type Live } from '../../../src/renderer/src/pages/home/terminal/live';
 import type { AgentSessionSummary } from '../../../src/shared/agent_types';
+jest.mock('marked', () => jest.requireActual('../../../node_modules/marked/lib/marked.umd.js'));
 
 const mockOrder: string[] = [];
 let mockPanes: Layout | undefined;
@@ -72,6 +73,7 @@ beforeEach(() => {
 		},
 	});
 	Object.defineProperty(window, 'terminalAPI', { configurable: true, value: { focus: jest.fn() } });
+	Object.defineProperty(window, 'models', { configurable: true, value: {} });
 });
 
 afterEach(() => document.getElementById('terminal-slot')?.remove());

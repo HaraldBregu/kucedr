@@ -13,6 +13,7 @@ import { Terminal } from '../../../src/renderer/src/pages/home/terminal/Terminal
 import { Tools } from '../../../src/renderer/src/pages/home/terminal/Tools';
 import type { AgentSessionSummary } from '../../../src/shared/agent_types';
 import type { ChatProgram } from '../../../src/shared/terminal';
+jest.mock('marked', () => jest.requireActual('../../../node_modules/marked/lib/marked.umd.js'));
 
 const showContextMenu = jest.fn();
 const bots = { sessions: jest.fn(), start: jest.fn(), pause: jest.fn() };

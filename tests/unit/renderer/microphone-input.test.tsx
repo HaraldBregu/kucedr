@@ -55,8 +55,10 @@ it('keeps an unknown host default unresolved instead of guessing a physical inpu
 	expect((await getMicrophoneInputs()).currentInput?.deviceId).toBe('default');
 });
 
-it('asks for the chosen microphone without demanding it, so an unplugged one gives way to that of the system', async () => {
-	await expect(getMicrophoneConstraints({ echoCancellation: true })).resolves.toEqual({ echoCancellation: true, deviceId: 'usb' });
+it('demands the chosen microphone while it is plugged in, so an unplugged one gives way to that of the system', async () => {
+	await expect(getMicrophoneConstraints({ echoCancellation: true })).resolves.toEqual({ echoCancellation: true, deviceId: { exact: 'usb' } });
+	devices = [systemDefault, builtIn];
+	await expect(getMicrophoneConstraints({ echoCancellation: true })).resolves.toEqual({ echoCancellation: true });
 	api.getMicrophoneInputId.mockResolvedValue('default');
 	await expect(getMicrophoneConstraints({ echoCancellation: true })).resolves.toEqual({ echoCancellation: true });
 });
