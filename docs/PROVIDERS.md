@@ -97,7 +97,7 @@ A base URL typed for a plugin's provider is saved and used for that provider's c
 
 The Custom provider has the reserved id `custom` and runs chat models only. On the **Custom provider** card, **Connect** opens the fields **URL** (the example is `http://localhost:8080/v1`) and **API key**; both are needed. The card's menu has **Edit Ollama**, which edits this endpoint whatever server it is, and **Reset**. Setup does not show the card.
 
-The endpoint must speak Chat Completions. Its models are read from `<URL>/models` with the key, with a 10-second limit, and a model id longer than 256 characters is left out. The models appear in the model list of the prompt, not in **Settings › Models**.
+The endpoint must speak Chat Completions. Its models are read from `<URL>/models` with the key, with a 10-second limit, and a model id longer than 256 characters is left out. The models appear in the model list, not in **Settings › Models**.
 
 ### Live model lists
 
