@@ -212,7 +212,7 @@ The **Channels** button in the sidebar footer opens a window of its own, titled 
 
 | Part | What it holds |
 | --- | --- |
-| **Channels** (left, 200 to 420 wide) | Every channel with its chat app's name and, below, its bot's name or else its account. The **New channel** button (+) opens a menu with "Another … account" for each installed chat app. At the bottom, **Open plugins** and **Settings** open the plugin catalogue and **Settings › Channels** in the main window |
+| **Channels** (left, 200 to 420 pixels wide) | Every channel with its chat app's name and, below, its bot's name or else its account. The **New channel** button (+) opens a menu with "Another … account" for each installed chat app. At the bottom, **Open plugins** and **Settings** open the plugin catalogue and **Settings › Channels** in the main window |
 | **Settings** (middle) | The picked channel: name, description and switch; **Status**, the plugin's fields, **Add to a group or server**, **How to get these**, **Link a phone**, the linked people with **Unlink**, and on an added channel **Remove this channel**. Then **Harness**, **Model** and **Permissions** for a first channel, or **Bot** for an added one, and "Another … account" with **Add**. A first channel also has the section **Tools** with **Skills**, **Allowed tools** and **MCP tools** |
 | **Session History** (right) | The channel's chats, read-only: the newest open, the ones `/new` ended folded below with their start date. Empty: "No chats yet" |
 
