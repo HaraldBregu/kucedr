@@ -426,7 +426,7 @@ The result is "Checked: … files match manifest.json, every capture and its rec
 case log recorded, and the log's entries (…) chain together." or "The bundle does not match:" with
 the list of problems. When the bundle matches, the result also says up to which entry a timestamp
 token covers the log, or "No trusted timestamp covers the log, so nothing here fixes when it was
-written." The signature of a token is not checked here. A bundle records what was captured and
+written." A bundle records what was captured and
 how; it does not say that anything is admissible or complete. Open proposals for evidence are in
 [roadmap/EVIDENCE.md](roadmap/EVIDENCE.md).
 
