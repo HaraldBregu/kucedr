@@ -160,8 +160,8 @@ Rows fully built that day have left the list: 3.41-3.44, 16.9-16.12, 18.7-18.9, 
 | 27.5 | [Signing in CI](PUBLICATION.md) | All, after 27.3 and 27.4 | S |
 | 27.6, 27.7 | [SmartScreen reputation, Microsoft Store listing](PUBLICATION.md) | All, after the first signed Windows release (27.8, the Mac App Store, is not recommended now) | S, M |
 | 28.11 | [Bots checked in the app](BOTS.md) | The walk through every bot item; the bots' own harness, their messages and the restart were checked in a built app 2026-12-21 and 2026-12-22 | S |
-| 28.12 | [Job state in the interface](BOTS.md) | The waiting state and question of a handed job, and a stop button for a background run | S |
-| 28.15 | [Long jobs](BOTS.md) | A bot on a model is cut after ten minutes without any event | S |
+| 28.12 | [Job state in the interface](BOTS.md) | A stop button for a read-only background chat (2026-12-31, read in code: the bot's row and panel show **Needs you** with what a chat waits for, a bot it handed work to included) | S |
+| 28.15 | [Long jobs](BOTS.md) | A bot on a model is cut after eleven minutes without any event; a wait for the user's answer or permission does not count (2026-12-31, read in code) | S |
 | 28.17 | [Who may talk to whom](BOTS.md) | All | S |
 | 28.18 | [Bot page](BOTS.md) | A page per bot with its runs, and editing what it remembers | M |
 | 28.19 | [Voice bots](BOTS.md) | A chat or task that runs on a voice model | M |
