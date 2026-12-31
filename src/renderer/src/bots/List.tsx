@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactElement } from 'react';
-import { ChevronRight, Folder, Plus, Search, Settings, X } from '@kucedr/icons';
+import { ChevronRight, ClipboardList, Folder, Plus, Search, Settings, X } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import type { Bot, BotChats } from '@shared/bot';
 import { DEFAULT_WORKSPACE } from '@shared/workspaces_types';
