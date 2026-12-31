@@ -33,7 +33,7 @@ The two are independent: the app can learn without using, and use without learni
 | A model on this computer | That model, for every chat |
 | A model at a remote provider | That model, except for chats answered by a model on this computer or by an unknown model. Those are never sent to it and are set aside for good. |
 
-A provider counts as being on this computer when its address is `localhost` or a loopback address. **Settings › Privacy** lists the provider under **Memory**: "After a chat turn, recent messages and your saved memory go to this model provider to update what the assistant remembers." Changing the model resets its options. The model's reply is limited only by the model's own output limit.
+A provider counts as being on this computer when its address is `localhost` or a loopback address. When a memory model is chosen and **Automatic Memory** is on, **Settings › Privacy** lists its provider under **Memory**: "After a chat turn, recent messages and your saved memory go to this model provider to update what the assistant remembers." Changing the model resets its options. The model's reply is limited only by the model's own output limit.
 
 **Memory Type** offers **Facts**, **Summaries** and **Facts and summaries** (the default). The choice reaches the memory model as one word of its instruction. The app does not filter the model's answer by it, so the setting is a request to the model, not a guarantee.
 
