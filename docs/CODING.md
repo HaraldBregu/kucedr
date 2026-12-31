@@ -67,7 +67,7 @@ Each agent signs in with its own account. Its prompts and the files it reads go 
 
 ## How each agent is run
 
-Every turn runs in a process of its own, named `Kucedr` and the agent's name. On macOS and Linux the turn runs inside the agents daemon (`kucedr-agents`), so it goes on when the app closes and the chat follows it again at the next start ([TERMINAL.md](TERMINAL.md) describes the daemon). Stopping a turn asks the agent to stop, reports that it "did not stop" after 3 seconds, and ends the process with everything it started.
+Every turn runs in a process of its own, named `Kucedr` and the agent's name. On macOS and Linux the turn runs inside the agents daemon (`kucedr-agents`), so it goes on when the app ends without the quit question, as after a crash. At the next start a bot's chat follows its turn again, and a turn nobody follows is ended ([TERMINAL.md](TERMINAL.md) describes the daemon). Stopping a turn asks the agent to stop, reports that it "did not stop" after 3 seconds, and ends the process with everything it started.
 
 | | Claude Code | Codex | OpenCode | Pi | Cline |
 | --- | --- | --- | --- | --- | --- |
