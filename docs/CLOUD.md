@@ -69,10 +69,9 @@ so: "Optional. You can skip this and sign in later from Settings › Account."
 ### One account per app profile
 
 The app data on a device belongs to the first account that signed in. A session of another account
-that turns up by itself, for example from a renewed token, is refused and signed out, with the
-message "This local Kucedr profile belongs to another account. Use that account or a separate
-operating-system profile." Signing in or signing up on purpose with another account moves the
-profile to it, and signing out frees it.
+that turns up by itself, for example a saved or renewed one, is refused and the device is signed
+out. Signing in or signing up on purpose with another account moves the profile to it, and signing
+out frees it.
 
 ### Sign out
 
