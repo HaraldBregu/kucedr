@@ -43,7 +43,7 @@ The Bots window is for talking to bots without the main window. Its left column 
 
 The window has no pages of its own. **Settings** at the bottom of the list, and any page asked for in a chat there, opens in the main window, and web links open in the main chat's browser.
 
-Closing the window only hides it, because closing a window cancels the chats that run in it. It is checked every 30 seconds and closed for good after two checks in a row find nothing going on: no chat running, no sound playing, no terminal open in it. It reopens at the place and size it had, as long as Kucedr keeps running, and on the bot and chat used last.
+Closing the window only hides it, because closing a window cancels the chats that run in it. It is checked every 30 seconds and closed for good after two checks in a row find nothing going on: no chat running, no sound playing, no terminal open in it. It reopens on the bot and chat used last and, as long as Kucedr keeps running, at the place and size it had.
 
 ### Channels window
 
@@ -88,12 +88,12 @@ The bottom of the sidebar holds:
 - **Account**, which opens the account menu: **Account**, **Usage**, **Cloud**, **Models**, **Apps**, **Plugins**, **Find** (the command menu), **Lock now** (only while the app lock is on), a **Theme** switch with **System theme**, **Light theme** and **Dark theme**, **Shortcuts**, **Get help** (opens the help page of the Kucedr website in the system browser) and, when signed in, **Sign out**, which asks **Sign out?** first.
 - **Settings**, which opens **Settings › General**.
 - **Channels**, which opens the Channels window.
-- **Kucedr usage**, only when signed in to a Kucedr account: pointing at it shows the tokens left this month, tokens in credits and the reset date; a click opens **Settings › Account**. See [Cloud](../CLOUD.md).
+- **Kucedr usage**, only when signed in to a Kucedr account: pointing at it shows the tokens left this month, the tokens in credits when there are some, and the reset date; a click opens **Settings › Account**. See [Cloud](../CLOUD.md).
 - **New bot**, only while the workspace has no bots.
 
 ## Activity bell
 
-**Activity**, the bell in the navigation bar, lists background work in one list, newest first: approvals that wait, coding-agent sessions, script runs, what bots ended with or wanted to tell, and background tasks with their last run. A ring shows round the bell while something runs and spins while an agent or a task works. A dot shows for approvals that wait (amber) or for bot outcomes you have not seen yet. Closing the list marks what it showed as seen.
+**Activity**, the bell in the navigation bar, lists background work: approvals that wait come first, then, in one list with the newest first, coding-agent sessions, script runs, what bots ended with or wanted to tell, and background tasks with their last run. A ring shows round the bell while something runs and spins while an agent or a task works. A dot shows for approvals that wait (amber) or for bot outcomes you have not seen yet. Closing the list marks what it showed as seen.
 
 | Row | What it shows | Buttons | Opens in place |
 | --- | --- | --- | --- |
@@ -103,11 +103,11 @@ The bottom of the sidebar holds:
 | Bot | What a bot ended with, or a **Notice** it sent with its `notify` tool | **Open chat** | The last reply, **Items** and **Links** |
 | Background task | What starts it, the next run, failed runs, and of the last run the error, four lines of the report and up to 5 links | **Open task**, **Open chat** | The last reply, **Items** and **Links** |
 
-Each row carries a status: **Running**, **Waiting for you**, **Queued**, **Done**, **Stopped** or **Failed**. While there are tasks, the header has **Reports**, with the number of unread task reports, which opens `/settings/tasks/inbox`. While coding-agent sessions run or wait, it has **Stop all**, which stops them, the queued ones first. With nothing to list the bell reads **No activity yet**.
+Each row carries a status: **Running**, **Waiting for you**, **Queued**, **Done**, **Stopped** or **Failed**. While there are tasks, the header has **Reports**, with the number of unread task reports, which opens `/settings/tasks/inbox`. While coding-agent sessions are queued, run or wait, it has **Stop all**, which stops them, the queued ones first. With nothing to list the bell reads **No activity yet**.
 
 A row with an arrow opens inside the bell when you click its heading. It then shows the whole last reply, the files and folders that reply names (**Items**) and the websites (**Links**). A website opens in Kucedr's browser, a file on the Workspace page, a folder in the system's file manager. A coding-agent row lists its changed files and no reply; its full log is under **Details**, where you can also write to the session. A run with nothing to show reads **This run left no report.** The chat is read only when a row is opened.
 
-Work of another workspace is listed too. Opening its chat asks **Switch to {{name}}?** first. A bot row of another workspace shows only the stored text and a button **Open in {{name}}**. Work of a sealed workspace shows only while that workspace is open.
+Work of another workspace is listed too. Opening its chat asks **Switch to {{name}}?** first. A bot row of another workspace shows only the stored text and a button **Open in {{name}}**. Coding-agent sessions, script runs and bot rows of a sealed workspace show only while that workspace is open.
 
 Limits: the bell is 416 px wide and at most 75 % of the window's height. The list behind it keeps at most 200 script, task and bot entries, 100 of them for bots, and a stored text is cut at 2,000 characters. An opened reply scrolls in a box 256 px high. More on the rows is in [Tasks](../TASKS.md), [Bots](../BOTS.md) and [Coding](../CODING.md).
 
@@ -115,15 +115,15 @@ Limits: the bell is 416 px wide and at most 75 % of the window's height. The lis
 
 The command menu is a search box over the window. It opens with ⌘F / Ctrl+F (**Open command menu**), with **Search** in the navigation bar and with **Find** in the account menu. It works on the chat pages, the Workspace page, the Library, task and channel pages and inside Settings, not on the start page. On the Workspace page the key first goes to find-in-file when the open file has one.
 
-- Tabs: **All**, **Files**, **Plugins**, **Apps**, **Models**, **Other**. Under **All**, the group **Routes** lists Home, Library, Settings and every Settings page.
-- **Other** lists the sub-pages of Settings. Single controls of a page, such as **Language** or **Icon stroke**, appear only while you search.
+- Tabs: **All**, **Files**, **Plugins**, **Apps**, **Models**, **Other**. Under **All**, the group **Routes** lists Home, Library, Settings, Workspace and every page of the Settings sidebar except **Chat**.
+- **Other** lists the sub-pages of Settings, those of **Chat** among them. Single controls of a page, such as **Language** or **Icon stroke**, appear only while you search.
 - Search starts at 2 characters. At most 50 files are listed. A match at the start of a label ranks first, then the start of a word, then anywhere in the label, then keywords.
 - A page opens. A single control opens its page, scrolls to the control and highlights it. A file opens at `/workspace?file=…`, a plugin at `/settings/plugins/<id>`, a model on its page under `/settings/models/`, and an app opens as an app.
 - Nothing found reads **No results found.**; an empty tab reads **No items in this category.**
 
 ## Tray or menu bar icon
 
-Kucedr puts an icon in the macOS menu bar, the Windows notification area or the Linux tray. A click shows or hides all main windows and creates one when none exists. A right click opens a menu with **Bots** (opens the Bots window), **Microphone** (picks the input for dictation and voice: **System default** or one of the devices) and **Quit** (see [Quitting](#quitting)). On Linux the menu is attached to the icon itself. **Show Tray Icon** in **Settings › General** (**Menu bar** in the native **Settings** menu) removes or restores the icon; it is on at first.
+Kucedr puts an icon in the macOS menu bar, the Windows notification area or the Linux tray. A click hides every main window when one is showing; otherwise it shows the main window, and creates one when none exists. A right click opens a menu with **Bots** (opens the Bots window), **Microphone** (picks the input for dictation and voice: **System default** or one of the devices) and **Quit** (see [Quitting](#quitting)). On Linux the menu is attached to the icon itself. **Show Tray Icon** in **Settings › General** (**Menu bar** in the native **Settings** menu) removes or restores the icon; it is on at first.
 
 ## Native menus
 
@@ -141,7 +141,7 @@ On macOS the menus are in the menu bar. On Windows and Linux they pop up from th
 | **Window** | **Minimize**; **Bring All to Front** on macOS, **Close** on Windows and Linux |
 | **Help** | **Keyboard shortcuts**, which opens **Settings › Shortcuts** |
 
-**Open data folder** opens the folder where Kucedr keeps its settings, chats and logs (`~/.kucedr`). **Open app data folder** opens the profile folder of the app's built-in browser engine. The **Workspace** items work only while a main window has the focus, and the **Browser** items only in a Browser window or a window with a workspace. Zoom walks the steps of **Interface size**; while a browser tab has the keyboard, zoom and **Back** and **Forward** act on that page. A **Developer** menu shows in a development run only.
+**Open data folder** opens the folder where Kucedr keeps its settings, chats and logs (`~/.kucedr`). **Open app data folder** opens the profile folder of the app's built-in browser engine. The **Workspace** items work only while a main window has the focus, and the **Browser** items only while a main window or a Browser window has the focus. Zoom walks the steps of **Interface size**; while a browser tab has the keyboard, zoom and **Back** and **Forward** act on that page. A **Developer** menu shows in a development run only.
 
 A right click on selected text gives **Copy** and **Select All**; in a text field it gives **Undo**, **Redo**, **Cut**, **Copy**, **Paste** and **Select All**. Lists in the app open native right-click menus of their own.
 
@@ -195,10 +195,10 @@ The shortcuts cannot be changed. **Settings › Shortcuts** lists them for your 
 Where each group works:
 
 - **Application.** The command menu and settings keys act in a main window. The others are keys of the native menu.
-- **Chat.** In a main window; they bring the chat up when another page is open.
+- **Chat.** In a main window; they bring the chat up when another page is open. **Open chat history** opens the **Chat history** page in Settings.
 - **Workspace editor**, **Browser**, **Terminal.** While the file editor, the browser (beside the chat or in its own window) or a terminal has the keyboard. See [Workspace](WORKSPACE.md), [Browser](../BROWSER.md) and [Terminal](../TERMINAL.md).
 
-The same key can mean different things by what has the keyboard: ⌘F is the command menu, **Find in page** or the terminal's **Find**; ⌘D is chat history, a bookmark or **Split right**; ⌘+ changes the interface size, a page's zoom or the terminal's text size. A terminal's own keys come first. On macOS that takes ⌘F, ⌘D and ⌘⇧D from the app. On Windows and Linux the command menu, new chat, composer, dictation and chat history keys are all left to the program in the terminal.
+The same key can mean different things by what has the keyboard: ⌘F is the command menu, **Find in page** or the terminal's **Find**; ⌘D is chat history, a bookmark or **Split right**; ⌘B is **Bold** in the editor and toggles the sidebar elsewhere; ⌘+ changes the interface size, a page's zoom or the terminal's text size. A terminal's own keys come first. On macOS that takes ⌘F, ⌘D and ⌘⇧D from the app. On Windows and Linux the command menu, new chat, composer, dictation and chat history keys are all left to the program in the terminal.
 
 ## Updates
 
@@ -207,7 +207,7 @@ An installed build looks for a newer release of Kucedr on GitHub when the main w
 Nothing is downloaded by itself. When a newer version exists, the sidebar footer shows **Update to {{version}}**. What the button does depends on the platform:
 
 - **Linux:** it downloads the update and restarts Kucedr into it; the button reads **Updating…** meanwhile.
-- **macOS and Windows:** it opens the page of that release on GitHub in the system browser, where you download and install the new version yourself. These builds are not code-signed yet, so they do not install an update on their own.
+- **macOS and Windows:** it opens the page of that release on GitHub in the system browser, where you download and install the new version yourself. These builds are not code-signed, so they do not install an update on their own.
 
 A failure reads **The update could not be installed. Try again later.** There is no button to check now and no release notes in the app. The check carries no identifier of the installation.
 
@@ -223,7 +223,7 @@ A failure reads **The update could not be installed. Try again later.** There is
 | The bot's own message | A bot told you something with its `notify` tool |
 | **{{bot}} got a task from another user's bot** | The bot network handed one of your bots a task |
 
-- The title is the name of the chat, the task or the bot, followed by the workspace's name when it is not Personal. While the app is locked, in a sealed workspace and for an anonymous chat, the title is only the app's name, and a bot's message is replaced by **A bot has something for you**.
+- The title is the name of the chat, the task or the bot, followed by the workspace's name when it is not Personal. While the app is locked or the workspace is sealed, the title is only the app's name and a bot's message is replaced by **A bot has something for you**. The notification of an anonymous chat also carries only the app's name.
 - There is one notification per chat: a new one replaces the old one. None shows while the focused window shows that chat, and it is taken away when you look at the chat.
 - A run you stopped tells nothing. Background work of a bot that ended well tells nothing either: it is listed in the Activity bell. Failures and questions still notify.
 - A click brings a main window forward and opens the chat or the task's page.
@@ -251,7 +251,7 @@ A quit that goes ahead closes the plugin app windows, interrupts the runs that a
 
 - A window whose page stops working reloads by itself, at most once in 10 seconds, so a page that keeps crashing does not reload for ever.
 - A page that fails while it draws shows a card in place of a blank window: **This page crashed** with **Try Again** and **Go Home**, or, for the whole window, **Something went wrong** with **Restart App**, which reloads the window. An address that does not exist shows **Page not found**.
-- An error nothing caught in the main process is written to the log and Kucedr quits.
+- An error nothing caught in the main process is written to the log and Kucedr quits the ordinary way, so the question about unfinished work can still come first. A second such error ends it at once.
 - Crash dumps and logs stay on the computer. Nothing is uploaded.
 - Entries the Activity bell still listed as running show as **Failed** at the next start.
 - What bots had open is kept on disk and goes on at the next start, however the app closed; see [Bots](../BOTS.md). A background task can make up for runs it missed; see [Tasks](../TASKS.md).
@@ -273,15 +273,15 @@ All of these are in **Settings › General**, save at once and apply to every wi
 | **Sidebar translucency** | On or off, macOS only: the desktop shows softly through the sidebar | Off |
 | **Sound feedback** | On or off | Off |
 
-The language covers the pages, the native menus, the tray menu, dialogs and notifications. With **Sound feedback** on, Kucedr plays a short click for navigation, a sent message, a finished reply and a change of theme, a second sound when a run starts and a third for each tool call in the main chat. The same sound does not play twice within 80 milliseconds, and there is no volume setting.
+The language covers the pages, the native menus, the tray menu, dialogs and notifications. The permission prompts of macOS follow the system language instead. With **Sound feedback** on, Kucedr plays a short click for navigation, a sent message, a finished reply and a change of theme, a second sound when a run starts and a third for each tool call in the main chat. The same sound does not play twice within 80 milliseconds, and there is no volume setting.
 
 ## Accessibility
 
 Kucedr has no accessibility page of its own. It follows the operating system:
 
-- With high contrast on in the system, stronger border, text and focus colours are laid over the theme.
+- With high contrast on in the system, stronger border, text and focus colours are laid over the default colours; a plugin theme's own colours still win.
 - With reduced motion on, animations and transitions are cut to nothing and pages change without a fade.
-- Every control shows a focus ring 2 px wide when reached with the keyboard. The first stop of the Tab key is a hidden **Skip to content** button.
+- Controls show a focus ring when reached with the keyboard, 2 px wide (1 px on text fields). The first stop of the Tab key is a hidden **Skip to content** button.
 - The dividers of the sidebar and the side panels can be moved with the arrow keys, 8 px a step.
 - Icon buttons carry names for screen readers, and status texts are announced.
 
@@ -316,7 +316,7 @@ What differs between platforms in the shell:
 | Update button | Opens the release page | Windows: opens the release page. Linux: installs the update |
 | **Notifications** at first | Off | On |
 
-On Windows the programs of bots' terminals and the turns of their coding agents end with the app; on macOS and Linux a separate helper can carry them on. See [Terminal](../TERMINAL.md). How the packages are built is in [Development](../DEVELOPMENT.md) and [Releasing](../RELEASING.md).
+On Windows the programs of bots' terminals and the turns of their coding agents end with the app; on macOS and Linux a separate helper can carry them on (in an AppImage build, the terminals only). See [Terminal](../TERMINAL.md). How the packages are built is in [Development](../DEVELOPMENT.md) and [Releasing](../RELEASING.md).
 
 ## Implementation reference
 
