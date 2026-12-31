@@ -12,7 +12,7 @@ Open the pages under **Settings › General › Microphone, camera and screen**.
 ## Choose the microphone
 
 1. Open **Settings › General › Microphone** (`/settings/general/media/microphone`) and pick a device in the **Microphone** row in place of **System default**.
-2. Set **Dictation language** to the language you will speak.
+2. Set **Dictation language** to the language you will speak. It offers **Automatic**, **English** and **Italiano**.
 3. Leave Settings, return to the page, and then dictate a sentence in a chat.
 
 **Pass:** The device and the language are still selected after you return, and dictation takes its sound from that device. Restore **System default** and **Automatic** afterward.
