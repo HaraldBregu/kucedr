@@ -51,9 +51,10 @@ until the account service is ready.
 
 ### Going on without an account
 
-**Skip** on the Start window, or closing the dialog in Settings, leaves the app in use on this
-device only. The choice is remembered, so the Start window does not ask again, and the form says
-so: "Optional. You can skip this and sign in later from Settings › Account."
+**Skip** on the Start window leaves the app in use on this device only, as the form says:
+"Optional. You can skip this and sign in later from Settings › Account." The choice is remembered,
+so the Start window does not ask again. Closing the sign-in dialog in Settings only closes it; the
+app stays signed out.
 
 ### Account states
 
