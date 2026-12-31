@@ -251,7 +251,7 @@ One to three questions, each with an id, a `header` (up to 12 characters), the `
 
 ### MCP tools
 
-Each tool of an enabled server becomes `mcp__<server>__<tool>`, with ids kept to letters, digits, `_` and `-` and to 64 characters. A tool definition over 64 KiB is rejected. A result passes on up to 3 images. Connections open on first use, are shared between runs and close after 5 idle minutes. A server's `readOnlyHint` is the server's own claim: it does not let a tool run beside other calls or reach parallel subagents, and it does not allow a call without asking. Servers, sign-in and the tool list are in [MCP.md](MCP.md).
+Each tool of an enabled server becomes `mcp__<server>__<tool>`, with ids kept to letters, digits, `_` and `-` and to 64 characters. A tool definition over 64 KiB is rejected. A result passes on up to 3 images. Connections open on first use, are shared between runs and close after 5 idle minutes. A server's `readOnlyHint` is the server's own claim. By design it does not let a tool run beside other calls or reach parallel subagents, and it does not allow a call without asking. Servers, sign-in and the tool list are in [MCP.md](MCP.md).
 
 ## Subagents
 
