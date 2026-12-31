@@ -222,7 +222,6 @@ Rows fully built that day have left the list: 3.41-3.44, 16.9-16.12, 18.7-18.9, 
 | 6.3 | [arm64 builds for Windows and Linux](DISTRIBUTION.md) | All | M |
 | 6.6 | [Reproducible Linux build](DISTRIBUTION.md) | All | L |
 | 6.7 | [Outside audit](DISTRIBUTION.md) | All | L |
-| 7.1 | [Complete Italian](LANGUAGES.md) | All | M |
 | 7.2 | [More languages](LANGUAGES.md) | All | M each |
 | 7.3 | [Languages from plugins](LANGUAGES.md) | All | M |
 | 7.4 | [Role labels](LANGUAGES.md) | All; after 10.17 and 7.3 | S–M |
