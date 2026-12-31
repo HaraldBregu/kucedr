@@ -33,7 +33,7 @@ Open the pages under **Settings › General › Microphone, camera and screen**.
 
 ## Capture a test window
 
-1. Open **Settings › General › Screen**, choose **Start test**, and select a window with non-sensitive test content in the picker. The installed app on macOS 15 or later shows the system picker; otherwise Kucedr lists the displays and windows in a dialog.
+1. Open **Settings › General › Screen**, choose **Start test**, and select a window with non-sensitive test content in the picker. The installed app on macOS 15 or later shows the system picker, and so does Linux with Wayland; otherwise Kucedr lists the displays and windows in a dialog.
 2. After a few seconds choose **Stop** and play the **Recorded sample**.
 
 **Pass:** Playback shows the selected window. If macOS Screen Recording permission was newly granted, fully quit and relaunch the same installed app before retrying.
