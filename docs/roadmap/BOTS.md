@@ -69,7 +69,7 @@ work and messages. The bots run on a harness of their own (`src/main/bots/harnes
   not apply and are hidden in the form; of the app's tools it has the bots' own, `bot`, `caller` and
   `setup`, since 2026-12-22 (`bots/tools/own.ts`, `coding/host/tools.ts`). It takes text
   files and images as attachments (Claude also PDFs), has no run timeout and cannot be reachable from the network. Only the agent's
-  words are kept in the chat; its tool calls are in the session's log in Activity. Each of its
+  words and the app's tools it called are kept in the chat; its own tool calls are in the session's log in Activity. Each of its
   chats leaves one line in the bot's memory (`bots/log.ts`): what it was asked last, how the reply
   ended and the files it changed. The three latest are kept, a chat that goes on replaces its
   own line, and a new chat starts with them. Nothing is written while memory is switched off.
