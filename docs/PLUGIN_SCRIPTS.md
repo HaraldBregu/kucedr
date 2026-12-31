@@ -1,140 +1,198 @@
-# Plugin Scripts
+# Plugin scripts
 
-Status: implemented. It replaces the built-in charts described in [CHARTS.md](CHARTS.md). [plugins/scripts.md](plugins/scripts.md) is the reference for every field and script type.
+A script is a small program that a plugin ships and Kucedr runs with its own built-in Node runtime, so the user needs no Node installed. There are seven script types. One draws views, such as charts, in a chat reply and in Markdown files. Two do background work: backup, and the remote copy of the knowledge index. Four are told about every tool call and model call of the assistant. A user meets scripts as a chart in a reply, as a block in a document and on **Settings › Scripts** (`/settings/scripts`). A plugin author meets them as the `scripts/<name>/` folder of a plugin.
 
-The chart script ships in the bundled **bootstrap** plugin (`resources/plugins/bootstrap/scripts/chart/`). It's a Node.js project: `src/browser.jsx` renders the chart with Recharts (React 19) and is bundled to `dist/browser.js`, and `src/index.mjs` (built to `dist/index.mjs`) inlines that bundle into each chart page. The `plugin-scripts` plugin in `electron.vite.config.ts` builds it whenever the main process is built, so on `npm run dev` and `npm run build`.
+This page covers the types, how each one runs, and in depth the scripts that draw. Every manifest field is in [Script contributions](plugins/scripts.md), the hooks are in [Plugin script hooks](PLUGIN_SCRIPT_HOOKS.md), backup is in [Backup](BACKUP.md) and the vector copy in [Knowledge vector service](KNOWLEDGE_VECTOR.md).
 
-## Context
+## What you get
 
-Kucedr should not build charts or any other renderer itself. Plugins provide scripts instead:
+- Charts in replies and in Markdown files. Kucedr has no chart drawing of its own: charts come from the bundled `chart` script.
+- Further views from any enabled plugin, used by the assistant in the same way.
+- Seven bundled scripts in the Bootstrap plugin: the chart, the S3 backup, the vector database copy and four log hooks.
+- One Settings page that lists every script, with a page of its own for each script that has something to set.
 
-- Each plugin can have a `scripts/` folder with one folder per script.
-- Each script ships an `instructions.md`, linked from its manifest as `metadata.instructions`, describing how to use it.
-- The agent finds the scripts with **`script_list`** (name, title, description), loads a script's instructions with **`script_load`**, and runs it by name with **`script_run`**. The three are actions of the `application` tool. The system prompt doesn't list scripts.
-- A script's Node entry returns HTML+JS, which Kucedr frames in the chat reply and in the workspace editor.
-- Scripts of the types `PRE_TOOL_USE`, `POST_TOOL_USE`, `PRE_MODEL_TURN` and `POST_MODEL_TURN` run around the agent's tool calls and model turns instead. See [PLUGIN_SCRIPT_HOOKS.md](PLUGIN_SCRIPT_HOOKS.md). `STORAGE` and `VECTOR` scripts are in [plugins/scripts.md](plugins/scripts.md#storage-scripts).
+## Script types
 
-The built-in charts (the `create_chart` tool, Recharts, the Chart toolbar action) are removed. The bootstrap plugin ships `chart`, documented by its own `instructions.md`.
+| Type | What it is for | Started by | Runs as |
+| --- | --- | --- | --- |
+| `UI` (the default) | Draws a view from JSON input | The assistant's `script_run`, the card in the reply, a block in a Markdown file | A short-lived child process, one per drawing |
+| `STORAGE` | Backs up and restores folders to cloud storage | **Backup**, **Restore** and the schedule on **Settings › Cloud** | A utility process, one per operation |
+| `VECTOR` | Copies the knowledge index to a vector database | Knowledge indexing, when the script is chosen as the database in **Settings › Knowledge** | A utility process, one per operation |
+| `PRE_TOOL_USE`, `POST_TOOL_USE`, `PRE_MODEL_TURN`, `POST_MODEL_TURN` | Observe tool calls and model turns | Every run of the assistant | A short-lived child process, one per event |
 
-It builds on:
+A script's name is its folder name, in kebab-case. A name is taken once across all enabled plugins and all types: built-in plugins come first, then the other plugins in order of their ID. A later script with a taken name is skipped with a warning in the console log. The scripts of a disabled plugin are not listed and do not run.
 
-- `PLUGIN_KINDS` (`src/shared/plugin_types.ts`) drives `pluginContents()` (`plugins_contents.ts`) and `pluginDirs(kind)` (`plugins_dirs.ts`) generically.
-- `validatePluginContents()` checks each kind at install time.
-- The editor's ```` ```chart ```` node view (`pages/workspace/CodeBlock.tsx`) and the chat tool-card branch in `AssistantMessage.tsx`.
+## How scripts run
 
-## Script folder contract: `<plugin>/scripts/<script-id>/`
+For every type, Kucedr starts the entry file named in the script's manifest (`metadata.entry`) with its own program acting as Node:
+
+- The working directory is the script's folder.
+- The script gets a reduced environment: the search path, the home folder, the user name, the language settings, the terminal type and the temporary folders (plus the Windows system folders). Other variables of the app's environment are not passed on.
+- Kucedr never installs dependencies and never builds a script. The entry must be ready to run as shipped.
+- A script is a program, not a web page. It runs with the rights of your user account, outside the sandbox that holds the assistant's commands, and it can read files and use the network. Only the page a `UI` script prints is locked into a frame (see [The frame](#the-frame)). Install plugins with scripts only from authors you trust.
+
+The two ways of running differ in their limits:
+
+| | `UI` and hook scripts | `STORAGE` and `VECTOR` scripts |
+| --- | --- | --- |
+| Process | Child process of the app's own program (`ELECTRON_RUN_AS_NODE=1`) | Electron utility process |
+| Input | One JSON document on standard input | One message |
+| Output | What the script prints: an HTML page for `UI`, ignored for hooks | One message back, `{ result }` or `{ error }` |
+| Time limit | 10 seconds, then the script is killed | None. A backup can be stopped and a vector run can be cancelled |
+| Output limit | 2 MB. More kills the script and fails the run with "{{name}}: output is larger than 2 MB." | None |
+| Failure | A non-zero exit. The text on standard error is the error; without one, "{{title}} exited with code {{code}}." | An exit without an answer: "{{title}} exited with code {{code}}." |
+
+What a `STORAGE` script is sent and must never touch is in [Backup](BACKUP.md). What a `VECTOR` script is sent is in [Knowledge vector service](KNOWLEDGE_VECTOR.md). What a hook is sent is in [Plugin script hooks](PLUGIN_SCRIPT_HOOKS.md).
+
+## Scripts that draw
+
+A `UI` script turns JSON input into one HTML page. Kucedr shows that page in a locked frame, in the chat and in Markdown files. The page is never stored and never sent to the model: the chat and the file keep only the input, and the view is drawn again from it.
+
+### How the assistant uses one
+
+The assistant reaches the scripts through three actions of its `application` tool. The system prompt does not name any script, so the assistant learns what exists by asking.
+
+| Action | Input | Returns |
+| --- | --- | --- |
+| `script_list` | none | Name, title and description of every `UI` script of the enabled plugins |
+| `script_load` | `name` | The script's instructions file, a Markdown text with every input field, the allowed values and examples |
+| `script_run` | `name`, `input` | Draws once to check the input, then answers `{ ok: true, shown: "<title> displayed to the user.", script }` |
+
+- The tool tells the assistant to call `script_load` before `script_run`, to build the input from real data in the conversation, and not to repeat the view as text.
+- `script_run` checks the input by drawing once with the light theme. When the script rejects the input, its error text goes back to the assistant, which is told to correct the input and retry once.
+- An unknown name is an error that lists the names that exist.
+- `script` in the answer records which script drew the view: its name and version, the plugin and its version, and the time.
+- All three count as reading actions; none of them asks for approval on its own account.
+- A bot gets each action as a tool of its own with the same name. Giving a bot `script_run` brings `script_list` and `script_load` with it.
+
+The other actions of the `application` tool are in [Tools](TOOLS.md).
+
+### The card in the reply
+
+A `script_run` call shows in the reply as a card with the view instead of a tool row. While the call runs, the card is a placeholder. A call that failed, and a call whose script no longer exists (its plugin was disabled or removed), show as an ordinary tool row instead.
+
+The view is drawn in the current theme and drawn again when the theme changes. A view loads only when it comes near the visible part of the chat, so a long chat with many charts does not draw them all at once.
+
+### Blocks in Markdown files
+
+A script whose manifest has a `fence` can stand in a Markdown file as a fenced code block with that language. The body is JSON: the input alone, or the input with a note of which script drew it.
+
+````markdown
+```chart
+{"type":"bar","xKey":"month","series":[{"key":"sales","label":"Sales"}],"data":[{"month":"Jan","sales":10},{"month":"Feb","sales":20}]}
+```
+````
+
+The Workspace editor shows the view in place of the code, adds the note of the script by itself, and offers **Insert script** in its toolbar and an **Edit** form built from the script's `inputSchema`. Kucedr does not check the input against `inputSchema`; the script itself rejects what it cannot draw. See [Workspace](ui/WORKSPACE.md).
+
+### What a script receives and returns
+
+- Standard input: `{ "input": { … }, "theme": "light" | "dark" }`.
+- Standard output: one complete HTML document, with exit code 0.
+- For input it cannot draw, the script exits with another code and a clear message on standard error. That message is what the assistant or the user sees.
+- The same input and theme must give the same page, because results are cached and views are drawn again from the stored input.
+
+### The frame
+
+The page is shown in a frame with `sandbox="allow-scripts"`, loaded from an address of the form `kucedr-script://frame/<hash>`, under this content policy (in the page and as a response header):
 
 ```text
-manifest.json     title, description, author, type, metadata, inputSchema, fence, height
-instructions.md   how to use the script: input fields, limits, examples; metadata.instructions points here
-package.json      a normal Node.js project: devDependencies and a "build" script (no install scripts)
-src/              sources, built into dist/
-dist/             build output; metadata.entry points here (gitignored in this repo, built with the app)
+default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:
 ```
 
-`manifest.json`:
+In user terms: the page can run the scripts and styles written into it, and show pictures and fonts given as `data:` addresses. It has no network access, cannot load a file, and cannot reach the app's own page or its data. Everything a view needs must be inside the one HTML document.
 
-```json
-{
-	"title": "Chart",
-	"description": "Render bar, horizontal bar, stacked bar, line, area, stacked area, pie, doughnut, scatter or radar charts from data, with an optional title.",
-	"author": "Harald Bregu",
-	"type": "UI",
-	"metadata": { "version": "1.0.0", "category": "data", "entry": "dist/index.mjs", "instructions": "instructions.md" },
-	"fence": "chart",
-	"height": 320
-}
-```
+- **Theme.** Kucedr writes the colours of the current theme into the page as CSS variables (`--background`, `--foreground`, `--ring` and the others) and sets `color-scheme`, so a view can match the app.
+- **Height.** The frame starts at the manifest's `height`. The page can ask for another height by posting `{ type: 'kucedr:script-height', height }` to its parent. Kucedr takes that message only from the frame itself and keeps the height between 80 and 2000 px. It is the only message a view can send to the app: a view cannot call back into Kucedr.
 
-Rules:
+### Limits
 
-- **Name:** the folder name is the script name, as with apps. It must be kebab-case and unique across all enabled plugins. A duplicate is skipped and logged.
-- **Fields:** `title`, `description`, `metadata.version`, `metadata.category`, `metadata.entry` and `metadata.instructions` are required, but hooks may leave `metadata.instructions` out. `author` is optional, as for apps.
-- **Build:** a bundled script with a build is an npm workspace of this repo (here `resources/plugins/bootstrap/scripts/chart`), so its dependencies install in the root `node_modules`. A script in any other plugin ships its built `dist/`. The installed app never runs `npm install` or a build: it only runs `metadata.entry`.
-- **Running the script:** the host runs `metadata.entry` on Electron's Node, using `process.execPath` with `ELECTRON_RUN_AS_NODE=1`, so users don't need Node installed.
-  - The working directory is the script folder, there's a 10 s timeout and stdout is capped at 2 MB.
-  - On invalid input the script exits non-zero with a clear message on stderr. That message is what the agent sees, so it can correct the input.
-- **Self-contained HTML:** the output must inline its own JS and CSS, because the host frames it with no network access.
-- **Determinism:** the same input and theme must give the same HTML. Chat and the editor re-render from the stored input, so HTML is never saved in history or sent to the model.
-- **`fence`:** optional. It names the code-block language this script renders inside markdown files.
-- **`height`:** the frame's initial height. A script sizes the frame to its content by posting `parent.postMessage({ type: 'kucedr:script-height', height }, '*')`. The frame accepts it only from its own iframe and clamps it to 80–2000 px.
-- **Usage:** document input fields, limits, and examples in the script's `metadata.instructions` markdown file; the manifest `description` is what the agent sees in `script_list` to choose between scripts. `inputSchema` is optional: it gives the script a form in the editor, and the agent never sees it.
+| Limit | Value |
+| --- | --- |
+| Time for one drawing | 10 seconds |
+| Output of one drawing | 2 MB |
+| Drawings at once | 3; further ones wait their turn |
+| Remembered results | 32, each for one combination of script folder, plugin version, script version, name, input and theme; a failure is not remembered |
+| One framed page | 5,000,000 characters |
+| Framed pages kept in memory | 40,000,000 characters in total; the oldest are dropped first |
+| Frame height | 80 to 2000 px, 320 unless the manifest says otherwise |
+| Manifest `description` | 1,024 characters |
 
-## The agent: three actions of the `application` tool
+## Settings › Scripts
 
-`src/main/agent/tools/application/` (`list.ts`, `find.ts` and `script.ts`). A bot gets each action as a tool of its own, with the same name.
+`/settings/scripts` has the title **Scripts** and the description "Browse the scripts provided by your plugins.". It lists the scripts of all enabled plugins, of every type, with a search field and category filters. A card shows the title, the type, the category, the version, the author and the plugin. Without any script the page says "No scripts installed" and "Install a plugin that provides scripts.".
 
-### `script_list`
+A card of a `UI` script is not a link, because such a script has nothing to set. Every other card opens the script's page, `/settings/scripts/<name>`, with the rows **Version**, **Category**, **Author**, **Code fence** and **Plugin** and a **Configuration** section that depends on the type:
 
-Returns the name, title and description of every enabled `UI` script.
+| Type | Configuration |
+| --- | --- |
+| `STORAGE` | The storage connection form (see [Backup](BACKUP.md)) |
+| `VECTOR` | **API key**: "Stored encrypted and sent only to this script." |
+| A script with `settings` in its manifest | One row per setting: a switch for a yes/no value, a text field with **Save** for a text, and **Choose folder** for a folder |
 
-### `script_load`
+While a required setting without a default is empty, the page says "Fill in the required settings below. The script doesn't run until they are saved.". A switch is saved when it is flipped; a text field is saved when it loses the focus, with **Save**, or when a folder is picked. The values are kept as plain text under the script's name in `~/.kucedr/plugins/settings.json` (`~/.kucedr_debug` when Kucedr runs from the repository), and only keys the manifest declares are accepted. They are sent to hook scripts with every event; the other types do not get them.
 
-Input: `{ name: string }`. Returns the script's `metadata.instructions` markdown. An unknown name is an error that lists the valid names. The tool description tells the agent to call it before `script_run`.
+When a plugin is uninstalled, the settings of its scripts are deleted, unless another plugin provides a script of the same name.
 
-### `script_run`
+## The bundled scripts
 
-- Input: `{ name: string, input: object }`. `script_load` documents the inputs.
-- It runs in three steps:
-  1. Look up `name`. An unknown name is an error that lists the valid names.
-  2. Call `renderPluginScript(name, input, 'light')` to make sure the input renders.
-  3. Return `{ ok: true, shown: "<title> displayed to the user.", script }`, where `script` names the script and plugin versions that ran. The model never sees the HTML.
+All seven are in `resources/plugins/bootstrap/scripts/`, version 1.0.0.
 
-## Example: `resources/plugins/bootstrap/scripts/chart/`
+| Script | Name | Type | Category | What to set |
+| --- | --- | --- | --- | --- |
+| Chart | `chart` | `UI` | data | Nothing |
+| Backup S3 | `backup-s3` | `STORAGE` | sync | The S3 connection on its page; chosen as the storage service on **Settings › Cloud** ([Backup](BACKUP.md)) |
+| Vector DB | `vector-db` | `VECTOR` | knowledge | The API key on its page; chosen in **Settings › Knowledge** ([Knowledge vector service](KNOWLEDGE_VECTOR.md)) |
+| Pre-tool log | `pre-tool-log` | `PRE_TOOL_USE` | logs | **Enabled** and **Directory** ([hooks](PLUGIN_SCRIPT_HOOKS.md)) |
+| Post-tool log | `post-tool-log` | `POST_TOOL_USE` | logs | **Enabled** and **Directory** |
+| Pre-model log | `pre-model-log` | `PRE_MODEL_TURN` | logs | **Enabled** and **Directory** |
+| Post-model log | `post-model-log` | `POST_MODEL_TURN` | logs | **Enabled** and **Directory** |
 
-- `manifest.json`: runtime and display metadata, as above, with an `inputSchema` for the editor's form.
-- `instructions.md`:
-  - Say when to use each of the ten types: trends over time (line or area), comparisons across categories (bar or horizontal bar), contributions to a total (stacked bar or area), shares of a whole (pie or doughnut), relationships between two numbers (scatter) and several metrics at once (radar).
-  - Explain `xKey` and `series`.
-  - Give example inputs.
-- `package.json`: devDependencies `recharts`, `react`, `react-dom`, `react-is` and `esbuild`. The `build` script bundles both sources into `dist/`.
-- `src/browser.jsx`: reads the input from the page and renders `chart.jsx`, a Recharts chart inside a `ResponsiveContainer`, with animations off. It's bundled as a minified IIFE to `dist/browser.js`.
-- `src/index.mjs`, built to `dist/index.mjs`:
-  - Read stdin and validate the input with `validate.mjs` (a non-zero exit with a message on error).
-  - Set `color-scheme` per `theme`. The series, text, grid and tooltip colors are the app's theme variables, which the host adds to the page.
-  - Print `<!doctype html>` with the title and description, the input as JSON, and `dist/browser.js` inlined.
+### The chart script
 
-## Host: main process
+`chart` draws one chart from data, with an optional title and description. Its code fence is `chart` and its frame starts 320 px high.
 
-- **`plugin_types.ts`**: `'scripts'` is in `PLUGIN_KINDS`.
-- **`src/main/plugins/scripts/`** (one function per file):
-  - `plugin_script_read.ts`: zod validation of `manifest.json` and checking that its entry and instructions exist.
-  - `plugin_script_list.ts`: `pluginScripts(type)` reads every enabled plugin's scripts of one type (`UI` by default) through `pluginDirs('scripts')`, skipping duplicate names.
-  - `plugin_script_spawn.ts`: `spawnPluginScript(script, payload)` runs the entry as described above.
-  - `plugin_script_render.ts`: `renderPluginScript(name, input, theme)` spawns the script and caches the last 30 results in memory by script, versions, input and theme.
-  - `plugin_script_hooks.ts`, `plugin_script_settings.ts` and `plugin_script_save_settings.ts`: hooks and script settings, see [PLUGIN_SCRIPT_HOOKS.md](PLUGIN_SCRIPT_HOOKS.md#setup).
-- **`plugins_validate_contents.ts`**: for each `scripts/<id>`, `manifest.json` must be valid and `metadata.entry` and `metadata.instructions` must exist.
-- **IPC** (`src/main/ipc/scripts.ts`, `src/preload/scripts.ts`, listed in [plugins/ipc.md](plugins/ipc.md)):
-  - `scripts:list` returns the scripts of every type.
-  - `scripts:render(name, input, theme)` returns HTML, and `scripts:frame(html)` the address the frame shows it from.
-  - The renderer refetches the list on the existing models-changed broadcast.
+| Field | Required | Meaning |
+| --- | --- | --- |
+| `type` | yes | `bar`, `horizontal-bar`, `stacked-bar`, `line`, `area`, `stacked-area`, `pie`, `doughnut`, `scatter` or `radar` |
+| `title` | no | Heading above the chart; left out, there is none |
+| `description` | no | Text under the heading |
+| `xKey` | yes | The field of each row that holds the category or label. For `scatter` it must be a number in every row |
+| `series` | yes | 1 to 6 entries, each with a `key` (a number field of the rows) and a `label`. `pie` and `doughnut` use the first one only |
+| `data` | yes | 1 to 200 rows, one per point or slice. Every row needs the `xKey` field and a finite number for every series key |
 
-## Host: renderer
+The script's `instructions.md` tells the assistant when each type fits: a trend over time (line or area), a comparison across categories (bar or horizontal bar), contributions to a total (stacked bar or stacked area), shares of a whole (pie or doughnut), a relationship between two numbers (scatter) and several metrics at once (radar).
 
-- **`components/plugin-script/Frame.tsx`**: `<PluginScriptFrame script input />`.
-  - It calls `scripts:render` with the current theme, adds the theme's colors and a CSP (`components/plugin-script/document.ts`), and passes the page to `scripts:frame`.
-  - It renders `<iframe sandbox="allow-scripts">` from the `kucedr-script://` address it gets back, at the script's `height`, then at the height the script posts, if it posts one.
-  - The CSP is `default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:`, also sent as a header.
-  - It shows a `Skeleton` while loading and the error text on failure.
-- **`hooks/use-plugin-scripts.ts`**: `usePluginScripts()` holds the `UI` scripts, with lookups `byName` and `byFence`.
-- **Chat**: `PluginScriptCard.tsx`. In `AssistantMessage.tsx`, the branch is `isScriptTool(tool)`, which matches `application` calls with the action `script_run` and the `run_plugin_script` calls of saved chats, and the card renders `<PluginScriptFrame script={…} input={input.input} />`. The skeleton-while-streaming and error-fallback behaviour stays.
-- **Editor**: `CodeBlock.tsx` looks up `byFence.get(language)` and renders `<PluginScriptFrame>` with the parsed JSON. Click-to-edit and the invalid-JSON message stay. A script with an `inputSchema` also gets a form (`Properties.tsx`), and `Toolbar.tsx` inserts a script with a `fence` from its Insert script menu.
+The chart is drawn with Recharts on React. The script's build puts both into one browser bundle, and each chart page carries that bundle inline, since a frame cannot load anything. Texts and colours follow the app's theme variables.
 
-## Skipped
+The bundled scripts that have a build step (`chart`, `backup-s3`, `vector-db`) are npm workspaces of the repository. They are built whenever the main process is built, so on `npm run dev` and `npm run build`; their `dist/` folders are not checked in. The four log hooks have no dependencies and no build. A script of any other plugin ships its built files. See [Development](DEVELOPMENT.md).
 
-- **Interactive scripts that call back into the app.**
-- **Per-script permissions in Settings.** Disabling the plugin turns its scripts off.
-- **Sandboxing the Node script.** It has the same trust as a plugin's stdio MCP servers.
-- **Host-side JSON-schema validation.** The script validates and reports errors.
+## Writing a script
 
-## Verification
+[Script contributions](plugins/scripts.md) is the reference for the folder layout, the manifest and each type's contract. The bundled `plugin-creator` skill tells the assistant how to write a plugin with scripts ([Bootstrap skills](BOOTSTRAP_SKILLS.md)). Rules of thumb for a view:
 
-1. Settings → Plugins should show **Bootstrap** (built-in, enabled), and Settings → Scripts its scripts.
-2. **Chat:** try:
-   - "bar chart of 10,20,15,30 for Jan–Apr", "line chart of revenue and cost by quarter: …", "pie chart of market share: …". Each should call `script_load`, then `script_run` with `name: "chart"`, and render in a frame.
-   - Switch themes: the charts should re-render. Reload: they should still render.
-3. **Bad input:** a call with a missing `xKey` should return the script's error, and the agent should retry once with fixed input.
-4. **Editor:** a ```` ```chart ```` block should render through the same script. Edit the JSON and it re-renders; the saved file changes only where you edited.
-5. **Disable a plugin** with a `UI` script of its own (Bootstrap can't be disabled): `script_list` no longer returns the script, and its fenced blocks show as code. Enable it again and they come back with no restart.
-6. **Sandbox:** a `fetch` from inside the frame should be blocked by the CSP.
-7. Run `npm run typecheck:app` and lint.
+- Put all scripts and styles into the HTML document, and pictures and fonts as `data:` addresses.
+- Check the input in the script and fail with a message a model can act on.
+- Describe every input field, with examples, in the instructions file; the manifest's `description` is what the assistant reads in `script_list` to choose between scripts.
+- Give the same page for the same input and theme.
+
+## Implementation reference
+
+| Path | Role |
+| --- | --- |
+| `src/main/plugins/scripts/plugin_script_read.ts` | Reads and checks a script's manifest |
+| `src/main/plugins/scripts/plugin_script_list.ts` | The scripts of one type across the enabled plugins; who gets a name |
+| `src/main/plugins/scripts/plugin_script_spawn.ts` | Runs a `UI` or hook script: input, time and output limits |
+| `src/main/plugins/scripts/plugin_script_render.ts` | Drawing a `UI` script: three at once, remembered results |
+| `src/main/plugins/scripts/plugin_script_settings.ts`, `plugin_script_save_settings.ts` | Script settings |
+| `src/main/backup/fork.ts`, `src/main/database/fork.ts` | Running `STORAGE` and `VECTOR` scripts |
+| `src/main/agent/tools/application/` | The `script_list`, `script_load` and `script_run` actions |
+| `src/shared/splits/app.ts`, `src/shared/bot_needs.ts` | The same actions as tools of a bot |
+| `src/main/frames/`, `src/main/protocol.ts` | Framed pages, the `kucedr-script://` scheme and its content policy |
+| `src/main/ipc/scripts.ts`, `src/preload/scripts.ts` | IPC for the list, drawing, framing and settings |
+| `src/renderer/src/components/plugin-script/` | The frame and the page Kucedr builds around a script's output |
+| `src/renderer/src/pages/home/components/PluginScriptCard.tsx` | The card in a reply |
+| `src/renderer/src/pages/workspace/CodeBlock.tsx`, `Properties.tsx`, `Toolbar.tsx` | The block, its form and **Insert script** in the Workspace editor |
+| `src/renderer/src/pages/settings/pages/scripts/` | **Settings › Scripts** and the script's page |
+| `src/shared/plugin_types.ts`, `src/shared/plugin_script_ref.ts` | Script types, height limits, the note of which script drew a view |
+| `resources/plugins/bootstrap/scripts/` | The bundled scripts |
