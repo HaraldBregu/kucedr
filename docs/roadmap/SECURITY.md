@@ -1,10 +1,10 @@
 # 21. Security hardening
 
-Part of the [Roadmap](README.md). Status: 21.1, 21.2, 21.4–21.7, 21.9, 21.10 and 21.12–21.14 built; 21.3 and 21.8 in part; 21.11 open; 21.15 and 21.19 built 2026-12-03 (their rows say what was checked); 21.16–21.18 and 21.20 added 2026-12-02. 21.21–21.23 built 2026-12-09, not run in the app.
+Part of the [Roadmap](README.md). Status: 21.1, 21.2, 21.4–21.7, 21.9, 21.10 and 21.12–21.14 built; 21.3 and 21.8 in part; 21.11 open; 21.15 and 21.19 built 2026-12-03 (their rows say what was checked); 21.16–21.18 and 21.20 added 2026-12-02. 21.21–21.23 built 2026-12-09, not run in the app. On 2026-12-31 the states of 21.2, 21.3, 21.14, 21.15, 21.16 and 21.20 were checked against the code and corrected in their rows; 21.3 has nothing left that runs.
 
 The items from the [Security audit](../SECURITY_AUDIT.md) and the permission reviews that are still
-open. The audit's own status table was re-checked on 2026-11-28 (21.9), and [PERMISSIONS_PLAN.md](../PERMISSIONS_PLAN.md)
-records how several of its items were fixed. The list below was read from those docs on 2026-11-19;
+open. The audit's own status table was re-checked on 2026-11-28 (21.9), and [Permissions](../PERMISSIONS.md)
+describes the rules that fixed several of its items. The list below was read from those docs on 2026-11-19;
 only #17, #22 and #24 were checked in code. Rows 21.10–21.12 are the open findings of the
 [Chat agent permissions review](../PERMISSIONS_SECURITY.md), checked in code and in the built app on
 2026-11-22.
