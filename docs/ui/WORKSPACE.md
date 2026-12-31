@@ -217,7 +217,7 @@ A script that a plugin provides, such as a chart, can stand in a Markdown docume
 
 ### Outline
 
-A document with at least 4 headings has an outline at its right edge, **On this page**. It shows as short bars and opens into a list of the headings under the pointer or with keyboard focus. A click jumps to the heading.
+In the editable Text view, a document with at least 4 headings has an outline at its right edge, **On this page**. It shows as short bars and opens into a list of the headings under the pointer or with keyboard focus. A click jumps to the heading.
 
 ### Copy and export
 
