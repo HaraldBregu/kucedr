@@ -55,7 +55,7 @@ The script replies with one message and exits:
 | `vector_adapters.ts` | Lists `pluginScripts('VECTOR')` as vector databases. |
 | `vector_connection.ts` | Resolves the selected script and its API key. |
 | `vector_types.ts` | The types of this folder: `VectorDatabaseAdapter` (service, API key, consent recipient, upload, discard, purge), `VectorDatabaseRecord` and `VectorDatabaseUpload`. |
-| `database_store.ts` | `getDatabaseConfiguration` and `saveDatabaseConfiguration`: the selected database as read from and written to the Knowledge configuration. A selection whose script is gone reads as none; saving another database clears the mirror consent. Behind the `database:getConfiguration` and `database:saveConfiguration` IPC; Settings → Privacy reads the selection through it. |
+| `database_store.ts` | `getDatabaseConfiguration` and `saveDatabaseConfiguration`: the selected database as read from and written to the Knowledge configuration. A selection whose script is gone reads as none; saving another database clears the mirror consent. Behind `window.database.getConfiguration` and `window.database.saveConfiguration`; Settings → Privacy reads the selection through the first. |
 
 `agent/knowledge/rag/mirror.ts`, `agent/knowledge/rag/recipient.ts` and
 `data/data_purge_remote.ts` call these through the adapter interface. `assertCurrent()` runs
