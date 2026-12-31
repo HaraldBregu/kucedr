@@ -101,6 +101,21 @@ export function List({
 		[onSelect, t]
 	);
 
+	// A board is its workspace's, so the window moves there first, as for a bot.
+	const show = async (workspace: string): Promise<void> => {
+		const previous = active.id;
+		try {
+			await window.workspaces.select(workspace);
+			active.id = workspace;
+			setError('');
+			onBoard(workspace);
+		} catch {
+			active.id = previous;
+			void window.workspaces.select(previous).catch(() => undefined);
+			setError(t('bots.errors.board', 'The board could not be opened.'));
+		}
+	};
+
 	const load = useCallback((): void => {
 		void window.bots
 			.all()
