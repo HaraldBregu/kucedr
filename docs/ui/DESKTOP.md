@@ -285,8 +285,6 @@ Kucedr has no accessibility page of its own. It follows the operating system:
 - The dividers of the sidebar and the side panels can be moved with the arrow keys, 8 px a step.
 - Icon buttons carry names for screen readers, and status texts are announced.
 
-**Interface size**, **Chat text size**, the **Atkinson** font and **Icon stroke** above help with reading.
-
 ## kucedr:// links
 
 Links that start with `kucedr://` open Kucedr. The installer registers the scheme, and the app registers it again at each start. A link that arrives before the app is ready waits until it is.
