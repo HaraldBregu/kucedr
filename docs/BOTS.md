@@ -244,7 +244,7 @@ The board shows in two places, both the same list, newest first, read again ever
 | **Last run failed** | Its latest run ended with an error. |
 | The detail | Nothing runs. |
 
-The **Needs you** section of the bot panel lists the waiting chats first, background ones too. The assistant sees the same under `needs` in `list`, cut to 200 characters, and a waiting job under `status`. While a bot works, the computer does not go to sleep on its own; the display still may, and a closed lid still sleeps a Mac.
+The **Needs you** section of the bot panel lists the waiting chats first, background ones too. The assistant sees the same under `needs` in `list`, and a waiting job under `status`. Of what a terminal's program asks, 200 characters are kept. While a bot works, the computer does not go to sleep on its own; the display still may, and a closed lid still sleeps a Mac.
 
 ## Background tasks
 
