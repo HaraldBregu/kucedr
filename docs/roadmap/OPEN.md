@@ -297,11 +297,14 @@ Rows fully built that day have left the list: 3.41-3.44, 16.9-16.12, 18.7-18.9, 
 | 19.4 | [Hand off to chat](VOICE.md) | A run in the app; the new chat holds the voice turns only (voice to chat built 2026-12-09) | S |
 | 20.2 | [Same permission rules](CODING.md) | All | M |
 | 20.5 | [More coding harnesses](CODING.md) | A run with each real agent | S |
+| 20.6 | [Coding agent as a chat tool](CODING.md) | Removed 2026-12-13 with the `agent` tool, at the owner's request; a chat runs on a coding agent itself instead (20.19) | — |
 | 20.8 | [Ask or Auto](CODING.md) | Auto inside the sandbox, after 20.2; Full access, built 2026-12-07, runs outside it | M |
-| 20.16 | [Several agents in one repo](CODING.md) | A worktree by itself for a second writing session, on a branch that is kept; since 2026-12-15 a bot on Cline can be set to work in a detached one | M |
+| 20.11 | [Wake on session end](CODING.md) | No longer reached (2026-12-31, read in code): every session starts as a chat's own turn, whose result is the chat's reply, so no owning chat is woken | — |
+| 20.12 | [Compare two harnesses](CODING.md) | No longer reached (2026-12-31, read in code): nothing starts a read-only session since the `agent` tool was removed | — |
+| 20.15 | [Queued sessions survive a restart](CODING.md) | No longer reached (2026-12-31, read in code): no session started now waits in the folder queue; an unreadable sessions file is still set aside | — |
+| 20.16 | [Several agents in one repo](CODING.md) | A second writing session sent to a worktree by itself (since 2026-12-30 the branch button under the prompt opens a chat in a worktree of a named branch, which the app keeps with its branch; a bot's chat on Cline can work in a detached one) | M |
 | 20.17 | [Failures shown, not only logged](CODING.md) | All | S |
-| 20.18 | [Queue and branch on Activity](CODING.md) | The branch, after 20.16, and the notices, after 20.17 | S |
-| 21.3 | [Restore can plant code](SECURITY.md) | Cloud version sync, coder harness homes | M |
+| 20.18 | [Queue and branch on Activity](CODING.md) | The branch, after 20.16, and the notices, after 20.17; the **Waits for** line is still drawn, but no session started now is queued (2026-12-31, read in code) | S |
 | 21.8 | [Build hardening](SECURITY.md) | The RunAsNode fuse, the library-validation entitlement and the release check; with 6.1 (the other fuses were set and the DYLD entitlement dropped 2026-12-07) | L |
 | 21.11 | [Assistant edits its own prompt](SECURITY.md) | A decision on a diff of old and new values in the approval card; the changes of first-run setup ask too since 2026-12-14 | S |
 | 21.14 | [Sensitive data sealed before it reaches the model](SECURITY.md) | Canaries in tool arguments, voice and embeddings, the 200-document identifier set, the timing of `mask()` in the app. Keeping a restated password hidden after a restart: the values found by context are remembered in memory only, and the saved chat holds the bare value. The rest of the coverage listed in the row was built 2026-12-03, not run in the app | S |
