@@ -224,11 +224,11 @@ With no channel plugin installed the window shows "No channel is installed" and 
 
 ### Adding and removing a channel
 
-**Add** creates another channel of that chat app. It starts switched off, with no settings, no bot and nobody linked. **Remove** exists only on an added channel: it stops the channel, deletes its settings and its links, and cancels what runs in its chats. The chats stay and nothing is sent to them any more. A chat app's first channel goes with its plugin. Uninstalling the plugin stops all its channels, deletes their settings, switches them off and unlinks everyone; the chats stay, and after a new install each person links again.
+**Add** creates another channel of that chat app. It starts switched off, with no settings, no bot and nobody linked. **Remove** exists only on an added channel: it stops the channel, deletes its settings and its links, and cancels what runs in its chats. The chats stay and nothing is sent to them any more. A chat app's first channel goes with its plugin. Uninstalling the plugin stops all its channels and what runs in their chats, deletes their settings, switches them off and unlinks everyone; the chats stay, and after a new install each person links again. The channels added to it come back with a new install, switched off, without settings and still set to the bot they had.
 
 ### Channel chats
 
-Chats from a chat app are kept like other chats and shown apart. They are not in the home sidebar's chat lists, the navigation bar's chat menu or chat search. **Settings › Chat history** (`/settings/agent/chathistory`) lists them with the chat app's name and account, to delete them. In the app they are read-only: they are written in from the chat app only.
+Chats from a chat app are kept like other chats and shown apart. They are not in the home sidebar's chat lists or the navigation bar's chat menu. **Settings › Chat history** (`/settings/agent/chathistory`) lists them with the chat app's name and account, to delete them. In the app they are read-only: they are written in from the chat app only.
 
 What tells a channel's chats apart is the channel's record in `~/.kucedr/settings/channels.json`, which also holds the switch, the links, the workspace the chat works in and the picks. Without that file the chats show as ordinary chats.
 
