@@ -149,7 +149,7 @@ A bot's task does not start while its bot is switched off, and no trigger starts
 
 ## Run limits and ceilings
 
-A run on a model, of either kind, ends after 100 tool calls or 100 model turns, and when nothing has happened in it for 11 minutes ("The run timed out."). A run on a coding agent has no time limit: it ends with the agent or when it is stopped.
+A run on a model, of either kind, ends after 100 tool calls or 100 model turns. A run of a task of the assistant on a model also ends when nothing has happened in it for 11 minutes ("The run timed out."); on a coding agent it has no time limit and ends with the agent or when it is stopped.
 
 A task of the assistant on a model can have two ceilings:
 
