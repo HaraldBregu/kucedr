@@ -58,9 +58,11 @@ Read from code on 2026-11-19; nothing here was run.
   variables (`src/main/terminal/environment.ts`). The agent's own commands get a stricter,
   allow-list environment (`src/main/agent/execution/environment.ts`).
 - **Output.** Every chunk is sent to the window as it arrives, with no batching, no flow control
-  and no kept history, so a session cannot be reattached after a reload.
+  and no kept history, so a session cannot be reattached after a reload. Batching fixed 2026-11-25.
+  2026-12-31, read in code: the drawer's and bots' terminals keep their last MiB of output and are
+  drawn again after a reload; flow control is still missing.
 - **Stopping.** One signal is sent with no forced stop afterwards, and there is no limit on the
-  number of sessions.
+  number of sessions. Fixed 2026-11-25 ([14.1 progress](#141-progress-2026-11-25)).
 - **Three separate command paths.** The agent's `bash` tool
   (`src/main/agent/tools/core/bash.ts`), its `process` tool
   (`src/main/agent/tools/core/process.ts`) and the coding page (`src/main/coding/shell.ts`, removed
