@@ -73,8 +73,8 @@ See [themes.md](themes.md).
 | Loads in | Skills |
 |---|---|
 | Kucedr's own agent only (`harnesses: [kucedr]`), 15 | `bot-creator`, `briefing`, `calendar-planning`, `delegate`, `develop`, `explore-code`, `inbox-triage`, `mvp-creator`, `processes`, `refactor`, `ship`, `skill-creator`, `watch`, `webapp-testing`, `weekly-review` |
-| Kucedr's agent and every coding agent (`harnesses: [all]`), 1 | `kucedr` |
-| Everywhere, no `harnesses` field, 16 | `code-review`, `data`, `debug`, `deep-research`, `doc-coauthoring`, `docx`, `frontend-design`, `mcp-builder`, `media`, `meeting`, `pdf`, `plugin-creator`, `pptx`, `redact`, `tidy`, `xlsx` |
+| Everywhere (`harnesses: [all]`), 1 | `kucedr` |
+| Everywhere (no `harnesses` field), 16 | `code-review`, `data`, `debug`, `deep-research`, `doc-coauthoring`, `docx`, `frontend-design`, `mcp-builder`, `media`, `meeting`, `pdf`, `plugin-creator`, `pptx`, `redact`, `tidy`, `xlsx` |
 
 `kucedr` is the only skill with helper scripts (`scripts/`, plus `references/`). `bot-creator`, `mvp-creator` and `skill-creator` have a `references/` folder, and `plugin-creator` has three extra files (`apps.md`, `scripts.md`, `themes.md`). The others are a single `SKILL.md`. [../BOOTSTRAP_SKILLS.md](../BOOTSTRAP_SKILLS.md) says what each skill does.
 
