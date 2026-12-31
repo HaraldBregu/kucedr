@@ -631,7 +631,8 @@ plugin is always on.
   is connected here.
 - A catalog plugin's page shows its ID, author, **Requires Kucedr**, categories, contents, and
   version, with **Install**.
-- An entry's page shows **Details** of one remote MCP server, vector database, or storage entry.
+- An entry's page shows **Details** of one remote MCP server, vector database, or storage entry. A
+  vector database or storage entry that is in use also has **Remove**, which turns it off.
 
 See [Plugins](../PLUGINS.md).
 
