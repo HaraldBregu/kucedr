@@ -526,7 +526,7 @@ folders `providers`, `splits` (one-function tools split from the main tools) and
 | Path | Holds |
 | --- | --- |
 | `resources/plugins` | The bundled plugins `bootstrap` (apps, scripts, skills, themes) and `kucedr` (models and a skill) |
-| `resources/i18n` | Interface texts, `en` and `it`: `main.json`, `menu.json`, `tray.json` |
+| `resources/i18n` | Interface texts, one folder per language: `main.json`, `menu.json`, `tray.json` |
 | `resources/templates` | `BOOTSTRAP.md`, `IDENTITY.md`, `SOUL.md`, `USER.md` |
 | `resources/terminal` | Shell integration for `bash` and `zsh` |
 | `resources/shield` | Block lists of the browser's protection |
