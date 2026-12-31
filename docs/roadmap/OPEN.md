@@ -147,7 +147,7 @@ Rows fully built that day have left the list: 3.41-3.44, 16.9-16.12, 18.7-18.9, 
 | 16.14 | [Task details left](AUTOMATION.md) | A run in the app; with a model that has no list price, one run can still pass the month's ceiling, and a task on a coding agent has no token or cost ceiling (2026-12-31, read in code) | S |
 | 17.6 | [Agent-to-agent messages](INTEGRATIONS.md) | Replaced on 2026-12-11 by the bot network relay, which stores nothing; what is left is in [A2A](A2A.md), 29.1–29.12 | L |
 | 18.10 | [Memory checked with a real model](MEMORY.md) | A run with the owner's key | S |
-| 20.13 | [Several sessions collected as one](CODING.md) | A run in the app; the rules built 2026-12-10 (the chat's own tools kept out of a held folder, one writer per Git repository) leave out a bot's session since 2026-12-15, and every session is a bot's since 2026-12-13 | M |
+| 20.13 | [Several sessions collected as one](CODING.md) | No longer reached (2026-12-31, read in code): every session started now, a main chat's included, is marked as a bot's, which the rules of 2026-12-09 and 2026-12-10 leave out, and `status` went with the `agent` tool | — |
 
 ## Areas 27 to 29, added 2026-12-04 and 2026-12-10
 
