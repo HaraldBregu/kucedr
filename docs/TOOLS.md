@@ -218,7 +218,7 @@ A `mdl__` tool posts its input to the endpoint that the model's plugin declares,
 
 ### `plugin_tool`
 
-`list` shows the installed plugins, `catalog` the registry, `info` both for the ids given. `install`, `update` and `uninstall` take a list of ids, change one plugin after the other, and ask first each time. The MCP tools a new plugin brings can be used in the same run. See [PLUGINS.md](PLUGINS.md).
+`list` shows the installed plugins, `catalog` the registry, `info` both for the ids given. `install`, `update` and `uninstall` take a list of ids, change one plugin after the other, and ask first each time. The MCP tools a new plugin brings can be loaded in the same run. See [PLUGINS.md](PLUGINS.md).
 
 ### `application`
 
