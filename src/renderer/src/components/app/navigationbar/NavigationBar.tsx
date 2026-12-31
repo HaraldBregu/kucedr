@@ -1,6 +1,6 @@
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import React, { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ChevronDown, Menu, Plus } from '@kucedr/icons';
+import { ChevronDown, Menu, Plus, Radio } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { NavigationBarContainer } from './NavigationBarContainer';
@@ -244,6 +244,14 @@ export const NavigationBar = React.memo(function NavigationBar({
 						</div>
 					)}
 					{!isTasks && page && <PrivacyButton />}
+					<Tooltip>
+						<TooltipTrigger render={
+							<Button type="button" variant="ghost" size="icon" className="size-8 rounded-full" aria-label={t('settings.channels.title')} onClick={() => { playSound('navigate'); window.win.openChannels(); }}>
+								<Radio />
+							</Button>
+						} />
+						<TooltipContent side="bottom">{t('settings.channels.title')}</TooltipContent>
+					</Tooltip>
 					<ActivityButton />
 					{endContent}
 				</div>
