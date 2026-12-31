@@ -36,8 +36,8 @@ cannot be resized, maximized or made full screen.
 - The panel on the left shows the logo, the name, the line "The AI agent you own." and the version
   of the app. The right side shows the current stage between a header and a footer.
 - After Welcome, the header shows one dot for each of the five stages: **Account**, **Plugins**,
-  **Model**, **Chat** and **Permissions**. A screen reader reads the name and number of the stage,
-  such as "Account · 1 of 5".
+  **Model**, **Chat** and **Permissions**. The names are not shown; a screen reader reads the name
+  and number of the stage, such as "Account · 1 of 5".
 - The footer holds the buttons of the stage: **Get started** on Welcome, **Skip** on Account, and
   **Back** and **Continue** on the other stages. On the last stage **Continue** reads **Finish**.
 - On Windows and Linux the page draws its own **Minimize** and **Close** buttons.
