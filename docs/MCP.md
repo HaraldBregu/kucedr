@@ -26,9 +26,10 @@ Paths on this page use `~/.kucedr`, the app data folder of an installed app. Whe
 | Entry of a plugin's `mcp/servers.json` | `<plugin>/mcp/servers.json` | Off until you turn it on in Settings. |
 | Folder you added | `~/.kucedr/mcp/servers/<id>/mcp.json` | Listed, and off until you turn it on in Settings, whatever its `enabled` says. |
 | Entry of your `servers.json` | `~/.kucedr/mcp/servers/servers.json` | Off until you turn it on in Settings. |
+| Remote service of your own provider manifest | `mcp_servers` in `~/.kucedr/providers/<folder>/manifest.json` | Listed as an offered service, switched off, until you turn it on. See [DYNAMIC_PROVIDERS.md](DYNAMIC_PROVIDERS.md). |
 | Saved record | `~/.kucedr/mcp/settings.json` | What Settings keeps for a remote server: address, name, approval rule, on or off, and the sign-in. |
 
-This repository ships no server: the two bundled plugins, `bootstrap` and `kucedr`, have no `mcp` folder. The list under **Settings › MCP** stays empty until a plugin that brings servers is installed from the catalogue under **Settings › Plugins**, or a folder is put into the servers folder.
+This repository ships no server: the two bundled plugins, `bootstrap` and `kucedr`, have no `mcp` folder. The list under **Settings › MCP** stays empty until a plugin that brings servers is installed from the catalogue under **Settings › Plugins**, a folder is put into the servers folder, or a provider manifest of your own declares a remote service.
 
 ### What Settings can and cannot do
 
