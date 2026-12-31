@@ -187,9 +187,9 @@ All seventeen are in `resources/plugins/bootstrap/apps/` and have mode `window`,
 
 `/settings/apps` has the title **Apps** and the description "Manage and open your installed apps.". It has a search field and category filters, and lists the apps by ID. A card shows the icon, title, description, version and author, and an **Open** button. The author is the manifest's `author` or, without one, the plugin's author. With no app at all the page says "No apps installed".
 
-A click on a card opens the app's page, `/settings/apps/<id>` (the old address `/settings/appdetails/<id>` leads there too). It shows:
+A click on a card opens the app's page, `/settings/apps/<id>` (the old address `/settings/apps/appdetails/<id>` leads there too). It shows:
 
-- the icon, title and description, and the rows **ID**, **Version**, **Category**, **Author** and **Plugin**, plus any further key the manifest's `metadata` holds;
+- the icon, title and description, and the rows **ID**, **Version**, **Category**, **Author** (only from a top-level `author` in the manifest) and **Plugin**, plus one row, titled with its key, for any further key the manifest's `metadata` holds (the bundled apps show their author this way, as `author`);
 - **Open**, and **Open in window** for an app with mode `both`;
 - **Configuration**, which always says "No configuration available.": apps have no settings of their own on this page;
 - **App settings**, the window form, for apps with mode `window` or `both`.
