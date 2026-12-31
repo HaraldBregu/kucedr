@@ -42,7 +42,7 @@ The button **Dictate** (microphone) sits in the prompt of the home chat and of t
 | `batch` only | Recorded: the app records first and writes the text after you confirm | "Recording", then "Transcribing…" |
 | neither, or no model | None: the button is disabled | "Choose a speech-to-text provider and model in Settings." |
 
-While dictating the prompt shows a red dot, the status, a moving waveform, the elapsed time and two round buttons, **Cancel dictation** (X) and **Confirm dictation** (check). In a bot's chat the bot's own transcription model is used when the bot has one, otherwise the model from Settings. A recorded dictation is held in memory as one sound file, sent once to the model and not kept. Dictation cannot start while the assistant is answering ("Wait for the current response to finish.").
+While dictating the prompt shows a red dot, the status, a moving waveform, the elapsed time and two round buttons, **Cancel dictation** (X) and **Confirm dictation** (check). In a bot's chat the bot's own **Transcription model** (set in the bot editor) is used when the bot has one, otherwise the model from Settings. A recorded dictation is held in memory as one sound file, sent once to the model and not kept. Dictation cannot start while the assistant is answering ("Wait for the current response to finish.").
 
 ### How it ends
 
@@ -59,7 +59,7 @@ While dictating the prompt shows a red dot, the status, a moving waveform, the e
 | **Start or stop dictation** | ⌘⇧D | Ctrl+Shift+D |
 | **Dictate into the terminal** | ⌘⇧M | Ctrl+Shift+M |
 
-**Start or stop dictation** first brings the prompt back: it closes an open app page and the terminal. Pressed again, it confirms. While a terminal has the focus the terminal's own keys win: on macOS ⌘⇧D splits the terminal down, and on Windows and Linux every app shortcut goes to the program in the terminal.
+**Start or stop dictation** first brings the prompt back: it closes an open app page and the terminal, and from a page that is not a chat it opens the chat. Pressed again, it confirms. While a terminal has the focus the terminal's own keys win: on macOS ⌘⇧D splits the terminal down, and on Windows and Linux every app shortcut goes to the program in the terminal.
 
 ### Microphone and language
 
@@ -99,7 +99,7 @@ The conversation starts with the open chat as context: its last 64 messages, cut
 
 Each conversation is saved as a session of its own, of the type `voice`, in the same sessions folder as the chats ([AGENT.md](AGENT.md) describes the files). Nothing is written until something is said. The chat it was started from is only read; the conversation is not written into that chat's file.
 
-- **Continue as text** ends the conversation, turns its saved session into an ordinary chat and opens it, so you go on in writing with the whole transcript.
+- **Continue as text** ends the conversation, turns its saved session into an ordinary chat and opens it, so you go on in writing with the spoken transcript. The messages of the chat it was started from are not copied into it.
 - **Settings › Voice › Voice history** (`/settings/voice/history`, "Previous Voice sessions.") lists the saved conversations with title and date. A row can be deleted, not opened. The page menu has **Open chat history folder** and **Clear history**, which asks before it deletes them all.
 
 The text the app sends into a conversation (instructions, history, remembered context, tool results) has the values that **Settings › Privacy** keeps from models replaced by placeholders. Your voice is audio and reaches the provider as spoken. See [PRIVACY.md](PRIVACY.md).
@@ -110,7 +110,7 @@ The assistant can use tools while you talk, one at a time. It gets fewer than in
 
 | | Tools |
 | --- | --- |
-| Given, unless set to **Deny** | `read`, `write`, `edit`, `patch`, `bash`, `process`, `search_web`, `fetch_web_page`, `use_web_browser`, `application`, `channels`, `profile`, `task` |
+| Given (each can be set to **Deny** except `profile`; `search_web` only when a search service is set up) | `read`, `write`, `edit`, `patch`, `bash`, `process`, `search_web`, `fetch_web_page`, `use_web_browser`, `application`, `channels`, `profile`, `task` |
 | Added by the app | `confirm_action`, which carries a spoken yes or no to a waiting approval |
 | Never given | `media`, `knowledge`, `memory`, `skill`, `subagent`, `bot` and every bot function, `plugin_tool`, `ask`, model tools (`mdl__…`), MCP tools |
 
@@ -129,11 +129,11 @@ When a tool needs approval, the assistant asks aloud and the approval card appea
 
 ### Model, voice and cost
 
-Without a saved choice a conversation uses the default provider for voice models, then the model the plugin marks as default, else the first one. The provider needs a key. A voice selector appears on `/settings/voice/model` only for a model that lists its voices; a saved voice that the model no longer lists falls back to the model's default, else to the first one.
+Without a saved choice a conversation uses the default provider for voice models, then the model the plugin marks as default, else the first one. The provider needs a key. A voice selector appears on `/settings/voice/model` only for a model whose documentation is verified and that lists its voices; a saved voice that the model no longer lists falls back to the model's default, else to the first one.
 
 The app speaks six voice protocols: `realtime`, `realtime-flat`, `realtime-beta`, `live`, `bidi` and `agent`. It captures and plays 16-bit PCM sound at 24,000 Hz, mono. The provider's side decides when your turn is over; where the app sets the pause it is 1.2 seconds (`realtime`, `realtime-flat`, `live`) or 0.8 seconds (`realtime-beta`).
 
-With a voice model of the Kucedr account, the account's server issues a short-lived key, the sound then goes straight to the model provider (OpenAI), and the app reports the usage of each answer back to the account; see [CLOUD.md](CLOUD.md). For a model with a price list the app computes a cost in US dollars from the text, audio and image tokens the provider reports for each answer, cached ones priced apart, and stores it with the conversation.
+With a voice model of the Kucedr account, the account's server issues a short-lived key, the sound then goes straight to the model provider (OpenAI), and the usage of each answer is counted against the account; see [CLOUD.md](CLOUD.md). For a model with a price list the app computes a cost in US dollars from the text, audio and image tokens the provider reports for each answer, cached ones priced apart, and stores it with the conversation.
 
 ## Read aloud
 
@@ -148,7 +148,7 @@ The speaker button under an assistant message, **Read message aloud**, plays the
 
 ### The media tool
 
-The assistant makes media with the tool `media`, shown as **Create media** ("Images, videos, music and sound effects generated from prompts.") on **Settings › Chat › Tools**, with its own **Allow**, **Ask** or **Deny**.
+The assistant makes media with the tool `media`, shown as **Create media** ("Images, videos, music and sound effects generated from prompts.") on **Settings › Chat › Tools**, with its own **Allow**, **Ask** or **Deny**. Until you change it, it is allowed.
 
 | Input | Meaning |
 | --- | --- |
@@ -175,7 +175,7 @@ The **AI writing** bar of the workspace document editor has a **Generation type*
 - **Image** draws from the instruction, and from the selected text when there is one, with the **Image model** and the **Default aspect ratio** of **Settings › Editor**. Without a model: "Select a workspace image model first."
 - **Voice** turns the selected text, or the text before the prompt, into a sound file with the **Voice model** and the **Default voice** of **Settings › Editor**. Text over 4,096 characters is refused: "This text is too long to convert to voice…".
 
-Both results are saved in the Library (`image-…`, `voice-…`) and inserted into the document. **Generate** in the bot editor draws a bot's picture the same way, with the editor's image model or, without one, the app's image model. Prompts sent this way pass the same hiding of values as a chat message.
+Both results are saved in the Library (`image-…`, `voice-…`) and inserted into the document. **Generate** in the bot editor draws a bot's picture the same way, with the editor's image model or, without one, the app's image model. Prompts sent this way pass the same hiding of values as a chat message. Plugin app windows can ask for images, sounds, videos and spoken files the same way, and those files are saved in the Library too ([APPS.md](APPS.md)).
 
 ### Cost
 
@@ -195,7 +195,7 @@ There is no record button. A recording starts when you ask the assistant, throug
 - Every start asks for approval. An app window must be open, because the capture happens there.
 - `duration` is in seconds, at most 600. Without it the recording runs until it is stopped.
 - For the screen, the targets `full_screen`, `workspace` and `application` start at once. Without a target the assistant gets the list of sources and asks you to pick one.
-- The file is `<source>-<timestamp>.webm` in the Library, or in a `directory` that then needs write access. An existing file is never overwritten.
+- The file is `<source>-<timestamp>.webm`, or a name the assistant gives that ends in `.webm`, in the Library or in a `directory` that then needs write access. An existing file is never overwritten.
 - A recording belongs to the chat that started it. Another chat cannot read or stop it.
 - A recording without a duration that was started in a voice conversation is stopped and saved when the conversation ends.
 
@@ -204,7 +204,7 @@ There is no record button. A recording starts when you ask the assistant, throug
 | Format | WebM only: Opus sound, VP9 or VP8 video |
 | Microphone | Sound only |
 | Camera | Video, with microphone sound when the microphone can be opened |
-| Screen | Video of the chosen screen or window, with microphone sound when the app may use the microphone |
+| Screen | Video of the chosen screen or window, aimed at 1920×1080 and 30 frames per second, with microphone sound when the app may use the microphone |
 | At the same time | One recording per kind |
 | Largest file | 256 MiB; the recording then stops with "Stopped at the 256 MB limit. Everything recorded before it is saved." |
 | At quit | The app waits up to 1.5 seconds to save what was recorded |
@@ -221,7 +221,7 @@ macOS asks for the microphone and the camera, and the screen needs the Screen Re
 | Every workspace that is not a sealed case | `~/.kucedr/library` |
 | A sealed case | `~/.kucedr/sealed/<id>/library` |
 
-The Library is not per workspace: all workspaces that are not sealed cases show the same folder. A sealed case starts with an empty Library of its own, and deleting the case deletes it; see [WORKSPACES.md](WORKSPACES.md). The development build keeps its data under `~/.kucedr_debug`. The page lists the folder with all its sub-folders and leaves out system litter such as `.DS_Store` and names that start with `._`. Files put into the folder with the file manager show up too.
+The Library is not per workspace: all workspaces that are not sealed cases show the same folder. A sealed case starts with an empty Library of its own, and deleting the case deletes it; see [WORKSPACES.md](WORKSPACES.md). The development build keeps its data under `~/.kucedr_debug`. The page lists the folder with all its sub-folders and leaves out system litter such as `.DS_Store` and names that start with `._`. Files put into the folder with the file manager show up too, the next time the page is opened.
 
 ### The page
 
@@ -237,13 +237,13 @@ The Library is not per workspace: all workspaces that are not sealed cases show 
 | **Upload file** | Opens a file dialog; several files can be chosen |
 | **Open Folder** | Opens the Library folder in the file manager |
 | **Edit** and **Done** | In **List** only: show and hide the checkboxes |
-| **Load more files** | Files are shown 48 at a time |
+| **Load more files** | Files are shown 48 at a time; more load as you scroll down, or with this button |
 
 A collection is a folder, and collections can lie inside collections. A breadcrumb shows the path of the open one. A collection name may not be empty, `.` or `..`, and may not contain `/`, `\` or `:`.
 
 ### Adding, previewing, moving, deleting
 
-- **Add.** **Upload file**, or drop files on the page ("Drop files to upload"). Files are copied into the open collection, never moved. A name that exists gets " (2)", " (3)" and so on. Only files are taken, not folders. A file that already lies in the Library is not copied again.
+- **Add.** **Upload file**, or drop files on the page ("Drop files to upload"). Files are copied into the open collection, never moved. A name that exists gets " (2)", " (3)" and so on. Only files are taken, not folders. A file that already lies inside the open collection is not copied again.
 - **Preview.** A click on a file, or **Preview** in its context menu, opens a viewer. Pictures are shown, videos (mp4, mov, webm, m4v) and sound files play, a PDF is shown in a frame; any other file shows its icon. **Previous file**, **Next file** and the left and right arrow keys step through the files of the open collection; the arrow keys do not step while a player or the PDF has the focus.
 - **Drag.** Drag a file or a collection onto a collection, or onto a parent in the breadcrumb, to move it. Dragging one of several selected files moves them all. A move never overwrites, and a collection cannot be moved into itself.
 - **Select.** In **List**, **Edit** shows checkboxes for files. The bar "N selected" offers **Start chat** (a new chat with the files attached), **Download**, **Delete** and, under **More actions**, **Move to parent folder** and **Open Folder**.
@@ -254,7 +254,7 @@ A collection is a folder, and collections can lie inside collections. A breadcru
 
 - The prompt's attach menu has **From Library**, which opens **Add from Library** with a flat list of all files. An attachment points at the file in the Library; it is not copied.
 - **Insert from library** in the document editor links a picture from the Library and copies any other file next to the document.
-- The bot editor offers the Library's pictures for a bot's picture (**Choose from the library**).
+- The bot editor's **Library** list offers the Library's pictures for a bot's picture.
 
 ### What the Library lacks
 
@@ -287,7 +287,7 @@ The three sounds are short files bundled with the app in `resources/sounds`. The
 | **Settings › General** | **Sound feedback**; section **Microphone, camera and screen** with **Microphone**, **Camera**, **Screen** |
 | **Settings › Shortcuts** | **Start or stop dictation**, **Dictate into the terminal** |
 
-Each of the three pages `/settings/general/media/microphone`, `/camera` and `/screen` has the **System permissions** block for its permission and a **Recording test** ("Record a short sample and play it back to confirm it works."): **Start test**, **Stop**, **Record again**, then **Recorded sample** with a player. Camera and screen show a live preview. The screen test adds microphone sound when the app may use the microphone, and otherwise says "Screen recording will continue without microphone audio. Allow microphone access to include it." A test sample stays in memory; it is not saved and does not reach the Library.
+Each of the three pages `/settings/general/media/microphone`, `/camera` and `/screen` has a **Recording test** ("Record a short sample and play it back to confirm it works."): **Start test**, **Stop**, **Record again**, then **Recorded sample** with a player. On macOS each page also shows the **System permissions** block for its permission; on Windows only the microphone and camera pages show it, and on Linux none does. Camera and screen show a live preview. The screen test adds microphone sound when the app may use the microphone, and otherwise says "Screen recording will continue without microphone audio. Allow microphone access to include it." A test sample stays in memory; it is not saved and does not reach the Library.
 
 The tests cover the devices, not the models. Settings has no test button for the transcription, speech synthesis or voice model; try them in a chat. [ui/SETTINGS.md](ui/SETTINGS.md) describes the Settings pages as a whole.
 
@@ -312,7 +312,7 @@ The tests cover the devices, not the models. Settings has no test button for the
 | Local file sent with a media request | 20 MiB |
 | Timed recording | 600 seconds |
 | Recording file | 256 MiB, WebM only |
-| Library files shown at once | 48, then **Load more files** |
+| Library files shown at once | 48, then 48 more on scrolling or with **Load more files** |
 
 Not there: a voice conversation in the Bots window, the `media` tool in voice conversations and background tasks, a speech kind in the `media` tool, a record button, and renaming in the Library. Proposals for this area are kept in [roadmap/VOICE.md](roadmap/VOICE.md).
 
