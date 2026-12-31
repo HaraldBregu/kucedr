@@ -8,7 +8,7 @@ Plugins install from one place: the catalogue, an index file in the public [plug
 |---|---|
 | **Settings › Plugins** (`/settings/plugins`) | One list holds the installed plugins and the catalogue's; if the catalogue cannot be fetched, the installed plugins are still listed, with the error. A catalogue row has **Install**; an installed row has **Update** when the catalogue has a newer version. A catalogue plugin's own page (`/settings/plugins/marketplace/<id>`) shows its ID, author, **Requires Kucedr**, **Categories**, **Contents** and **Website**, and the same button. One click installs; nothing asks again. |
 | First-run setup, step **Install plugins** | The same catalogue, with the download progress and **Cancel** on each row. |
-| The agent's `plugin_tool` | Actions `list`, `catalog`, `info`, `install`, `update` and `uninstall`, each for one or more plugin ids. `install`, `update` and `uninstall` ask the user first; in a chat that came from a chat app nobody is there to answer, and the call runs unless the tool is set to deny (see [CHANNELS.md](../CHANNELS.md)). A voice conversation does not get this tool. |
+| The agent's `plugin_tool` | Actions `list`, `catalog`, `info`, `install`, `update` and `uninstall`; the last four take one or more plugin ids. `install`, `update` and `uninstall` ask the user first; in a chat that came from a chat app nobody is there to answer, and the call runs unless the tool is set to deny (see [CHANNELS.md](../CHANNELS.md)). Only the assistant's chats get this tool: a voice conversation, a background task and a bot do not. |
 
 All three call `installCatalogPlugin(id)`. A `kucedr://plugins/<id>` link opens that plugin's page in **Settings › Plugins** (`plugins_link.ts`); it installs nothing.
 
