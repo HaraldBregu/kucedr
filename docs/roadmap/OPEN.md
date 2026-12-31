@@ -6,6 +6,15 @@ marks it built; the area file is the source of truth. On 2026-12-02 the items of
 mission's three points were added, with the order below, and the code audit of that day added
 [Fixes from the code audit](FIXES.md) (26).
 
+On 2026-12-31 every row was compared with the area files, whose states were checked against the
+code that day. Taken off: 7.1, done on 2026-12-23 for the screens and the main process's texts;
+8.2, whose two parts left were built on 2026-12-23; 21.3, which has nothing left that runs; and
+from the rows that name them, the long-chat run in the release preflight (2.5, 2.7), voice and media
+calls in the trace (2.9), the exports of 1.3, which open the sealed run records and task prompts
+(26.148), and the other two in-app texts of 22.4. Added, each with a line that says why: 3.2, 3.13,
+3.20 and 3.27, 3.21, 3.29, 19.1, 20.6, 20.11, 20.12 and 20.15, whose way in was removed, changed or
+undone; 20.13 is no longer reached either.
+
 Size: **S** a few days, **M** one to two weeks, **L** more than that or dependent on an outside
 decision.
 
