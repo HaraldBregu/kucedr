@@ -147,7 +147,7 @@ The tables below say what each id calls. Paths are relative to the base URL unle
 | `listen`, `listen-v2` | `stt_listen.ts` | Yes | Yes | POST to `listen` with the model in the query, `Token` authorization. Live: a socket at `listen`, or at `../v2/listen` for the second id. |
 | `speech-to-text` | `stt_speech.ts` | Yes | Yes | POST to `speech-to-text`, key in `xi-api-key`. Live: a socket at `speech-to-text/realtime`. |
 | `speech-to-text-header` | `stt_header.ts` | Yes | No | Multipart POST to `speech_to_text`, the language in a `language` header. |
-| `stt` | `stt_plain.ts` | Yes | Yes | POST to `stt`. Live: a socket. |
+| `stt` | `stt_plain.ts` | Yes | Yes | POST to `stt`. Live: a socket at `stt`. |
 | `stt-websocket` | `stt_websocket.ts` | Yes | Yes | POST to `stt` with a version header. Live: a socket at `stt/websocket`, key in `X-API-Key`. |
 | `interactions` | `stt_interactions.ts` | Yes | No | POST to `interactions` with the audio inline, key in `x-goog-api-key`. |
 | `paas-transcriptions` | `stt_paas.ts` | Yes | No | POST to `/api/paas/v4/audio/transcriptions`. |
