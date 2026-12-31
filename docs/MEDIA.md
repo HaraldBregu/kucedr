@@ -179,7 +179,7 @@ Both results are saved in the Library (`image-…`, `voice-…`) and inserted in
 
 ### Cost
 
-After each call the `media` tool records the model and a cost computed from the model's price list: per request when the plugin gives a request price, otherwise per image or per second of the requested length. A model without a price list, and an image model billed by tokens, get no cost. The cost counts in the chat's usage. Read aloud, dictation and media made in the editor or for a bot's picture are not recorded in a chat's usage; the provider's own bill still counts them.
+After each call the `media` tool records the model and a cost computed from the model's price list: per request when the plugin gives a request price, otherwise per image or per second of the requested length. A model without a price list, and an image model billed by tokens, get no cost. The cost counts in the chat's usage. Read aloud, dictation and media made in the editor or for a bot's picture are not added to the usage figures the app keeps for a chat; the provider still bills them.
 
 ## Recordings
 
