@@ -28,7 +28,16 @@ export function Window(): ReactElement {
 	useZoom();
 	const [details, setDetails] = useState(() => localStorage.getItem('bots-window-details') !== '0');
 	const saved = (bot: Bot): void => setOpen((current) => (current && current.bot.id === bot.id ? { ...current, bot } : current));
-	const select = useCallback((bot: Bot, id: string): void => setOpen({ bot, sessionId: id }), []);
+	// The workspace whose board is shown in place of a chat.
+	const [board, setBoard] = useState<string>();
+	const select = useCallback((bot: Bot, id: string): void => {
+		setBoard(undefined);
+		setOpen({ bot, sessionId: id });
+	}, []);
+	const show = useCallback((workspace: string): void => {
+		setOpen(undefined);
+		setBoard(workspace);
+	}, []);
 	const loaded = useCallback(
 		(list: BotChats[]): void =>
 			setOpen((current) => {
