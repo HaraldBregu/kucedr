@@ -54,6 +54,13 @@ Use disposable data. File writes and commands can request permission outside the
 
 **Pass:** The bot has its own row in the sidebar, and its reply ends with the marker. Right-click the row and choose **Delete bot** afterward; the dialog asks you to type the bot's name, and its chats move to the main chat list.
 
+## Hand work to a bot from the main chat
+
+1. Have a bot in the current workspace, such as the one from [Create a bot](#create-a-bot).
+2. In a main chat send: “Ask <BOT NAME> to say hello in one sentence, then tell me its answer.”
+
+**Pass:** A **Bot** step appears, and the assistant does not wait for the bot to finish. When the bot has finished, the assistant is told in the same chat and reports the answer, which ends with the bot's marker. The work runs in a chat of its own under the bot's **Chats**. The bot sees only the text it was sent, nothing else of the main chat.
+
 ## Chat with a bot on a coding agent
 
 1. In **Settings › Coding**, sign in to one coding agent, such as Codex, and wait for **Signed in**.
