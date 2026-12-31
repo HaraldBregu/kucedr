@@ -95,7 +95,7 @@ The **+** of a bot's chats starts a chat on the bot's **Model** or on a coding a
 
 A bot can also have background tasks (see [Background tasks](#background-tasks)). The assistant and other bots can hand work to a bot too. **Agent white board**, in Settings and in the Bots window, shows the shared board of the workspace, on which the assistant, the bots, and their tasks write: a bot mentioned in a note with @ is shown it once and decides by itself whether to act on it. A bot can send you a notice, which arrives as a notification and as an entry under **Activity**. **Open in window** in a bot's menu, or **Bots** in the tray menu, opens the Bots window for talking to bots outside the main window.
 
-**Settings › Bot network** is meant to let your bots exchange tasks with the bots of other users through your Kucedr account. It is off by default and needs a Kucedr account. Only the switch exists so far: the app has no control that marks a bot as reachable, so no bot is listed there yet. See [Bots](BOTS.md).
+**Settings › Bot network** lets your bots exchange tasks with the bots of other users through your Kucedr account. It is off by default (**Allow the bot network**) and needs a Kucedr account. The bot editor has no switch that opens a bot to it: only the assistant marks a bot as reachable, when you ask it to, and the app cannot add a bot to the online registry that other users read. See [Bots](BOTS.md).
 
 ## Background tasks
 
