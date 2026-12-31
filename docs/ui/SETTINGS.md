@@ -323,8 +323,8 @@ Each workspace has a page with these sections:
   WebP up to 5 MB), **Color** (10 presets), and **Shape** (**Circle**, **Rounded square**,
   **Square**, **Hexagon**, or **No avatar**).
 - **Folder**: **Open folder**, **Locate folder…**, and **Excluded folders** with **Exclude
-  folders…**, for folders that Files does not show and that the assistant and the bots neither read
-  nor change.
+  folders…**, for folders that Files does not show and that the assistant and the bots neither
+  read nor change.
 - **Case**: the **Sealed case** switch. A sealed case adds the **Case log** with **Export
   evidence…**, **Trusted timestamps** with the address of a timestamp service and **Timestamp the
   log**, and the list of captures.
