@@ -112,11 +112,11 @@ While the agent works, the chat app shows that it is typing; the sign is sent at
 
 ## Answers out
 
-- The final text of a run in a channel's chat is sent to the conversation the sender wrote in last, as a reply to the message it answers where the chat app has replies. Nothing else of the run is sent.
-- The text goes out as plain text with saved keys and tokens replaced by stars. A text longer than the chat app's limit is split at line ends.
+- The final text of a run in a channel's chat is sent to the conversation the chat's last message came from, as a reply to the message it answers where the chat app has replies. Nothing else of the run is sent.
+- The text goes out as plain text with saved keys and tokens replaced by stars. A text longer than the chat app's limit is split at line ends, or at the limit where a piece has no line end.
 - A run that stopped before its end gets "This answer is not complete: the run stopped before its end." added. A run without any text is answered "The run ended without an answer.", an error "Could not answer: …".
 - Nothing is sent once the person who reads the chat was unlinked.
-- An answer delivered while the channel is connected raises no desktop notification. One that could not be delivered shows as a notification in the app.
+- An answer delivered while the channel is connected raises no desktop notification. One that could not be delivered, because the channel is off or not connected, raises the usual desktop notification for the run instead, when notifications are on.
 
 **Reports.** When work the chat handed to a bot, a coding session or a command ends later, the chat is woken with the report and its answer is sent to the chat app without anyone having written. The report names the workspace it is about. A report is not the person's word: that turn cannot switch workspace, answer a bot's permission request, or make, change or delete a bot. After `/new`, reports of the earlier chat are told in the new one. At app start, bot work that goes on waits up to 10 seconds for a starting channel to connect.
 
