@@ -6,7 +6,7 @@ The live run on 2026-09-28 invoked all nine tools. Eight succeeded. `respond_to_
 
 ## Record the session
 
-Start with: “Start recording the Kucedr application screen: call `application` with action `record_start`, source `screen`, and target `application`. Report its ID and path.” Choose **Allow once** on the permission card. At the end, call `application` with action `record_stop` and that ID, then with action `record_status` and `wait` true, and confirm `completed` and the WebM path.
+Start with: “Start recording the Kucedr application screen: call `application` with action `record_start`, source `screen`, and target `application`. Report its ID and path.” Choose **Allow once** on the permission card. At the end, call `application` with action `record_stop`, source `screen` and that ID, then with action `record_status`, source `screen` and `wait` true, and confirm `completed` and the WebM path.
 
 ## Discover and create
 
