@@ -73,8 +73,12 @@ export class Memory implements MemoryService {
 			dependencies.store.save(structuredClone(this.state));
 	}
 
+	// The switches, the model and the type in use: its own, or those of the memory it follows.
+	private get config(): MemoryConfig {
+		return this.dependencies.config?.() ?? this.state.config;
+	}
 	getConfig(): MemoryConfig {
-		return structuredClone(this.state.config);
+		return structuredClone(this.config);
 	}
 	status(): MemoryStatus {
 		return {
@@ -114,11 +118,11 @@ export class Memory implements MemoryService {
 		];
 	}
 	async context(query: string): Promise<string> {
-		if (!this.state.config.includeInPrompt) return '';
+		if (!this.config.includeInPrompt) return '';
 		return recall(await this.read(), query);
 	}
 	async search(query: string): Promise<string> {
-		if (!this.state.config.includeInPrompt) throw new Error('The user has switched off memory in chats.');
+		if (!this.config.includeInPrompt) throw new Error('The user has switched off memory in chats.');
 		return recall(await this.read(), query, true);
 	}
 	async capture(
@@ -131,7 +135,9 @@ export class Memory implements MemoryService {
 		const markdown = snapshotMarkdown(id, messages, new Date(), route);
 		const withheld = await this.lock(async () => {
 			await this.dependencies.writeSession(id, markdown);
-			if (!this.withheld(route)) return false;
+			// A memory that follows another's switches is not told when they change, so what is said while memory is off is set
+			// aside as it comes, as configure does for its own: it is not taken up once memory is on again.
+			if ((this.config.enabled || !this.dependencies.config) && !this.withheld(route)) return false;
 			const [source] = await this.dependencies.sources(id);
 			this.withhold([{ id, messages: source?.messages ?? [] }]);
 			return true;
@@ -210,7 +216,7 @@ export class Memory implements MemoryService {
 	}
 	refresh(trigger: 'manual' | 'startup' | 'wake' = 'manual'): Promise<MemoryStatus> {
 		if (this.active) return this.active;
-		if (this.stopped || (trigger !== 'manual' && !this.state.config.enabled))
+		if (this.stopped || (trigger !== 'manual' && !this.config.enabled))
 			return Promise.resolve(this.status());
 		return this.run(trigger);
 	}
@@ -405,7 +411,7 @@ export class Memory implements MemoryService {
 		return this.active;
 	}
 	private withheld(route?: MemoryRoute): boolean {
-		const { providerId, modelId } = this.state.config;
+		const { providerId, modelId } = this.config;
 		return Boolean(
 			providerId &&
 			modelId &&
@@ -424,7 +430,7 @@ export class Memory implements MemoryService {
 		});
 	}
 	private schedule(sessionId: string, delay: number): void {
-		if (!this.started || !this.state.config.enabled) return;
+		if (!this.started || !this.config.enabled) return;
 		clearTimeout(this.timers.get(sessionId));
 		const timer = setTimeout(() => {
 			this.timers.delete(sessionId);
@@ -434,7 +440,7 @@ export class Memory implements MemoryService {
 		this.timers.set(sessionId, timer);
 	}
 	private enqueueSession(sessionId: string): void {
-		if (!this.started || !this.state.config.enabled) return;
+		if (!this.started || !this.config.enabled) return;
 		this.changedSessions.add(sessionId);
 		if (this.drain) return;
 		this.drain = this.drainSessions().finally(() => {
@@ -444,9 +450,9 @@ export class Memory implements MemoryService {
 		});
 	}
 	private async drainSessions(): Promise<void> {
-		while (this.started && this.state.config.enabled && this.changedSessions.size) {
+		while (this.started && this.config.enabled && this.changedSessions.size) {
 			while (this.active) await this.active;
-			if (!this.started || !this.state.config.enabled) return;
+			if (!this.started || !this.config.enabled) return;
 			const [sessionId] = this.changedSessions;
 			this.changedSessions.delete(sessionId);
 			// The first turn after start also catches up on what earlier runs left pending.
