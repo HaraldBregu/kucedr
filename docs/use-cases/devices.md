@@ -7,7 +7,7 @@ Open the pages under **Settings › General › Microphone, camera and screen**.
 1. Open **Settings › Permissions** (`/settings/agent/permissions`) and choose **Allow…** next to an entry under **System permissions**. On Linux the list is absent; read the **Command sandbox** card instead.
 2. Answer the question of the operating system.
 
-**Pass:** On a Mac the questions for Microphone, Camera and Local Network give Kucedr's reason, and Microphone and Camera then show **Allowed**, also after a restart. Screen Recording does so once you allowed it in System Settings and chose **Reopen Kucedr**. After a refusal the button reads **Open System Settings** and opens them. Notifications and Local Network have no state that Kucedr can read, so check those two in System Settings. **Files and folders** only opens System Settings. Windows lists Microphone and Camera and asks nothing: an entry its settings block shows **Blocked**, with **Open Windows Settings**.
+**Pass:** On a Mac the questions for Microphone, Camera and Local Network give Kucedr's reason (Local Network is listed on macOS 15 and later only), and Microphone and Camera then show **Allowed**, also after a restart. Screen Recording does so once you allowed it in System Settings and chose **Reopen Kucedr**. After a refusal the button reads **Open System Settings** and opens them. Notifications and Local Network have no state that Kucedr can read, so check those two in System Settings. **Files and folders** only opens System Settings. Windows lists Microphone and Camera and asks nothing: an entry its settings block shows **Blocked**, with **Open Windows Settings**.
 
 ## Choose the microphone
 
