@@ -10,7 +10,8 @@ and a code audit of `dev` at `5ac9e275c5`. The app side of 1.16 was built 2026-1
 the app; its manifests in the plugins repo are left. The first part of 1.3 (the vault on for
 installs that already had chats, attachments and the picked list sealed) was built 2026-12-03, not
 run in the app. 1.18–1.20 were built and 1.15 was built in part on 2026-12-02, 1.11 was built
-2026-12-04 and 1.21 in part 2026-12-09.
+2026-12-04 and 1.21 in part 2026-12-09. The states of 1.1, 1.3, 1.5, 1.6, 1.8, 1.12 and 1.19 were
+checked against the code and corrected in their rows on 2026-12-31.
 
 | # | Feature | What the user gets | Builds on | Size |
 | --- | --- | --- | --- | --- |
