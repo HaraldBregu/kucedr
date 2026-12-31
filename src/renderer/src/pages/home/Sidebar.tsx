@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useContext, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { AgentWhiteboard, Briefcase, ChevronRight, LayoutPanelLeft, Library, ListChecks, MoreVertical, Pin, PinOff, Plus, SquareTerminal } from '@kucedr/icons';
+import { BoardStickyNote, Briefcase, ChevronRight, LayoutPanelLeft, Library, ListChecks, MoreVertical, Pin, PinOff, Plus, SquareTerminal } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import { SPLIT_ITEM_ACTIVE_CLASS, SPLIT_ITEM_CLASS } from '@/components/app/base/page';
 import { AppSidebarFooter } from '@/components/app/SidebarFooter';
@@ -949,26 +949,6 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 							<Briefcase className="size-4.5" />
 						</Button>
 					</SidebarMenuItem>
-					<SidebarMenuItem>
-						<SidebarMenuButton
-							type="button"
-							size="lg"
-							tooltip={t('settings.board.navigation', 'White board')}
-							className={cn('h-9 py-1.5 pl-2.5 text-sm group-data-[collapsible=icon]:justify-center', pathname === '/board' && SPLIT_ITEM_ACTIVE_CLASS)}
-							aria-current={pathname === '/board' ? 'page' : undefined}
-							onClick={() => {
-								playSound('navigate');
-								navigate('/board');
-							}}
-						>
-							<Avatar className="size-5.5 shrink-0 rounded-full">
-								<AvatarFallback className="rounded-full bg-transparent">
-									<AgentWhiteboard className="size-4.5" />
-								</AvatarFallback>
-							</Avatar>
-							<span className="truncate group-data-[collapsible=icon]:hidden">{t('settings.board.navigation', 'White board')}</span>
-						</SidebarMenuButton>
-					</SidebarMenuItem>
 					{openExtension && (
 						<SidebarMenuItem>
 							<SidebarMenuButton
@@ -1160,6 +1140,28 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 					</Collapsible>
 				</SidebarMenu>
 				<Bots />
+				<SidebarMenu className="gap-1">
+					<SidebarMenuItem>
+						<SidebarMenuButton
+							type="button"
+							size="lg"
+							tooltip={t('settings.board.navigation', 'White board')}
+							className={cn('h-9 py-1.5 pl-2.5 text-sm group-data-[collapsible=icon]:justify-center', pathname === '/board' && SPLIT_ITEM_ACTIVE_CLASS)}
+							aria-current={pathname === '/board' ? 'page' : undefined}
+							onClick={() => {
+								playSound('navigate');
+								navigate('/board');
+							}}
+						>
+							<Avatar className="size-5.5 shrink-0 rounded-full">
+								<AvatarFallback className="rounded-full bg-transparent">
+									<BoardStickyNote className="size-4.5" />
+								</AvatarFallback>
+							</Avatar>
+							<span className="truncate group-data-[collapsible=icon]:hidden">{t('settings.board.navigation', 'White board')}</span>
+						</SidebarMenuButton>
+					</SidebarMenuItem>
+				</SidebarMenu>
 			</div>
 			{newTask && (
 				<Suspense fallback={null}>
