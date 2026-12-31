@@ -93,7 +93,7 @@ Kucedr's skills, the user's and the plugins', are given to every agent in the ag
 | A background task | The row **Harness** in the task editor, then **Permissions**: **The agent's own**, **Ask first** or **Allow edits and commands**. For a bot's task the `bot` tool can set it too | A task runs on a harness or on a model, never both. See [TASKS.md](TASKS.md) |
 | A channel, `/channels/<id>` | The rows **Harness** and **Permissions** of a chat app's first channel, the one that reaches the assistant | A channel added beside it talks to a bot and has no such row. See [CHANNELS.md](CHANNELS.md) |
 
-An agent is listed for picking only when it is signed in and has models. A chat whose agent was signed out since fails with "This chat runs on the coding agent … which is not signed in. Sign in under Settings > Coding, or pick a model for this chat."
+An agent is listed for picking only when it is signed in and has models. A chat whose agent was signed out since fails and says so: "Sign in under Settings > Coding, or pick a model for this chat."
 
 A coding agent cannot answer in:
 
