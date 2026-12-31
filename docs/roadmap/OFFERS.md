@@ -162,7 +162,8 @@ no buyer has asked.
   decision already says the desk returns as a fourth point if firms prepay.
 - **Everything else in "Waits, by the mission" still waits:** the coding page, the
   terminal panel, integrations, more browser import, the plugin catalogue, voice approvals and
-  more languages.
+  more languages. 2026-12-31, read in code: a terminal panel (14.1 to 14.4) and the plugin
+  catalogue (8.1, in part) are in the app.
 
 ## Depends on
 
