@@ -1,9 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { AccountCredits } from '@shared/auth_types';
-import { AlertCircle, LoaderCircle } from '@kucedr/icons';
+import type { AccountCredits, CreditPack } from '@shared/auth_types';
+import { AlertCircle } from '@kucedr/icons';
 import { Button } from '@/components/ui/button';
 import { SettingsNotice, SettingsPanel, SettingsRow, SettingsSection, SettingsValue } from '../../components';
+import { Packs } from './Packs';
+import { Payment } from './Payment';
+import { Purchases } from './Purchases';
 
 const CHECK_MS = 3_000;
 const CHECKS = 10;
@@ -13,31 +16,35 @@ interface CreditsProps {
 	readonly onRefresh: () => void;
 }
 
+interface Checkout {
+	readonly pack: CreditPack;
+	readonly before: string | undefined;
+	readonly late: boolean;
+}
+
 export function Credits({ balance, onRefresh }: CreditsProps): React.JSX.Element | null {
 	const { t } = useTranslation();
 	const [credits, setCredits] = useState<AccountCredits | null>(null);
-	const [opening, setOpening] = useState('');
-	const [waiting, setWaiting] = useState(false);
+	const [opening, setOpening] = useState(false);
+	const [checkout, setCheckout] = useState<Checkout | null>(null);
 	const [error, setError] = useState('');
-	const newest = useRef<string>(undefined);
+	const newest = credits?.purchases[0];
+	const paid = checkout && newest?.id !== checkout.before ? newest : undefined;
+	const waiting = checkout !== null && !paid && !checkout.late;
 
 	const fail = (cause: unknown): void => setError(cause instanceof Error ? cause.message : String(cause));
 	const load = useCallback(async (): Promise<void> => {
-		const next = await window.auth.credits();
-		setCredits(next);
+		setCredits(await window.auth.credits());
 		setError('');
 		onRefresh();
-		const latest = next?.purchases[0]?.id;
-		if (latest !== newest.current) setWaiting(false);
-		newest.current = latest;
 	}, [onRefresh]);
+	const read = useCallback((): void => void load().catch(fail), [load]);
 
 	useEffect(() => {
-		const read = (): void => void load().catch(fail);
 		read();
 		window.addEventListener('focus', read);
 		return () => window.removeEventListener('focus', read);
-	}, [load]);
+	}, [read]);
 
 	useEffect(() => {
 		if (!waiting) return;
@@ -45,32 +52,34 @@ export function Credits({ balance, onRefresh }: CreditsProps): React.JSX.Element
 		const timer = window.setInterval(() => {
 			if (!document.hasFocus()) return;
 			checks += 1;
-			if (checks > CHECKS) setWaiting(false);
-			else void load().catch(fail);
+			if (checks > CHECKS) setCheckout((current) => current && { ...current, late: true });
+			else read();
 		}, CHECK_MS);
 		return () => window.clearInterval(timer);
-	}, [waiting, load]);
+	}, [waiting, read]);
 
-	const price = (amount: number, currency: string): string =>
-		(amount / 100).toLocaleString(undefined, { style: 'currency', currency });
+	if (!credits)
+		return error ? (
+			<SettingsNotice icon={AlertCircle} variant="destructive">
+				{error}
+				<Button type="button" size="xs" variant="outline" className="ml-2 text-foreground" onClick={read}>
+					{t('browserPane.retry', 'Try again')}
+				</Button>
+			</SettingsNotice>
+		) : null;
+	if (credits.packs.length === 0 && credits.purchases.length === 0) return null;
 
-	const buy = (pack: string): void => {
+	const buy = (id: string): void => {
+		const pack = credits.packs.find((entry) => entry.id === id);
+		if (!pack) return;
 		setError('');
-		setWaiting(false);
-		setOpening(pack);
+		setOpening(true);
 		void window.auth
-			.buyCredits(pack)
-			.then(() => setWaiting(true))
+			.buyCredits(id)
+			.then(() => setCheckout({ pack, before: newest?.id, late: false }))
 			.catch(fail)
-			.finally(() => setOpening(''));
+			.finally(() => setOpening(false));
 	};
-
-	const notice = error ? (
-		<SettingsNotice icon={AlertCircle} variant="destructive">
-			{error}
-		</SettingsNotice>
-	) : null;
-	if (!credits || (credits.packs.length === 0 && credits.purchases.length === 0)) return notice;
 
 	return (
 		<SettingsSection
@@ -80,49 +89,36 @@ export function Credits({ balance, onRefresh }: CreditsProps): React.JSX.Element
 				'Credits are Kucedr tokens you buy. They are used after the monthly tokens and do not expire.'
 			)}
 		>
-			{notice}
-			{waiting ? (
-				<SettingsNotice>
-					{t('settings.account.credits.waiting', 'Finish the payment in your browser. The credits show up here once it goes through.')}
-				</SettingsNotice>
-			) : null}
 			<SettingsPanel>
 				<SettingsRow title={t('settings.account.credits.balance', 'Balance')}>
-					<SettingsValue>{balance?.toLocaleString() ?? '—'}</SettingsValue>
+					<span className="text-sm font-medium tabular-nums">
+						{balance === undefined
+							? '—'
+							: t('settings.account.credits.tokens', { tokens: balance.toLocaleString(), defaultValue: '{{tokens}} tokens' })}
+					</span>
 				</SettingsRow>
-				{credits.packs.map(({ id, credits: count, amount, currency }) => (
-					<SettingsRow
-						key={id}
-						title={t('settings.account.credits.tokens', { tokens: count.toLocaleString(), defaultValue: '{{tokens}} tokens' })}
-						description={price(amount, currency)}
-					>
-						<Button type="button" size="xs" variant="outline" disabled={opening !== ''} onClick={() => buy(id)}>
-							{opening === id ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : null}
-							{t('settings.account.credits.buy', 'Buy')}
-						</Button>
-					</SettingsRow>
-				))}
+				<div role="status">
+					{checkout ? (
+						<Payment
+							pack={checkout.pack}
+							paid={paid}
+							late={checkout.late}
+							onCheck={() => {
+								setCheckout({ ...checkout, late: false });
+								read();
+							}}
+							onClose={() => setCheckout(null)}
+						/>
+					) : null}
+				</div>
+				{!checkout && credits.packs.length > 0 ? <Packs packs={credits.packs} opening={opening} onBuy={buy} /> : null}
 			</SettingsPanel>
-			{credits.purchases.length > 0 ? (
-				<SettingsPanel>
-					{credits.purchases.map(({ id, credits: count, reversed, amount, currency, createdAt }) => (
-						<SettingsRow
-							key={id}
-							title={t('settings.account.credits.tokens', { tokens: count.toLocaleString(), defaultValue: '{{tokens}} tokens' })}
-							description={new Date(createdAt).toLocaleDateString()}
-						>
-							{reversed > 0 ? (
-								<SettingsValue>
-									{reversed < count
-										? t('settings.account.credits.partlyRefunded', 'Partly refunded')
-										: t('settings.account.credits.refunded', 'Refunded')}
-								</SettingsValue>
-							) : null}
-							<SettingsValue>{price(amount, currency)}</SettingsValue>
-						</SettingsRow>
-					))}
-				</SettingsPanel>
+			{error ? (
+				<SettingsNotice icon={AlertCircle} variant="destructive">
+					{error}
+				</SettingsNotice>
 			) : null}
+			{credits.purchases.length > 0 ? <Purchases purchases={credits.purchases} /> : null}
 		</SettingsSection>
 	);
 }
