@@ -320,7 +320,7 @@ A bot can also answer in a chat app: an added channel talks to exactly one bot. 
 | Failed runs in a row before a task is paused | 3 |
 | Chat lines in a bot's memory | 3 |
 | Terminal sessions in `sessions.md` | 6 |
-| Restarts of cut-off work after crashes | 3 within an hour |
+| Restarts of cut-off work after crashes | 3 in a row, each within an hour of the last |
 | Network message | 32,000 characters |
 | Network tasks a minute | 10 sent; 20 received from one sender, 60 in all |
 | Wait for a network bot | 15 seconds to take a task, 60 minutes for its reply |
