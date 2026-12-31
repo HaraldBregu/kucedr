@@ -80,7 +80,7 @@ window's workspace is marked **This window**.
 | **Folder**  | The path, **Open folder**, **Locate folder…**, **Excluded folders**                        |
 | **Case**    | **Sealed case**; for a sealed case also **Case log**, **Trusted timestamps** and captures  |
 | **Browser** | **Connection for new tabs**                                                                |
-| **Data**    | **Chats**, **Running**, **Waiting for you**, **ID**; unless sealed, "Memory, knowledge and Library: Shared by all workspaces." |
+| **Data**    | **Chats**, **Running**, **Waiting for you**, **ID**; unless sealed, the row **Memory, knowledge and Library** ("Shared by all workspaces.") |
 | **Window**  | **Switch to this workspace**, **Open in new window**                                       |
 | **Delete**  | **Delete workspace**                                                                       |
 
