@@ -10,6 +10,11 @@ import { ChannelsPanel } from '../../../src/renderer/src/pages/channels/Panel';
 import { ChannelsWindow } from '../../../src/renderer/src/pages/channels/Window';
 import type { ChannelInfo, ChannelsState } from '../../../src/shared/channel';
 
+// Without sizes every press counts as a drag of a divider, which takes the press away from what is under it.
+jest.mock('../../../src/renderer/src/components/ui/resizable', () => {
+	const Plain = ({ children }: { children?: React.ReactNode }): React.JSX.Element => <div>{children}</div>;
+	return { ResizablePanelGroup: Plain, ResizablePanel: Plain, ResizableHandle: () => null };
+});
 jest.mock('../../../src/renderer/src/pages/tasks/Session', () => ({ TaskSession: ({ sessionId }: { sessionId: string }) => <p>session {sessionId}</p> }));
 
 const master: ChannelInfo = {

@@ -353,6 +353,7 @@
 			"anotherDescription": "Add a channel for one of your bots, with another {{name}} account, such as a second bot of the chat app. It has its own settings, its own linked phones and its own chat with the bot you pick for it.",
 			"add": "Add",
 			"new": "New channel",
+			"resize": "Resize channel list",
 			"historyEmpty": "No chats yet",
 			"historyEmptyDescription": "The chats people have through this channel appear here.",
 			"toolsTitle": "Tools",

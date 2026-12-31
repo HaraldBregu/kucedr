@@ -353,6 +353,7 @@
 			"anotherDescription": "Aggiungi un canale per uno dei tuoi bot, con un altro account {{name}}, per esempio un secondo bot dell'app di chat. Ha impostazioni proprie, telefoni collegati propri e una chat propria con il bot che scegli.",
 			"add": "Aggiungi",
 			"new": "Nuovo canale",
+			"resize": "Ridimensiona l'elenco dei canali",
 			"historyEmpty": "Ancora nessuna chat",
 			"historyEmptyDescription": "Qui compaiono le chat che le persone fanno tramite questo canale.",
 			"toolsTitle": "Strumenti",
