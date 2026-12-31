@@ -50,7 +50,7 @@ Each engine has its own queue (`AgentRunScheduler` in `src/main/agent/agent_sche
 - **Subagents** do not pass the queue. They run inside the turn of their parent and are bounded by the two limiters above.
 - **Queue delays** are written to the run log as `run_queue_metrics` (wait for a place) and `provider_queue_metrics` (wait for a provider).
 
-While a run waits for a place its record has status `queued`; `agent:list-sessions` reports this as `runStatus`. It also reports what a chat waits on the user for in `needs`. The home sidebar reads `runStatus` only, so there a waiting main chat looks like a working one; `needs` is shown for the chats of bots.
+While a run waits for a place its record has status `queued`; `agent:list-sessions` reports this as `runStatus`. It also reports what a chat waits on the user for in `needs`. The home sidebar shows the same working mark for a chat whose run is queued, at work or waiting for the user; `needs` is shown in the chat lists of bots.
 
 ## The turn loop
 
