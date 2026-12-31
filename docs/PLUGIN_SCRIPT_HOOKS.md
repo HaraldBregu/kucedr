@@ -48,7 +48,7 @@ Kucedr starts the hook's entry file and writes one JSON document to its standard
 	"toolCallId": "…",
 	"toolName": "bash",
 	"tool": {
-		"name": "bash",
+		"name": "Execute command",
 		"description": "…",
 		"category": "core",
 		"source": { "kind": "builtin", "id": "bash" }
