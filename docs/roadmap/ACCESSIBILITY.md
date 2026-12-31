@@ -14,7 +14,9 @@ Part of the [Roadmap](README.md). Status: 4.1–4.4 built 2026-11-24; 4.5 open.
   key, and F2 renames a category. Moving chats between categories already works from the
   focusable "More" button.
 - **4.3** No text under 12px is left in the renderer (by 2026-12-23 nine places use 10–11.5px again: the
-  workspace switcher, the bots list, message times and the terminal). The light focus ring is darker. A system
+  workspace switcher, the bots list, message times and the terminal; on 2026-12-31, read in code, ten: the
+  workspace switcher's small avatar letters and subtitle and the context line under the prompt and the git
+  branch button at 10px, message times at 11 and 11.5px, and four labels in the terminal at 11px). The light focus ring is darker. A system
   high-contrast setting (`nativeTheme.shouldUseHighContrastColors`, macOS and Windows) darkens
   muted text, borders and rings, and forced-colours mode keeps a visible focus outline. The
   bootstrap plugin adds a "High Contrast" theme in Settings › General.
