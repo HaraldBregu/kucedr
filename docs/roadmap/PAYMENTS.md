@@ -10,11 +10,13 @@ One-time purchases of credits for the hosted models, built 2026-12-30 with Strip
 switched on: see [Credits](../../supabase/README.md#credits). There are no plans or subscriptions.
 Accounts run on Supabase (`src/main/cloud/supabase/auth.ts`, the `accounts`
 table). Storage is bring-your-own: the user supplies their own S3 bucket and keys
-([CLOUD.md](../CLOUD.md)). The `kucedr://` link scheme is already registered for sign-in
+([Backup](../BACKUP.md)). The `kucedr://` link scheme is already registered for sign-in
 (`src/main/index.ts`), and four server functions under `supabase/functions` already hand out narrow
 upload and download grants. Since 2026-12-20 a fifth, `kucedr-ai`, runs hosted models for a signed-in
 account within a monthly token allowance (the `accounts` and `usage` tables); Settings → Account shows
-what is used and what is left.
+what is used and what is left. 2026-12-31, read in code: the app does not call the four grant
+functions, since the file sync they serve is not wired in; the `kucedr://credits` link brings the
+user back from the checkout to Settings › Account; see [Kucedr account](../CLOUD.md#credits).
 
 Before there is something to sell, Kucedr needs a storage service it hosts itself. Today there is
 no hosted storage, only the user's own bucket.
