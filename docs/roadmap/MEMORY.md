@@ -1,6 +1,6 @@
 # 18. Memory and knowledge
 
-Part of the [Roadmap](README.md). Status: 18.1, 18.2, 18.4 and 18.6 built; 18.3 dropped (one memory for all workspaces, except a sealed case); 18.5 in part. Memory updated once a chat goes idle, as changes and with the chat's own model, is [Performance](PERFORMANCE.md) 2.19 (built 2026-12-03, not run in the app). 18.7–18.9 built 2026-12-09 (not run in the app); 18.10 added 2026-12-09.
+Part of the [Roadmap](README.md). Status: 18.1, 18.2, 18.4 and 18.6 built; 18.3 dropped (one memory for all workspaces, except a sealed case); 18.5 in part. Memory updated once a chat goes idle, as changes and with the chat's own model, is [Performance](PERFORMANCE.md) 2.19 (built 2026-12-03, not run in the app). 18.7–18.9 built 2026-12-09 (not run in the app); 18.10 added 2026-12-09. States read in code 2026-12-31: 18.6 lists what is left of its plan, and 18.8 has no record cap.
 
 ## What exists today
 
