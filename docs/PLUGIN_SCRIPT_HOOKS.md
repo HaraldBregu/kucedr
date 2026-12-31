@@ -1,6 +1,6 @@
 # Plugin script hooks
 
-A hook is a plugin script that Kucedr runs around the assistant's work: before and after every tool call, and before and after every model call. It gets one JSON event and can do with it what a program can do, such as write a log, send a notification or copy the event to another system. It cannot change, block or fail what the assistant does. A user meets hooks on **Settings › Scripts** (`/settings/scripts`), where the four bundled log hooks wait to be turned on. A plugin author meets them as script types.
+A hook is a plugin script that Kucedr runs around the assistant's work: before and after each tool call, and before and after each model turn of a run. It gets one JSON event and can do with it what a program can do, such as write a log, send a notification or copy the event to another system. It cannot change, block or fail what the assistant does. A user meets hooks on **Settings › Scripts** (`/settings/scripts`), where the four bundled log hooks wait to be turned on. A plugin author meets them as script types.
 
 Hooks are one kind of [plugin script](PLUGIN_SCRIPTS.md); how scripts run in general is described there, and every manifest field is in [Script contributions](plugins/scripts.md).
 
