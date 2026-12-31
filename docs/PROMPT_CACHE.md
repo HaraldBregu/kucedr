@@ -133,15 +133,15 @@ Provider plugins come from the catalogue, not from this repository. The plugins 
 
 | Plugin | Models | Fields |
 | --- | --- | --- |
-| Anthropic | All | `breakpoints: ["system"]`, and `deferTools: true` in its newest source |
+| Anthropic | All language models | `breakpoints: ["system"]`, and `deferTools: true` in its newest source |
 | OpenAI | gpt-5.4 and gpt-5.5 lines | `sessionKey: "prompt_cache_key"` |
 | OpenAI | gpt-5.6 and gpt-6 lines | `breakpoints: ["system"]` |
-| OpenRouter | All | `sessionKey: "session_id"` and a `writeTokens` path; models whose id starts with `anthropic/` also `breakpoints: ["system"]` |
-| xAI | All | `sessionHeader: "x-grok-conv-id"` |
-| Inception | All | A `readTokens` path |
-| CheaperInference | All | `sessionHeader: "x-ci-prompt-cache-session"` and a `writeTokens` path; Claude models also `breakpoints: ["system"]` |
+| OpenRouter | All language models | `sessionKey: "session_id"` and a `writeTokens` path; models whose id starts with `anthropic/` also `breakpoints: ["system"]` |
+| xAI | All language models | `sessionHeader: "x-grok-conv-id"` |
+| Inception | The Mercury chat models | A `readTokens` path |
+| CheaperInference | All language models | `sessionHeader: "x-ci-prompt-cache-session"` and a `writeTokens` path; Claude models also `breakpoints: ["system"]` |
 
-Which version of a plugin the catalogue offers is decided by what is registered there, so an installed plugin can lack a field of this list. The other provider plugins declare nothing; their models rely on the automatic caching of the provider.
+Which version of a plugin the catalogue offers is decided by what is registered there, so an installed plugin can lack a field of this list. The other provider plugins declare nothing, so their models are sent no key and no breakpoint.
 
 ## Reading hits and finding the cause of a miss
 
