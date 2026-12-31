@@ -39,4 +39,4 @@ Error or difference:
 Cleanup completed:
 ```
 
-Mark **blocked** when a prerequisite is missing, such as an unavailable model or a Google MCP server that cannot authenticate. Keep that separate from an execution failure after the prerequisite succeeds.
+Mark **blocked** when a prerequisite is missing, such as an unavailable model, a Google MCP server that cannot authenticate, a coding agent you have no account for, or a chat app without a test bot. Keep that separate from an execution failure after the prerequisite succeeds.
