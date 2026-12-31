@@ -192,7 +192,7 @@ With **Propose changes** on, a run of a task of the assistant works on a copy of
 - **Accept** copies each file back unless the original changed meanwhile: "Accepted: {{applied}} files copied back, {{skipped}} skipped because they changed meanwhile." Skipped changes stay with the proposal until it expires. When the proposal is no longer the one that was reviewed, nothing is written: "Nothing was copied back. The proposed changes are not the ones you reviewed: review them again."
 - A proposal is deleted after 14 days. Accepted changes do not start the task's own files trigger.
 
-**Propose changes** covers what the run writes in its folder through the tools of a task on a model. The setting states its limit for coding agents: "A harness that may edit without asking is not kept to the copy."
+**Propose changes** covers the files of the task's folder: the run reads and changes the copy, not the folder itself. The setting states its limit for coding agents: "A harness that may edit without asking is not kept to the copy."
 
 ## The queue
 
