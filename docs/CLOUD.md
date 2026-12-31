@@ -282,7 +282,7 @@ Nothing else leaves the device because of the account:
 | `src/main/agent/session/credits.ts`, `spent.ts` | Kucedr tokens of a chat and of a task |
 | `src/renderer/src/contexts/AuthContext.tsx` | Account state in the window, the remembered **Skip** |
 | `src/renderer/src/pages/start/components/AuthStep.tsx`, `src/renderer/src/components/app/SignIn.tsx` | The form and its dialog |
-| `src/renderer/src/pages/settings/pages/account/` | **Settings › Account**: `Page.tsx`, `Credits.tsx`, `Activity.tsx`, `Header.tsx` |
+| `src/renderer/src/pages/settings/pages/account/` | **Settings › Account**: `Page.tsx`, `Plan.tsx`, `Credits.tsx`, `Packs.tsx`, `Payment.tsx`, `Purchases.tsx`, `Activity.tsx`, `Header.tsx` |
 | `src/renderer/src/components/app/SidebarFooter.tsx`, `src/renderer/src/pages/home/Usage.tsx` | Sidebar gauge, token figure under a chat |
 | `resources/plugins/kucedr/` | The Kucedr provider plugin and its models |
 | `supabase/functions/kucedr-ai`, `credits`, `stripe-webhook`; `supabase/migrations/` | Server side; see [Supabase back end](SUPABASE.md) |
