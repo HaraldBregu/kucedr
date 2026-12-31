@@ -119,7 +119,7 @@ Every app has a private store and a private files folder that Kucedr keeps in it
 
 Kucedr run from the repository uses `~/.kucedr_debug` instead of `~/.kucedr`.
 
-- **Values.** A key is a non-empty string. A value is JSON: null, a boolean, a finite number, a string, or arrays and plain objects of those.
+- **Values.** A key is a non-empty string other than the reserved names `__proto__`, `constructor`, `prototype` and `__internal__`. A value is JSON: null, a boolean, a finite number, a string, or arrays and plain objects of those.
 - **Files.** A path is relative, with `/` between its parts, and stays inside the app's `files` folder; `.` and `..` parts, backslashes and absolute paths are refused, and so is a path that leads through a link. Content is bytes (`Uint8Array`). A file is written to a temporary name first and then moved into place.
 - **Size.** The code sets no limit on the size of a value, of a file or of the folder.
 - **From a window.** All six `window.app` calls above.
