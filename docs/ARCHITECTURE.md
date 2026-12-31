@@ -407,9 +407,9 @@ The website is developed and released from its own repository, kucedr-web.
 
 Window defaults enable sandboxing, context isolation, and web security, and disable Node
 integration. Main IPC has trusted-renderer checks for sensitive operations. App resource loading
-validates entry paths and containment; navigation is constrained by the window factory, which sends
-links that leave the app to the system browser. Each renderer page carries a content security
-policy, and the app serves its own schemes: `local-resource` for workspace and media files,
+validates entry paths and containment; navigation is constrained by the window factory: a page
+cannot leave the app's own address or open a window of its own. Each renderer page carries a content
+security policy, and the app serves its own schemes: `local-resource` for workspace and media files,
 `kucedr-app` for plugin apps, and `kucedr-script` for script frames (`src/main/protocol.ts`).
 Agent file/command operations apply their own permission checks and sandbox policy.
 
