@@ -15,7 +15,7 @@ A plugin declares its settings in `manifest.settings.inputSchema`, a small JSON 
 }
 ```
 
-Each property needs `type`. `title`, `description`, `format`, `pattern`, `examples` and `errorMessage` are optional, and extra keys are allowed. A plugin with a channel can also declare settings in `channels/manifest.json`; they are saved in the same place.
+Each property needs `type`. `title` names the field and `format: "password"` makes it a secret. `description`, `pattern`, `examples` and `errorMessage` are accepted, as are extra keys, but the plugin's page neither shows nor checks them. A plugin with a channel can also declare settings in `channels/manifest.json`; they are saved in the same place.
 
 ## In Settings
 
