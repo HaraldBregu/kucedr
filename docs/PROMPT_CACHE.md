@@ -78,6 +78,7 @@ Tool loading is described in [TOOLS.md](TOOLS.md).
 | An MCP server is switched on or off, or its tools change | The system prompt, and the tool list when its tools load at once |
 | A profile document is edited | The system prompt, from the profile on |
 | A new run finds other top-level files, another date, other bots or tasks | The system prompt, from the run context on |
+| A tool was loaded in the run before | The system prompt of the next run: from the run context on for a built-in tool, which leaves `## Tools to load`; from the MCP servers section on for an MCP tool, whose server line counts the loaded tools |
 | The chat takes a new copy of memory | The system prompt, from the memory section on |
 | A note of the run is added | The end of the system prompt |
 | A skill is loaded, unloaded or edited | The history, from the skill's place on |
