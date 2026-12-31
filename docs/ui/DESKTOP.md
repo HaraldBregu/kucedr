@@ -194,7 +194,7 @@ The shortcuts cannot be changed. **Settings › Shortcuts** lists them for your 
 
 Where each group works:
 
-- **Application.** The command menu and settings keys act in a main window. The others are keys of the native menu and work in any Kucedr window.
+- **Application.** The command menu and settings keys act in a main window. The others are keys of the native menu.
 - **Chat.** In a main window; they bring the chat up when another page is open.
 - **Workspace editor**, **Browser**, **Terminal.** While the file editor, the browser (beside the chat or in its own window) or a terminal has the keyboard. See [Workspace](WORKSPACE.md), [Browser](../BROWSER.md) and [Terminal](../TERMINAL.md).
 
