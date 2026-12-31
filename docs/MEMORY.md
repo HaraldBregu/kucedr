@@ -162,7 +162,7 @@ The same can be done by hand under **Settings › Memory**.
 Each bot has its own `MEMORY.md` in `memory/bots/<bot id>/`, apart from the assistant's. The switches, the model and the type of **Settings › Memory** apply to it.
 
 - It learns from the bot's chats and tasks in the same way, at once after each turn.
-- After each reply the bot's memory also gets one line about the chat: `Session on <date>: asked "…". The reply ended: … Changed files: …`. The lines of the 3 latest chats are kept. A chat does not see its own line. The line goes when its chat is deleted or when the user had the bot forget something in that turn.
+- While **Automatic Memory** is on, after each reply the bot's memory also gets one line about the chat: `Session on <date>: asked "…". The reply ended: …`, with `Changed files: …` when a coding agent answered. The lines of the 3 latest chats are kept. A chat does not see its own line. The line goes when its chat is deleted or when the user had the bot forget something in that turn.
 - What a bot of another user sent is not kept.
 - The assistant can read a bot's memory through the `bot` tool: up to 60 facts of 500 characters each.
 - The bot panel has a **Memory** row with **Open location**, which shows the file in the file manager.
