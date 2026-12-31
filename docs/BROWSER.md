@@ -313,7 +313,7 @@ A background run gets a browser of its own in place of your tabs: background tas
 
 Every file the assistant saves from a page comes with a record, so that someone else can check the file later. The result of the call carries the path, the SHA-256 and the path of the record.
 
-- The file is `browser-<time>-<id>.<ext>`, in the workspace's Library, or in a folder of the workspace when the user asked for one.
+- The file is `browser-<time>-<id>.<ext>`, in the workspace's Library, or in the folder the call names when the user asked for one.
 - The record is `<file>.json` beside it.
 
 | Field | Content |
