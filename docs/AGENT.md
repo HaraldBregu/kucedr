@@ -120,7 +120,7 @@ These apply to every run on a model and cannot be changed in the app.
 | Tool calls | 100 | Remaining calls are skipped with "Execution budget exhausted; …", then one final turn |
 | Paid tool calls (video, sound, model operations) | 3 | Same as tool calls |
 | Tool output in total | 2,000,000 bytes | Same as tool calls |
-| One tool result | The tool's own cap, 200,000 bytes by default | Head and tail are kept around "[tool output truncated]" |
+| One tool result | The tool's own cap, 200,000 bytes by default and 64 KiB for an MCP tool | Head and tail are kept around "[tool output truncated]" |
 | Time without activity | 11 minutes | The run ends with "Run timed out." |
 
 - **Warning before the end.** Once per run, when 10 or fewer tool calls or 5 or fewer turns are left, the model is told: "This run is close to its end: … Stop gathering and finish now: write what must be saved, then answer.".
