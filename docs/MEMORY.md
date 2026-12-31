@@ -145,7 +145,7 @@ New records alone do not renew the copy. When other chats saved records after th
 
 Search ranks by the number of matching words, then by date. Words shorter than 3 letters and very common words are ignored. A word of 4 or more letters also matches longer words that start with it, and a few groups of related words match each other, such as like, prefer and favourite, or trip, travel and holiday.
 
-The tool is in chats with the assistant and in bot chats. It is not loaded at the start of a run: where tool search is on, the model loads it first (see [TOOLS.md](TOOLS.md)). Searching counts as reading and runs without a question. `remember` and `forget` ask for approval by default (see [PERMISSIONS.md](PERMISSIONS.md)). A bot has the three actions as separate tools, `memory_search`, `memory_remember` and `memory_forget`, and always has them.
+The tool is in chats with the assistant and in bot chats. It is not loaded at the start of a run: where tool search is on, the model loads it first (see [TOOLS.md](TOOLS.md)). Searching counts as reading and runs without a question. `remember` and `forget` ask for approval by default (see [PERMISSIONS.md](PERMISSIONS.md)). A bot that answers with a model has the three actions as separate tools, `memory_search`, `memory_remember` and `memory_forget`, whatever tools were picked for it.
 
 ## Remembering and forgetting in chat
 
