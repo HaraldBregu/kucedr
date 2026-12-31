@@ -18,30 +18,30 @@ export function Dictate({ speech }: { readonly speech: ReturnType<typeof useDict
 		: busy
 			? t('settings.modelServices.testTranscribeTranscribing', 'Transcribing…')
 			: error;
-	const label = t('composer.dictation.dictate', 'Dictate');
 	const reason = mode === 'disabled' ? t('composer.dictation.choose', 'Choose a speech-to-text provider and model in Settings.') : undefined;
+	const keys = getShortcutLabel('terminalDictate', platform);
 	const actions: readonly { readonly label: string; readonly icon: ReactElement; readonly off?: boolean; readonly run: () => void }[] = listening
 		? [
 				{ label: t('composer.cancelDictation', 'Cancel dictation'), icon: <X />, run: () => void cancel() },
-				{ label: t('composer.confirmDictation', 'Confirm dictation'), icon: <Check />, run: () => void confirm() },
+				{ label: `${t('composer.confirmDictation', 'Confirm dictation')} (${keys})`, icon: <Check />, run: () => void confirm() },
 			]
-		: [{ label, icon: <Mic />, off: busy || mode === 'disabled', run: toggle }];
+		: [{ label: `${t('composer.dictation.dictate', 'Dictate')} (${keys})`, icon: <Mic />, off: busy || mode === 'disabled', run: toggle }];
 	return (
 		<div className="flex h-7 shrink-0 items-center gap-1 border-t pr-1 pl-3 text-xs text-muted-foreground">
 			<span role={!listening && !busy && error ? 'alert' : 'status'} className={cn('min-w-0 flex-1 truncate tabular-nums', !listening && !busy && error && 'text-destructive')}>
 				{status}
 			</span>
-			{actions.map(({ label: name, icon, off, run }) => {
+			{actions.map(({ label, icon, off, run }) => {
 				const button = (
-					<Button type="button" variant="ghost" size="icon-xs" aria-label={name} disabled={off} className="size-5 text-muted-foreground" onMouseDown={(event) => event.preventDefault()} onClick={run}>
+					<Button type="button" variant="ghost" size="icon-xs" aria-label={label} disabled={off} className="size-5 text-muted-foreground" onMouseDown={(event) => event.preventDefault()} onClick={run}>
 						{icon}
 					</Button>
 				);
 				return (
-					<Tooltip key={name}>
+					<Tooltip key={label}>
 						<TooltipTrigger render={off ? <span className="inline-flex">{button}</span> : button} />
 						<TooltipContent side="top" className="flex-col items-start gap-1">
-							<span>{name === label || name === t('composer.confirmDictation', 'Confirm dictation') ? `${name} (${getShortcutLabel('terminalDictate', platform)})` : name}</span>
+							<span>{label}</span>
 							{reason ? <span className="opacity-70">{reason}</span> : null}
 						</TooltipContent>
 					</Tooltip>

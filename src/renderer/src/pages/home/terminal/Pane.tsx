@@ -7,10 +7,12 @@ import { useConfirmation } from '@/components/ui/confirmation';
 import { at } from './at';
 import { Bar } from './Bar';
 import { Blocks } from './Blocks';
+import { Dictate } from './Dictate';
 import { Find } from './Find';
 import type { Command } from './keys';
 import { liveTerminal } from './live';
 import { menu } from './menu';
+import { useDictate } from './useDictate';
 import { useShown } from './useShown';
 
 // One pane of a chat's terminal: the chat's coding agent's own program, answering as the chat's bot, or a shell when program is
@@ -50,7 +52,8 @@ export function Pane({
 	const live = useShown(session);
 	const [run, setRun] = useState(0);
 	const { confirm, dialog } = useConfirmation();
-	const perform = useEffectEvent((command: Command) => act(session, command));
+	const speech = useDictate(live);
+	const perform = useEffectEvent((command: Command) => (command === 'dictate' ? (speech.toggle(), true) : act(session, command)));
 	const start = useEffectEvent((element: HTMLElement) =>
 		liveTerminal(
 			{
@@ -137,6 +140,7 @@ export function Pane({
 					</Button>
 				</div>
 			)}
+			<Dictate speech={speech} />
 		</div>
 	);
 }

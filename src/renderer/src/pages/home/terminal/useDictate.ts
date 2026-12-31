@@ -7,7 +7,8 @@ import { useSilence } from '../hooks/useSilence';
 import type { Live } from './live';
 
 // Dictation into a terminal, live or recorded as the speech-to-text model in Settings allows: what was said is put where one
-// types once it ends, as a paste, so nothing runs by it. It ends by itself after a pause, and with nothing said it is dropped.
+// types once it ends, as a paste with a space after it, so nothing runs by it and the next words do not join it. It ends by
+// itself after a pause, and with nothing said it is dropped.
 export function useDictate(live: Live | undefined) {
 	const { t } = useTranslation();
 	const mode = useVoiceButtonMode();
@@ -34,7 +35,7 @@ export function useDictate(live: Live | undefined) {
 
 	useEffect(() => {
 		if (dictation.stream || (dictation.status !== 'idle' && dictation.status !== 'error')) return;
-		if (said.current) live?.insert(said.current);
+		if (said.current) live?.insert(`${said.current} `);
 		said.current = '';
 	}, [dictation.status, dictation.stream, live]);
 
@@ -62,7 +63,7 @@ export function useDictate(live: Live | undefined) {
 			if (!recording) return;
 			if (recording.url) URL.revokeObjectURL(recording.url);
 			const result = await window.models.transcribe.transcribe({ audio: await fileToSttAudioInput(recording.file), language: dictationLanguage() });
-			if (run.current === id && result.text.trim()) live?.insert(result.text.trim());
+			if (run.current === id && result.text.trim()) live?.insert(`${result.text.trim()} `);
 		} catch (error) {
 			if (run.current === id) setFailure(error instanceof Error && error.message.trim() ? error.message : t('settings.modelServices.testTranscribeError', 'Speech transcription failed.'));
 		} finally {
