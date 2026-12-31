@@ -257,7 +257,7 @@ The output limit of a chat call is the first of:
 
 Chat answers stream: text shows while the model writes. Three calls are taken whole instead, because nobody watches them: a run of a background task, the memory call and the relevance check of the bots' board.
 
-A streamed call must send its first piece within 20 seconds plus 1 millisecond per 100 characters of the request. After that the call is stopped and reported. The limit does not apply to a provider that needs no key, where a local model may still be loading. The app does not repeat a failed chat call inside the adapter. A stream that breaks off ends with "The connection to the model ended before the reply was complete. Try again."
+A streamed call must start to answer within 20 seconds plus 1 millisecond per 100 characters of the request; otherwise the call fails. The limit does not apply to a provider that needs no key. A stream that breaks off ends with "The connection to the model ended before the reply was complete. Try again."
 
 What each provider is sent for prompt caching is in [Prompt cache](PROMPT_CACHE.md).
 
