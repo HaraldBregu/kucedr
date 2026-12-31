@@ -65,7 +65,7 @@ To add a skill, put its folder in `~/.kucedr/skills`, link a folder, install a p
 | Cline | `~/.cline/skills` | `cline` |
 
 - These five are always listed and start switched off. There is no preset for OpenCode.
-- **Add folder** opens a folder dialog and links the chosen folder, switched on at once. The app refuses its own skills folder and a folder that is already linked. A folder named `skills` takes its parent's name, so `~/.agents/skills` reads as `agents`. The source id is made from the name, with `-2`, `-3` and so on when it is taken.
+- **Add folder** opens a folder dialog and links the chosen folder, switched on at once. The app refuses its own skills folder and a folder that is already linked. A folder named `skills` takes its parent's name, so `~/work/team/skills` reads as `team`. The source id is made from the name, with `-2`, `-3` and so on when it is taken.
 - Each row shows the path, the number of skills found or **No skills found**, and a switch. A folder you added also has an unlink button.
 - The choice is kept in `settings/skill-sources.json` in the app data folder.
 - A linked folder that is switched on counts as a skill folder as a whole: the agent reads what is in it without asking (see [Permissions](#permissions)). Link only folders that hold skills.
