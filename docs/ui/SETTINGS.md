@@ -186,8 +186,8 @@ Most controls save at once. A few forms have a button.
   is left.
 - An MCP server's form saves as it changes and shows **Saving…** meanwhile.
 - These have their own button: the locations in Permissions (**Save** and **Reset** in the page
-  header), run budgets (**Save limits**), the task form (**Save** and **Cancel**), a workspace's name
-  (**Save**), the browser connections (**Save**), your own prices of a model (**Save** and
+  header), run budgets (**Save limits**), the task form (**Save** and **Cancel**), a workspace's
+  name (**Save**), the browser connections (**Save**), your own prices of a model (**Save** and
   **Remove**), an app's window values (**Save settings**), and every API key, storage form, script
   setting, and channel setting (**Save**).
 - API keys use password fields that start empty and show a hint once a key is saved. Saved keys
