@@ -55,7 +55,7 @@ Installing a plugin does three things with its servers:
 
 A plugin with a local server therefore runs a program on this computer, with the rights of your desktop account, as soon as it is installed.
 
-An update keeps what you set. A copy that exists stays on or off, gets the plugin's new command, keeps its saved environment values, and has its tools listed again. A saved remote server that still points at the plugin's old address moves to the new one; the sign-in is kept only when the host stays the same. Servers the new version no longer has are deleted. Switching a plugin off leaves its servers out of every run, and their rows say "Its plugin is turned off." Removing a plugin stops its servers and deletes their saved copies. [plugins/mcp.md](plugins/mcp.md) has the details for authors, and [plugins/install.md](plugins/install.md) the install steps.
+An update keeps what you set. A copy that exists stays on or off, gets the plugin's new command, keeps its saved environment values and, when it is on, has its tools listed again. A saved remote server that still points at the plugin's old address moves to the new one; the sign-in is kept only when the host stays the same. Servers the new version no longer has are deleted. Switching a plugin off leaves its servers out of every run, and their rows say "Its plugin is turned off." Removing a plugin stops its servers and deletes their saved copies. [plugins/mcp.md](plugins/mcp.md) has the details for authors, and [plugins/install.md](plugins/install.md) the install steps.
 
 ## Transports and remote addresses
 
