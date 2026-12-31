@@ -287,7 +287,7 @@ What works:
 
 What has no way in:
 
-- **Marking a bot as reachable.** The bot editor has no switch for it. Only the assistant can set it, with `update`, after asking you.
+- **Marking a bot as reachable.** The bot editor has no switch for it. Only the assistant can set it, with `create` or `update`, after asking you.
 - **Listing a bot.** The app only reads the online registry, a public file on GitHub. Nothing in the app adds a bot to it, and other users find a bot only through that file.
 - **Browsing.** No page shows other people's bots; only the assistant's `list` does.
 - **Other agent networks.** Bots of other products cannot be reached. Plans are in [roadmap/A2A.md](roadmap/A2A.md) and [roadmap/BOTS.md](roadmap/BOTS.md).
