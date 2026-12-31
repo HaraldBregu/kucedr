@@ -99,7 +99,7 @@ An app window loads the same preload script as the main window, so the same obje
 | Workspace files: `window.agent.listWorkspaceFiles`, `readWorkspaceFile`, `writeWorkspaceFile` and the other workspace file calls | Refused, except for the bundled Notes app. |
 | Settings, chats, bots, tasks, plugins, skills, MCP servers, the terminal, coding agents and the other privileged calls | Refused. |
 
-Model calls use the providers and keys set up in Kucedr, so they count as your own use: tokens, credits and provider bills are the same as for a chat. A generated picture, sound, video or voice file is also saved in the Library of the default workspace, as when the assistant makes one. Text passed to `window.models.voice.synthesize` is cut at 4,096 characters.
+Model calls use the providers and keys set up in Kucedr, so they count as your own use and are billed like any other call to that provider or to your Kucedr account. A generated picture, sound, video or voice file is also saved in the Library of the default workspace, as when the assistant makes one. Text passed to `window.models.voice.synthesize` is cut at 4,096 characters.
 
 Of the permissions a web page can ask for, an app window gets full screen and writing text to the clipboard. The microphone, the camera, screen capture and reading the clipboard are refused.
 
