@@ -926,8 +926,8 @@ needs Node.js 22 or newer and `curl`, and supports x64 everywhere and arm64 on m
 - An uncaught error in the main process is logged, then the app quits.
 - Crash dumps stay on the machine; the crash reporter uploads nothing. The path is printed at
   start.
-- A failure during start-up shows the system dialog "Kucedr could not start" and the app exits with
-  code 1.
+- A failure during start-up shows the system dialog **Kucedr could not start** and the app exits
+  with code 1.
 
 ## Recovery and troubleshooting
 
