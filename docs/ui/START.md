@@ -153,7 +153,7 @@ key needed**, or, while nothing is saved, **Not configured** or the link **Get a
 
 **Continue** needs a saved API key or a sign-in for one of these providers, or a local provider that
 lists a chat model when it is asked. A key that is typed but not saved does not count. If the check
-fails, the user stays on this stage and sees an inline error. A user without an account therefore
+fails, the user stays on this stage and sees a message above the footer. A user without an account therefore
 needs a key of another provider or a running local model: the built-in Kucedr plugin alone is not
 enough.
 
