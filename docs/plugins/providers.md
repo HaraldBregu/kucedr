@@ -96,7 +96,7 @@ Example (`brave/services/web-search/manifest.json`):
 }
 ```
 
-`metadata.search` tells `src/main/search/search_web.ts` how to call the API and read results. The API key comes from the plugin's `apiKey` setting.
+`metadata.search` tells `src/main/search/search_web.ts` how to call the API and read results. The API key comes from the plugin's `apiKey` setting. **Settings › Services** (`/settings/services`) lists every search service with **Configured** or **Not configured** and its plugin; a service's page (`/settings/services/<provider>/<service>`) has an **API key** field that saves into that same setting.
 
 ## Remote MCP servers (`mcp/<id>/manifest.json`)
 
