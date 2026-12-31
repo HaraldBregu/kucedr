@@ -19,7 +19,7 @@ Reference for how a tab of Kucedr's browser connects and for what the shield che
 | Route | Session | Connection | Saved |
 | --- | --- | --- | --- |
 | `direct` | The workspace's permanent session (`persist:agent-browser` in the default workspace, `persist:agent-browser-<id>` in every other), shared by its direct tabs | Direct | Logins, history, restored after restart |
-| `private` | Its own in-memory session per tab (popups share it) | Direct | Nothing. Wiped when its last tab closes, or once a download from it that you agreed to has ended |
+| `private` | Its own in-memory session per tab, shared with the tabs and popups opened from it | Direct | Nothing. Wiped when its last tab closes; a download from it that you agreed to and that still runs then keeps it until the download ends |
 | `tor` | Same as private | `socks5://` to Tor, no fallback, loopback not bypassed | Nothing |
 | `proxy` | Same as private | The proxy from Settings, no fallback | Nothing |
 | `vpn` | Same as private | The connected VPN provider's local proxy, no fallback; blocked when the connection drops | Nothing |
