@@ -312,10 +312,10 @@ out. Shortcuts cannot be changed.
 
 ### Workspaces
 
-`/settings/workspaces`. The page lists the workspaces with their folder and marks the one of **This
-window**. **New workspace…** asks for a folder, then for the details, and opens the new workspace's
-page. **Evidence bundle** has **Check a bundle…**, which checks a bundle exported from a sealed
-case.
+`/settings/workspaces`. The page lists the workspaces with their folder and marks the one of
+**This window**. **New workspace…** asks for a folder, then for the details, and opens the new
+workspace's page. **Evidence bundle** has **Check a bundle…**, which checks a bundle exported from
+a sealed case.
 
 Each workspace has a page with these sections:
 
