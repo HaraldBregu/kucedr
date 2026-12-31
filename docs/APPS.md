@@ -1,30 +1,53 @@
 # Apps
 
-Kucedr runs small local HTML applications inside the main window or in their own desktop windows, as each app's manifest allows. Apps come with plugins. The built-in Bootstrap plugin ships 17 games and tools (`resources/plugins/bootstrap/apps`), such as Tetris, Solitaire, Sudoku, Calc, Clock, Habits, and Notes. Manage apps in **Settings → Apps**.
+An app is a small local web page (HTML, scripts and styles in one folder) that Kucedr opens in a desktop window of its own or inside the main window in place of the chat. Apps come only with plugins: the built-in Bootstrap plugin ships 17 games and tools, and any other enabled plugin can add more. A user meets apps in **Settings › Apps** (`/settings/apps`), in the slash menu of the prompt and in the command menu. A plugin author meets them as the `apps/<id>/` folder of a plugin.
 
-The Workspace file browser is a page of the main Kucedr window, not an app. See [Workspace](#workspace).
+The Workspace page of the main window is not an app; it is described in [Workspace](ui/WORKSPACE.md).
 
-## Install, open, and remove an app
+## What you get
 
-1. Install a plugin that contains the app from **Settings → Plugins**. Its apps appear in **Settings → Apps** while the plugin is on.
-2. Use **Open** on the app card to open it in its default mode. Apps also open from the command menu and from the `/` menu of the composer. Click the card for its details: ID, version, category, author, plugin, and window settings.
-3. To remove an app that came with a plugin, disable or remove the plugin. Bootstrap is always on, so its apps stay. An app folder you placed in `~/.kucedr/apps/` has a delete button on its details page. Confirming deletion permanently removes the folder and the app's stored data.
+- Seventeen bundled apps: games, a calculator, a clock, a unit converter, a habit tracker and a Markdown notes editor.
+- The apps of every enabled plugin, listed and opened from one Settings page.
+- Three opening modes: inside the main window, in a window of its own, or both.
+- A private key/value store and a private files folder for each app. Kucedr keeps them outside the plugin, so a plugin update does not lose them.
+- Model calls for apps in a window: text, pictures, sound, video, speech, transcription and embeddings, through the providers set up in Kucedr.
+- Window settings per app that the user can change.
 
-An app's folder name is its ID. It must begin with a lowercase letter or a digit, followed only by lowercase letters, digits, underscores, or hyphens. Each card shows the app's version and author; the author comes from the app manifest's optional `author`, or from the plugin that provides the app.
+## Where apps come from
 
-The page has a search field and a category filter, and lists apps by ID. Opening an already open app focuses its existing window.
+An app is the folder `apps/<id>/` of a plugin. The folder name is the app's ID: it starts with a lowercase letter or a digit and continues with lowercase letters, digits, `_` or `-`. The folder holds a `manifest.json` (or a `package.json` with the same facts) and an `.html` entry file. [App contributions](plugins/apps.md) lists every manifest field.
 
-Sources: [Settings Apps](../src/renderer/src/pages/settings/pages/apps/Page.tsx), [app details](../src/renderer/src/pages/settings/pages/apps/details/Page.tsx), [IPC actions and delete confirmation](../src/main/ipc/apps.ts), [window lifecycle](../src/main/apps/app_render.ts).
+- An app is listed only while its plugin is enabled. Bootstrap cannot be disabled, so its apps are always there.
+- Kucedr runs the files as shipped. It never installs dependencies and never builds an app, so the entry and everything it loads must already be in the folder.
+- When two plugins ship the same app ID, built-in plugins come first, then the plugin installed first. The later app is not listed. An install from the catalogue refuses such a plugin with "apps/{{id}} is already provided by {{name}}."
+- An install from the catalogue checks every app's manifest and entry and fails when one is broken. In a plugin folder copied in by hand, a broken app is left out without a message.
+- Disabling or uninstalling a plugin closes the open windows of its apps. The app's data and its window settings stay on disk (see [App data](#app-data)).
+
+How plugins are installed, enabled and removed is in [Plugins](PLUGINS.md) and [Installing plugins](plugins/install.md).
+
+## Opening an app
+
+| Place | What it does |
+| --- | --- |
+| **Settings › Apps**, **Open** on a card | Opens the app in its own mode. |
+| The app's page in Settings | **Open**, and **Open in window** for an app with mode `both`. |
+| Slash menu of the prompt, group **Apps** | One entry per app. In the bots window only apps with mode `window` are listed. |
+| Command menu, category **Apps** | One entry per app, with its icon and description. |
+| A plugin's page in **Settings › Plugins**, section **Apps** | Links to the app's page. |
+
+The **Apps** group of the slash menu also lists **Browser** and **Terminal**. Those are parts of Kucedr, not apps.
+
+Opening an app whose window is already open brings that window to the front. There is one window per app.
 
 ## Opening modes
 
-The optional top-level `mode` in an app's `manifest.json` (or `kucedr.mode` in `package.json`) decides where it opens:
+The optional top-level `mode` of the app's `manifest.json` (or `kucedr.mode` in `package.json`) decides where it opens:
 
 | `mode` | Opens | Window settings |
 | --- | --- | --- |
-| `extension` (default) | Inside the main window, in place of the chat on the home page | Not used |
-| `window` | Its own desktop window | `window` section |
-| `both` | Inside the main window; **Open in window** on the details page opens its own window | `window` section |
+| `extension` (default) | Inside the main window, in place of the chat on Home | Not used |
+| `window` | In its own desktop window | The `window` section |
+| `both` | Inside the main window; **Open in window** on the app's page opens its own window | The `window` section |
 
 ```json
 {
@@ -36,72 +59,177 @@ The optional top-level `mode` in an app's `manifest.json` (or `kucedr.mode` in `
 }
 ```
 
-`metadata.image` (avif, jpg, jpeg, png, svg, or webp inside the app folder) is the app's icon in Settings → Apps, the command menu, and the home sidebar. [App contributions](plugins/apps.md) lists every manifest field.
+`metadata.image` (avif, jpg, jpeg, png, svg or webp inside the app folder) is the app's icon in Settings › Apps, the command menu and the home sidebar.
 
-`apps:open` refuses an `extension`-only app. Apps without `mode` open inside Kucedr.
+### Inside the main window (extension mode)
 
-**Extension mode.** The home page shows the app in an iframe with `sandbox="allow-scripts allow-downloads"`, loaded from `kucedr-app://<id>/<entry>`, with a header holding its title and a close button; the open app is also listed in the home sidebar. The frame has no preload and no `window.app` SDK. Main-window responses carry the CSP `default-src 'none'; script-src kucedr-app:; style-src kucedr-app: 'unsafe-inline'; img-src kucedr-app: data:; font-src kucedr-app: data:; media-src kucedr-app: data:`, so there is no network access and no inline script. App windows (separate session) are unaffected.
+Home shows the app in place of the chat, under a header with the app's title and a close button. While it is open, the app is also listed in the home sidebar. Opened from another page, Kucedr goes to `/home` first.
 
-**Window mode.** An app window can call the parts of the preload SDK meant for apps: its own storage in `window.app`, the model calls in `window.models` (text, image, sound, video, speech, transcription, embeddings), and its window and navigation bar in `window.win`. Model calls use the providers and keys set up in Kucedr, so they count as your own use. Privileged calls, such as those for settings, chats, files, and plugins, are refused; only the bundled Notes app may also use the Workspace files.
+The app runs in a frame with `sandbox="allow-scripts allow-downloads"`, loaded from `kucedr-app://<id>/<entry>`. Its files are served with this content policy:
 
-**Shared storage.** Every mode uses the same `~/.kucedr/apps/<id>/data/store.json`. In a window, use `window.app.getAppStoreValue` / `setAppStoreValue`. In extension mode, post `{ kucedrStore: <request id>, op: 'get' | 'set' | 'delete', key, value }` to `window.parent`; the host answers with `{ kucedrStore, value }` (or `error`). The `store.js` of the bundled `triangle` app shows a shim that picks the right path. App files (`readAppStoreFile`, …) are window-only.
+```text
+default-src 'none'; script-src kucedr-app:; style-src kucedr-app: 'unsafe-inline'; img-src kucedr-app: data:; font-src kucedr-app: data:; media-src kucedr-app: data:
+```
 
-Sources: [mode type](../src/shared/installed_app_types.ts), [manifest validation](../src/main/apps/app_manifest_validate.ts), [open hook](../src/renderer/src/hooks/app.ts), [in-app host](../src/renderer/src/pages/home/components/ExtensionPage.tsx), [extension store IPC](../src/main/ipc/apps.ts), [window store IPC](../src/main/ipc/app_store.ts), [model access](../src/main/ipc/core/model.ts), [refused calls](../src/main/ipc/core/trusted.ts), [CSP](../src/main/protocol.ts).
+In user terms: the app can run its own script files and show its own pictures, fonts and media, and nothing else. It has no network access and no inline scripts. It gets none of Kucedr's objects (`window.app`, `window.models`), and the frame has no browser storage of its own. The only thing it can keep is its key/value store, through messages to the page around it (see [App data](#app-data)).
 
-## Debug an external app folder
+None of the bundled apps uses this mode.
 
-Kucedr can run an app from a folder of yours without copying its files into managed storage. Settings has no control for this. In a development build, open **Developer → Show Console** in the Kucedr window and run `await window.apps.addDebug('/absolute/path/to/app')`. Build the entry first; registering source code does not start a development server.
+### In its own window (window mode)
 
-The folder needs a valid ID as its name, a valid manifest, and an existing entry file contained within that folder. Its ID cannot be the ID of an installed app; registering another folder with the same name replaces the first. A symlink used as the folder is rejected, and an entry resolving outside the folder is rejected.
+The app gets a desktop window with the size and frame its manifest asks for. Inside, Kucedr's shell page hosts the app in a sandboxed view with context isolation and no Node access. All app windows share one browser session, `persist:kucedr-apps`, which is separate from the session of the main window.
 
-Debug apps are listed in Settings → Apps, with a **Debug** badge in development builds. **Remove** on the details page unregisters one and closes its window without deleting the source folder. App-scoped SDK data still lives under `~/.kucedr/apps/<id>/data`, rather than the external source folder; unregistering the debug app does not remove that data. Window-setting changes write to the app's manifest, including the external manifest for a debug app; those of an app from a plugin are kept outside the plugin (see below).
+- The app can move only within its own address, `kucedr-app://<id>/`. A link to anywhere else opens in the system browser, and the app cannot open windows of its own.
+- The no-network rule above applies to apps inside the main window only. An app in its own window may load pages, scripts and data from the internet.
+- Developer tools are available only when Kucedr runs from the repository.
+- The window appears once both the shell and the app's page have loaded.
+- Closing the window lets the page finish its `beforeunload` work first. When Kucedr quits, each app page gets one second to end.
+- An app with mode `extension` is refused here: "{{title}} only opens inside Kucedr."
 
-Sources: [debug registration](../src/main/apps/app_debug_add.ts), [debug removal](../src/main/apps/app_debug_remove.ts), [directory resolution](../src/main/apps/app_directory.ts), [window settings persistence](../src/main/apps/app_write.ts).
+## What an app window may call
 
-## Apps from plugins
+An app window loads the same preload script as the main window, so the same objects exist on `window`. The main process checks who is calling and refuses most calls from an app.
 
-A plugin can ship apps in its `apps/<app-id>/` folder. They are listed in Settings → Apps together with installed and debug apps, and open by the same `mode` rules. Their files stay inside the plugin folder; their app-scoped data still goes to `~/.kucedr/apps/<id>/data`, and window settings changed in Settings go to `~/.kucedr/apps/<id>/window.json`, so a plugin update keeps them. An installed or debug app with the same ID wins; among plugins, a built-in one wins, then the one installed first. A plugin app can't be deleted on its own: disable or remove its plugin in Settings → Plugins. See [Plugins](PLUGINS.md).
+| Area | From an app in its own window |
+| --- | --- |
+| Its own data: `window.app.getAppStoreValue`, `setAppStoreValue`, `deleteAppStoreValue`, `readAppStoreFile`, `writeAppStoreFile`, `deleteAppStoreFile` | Allowed. The app ID comes from the calling window, never from an argument, so an app reaches only its own data. |
+| Models: `window.models` (`text`, `embedding`, `image`, `sound`, `video`, `voice`, `transcribe`) | Allowed: generate and stream text, make embeddings, pictures, sounds, videos and speech, transcribe audio, and read which provider, model and options are selected. Changing a selection is refused. |
+| Look: theme and colours, language, font, zoom | Reading is allowed, and the app is told when the theme changes. Changing is refused. |
+| Its window: `window.win.setNavigationBarOptions`, `onNavigationBarButtonClick` | Allowed (see below). |
+| Workspace files: `window.agent.listWorkspaceFiles`, `readWorkspaceFile`, `writeWorkspaceFile` and the other workspace file calls | Refused, except for the bundled Notes app. |
+| Settings, chats, bots, tasks, plugins, skills, MCP servers, the terminal, coding agents and the other privileged calls | Refused. |
 
-Sources: [plugin app lookup](../src/main/apps/app_plugins.ts), [app list](../src/main/apps/app_list.ts), [delete guard](../src/main/apps/app_delete.ts).
+Model calls use the providers and keys set up in Kucedr, so they count as your own use: tokens, credits and provider bills are the same as for a chat. A generated picture, sound, video or voice file is also saved in the Library of the default workspace, as when the assistant makes one. Text sent to speech synthesis for playing is cut at 4,096 characters.
 
-## Workspace
+Of the permissions a web page can ask for, an app window gets full screen and writing text to the clipboard. The microphone, the camera, screen capture and reading the clipboard are refused.
 
-Open Workspace with its button next to **New Chat** in the home sidebar, or at `/workspace`. It shows the files of the current [workspace](WORKSPACES.md) in a tree beside a viewer.
+### Navigation bar
 
-- The **Create** button adds files and folders and imports them from the computer; files can also be dropped onto the tree. The search field filters by name.
-- Entries can be selected together, dragged to another folder, and handled with the keyboard. The context menu creates, renames, and deletes entries, moves or copies them to another workspace, shows them in the file manager, and exports a ZIP. Deletion asks first and is permanent.
-- Markdown opens in **Text** and **Raw** views; other text and code open in a code editor. Changes are saved automatically. A Markdown file with HTML comments can be edited only in **Raw**.
-- Images, audio, video, PDFs, Word documents (`.docx`), and sheets (`.csv`, `.tsv`, `.xls`, `.xlsx`) open in viewers that do not change the file. Other binary files show a message instead, such as "This file cannot be previewed."
-- The viewer finds text in Markdown, text, code, and sheets, and replaces it in Markdown. The Markdown toolbar formats text, inserts media from the computer, the Library, or a URL, and edits or generates content with AI. A Markdown file can be exported as Markdown, HTML, or PDF.
+A window app can ask its window to draw a bar above the page: `window.win.setNavigationBarOptions({ leftButtons, rightButtons })` shows it, `null` removes it, and `window.win.onNavigationBarButtonClick(callback)` receives the ID of a clicked button. The bar is 48 px high. Each side takes at most 6 buttons. A button has a unique `id`, a `label`, an `icon` and the optional switches `disabled`, `expanded` and `pressed`; text is at most 120 characters. Seven icons exist: `panel-left`, `panel-right`, `plus`, `settings`, `search`, `refresh` and `more-horizontal`. On Windows and Linux the bar also holds the application menu button and the window controls. No bundled app uses the bar.
 
-Files added or removed outside the page refresh the tree.
+## App data
 
-Sources: [Workspace page](../src/renderer/src/pages/workspace/Page.tsx), [file actions](../src/renderer/src/pages/workspace/Sidebar.tsx), [file tree](../src/renderer/src/pages/workspace/Tree.tsx), [viewer](../src/renderer/src/pages/workspace/Viewer.tsx), [file types](../src/shared/workspace.ts), [saving](../src/main/ipc/write.ts).
+Every app has a private store and a private files folder that Kucedr keeps in its data folder, not in the plugin:
 
-## Storage and window reference
+| Location | Contents |
+| --- | --- |
+| `~/.kucedr/apps/<id>/data/store.json` | The app's key/value store |
+| `~/.kucedr/apps/<id>/data/files/` | The app's files |
+| `~/.kucedr/apps/<id>/window.json` | Window settings the user changed (see [Window settings](#window-settings)) |
 
-| Location                              | Contents                            |
-| ------------------------------------- | ----------------------------------- |
-| `~/.kucedr/apps/<id>/`                | Installed app files                 |
-| `~/.kucedr/apps/<id>/data/store.json` | App-scoped key/value data           |
-| `~/.kucedr/apps/<id>/data/files/`     | App-scoped files                    |
-| `~/.kucedr/apps/<id>/window.json`     | Window settings of a plugin app     |
-| `~/.kucedr/apps/debug.json`           | Registered external app paths       |
-| External debug folder                 | Debug app source/build and manifest |
+Kucedr run from the repository uses `~/.kucedr_debug` instead of `~/.kucedr`.
 
-Kucedr run from the repository uses `~/.kucedr_debug` instead of `~/.kucedr`. The data root can be overridden by `KUCEDR_E2E_DATA_ROOT` for tests. App-scoped file and value APIs validate IDs and reject invalid storage paths or symlink storage directories.
+- **Values.** A key is a non-empty string. A value is JSON: null, a boolean, a finite number, a string, or arrays and plain objects of those.
+- **Files.** A path is relative, with `/` between its parts, and stays inside the app's `files` folder; `.` and `..` parts, backslashes and absolute paths are refused, and so is a path that leads through a link. Content is bytes (`Uint8Array`). A file is written to a temporary name first and then moved into place.
+- **Size.** The code sets no limit on the size of a value, of a file or of the folder.
+- **From a window.** All six `window.app` calls above.
+- **From inside the main window.** Values only. The app posts `{ kucedrStore: <number>, op: 'get' | 'set' | 'delete', key, value }` to `window.parent`, and the host answers with `{ kucedrStore, value }` or `{ kucedrStore, error }`. The `store.js` of the bundled Notes and Homeward apps is a small wrapper that picks the right way.
+- **Protection.** `store.json` and the files are written with owner-only file permissions. They are plain files: Kucedr's encryption of its own data does not cover them (see [Privacy](PRIVACY.md)).
+- **Backup.** A backup that includes Kucedr's data folder takes each app's `data` folder and nothing else from `apps/`, so `window.json` is not in it (see [Backup](BACKUP.md)).
+- **Removal.** Disabling or uninstalling the plugin leaves `~/.kucedr/apps/<id>/` in place. The data is there again when the plugin comes back. To remove it, delete the folder.
 
-**App settings** on the details page (shown for `window` and `both` apps) controls width, height, minimum dimensions, resizability, maximization, system frame, transparency, always-on-top, window type (`normal`, `panel` on macOS, `toolbar` on Windows and Linux), and the macOS title bar style. Changes are saved to the app's manifest as you make them and apply on the next opening of the app window. Host defaults are 820×640 with a 620×480 minimum, resizable and maximizable, with a system frame, transparent, not always on top, a normal window type, and the default title bar. Setting **Window values** to **Default** removes the custom window section from the manifest, or empties `window.json` for a plugin app.
+## Window settings
 
-Sources: [data root](../src/main/shared/user_data_location.ts), [value storage](../src/main/apps/app_values.ts), [file storage](../src/main/apps/app_files.ts), [debug registry](../src/main/apps/app_debug_store.ts), [window settings UI](../src/renderer/src/pages/settings/pages/apps/details/Window.tsx), [window defaults](../src/shared/app_window_settings.ts).
+A `window` or `both` app opens with the values of its manifest's `window` section. What the manifest leaves out comes from Kucedr's defaults:
+
+| Manifest key | Label in Settings | Default | Allowed |
+| --- | --- | --- | --- |
+| `width` | **Default width (px)** | 820 | Whole number from 1 to 32768 |
+| `height` | **Default height (px)** | 640 | Whole number from 1 to 32768 |
+| `minWidth` | **Minimum width (px)** | 620 | Whole number from 1 to 32768, not above the width |
+| `minHeight` | **Minimum height (px)** | 480 | Whole number from 1 to 32768, not above the height |
+| `resizable` | **Allow resizing** | on | on, off |
+| `maximizable` | **Allow maximizing** | on | on, off |
+| `frame` | **Show system frame** | on | on, off |
+| `transparent` | **Transparent background** | on | on, off |
+| `alwaysOnTop` | **Always on top** | off | on, off |
+| `type` | **Window type** | `normal` | `normal`, `panel` (macOS), `toolbar` (Windows, Linux) |
+| `titleBarStyle` | **Title bar style (macOS)** | `default` | `hidden`, `hiddenInset`, `default` |
+
+A manifest that gives a size smaller than the default minimum, and no minimum of its own, gets its size as the minimum. On macOS, a title bar style other than `default` puts the window buttons 16 px from the left and 17 px from the top, over the app's page.
+
+The user changes these on the app's page, section **App settings** ("Changes apply the next time you close and reopen this app."):
+
+- **Window values** is **Default** ("Use Kucedr's default window values.") or **Custom** ("Set window values for this app."). The form starts on **Custom** whenever a value differs from Kucedr's defaults, which is the case for every bundled app.
+- With **Custom**, each change is saved by itself 300 ms later ("Saving...", then "Window settings saved."). While a number is not valid, nothing is saved and the form says "Enter whole numbers from 1 to 32768. Minimum dimensions cannot exceed default dimensions."
+- The values go to `~/.kucedr/apps/<id>/window.json`, never into the plugin, so a plugin update keeps them. Once that file exists, it replaces the manifest's `window` section as a whole.
+- **Default** therefore means Kucedr's values from the table, not the ones the app's author chose. To get the author's values back, delete `window.json`.
+
+## The bundled apps
+
+All seventeen are in `resources/plugins/bootstrap/apps/`, have mode `window`, version 1.0.0 and a hidden title bar, and store their state with the app store.
+
+| App | ID | Category | Window | What it is |
+| --- | --- | --- | --- | --- |
+| Arcade | `arcade` | games | 640×800, resizable | Seven classics: Space Invaders, Breakout, Asteroids, Lunar Lander, Galaga, Pac-Man and Snake |
+| Bubbles | `bubbles` | games | 400×640 | Aim, bounce and pop groups of three or more matching bubbles |
+| Calc | `calc` | utility | 300×540 | Pocket calculator with keyboard input and a tape of recent results |
+| Clock | `clock` | utility | 340×520 | Stopwatch, countdown timer, pomodoro timer and world clock |
+| Convert | `convert` | utility | 340×400 | Length, mass, temperature, data and time units; colours between hex, RGB and HSL |
+| Habits | `habits` | productivity | 400×460 | Daily habits on a seven-day grid, with streaks |
+| Kids | `kids` | kids | 600×520 | Six games for ages 5 to 7: counting, letters, pairs, shapes, painting and patterns |
+| Merge | `merge` | games | 400×560 | Slide numbered tiles and merge matching pairs |
+| Mines | `mines` | games | 680×520 | Clear a hidden minefield using the numbers as clues |
+| Notes | `notes` | productivity | 820×560, resizable | Markdown notes in a folder of the workspace |
+| Retro | `retro` | games | 820×540, resizable | Seventeen retro games from htmlgames.com, played online |
+| Reversi | `reversi` | games | 440×610 | Reversi against the computer on an eight-by-eight board |
+| Solitaire | `solitaire` | games | 720×640 | Klondike patience |
+| Sudoku | `sudoku` | games | 420×620 | The nine-by-nine number grid |
+| Tetris | `tetris` | games | 420×620 | Falling blocks with chiptune music |
+| Tiles | `tiles` | games | 600×500 | Clear a layered stack by matching pairs of free tiles |
+| Homeward | `triangle` | games | 960×600, resizable | A small cave platformer |
+
+**Notes** is the only app that may use workspace files. It works on the `.md` files of one folder of the default workspace, which the user picks on first use, and keeps that folder, the open note and the state of its sidebar in its store. An edit is saved 500 ms after the last change. A note with formatting the editor would lose opens read-only. When a note changed on disk while it was being edited, the edits are saved as a new note named "`<name>` (edited)". `Cmd/Ctrl+N` makes a new note.
+
+**Retro** loads its games and their pictures from `cdn.htmlgames.com`. It needs the internet, and that site sees the requests. The other bundled apps load nothing from the internet.
+
+## Settings › Apps
+
+`/settings/apps` has the title **Apps** and the description "Manage and open your installed apps.". It has a search field and category filters, and lists the apps by ID. A card shows the icon, title, description, version and author, and an **Open** button. The author is the manifest's `author` or, without one, the plugin's author. With no app at all the page says "No apps installed".
+
+A click on a card opens the app's page, `/settings/apps/<id>` (the old address `/settings/appdetails/<id>` leads there too). It shows:
+
+- the icon, title and description, and the rows **ID**, **Version**, **Category**, **Author** and **Plugin**, plus any further key the manifest's `metadata` holds;
+- **Open**, and **Open in window** for an app with mode `both`;
+- **Configuration**, which always says "No configuration available.": apps have no settings of their own on this page;
+- **App settings**, the window form, for apps with mode `window` or `both`.
+
+An app of a plugin has no delete button. Asked to delete one, Kucedr answers "This app comes from the {{name}} plugin. Disable or remove the plugin instead." Failures on these pages read "Unable to load apps." and "Unable to open the app.".
+
+## What no longer has a way in
+
+The code still reads apps from two older places, but no button, menu or page adds to them: app folders of their own in `~/.kucedr/apps/<id>/` (once installed by upload or from a folder) and development folders registered in `~/.kucedr/apps/debug.json` (debug apps). What is left of them in the interface:
+
+- An app page for an unknown ID still says "Add an app folder that contains a manifest.json and entry file.". The way to add an app is a plugin.
+- The **Delete {{name}}** button, the **Remove {{name}}** button and the **Debug** badge are drawn only for apps from those two places, so they do not appear in a normal installation.
+- The bundled `plugin-creator` skill still mentions a debug section of Settings › Apps. That section does not exist.
+
+To try an app while writing it, put it in a plugin folder and enable that plugin (see [Installing plugins](plugins/install.md)).
 
 ## Troubleshooting
 
-- **App not listed:** ensure its plugin is on, its folder name is a valid ID, its manifest validates, and its built entry exists; then reopen Settings → Apps.
-- **Missing entry:** build the app before packaging or registering it. Kucedr never runs `npm install`, so runtime dependencies must be included in the generated frontend bundle.
-- **Source edits do not appear:** an installed app runs its packaged files. Publish a new plugin version, or register an external debug folder after resolving any ID collision.
-- **Debug ID already in use:** an installed app has the same ID. Use a distinct valid folder name, or remove the installed app after preserving any data you need.
-- **Model action fails:** inspect the relevant host provider/model configuration and the reported error. A browser preview has no host SDK runtime.
-- **Window settings seem unchanged:** close the existing window and reopen it; opening an already open app only focuses that window.
+- **App not listed:** check that its plugin is enabled, that the folder name is a valid ID, that the manifest is valid and that the entry file exists. Then open **Settings › Apps** again; the list is read when the page opens.
+- **Missing entry:** build the app before packaging the plugin. Kucedr never runs `npm install`, so everything the app needs must be in its folder.
+- **Edits do not appear:** an app runs the files in its plugin's folder. Update the plugin, then close the app's window and open it again.
+- **"… only opens inside Kucedr.":** the app's mode is `extension` (or missing). Open it from the slash menu, the command menu or **Open**.
+- **A model call fails:** check the provider and model chosen in Kucedr and read the error. A plain browser preview of the app has no `window.models`.
+- **Window settings seem unchanged:** close the app's window and open it again. Opening an app that is already open only brings its window to the front.
 
-For repository setup and checks, see [Development](DEVELOPMENT.md). For broader product capabilities, see [Features](FEATURES.md).
+## Implementation reference
+
+| Path | Role |
+| --- | --- |
+| `src/main/apps/` | App list, manifest reading, IDs, window creation and closing, store and files, window settings |
+| `src/main/apps/app_list.ts`, `app_plugins.ts`, `app_directory.ts` | Where apps are read from and which one wins an ID |
+| `src/main/apps/app_render.ts`, `app_load.ts`, `app_destroy_all.ts` | The app window: one per app, show, close, quit |
+| `src/main/apps/app_values.ts`, `app_files.ts`, `app_registry.ts` | The store, the files folder, and which window belongs to which app |
+| `src/main/window_factory.ts`, `src/main/protocol.ts` | The sandboxed view, navigation limits, the `kucedr-app://` scheme, content policy, permission requests |
+| `src/main/ipc/apps.ts`, `src/main/ipc/app_store.ts` | IPC for the list, opening, window settings and the store |
+| `src/main/ipc/core/trusted.ts`, `core/model.ts`, `core/agent_renderer.ts`, `src/main/ipc/models.ts` | Who may call what: privileged calls, model calls, workspace file calls |
+| `src/shared/installed_app_types.ts`, `app_window_settings.ts`, `app_window_validate.ts`, `app_window_resolve.ts`, `navigationbar_validate.ts` | Modes, window defaults, validation |
+| `src/renderer/src/hooks/app.ts`, `src/renderer/src/pages/home/components/ExtensionPage.tsx` | Opening by mode; the host of an app inside the main window |
+| `src/renderer/src/AppWindow.tsx`, `src/renderer/src/components/app/navigationbar/AppShell.tsx` | The shell page of an app window |
+| `src/renderer/src/pages/settings/pages/apps/` | **Settings › Apps** and the app's page |
+| `resources/plugins/bootstrap/apps/` | The bundled apps |
+
+For repository setup and checks, see [Development](DEVELOPMENT.md). For the whole feature list, see [Features](FEATURES.md).
