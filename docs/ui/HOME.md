@@ -229,8 +229,9 @@ time.
 - The marks are **Hidden from the model**, for values that the privacy settings hide, a mark for tool
   calls that ran under a permission given earlier, and **Sent in a tool call**. See
   [Privacy](../PRIVACY.md).
-- In a bot's chat a reply has a header with the avatar, the name, and the state of the bot. When the
-  reply has steps, the header opens them and the rest of the actions.
+- In a bot's chat a reply has a header with the avatar and the name of the bot, and its state while
+  the reply runs or when it failed. When the reply has steps, the header opens them and the rest of
+  the actions.
 
 ### How replies are drawn
 
