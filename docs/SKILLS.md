@@ -249,7 +249,7 @@ What the page cannot do:
 | `src/main/agent/skills/skills_inspect.ts`, `skills_resources.ts`, `skills_resolve_resource.ts` | What a load returns: body, hash, resource list, warnings |
 | `src/main/agent/skills/skills_sources.ts`, `skills_sources_store.ts`, `skills_add_source.ts`, `skills_remove_source.ts`, `skills_set_source_enabled.ts` | Linked folders |
 | `src/main/agent/skills/skills_parse_command.ts` | `/skill` and `/skill off` |
-| `src/main/agent/skills/skills_list.ts`, `skills_download.ts`, `skills_delete.ts` | What **Settings › Skills** calls |
+| `src/main/agent/skills/skills_list.ts`, `skills_load.ts`, `skills_download.ts`, `skills_delete.ts` | What **Settings › Skills** calls |
 | `src/main/agent/tools/skills/skill.ts` | The `skill` tool |
 | `src/main/agent/runner/run_stream.ts`, `run_skill_ids.ts`, `run_skill_context.ts`, `run_model_context_budget.ts` | Pinning, the skill message, the size cap, the context budget |
 | `src/main/agent/system/system_build_loaded_skill_prompt.ts` | The text of the skill message |
