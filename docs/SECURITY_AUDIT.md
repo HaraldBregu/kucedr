@@ -8,13 +8,15 @@ Status legend: **Fixed**, **Partial**, **Open**, **Decision** (fix changes produ
 
 The status column was re-checked against the code on 2026-11-28 ([Security roadmap](roadmap/SECURITY.md), 21.9). The detailed sections below keep their original findings.
 
+Update, 2026-12-31: rows #2, #4, #18, #22 and #23 and the Approvals line under "What is already solid" were corrected to the code, and row #3 names the page that documents the override today. The detailed sections name files that have since moved or gone (`permissions/resolve_tool_permission.ts`, `permissions/permission_for.ts`, `coding/shell.ts` and `skills/scan.ts` are gone, `shared/private.ts` is `src/main/private.ts`), and #26 predates the channels added on 2026-12-18 ([Channels](CHANNELS.md)). `PERMISSIONS_FOLLOWUP.md`, named above, was removed on 2026-12-31; the living guide is [PERMISSIONS.md](PERMISSIONS.md).
+
 ## What is already solid
 
 Keep these properties when changing the code below.
 
 - **Windows.** Every window and view goes through `WindowFactory` with `sandbox`, `contextIsolation`, no `nodeIntegration`, `webSecurity`, no `webviewTag`. Main windows block `will-navigate` and deny `window.open`. Other `openExternal` paths filter to http/https/mailto.
 - **IPC caller checks.** `TrustedRenderer` (main frame, registered window, not an app view) guards terminal, agent (incl. `respondToolPermission`, `policySet`), mcp, plugins, provider, storage, skills, tasks, library, auth, memory, recorder.
-- **Approvals.** Click-only, bound to window, run, tool and input fingerprint, with expiry. Speech in voice cancels pending approvals; since 2026-12-09 a spoken yes can approve a local file change (roadmap 19.3). Runs without a window turn `ask` into `deny`, except a chat from a channel, where such a call runs ([Channels](CHANNELS.md)), and the user's own bots, which run a call that asks only because its tool is set to ask.
+- **Approvals.** Click-only, bound to window, run, tool and input fingerprint, with expiry. Since 2026-12-09 speech in voice leaves a pending approval open instead of cancelling it, and a spoken yes can approve a local file change (roadmap 19.3). Runs without a window turn `ask` into `deny`, except a chat from a channel, where such a call runs ([Channels](CHANNELS.md)), and the user's own bots, which run a call that asks only because its tool is set to ask.
 - **Tasks.** Task runs cannot manage tasks, never run host bash, and `toolsAllow` can only narrow the tool set and is only settable from trusted IPC.
 - **Voice credentials.** Provider keys stay in main; sockets open in main to fixed hosts; the renderer gets only the session id and audio formats.
 - **Network fetch.** `unfurl` and `fetch_web_page` pin DNS, check every resolved address and every redirect hop, and cap size.
