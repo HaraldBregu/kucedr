@@ -126,7 +126,7 @@ A file `<app data>/providers/<folder>/manifest.json` describes a whole provider 
 
 An API that matches one of these shapes needs only a plugin. A new shape needs an adapter and an entry in the registry.
 
-The tables below say what each id calls. Paths are relative to the base URL unless they start with `/`. The key goes into an `Authorization: Bearer` header unless the row names another place.
+The tables below say what each id calls. Paths are relative to the base URL unless they start with `/`. An HTTP call sends the key in an `Authorization: Bearer` header unless the row names another one.
 
 ### Chat (`llm`)
 
