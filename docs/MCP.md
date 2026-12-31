@@ -89,7 +89,7 @@ The server's page has the row **Authentication** with the button **Connect with 
 
 The callback address is `http://127.0.0.1:3001/oauth/callback` when a client ID is given, either typed under **Advanced** or taken from a plugin's settings. Without a client ID, Kucedr registers itself with the server (dynamic client registration) under the app's name, on a free port the first time and on the registered port afterwards. The environment variable `CLIENT_REDIRECT_URL` replaces the callback address for every server; see [MCP OAuth callback setup](DEVELOPMENT.md#mcp-oauth-callback-setup). The text under **Advanced** names a `.env` file: that file is read only when the app runs from the repository. An installed app takes the variable from the environment it is started in.
 
-Only one sign-in runs at a time. Starting another one cancels the first with "OAuth authorization was cancelled." **Re-authenticate** discards the stored tokens before it starts. Tokens belong to the client ID they were issued for. When a renewal returns no new refresh token, the old one is kept.
+Only one sign-in runs at a time. Starting another one cancels the first with "OAuth authorization was cancelled." **Re-authenticate** brings back **Connect with OAuth**, and that sign-in discards the stored tokens before it starts. Tokens belong to the client ID they were issued for. When a renewal returns no new refresh token, the old one is kept.
 
 ### Sign-in from the chat
 
