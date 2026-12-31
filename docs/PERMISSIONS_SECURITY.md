@@ -4,6 +4,8 @@ Review of the chat agent permission system: `src/main/agent/permissions/*`, `src
 
 Status (2026-11-22): #1, #2, #3, #5 and #6 are fixed. #4 is fixed for file access and, since 2026-11-25, for local ports (`allowLocalBinding: false`); the sandbox's internet access is open unless the user turns on the list of allowed sites (since 2026-11-28). #7 is fixed for the microphone; prompt self-edits ask every time, but the card shows only the new text. #8 is fixed, the redaction part since 2026-11-26. What is left is tracked as 21.11 in [Security hardening](roadmap/SECURITY.md). #2, #4, #5, #6 and #7 were checked in the built app on 2026-11-22 (mock model, isolated profile, throwaway `HOME`, see "Verification after fixes"); #1, #3 and #8 were only read in code. Line numbers below are from the original review and have drifted.
 
+Update (2026-12-31): the status above and the notes in each finding are as kept up to 2026-12-22, and the original findings name files that no longer exist (the one resolver is `permissions/resolve_permission.ts`). There is no health agent any more (the profiles are chat, voice and tasks), and "runs without a window turn `ask` into `deny`" has two exceptions: a chat that came from a channel runs a call that would ask ([Channels](CHANNELS.md)), and one of the user's own bots runs a call that asks only because its tool is set to ask. `PERMISSIONS_AGENTS.md`, named twice below, was removed on 2026-12-31; the living guide is [PERMISSIONS.md](PERMISSIONS.md).
+
 ## What is already solid
 
 Keep these properties when fixing the issues below.
