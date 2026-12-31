@@ -347,7 +347,7 @@ run is queued or running has a shimmering title.
 | --- | --- |
 | A chat | **New Chat**, **Rename**, **Clear history**, **Compact conversation**, **Open location**, **Export as Markdown**, **Export as HTML**, **Export as PDF**, **Pin** or **Unpin**, **Move to category**, **Remove from category**, **Move to new category**, **Move to workspace**, **Archive**, **Delete** |
 | Several selected chats | The number of chats, then the pin, move, **Archive**, and **Delete** entries |
-| A group title | **New Chat**, **New category**, **Select all**, **Archive all**, **Delete all chats**; for a category also **Rename**, **Move to workspace**, and **Delete category** |
+| A group title | **New Chat**, **New category**, **Select all**, **Archive n selected** and **Delete n selected** while chats are selected, **Archive all**, **Delete all chats**; for a category also **Rename**, **Move to workspace**, and **Delete category** |
 
 - Rename happens in place: Enter or leaving the field saves, Escape cancels. A title has up to 120
   characters. A category is renamed by double-click or F2 and has up to 60.
