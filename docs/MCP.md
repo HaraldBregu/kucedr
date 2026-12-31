@@ -149,7 +149,7 @@ Every MCP tool has the id `mcp__<server id>__<tool name>`.
 
 - In both parts, characters other than letters, digits, `_` and `-` become `_`, runs of `_` collapse, and `_` at the start and end is removed.
 - An id is at most 64 characters. A longer id, or one that is already taken, is cut and ends in `__` plus 10 characters of a hash.
-- The shown name is the tool's name with a capital first letter and spaces for `_`. A call in the chat is labelled `<Server> · <tool>`.
+- The shown name is the tool's name with a capital first letter and spaces for `_`. A call in the chat is labelled with the server id, its first letter in capitals, and the tool name, such as `Docs · search`. Calls to the Google servers (`gmail`, `google-calendar`, `google-drive`, `google-contacts`) show the service's name, such as `Gmail · search_threads`.
 - The picks of a bot, a task or a channel hold these ids.
 
 ## Single tools: off, on and picked
