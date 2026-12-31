@@ -17,7 +17,7 @@ Kucedr has a web browser of its own. It shows as a panel at the right of a chat 
 
 | Place | How it gets there | Notes |
 | --- | --- | --- |
-| Beside a chat | See the list below | On the main chat (`/home`), a bot chat, a task page (`/tasks/<id>`) and a channel page (`/channels/<id>`) |
+| Beside a chat | See the list below | On the main chat (`/home`), a bot chat (`/bots/<bot>/<session>`), a task page (`/tasks/<id>`) and a channel page (`/channels/<id>`) |
 | Beside files | A web link clicked in a file, or a browser shortcut, on the Workspace page (`/workspace`) | Hidden at first. See [Workspace](ui/WORKSPACE.md) |
 | A window of its own | **Open in a new window** in the toolbar | One window per workspace, titled **Browser** |
 
@@ -36,7 +36,7 @@ While the app is locked, browser commands are ignored.
 
 ## Tabs
 
-The tab strip shows a site icon, the title and a close button for each tab. Drag a tab to move it, or press **Move tab left** / **Move tab right**; a middle click closes it. **New tab** (+) opens a tab on the workspace's connection. The mask button beside it, **New private, Tor or proxy tab**, offers **New direct tab**, **New private tab**, **New Tor tab**, **New proxy tab** and **New VPN tab**. With more than 5 tabs an **All tabs** button lists them.
+The tab strip shows a site icon, the title and a close button for each tab. Drag a tab to move it, or press **Move tab left** / **Move tab right** while the tab has the focus; a middle click closes it. **New tab** (+) opens a tab on the workspace's connection. The mask button beside it, **New private, Tor or proxy tab**, offers **New direct tab**, **New private tab**, **New Tor tab**, **New proxy tab** and **New VPN tab**. With more than 5 tabs an **All tabs** button lists them.
 
 - A tab that a page opens is placed next to that page's tab. A Cmd/Ctrl-click or middle click on a link opens it in the background.
 - A tab that is not direct shows the icon of its route in place of the site icon.
@@ -49,11 +49,11 @@ Right-click a tab for **New tab**, **Reload**, **Duplicate tab**, **Pin tab** or
 
 - A pinned tab is 36 pixels wide, shows only its icon, has no close button and comes first. **Close other tabs** and **Close tabs to the right** leave pinned tabs open.
 - A duplicate gets the tab's back and forward pages and stays in the same session.
-- A tab that plays sound shows a speaker button (**Mute tab**); the tooltips read **Playing sound** and **Muted**.
+- A tab that plays sound shows a speaker button, **Mute tab** or **Unmute tab**. A pinned tab shows only the speaker, labelled **Playing sound** or **Muted**.
 
 ### Reopen closed tab
 
-**Reopen closed tab** brings back the tab you closed last, at its place, with its back and forward pages. The app remembers the last 25 closed tabs in memory only, so the list is empty after a restart. Only direct tabs of chats that are not anonymous are remembered. **Clear history** empties the list, and deleting one page from the history drops the closed tabs that hold it.
+**Reopen closed tab** brings back the tab you closed last, at its place, with its back and forward pages. The app remembers the last 25 closed tabs, of all workspaces together, in memory only, so the list is empty after a restart. Only direct tabs of chats that are not anonymous are remembered. **Clear history** empties the list, and deleting one page from the history drops the closed tabs that hold it.
 
 ### Reopen tabs at start
 
@@ -93,14 +93,14 @@ The address field (**Search or enter an address**) takes an address or search wo
 | **Developer tools** | Menu, F12, **Inspect** in the right-click menu | The developer tools of the tab in a separate window |
 | **Open in default browser** | Menu, and a bar under the toolbar | Hands the page to the system's default browser. Direct tabs only |
 
-The bar **Default browser** appears by itself in two cases: on Google's sign-in host (`accounts.google.com`), and when a site answers the page with 403 or 429. The second kind has **Dismiss for this site**, which holds for that host until the app closes. **What this browser is for** says the same in short: browsing, reading, downloads, printing and screenshots work here; signing in with another account, such as Google, is not reliable here.
+In a direct tab the bar **Default browser** appears by itself in two cases: on Google's sign-in host (`accounts.google.com`), and when a site answers the page with 403 or 429. The second kind has **Dismiss for this site**, which holds for that host until the app closes. **What this browser is for** says the same in short: browsing, reading, downloads, printing and screenshots work here; signing in with another account, such as Google, is not reliable here.
 
 ## New-tab page and error page
 
 The app draws these itself, over the empty page; they are not web pages.
 
 - **New tab.** An empty direct tab shows **Most visited**, the 8 sites with the most visits, and **Bookmarks**, the first 8 bookmarks. With neither it shows a short hint. An empty private, Tor, proxy or VPN tab shows the name of its route and what the route does.
-- **This page could not be loaded.** Shown with the reason and **Try again** when a page fails to load, when its process stops (**The page stopped working.**), or when the tab's connection is missing: Tor is not running, no proxy is set, or the VPN is not connected.
+- **This page could not be loaded.** Shown with the reason when a page fails to load, when its process stops (**The page stopped working.**), or when the tab's connection is missing: Tor is not running, no proxy is set, or the VPN is not connected. **Try again** reloads a tab that already has an address.
 - **Dangerous site blocked.** Shown in place of a page on the bundled list of known malware sites, with **Continue anyway**. See [Tab routes and the shield](#tab-routes-and-the-shield).
 
 A site that asks for a user name and password through the browser (HTTP sign-in) gets a small dialog with **User name** and **Password**.
@@ -117,7 +117,7 @@ Every download waits for your answer. A bar under the toolbar asks **Download �
 - The assistant cannot agree to a download. It is told that one waits and tells you.
 - Tor tabs never download.
 - The **Downloads** button lists the downloads since the app started. The list is not kept after a restart.
-- The app computes the SHA-256 of each file. In a sealed case the download is also written to the case log (see [Workspaces](WORKSPACES.md)).
+- The app computes the SHA-256 of each file and shows its first characters in the bar. In a sealed case the download is also written to the case log (see [Workspaces](WORKSPACES.md)).
 
 ## Right-click menus
 
@@ -128,7 +128,7 @@ A right click in a page opens a native menu that depends on what is under the po
 | A link | **Open link in new tab**, **Open link in new private tab** (direct tabs), **Copy link address**, **Download linked file** |
 | An image | **Open image in new tab**, **Copy image**, **Copy image address**, **Download image** |
 | A video or sound | **Download media** |
-| A misspelled word | Up to 5 suggestions |
+| A misspelled word | Up to 5 suggestions. macOS only: on Windows and Linux web forms in the browser have no spellcheck |
 | A text field | **Undo**, **Redo**, **Cut**, **Copy**, **Paste**, **Select All** |
 | Selected text | **Copy**, **Search the web for “…”** (the text is cut to 30 characters in the label) |
 | The page | **Back**, **Forward**, **Reload**, **Save page as…**, **Print…** |
@@ -138,11 +138,12 @@ The menu does not open while the assistant drives the tab. The tab menu is descr
 
 ## Shortcuts
 
-The browser has 21 shortcuts, among them new tab, close tab, reopen closed tab, next and previous tab, a tab by its place, the address bar, reload, find, bookmark, save, print and zoom. They work while the browser has the keyboard, in the page or in the toolbar, and they cannot be changed. The full list with the keys per system is in [Desktop shell](ui/DESKTOP.md#keyboard-shortcuts) and in **Settings › Shortcuts**.
+The browser has 21 shortcuts, among them new tab, close tab, reopen closed tab, next and previous tab, a tab by its place, the address bar, reload, find, bookmark, save, print and zoom. They work while the browser has the keyboard, in the page or in the toolbar (**Move tab left** and **Move tab right** only while a tab in the strip has the focus), and they cannot be changed. The full list with the keys per system is in [Desktop shell](ui/DESKTOP.md#keyboard-shortcuts) and in **Settings › Shortcuts**.
 
 - While the browser has the keyboard, the app's command menu key is **Find in page** and the chat history key is **Bookmark this page**.
 - Escape stops a page that is loading.
-- While a page has the keyboard, Back and Forward in the app menu move the tab, not the app. On Windows and Linux, Alt+Left and Alt+Right do the same. The back and forward buttons of a mouse work too.
+- On macOS, while a page has the keyboard, **Back** and **Forward** in the app's **View** menu move the tab, not the app. On Windows and Linux, Alt+Left and Alt+Right do the same. The back and forward buttons of a mouse work too.
+- The app's own menu has a **Browser** menu with **New tab**, **Reopen closed tab**, **Go to the address bar**, **Find in page**, **Next match**, **Previous match**, **Bookmark this page**, **Save page as…**, **Print…** and **Developer tools**.
 
 ## Bookmarks and history
 
@@ -168,7 +169,7 @@ The browser has 21 shortcuts, among them new tab, close tab, reopen closed tab, 
 | What | From | Notes |
 | --- | --- | --- |
 | **Bookmarks** | Chromium-family profiles, Firefox, exported bookmark files (HTML or Chromium JSON) | Merged by address |
-| **History** | Chromium-family profiles, Firefox, Safari | The newest visit wins; the 5,000 limit holds |
+| **History** | Chromium-family profiles, Firefox, and Safari's history file when you choose it | The newest visit wins; the 5,000 limit holds |
 | **Default search engine** | Chromium-family profiles | Sets the address-bar search to that engine |
 | **Sign-ins** (cookies) | Firefox on every system; Chromium-family browsers on macOS and Linux | Off unless ticked. Only from browsers found on the computer, never from a chosen file. Not for Chromium-family browsers on Windows |
 | Passwords | A CSV file exported by a browser or a password manager | **Import from a CSV file…**. Never read from another browser's own store |
@@ -183,7 +184,7 @@ The browser has 21 shortcuts, among them new tab, close tab, reopen closed tab, 
 
 These are offered in direct tabs only. In a private, Tor, proxy or VPN tab nothing is suggested, filled or saved.
 
-**Saving and filling.** After you sign in on a site, a bar asks **Save the password for … on …?**, or to update a saved one, with **Save** and **Never for this site**. On a sign-in form a list under the field offers the saved logins, with **Manage passwords…** at its end; **Fill a saved password** in the toolbar does the same.
+**Saving and filling.** After you sign in on a site, a bar asks **Save the password for … on …?** with **Save** and **Never for this site**, or, for a login already saved, **Update the saved password for … on …?** with **Update**. On a sign-in form a list under the field offers the saved logins, with **Manage passwords…** at its end; **Fill a saved password** in the toolbar does the same.
 
 - A password is saved, offered and filled on secure pages only: `https`, or `http` on this computer.
 - A login matches the same host. A login of another host of the same site is offered too and marked as saved for that host.
@@ -200,7 +201,7 @@ These are offered in direct tabs only. In a private, Tor, proxy or VPN tab nothi
 - **Export** writes a CSV file with name, address, user name and password after a warning. The file is not encrypted.
 - The model never receives a password.
 
-**Primary password.** Optional, at least 8 characters. With it the saved passwords open only after you enter it, and lock again when the computer sleeps, the screen locks, or nobody has touched the computer for 15 minutes; **Lock now** locks them at once. After 5 wrong tries there is a 30-second wait. On a Mac you can choose **Touch ID can open saved passwords**. A fill asked for while the passwords are locked waits, the browser asks for the primary password (**Open saved passwords**), and then fills. A forgotten primary password cannot be recovered, and the saved passwords are lost with it.
+**Primary password.** Optional, at least 8 characters. With it the saved passwords open only after you enter it, and lock again when the computer sleeps, the screen locks, or nobody has touched the computer for 15 minutes; **Lock now** locks them at once. After 5 wrong tries there is a 30-second wait. On a Mac you can choose **Touch ID can open saved passwords**. A fill asked for while the passwords are locked waits, the browser asks for the primary password (**Open saved passwords**), or for Touch ID when that is allowed, and then fills. A forgotten primary password cannot be recovered, and the saved passwords are lost with it.
 
 **Addresses.** **Settings › Browser › Addresses** (`/settings/browser/addresses`) keeps names, emails, phone numbers and postal addresses in nine optional fields: **Full name**, **Company**, **Email**, **Phone**, **Street address**, **City**, **State or province**, **Postal code**, **Country**. Picking one on a form fills each field the form asks for, on secure pages only. A form that belongs to another site than the page asks first. Once filled, the values are part of the page, and the assistant can read them there.
 
@@ -221,11 +222,11 @@ Each asks first in a system dialog, cannot be undone, and acts on the workspace 
 A site is asked about nothing but the camera and the microphone. A bar, **Site permission**, reads **… wants to use your camera.** (or microphone, or both) with **Allow** and **Block**.
 
 - **Allow** holds for that site until the tab goes to another page. Nothing is stored.
-- The bar comes only for the page itself (not a frame inside it), in a tab you opened, while the assistant is not acting there. Tor tabs never ask.
+- The bar comes only for the page itself (not a frame inside it), in a tab you opened, while the assistant is not acting there.
 - When the operating system blocks Kucedr, the bar says so and offers **Open Settings** (**Settings › Permissions**). See [Permissions](PERMISSIONS.md).
-- Full screen is always allowed. Locking the pointer and writing to the clipboard need a recent click. Every other permission is refused without asking. Web Bluetooth and Web Serial are off for the whole app.
+- Outside Tor tabs, full screen is always allowed, and locking the pointer and writing to the clipboard need a recent click. Every other permission is refused without asking. A Tor tab is refused every permission, full screen included. Web Bluetooth and Web Serial are off for the whole app.
 
-A link that asks for a new window opens as a tab. A real pop-up window opens only for sign-in: after your click, over `https`, from a direct tab, and to the same site or to one of the sign-in hosts of Google, Apple, Microsoft, GitHub and Facebook. A `mailto:` link goes to the system after your click in a direct tab. A page cannot hold you with a "leave this page?" prompt.
+A link that asks for a new window opens as a tab. A real pop-up window, such as a sign-in window, opens only within 5 seconds of your click, over `https`, from a direct tab the assistant is not driving, and to the same site or to one of the sign-in hosts of Google, Apple, Microsoft, GitHub and Facebook; a tab has one such window at a time. A `mailto:` link goes to the system after your click in a direct tab. A page cannot hold you with a "leave this page?" prompt.
 
 ## Tab routes and the shield
 
@@ -253,7 +254,7 @@ The assistant has one tool for the browser, `use_web_browser` (**Use web browser
 | Action | What it does | Counts as |
 | --- | --- | --- |
 | `status`, `tabs` | Lists the workspace's tabs with id, address and title, and marks the tab on screen (`shown`) and this chat's tabs (`mine`) | Read |
-| `start` | Opens an empty tab for the chat when it has none | External |
+| `start` | Opens an empty tab for the chat when it has none | External; asks when the workspace's connection is Tor |
 | `open` | Opens a web address in a new tab; `route` picks the connection | External; asks when the route is Tor |
 | `focus` | Makes a tab the current one | External |
 | `navigate` | Goes to an address, back, forward, or reloads | External |
@@ -277,9 +278,9 @@ What each class means for approvals is in [Permissions](PERMISSIONS.md). An acti
 
 Otherwise the call fails and lists the tabs. Only tabs of the chat's workspace count. A tab the assistant acts in moves to its chat. "Click Sign in on this page" therefore goes to the tab you are looking at, and a reply of several steps stays in its tab when you switch tabs meanwhile.
 
-**Which tabs it may close.** Only tabs the assistant opened in this chat, or that a page it drove opened. For any other tab the call fails with "only the user can close it". The mark survives a restart with the saved tabs.
+**Which tabs it may close.** Only tabs the assistant opened in this chat, and tabs that a page opens while the assistant drives such a tab. For any other tab the call fails with "only the user can close it". The mark survives a restart with the saved tabs.
 
-**What you see.** A frame in the accent colour surrounds the page while the assistant of a chat acts in the tab (screen readers hear **The assistant is using this page**). A pointer of the assistant glides to each click, hover and drag target, a ripple marks a click, and the field it types into is outlined. The pointer fades 3 seconds after the last action, takes no clicks, follows the system's reduced-motion setting and is removed before a screenshot. **Show the agent's pointer** in **Settings › Browser** (on by default) turns it off, which also skips the short glide.
+**What you see.** A frame in the accent colour surrounds the page while the assistant of a chat acts in the tab (screen readers hear **The assistant is using this page**). A pointer of the assistant glides to each click, hover and drag target, a ripple marks a click, and the field it types into is outlined. The pointer fades 3 seconds after the last action, takes no clicks, follows the system's reduced-motion setting and is removed before a screenshot. **Show the agent's pointer** in **Settings › Browser** is on by default; switched off, no pointer is drawn and the short glide before each click is skipped.
 
 **Stop.** **Stop the assistant** shows in the toolbar while the assistant of the chat on screen acts in the tab shown. It is the chat's own Stop: the reply ends and the page stays as it is. The assistant of another chat is stopped from that chat.
 
@@ -313,7 +314,7 @@ A background run gets a browser of its own in place of your tabs: background tas
 
 Every file the assistant saves from a page comes with a record, so that someone else can check the file later. The result of the call carries the path, the SHA-256 and the path of the record.
 
-- The file is `browser-<time>-<id>.<ext>`, in the workspace's Library, or in the folder the call names when the user asked for one.
+- The file is `browser-<time>-<id>.<ext>`, in the Library (a sealed case has its own), or in the folder the call names when the user asked for one.
 - The record is `<file>.json` beside it.
 
 | Field | Content |
@@ -357,13 +358,13 @@ Paths use `~/.kucedr`, the data folder of an installed app; a development run us
 | Downloads | The system's Downloads folder; the list in memory |
 
 - The files are written to a temporary file, flushed and renamed, so a crash cannot leave half a file. They are readable by your user account only.
-- With device encryption on, the files in the browser folder are encrypted on disk. Passwords are sealed on their own in either case. See [Privacy](PRIVACY.md).
+- With device encryption on, the history, saved tabs, bookmarks, passwords, addresses and form values are encrypted on disk; `connections.json` is not. Passwords are sealed on their own in either case. See [Privacy](PRIVACY.md).
 - The browser folder is closed to the assistant's file and command tools.
 - Deleting a workspace closes its tabs and its browser window, cancels its downloads and removes its browser folder, its session data and its connection setting.
 
 ## How it is built
 
-- Each tab is an Electron web view of its own (`WebContentsView`), owned by the main process, sandboxed and without any Kucedr code loaded into it. A direct tab uses its workspace's lasting session; every other tab gets a session in memory, shared only with the tabs opened from it.
+- Each tab is an Electron web view of its own (`WebContentsView`), owned by the main process, sandboxed and without a preload script. A direct tab uses its workspace's lasting session; every other tab gets a session in memory, shared only with the tabs opened from it.
 - The window draws only the frame: tab strip, toolbar, bars and the pages listed under [New-tab page and error page](#new-tab-page-and-error-page). It reports the rectangle of the page area, and the main process puts the tab's view exactly there, above the app. The view is hidden while a dialog or menu of the app covers it, so the page area is blank until that closes; the toolbar uses the system's own tooltips for the same reason.
 - When the browser moves to its own window, the views are taken off one window and put on the other. The pages are not reloaded.
 - The assistant drives a tab through its in-process debugger, with the page told that it has the focus. That works whether the tab is shown, hidden, or not yet in a window, and the chat keeps the keyboard.
