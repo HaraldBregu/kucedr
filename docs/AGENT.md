@@ -196,7 +196,7 @@ Two things share the word. Both summarize the older part of a chat with the same
 
 | | Automatic | Manual |
 | --- | --- | --- |
-| Starts | Inside a run, when the estimated input reaches 80 % of the input limit or 200,000 tokens, whichever is lower, or when the provider reports a context overflow | The chat menu item **Compact conversation**, after a confirmation |
+| Starts | Inside a run, when the model's context window is known and the estimated input reaches 80 % of the input limit or 200,000 tokens, whichever is lower, or when the provider reports a context overflow | The chat menu item **Compact conversation**, after a confirmation |
 | Keeps | The last 8 user turns, or half of them (rounded up) in a shorter chat | The last 8 user turns |
 | On disk | Every message stays in `messages.json`. The summary is stored on the first kept user message, and only the model sees the summary in place of the older part | `messages.json` is rewritten as one summary message plus the kept turns. The older messages are removed. The previous file stays as `messages.json.bak` until the next write |
 | In the chat | A foldable line **Earlier messages automatically summarized** | A **Conversation summary** message |
