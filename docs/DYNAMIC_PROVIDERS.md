@@ -91,7 +91,7 @@ The plugin manifest is strict: an older app refuses a plugin with a field it doe
 | `input`, `cachedInput`, `cacheWrite`, `output` | Text tokens. Cached input and cache write cost the input rate when left out. |
 | `audioInput`, `cachedAudioInput`, `audioOutput`, `imageInput`, `cachedImageInput`, `imageOutput` | Audio and image tokens. |
 | `characters`, `minute`, `second`, `image`, `request` | Per 1M characters, per minute, per second, per image, per request. |
-| `above` | A tier for long inputs: `inputTokens` (required) and the rates that apply above it. |
+| `above` | A tier for long inputs: `inputTokens` (required) and the rates for the whole call when its input exceeds that number. |
 | `from`, `earlier` | The day these prices came into force, and a list of earlier price rows with their own dates. |
 
 A rate is a number from 0, and a pricing block needs at least one rate.
