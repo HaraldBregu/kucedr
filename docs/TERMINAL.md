@@ -55,7 +55,7 @@ the chats of their bot.
   host over a remote connection. The panes of one terminal are bracketed with `┌ ├ └`.
 - **Actions.** A click shows the terminal. A double click or F2 renames it (64 characters at most), a
   middle click or Delete kills it, and a drag onto another row moves it there. A right click offers
-  **Rename**, **Split Terminal**, **Unsplit Terminal** and **Kill Terminal**.
+  **Rename**, **Split Terminal**, **Unsplit Terminal** (on a split one) and **Kill Terminal**.
 - **Status.** A percentage while the program reports progress, a bell ("It called for you"), a green
   or red dot for what happened since the terminal last had the focus ("A command finished", "A command
   failed"), or a dot for "Running".
@@ -80,8 +80,8 @@ Restore** (⌘⇧↩, Ctrl+Shift+Enter) shows one pane alone while the others ru
 
 ### Shells and marked commands
 
-A new terminal runs the user's own shell. **New Terminal on Another Shell** lists the others found on
-the computer. There is no setting for a default shell.
+A new terminal runs the user's own shell. **New Terminal on Another Shell** lists the shells found on
+the computer, the user's own first. There is no setting for a default shell.
 
 | System | The user's own shell | Others offered |
 | --- | --- | --- |
@@ -112,9 +112,9 @@ failed. A full-screen program has none of this.
   Actions**. The dot, or **More Actions**, opens **Copy Command**, **Copy Output**, **Copy Command and
   Output**, **Use Again** and **Ask in Chat**.
 - **Use Again** puts the command at the prompt and runs nothing. It is off while a command runs.
-- **Ask in Chat** puts the command, its exit code and the last 20,000 characters of its output in the
-  chat's message box, for the user to send. **Ask About Selection** in the context menu does the same
-  with the selected text. A bot's terminal offers neither, as it has no chat beside it.
+- **Ask in Chat** puts the command, its exit code when not 0 and the last 20,000 characters of its
+  output in the chat's message box, for the user to send. **Ask About Selection** in the context menu
+  does the same with the selected text. A bot's terminal offers neither, as it has no chat beside it.
 - **Moving.** ⌘↑ and ⌘↓ (Ctrl+↑, Ctrl+↓) go to the command before and after. While the output of a
   command is in view and its start is not, the command stays at the top ("Go to the command"). A
   round **Go to the end** button shows when the terminal is scrolled up.
@@ -185,14 +185,18 @@ the bar of a bot's pane, is set only while the terminal does not have the focus.
 follows only when the terminal is out of sight or the window is not in front, and for a command that
 ended only when it took 30 seconds or more: "… finished in …", "… failed after … with exit code …",
 "… calls for you." A notice names the program alone, never what it was given or what it printed. For a
-bot's program the notice is left to the main process, which reads what the program tells.
+bot's program the notice is left to the main process, which reads what the program tells. The terminal
+also answers a program that asks which terminal it is, and tells one that asked for it when the app's
+theme turns light or dark.
 
 ### Keys and text size
 
 **Settings › Shortcuts** lists the terminal's keys under **Terminal**; they are fixed.
 [Desktop](ui/DESKTOP.md) has the whole table. While a terminal has the focus its keys come before the
 app's: on macOS the three that both use (⌘F, ⌘D, ⌘⇧D), elsewhere all of them, as Ctrl with a letter
-belongs to the program in the terminal. Shift+Enter is a new line in a coding agent.
+belongs to the program in the terminal. Shift+Enter is a new line in a coding agent. On macOS ⌥⌫ and
+⌘⌫ delete the word and the line before the cursor, ⌘← and ⌘→ go to the start and end of the line, and
+⌥← and ⌥→ move by word, as in other Mac terminals.
 
 Terminals follow the app's theme. **Larger text**, **Smaller text** and **Reset text size** (⌘+, ⌘−,
 ⌘0; Ctrl++, Ctrl+-, Ctrl+0) set one size for all terminals, from 8 to 32, 12 at first.
@@ -202,7 +206,7 @@ Terminals follow the app's theme. **Larger text**, **Smaller text** and **Reset 
 | What happens | A shell, of the drawer or of a bot's terminal chat | A bot chat's program |
 | --- | --- | --- |
 | The drawer is hidden, or another chat, page or workspace is shown | Runs on | Runs on once the user wrote in it, or while it has work; otherwise it is closed, and opening the chat resumes the agent's session |
-| The window reloads or closes | Runs on; the next window that opens it draws its kept output again | The same |
+| The window reloads or closes | Runs on; the next window that opens it draws its kept output again | As in the row above; one that runs on is drawn again the same way |
 | Kucedr quits, macOS and Linux | Runs on in the [agents daemon](#agents-daemon) | Runs on there; **Quit anyway** ends one that is at work |
 | Kucedr quits, Windows | Ends | Ends |
 | The computer restarts | Ends. The drawer lists its terminals again and starts each anew, on its shell and in the folder it was in | Ends. Opening the chat resumes the agent's session |
@@ -218,18 +222,19 @@ Terminals follow the app's theme. **Larger text**, **Smaller text** and **Reset 
 - A bot's shell and program end too when its chat or the bot is deleted. The coding agent keeps such a
   chat among its own sessions as well, in the data of the user's own Claude Code, Codex, OpenCode, Pi
   or Cline. That copy stays when the chat, the bot or the workspace is deleted in Kucedr.
-- When the app quits while bots work, a dialog offers **Keep running in the background**, **Quit
-  anyway** and **Cancel**; see [Desktop](ui/DESKTOP.md).
+- When the app quits while bots or the assistant work, a dialog offers **Keep running in the
+  background**, **Quit anyway** and **Cancel**; see [Desktop](ui/DESKTOP.md).
 
-The window keeps the layout in its `localStorage`, apart for each workspace:
+The layout is kept in `localStorage`, which all windows of the app share; `terminal-drawer`,
+`terminal-last` and `terminal-panes` are kept apart for each workspace:
 
 | Key | What it holds |
 | --- | --- |
 | `terminal-open` | Which workspaces show their drawer |
 | `terminal-drawer` | The terminals of a drawer, the one shown, their panes and the names the user gave |
-| `terminal-last` | For each pane its last name, folder and shell, and whether a command ran |
+| `terminal-last` | For each pane its last name, folder and shell, and whether a command was at work |
 | `terminal-panes` | The panes of bots' terminals |
-| `terminal-font-size` | The text size |
+| `terminal-font-size` | The text size, one for all workspaces |
 
 A terminal is the user's own shell: what is typed there runs with the user's rights, and the approvals,
 folder rules and sandbox that hold the assistant do not apply to it ([Permissions](PERMISSIONS.md)).
@@ -250,8 +255,8 @@ daemon where there is one, and `PtyManager` (`src/main/terminal/manager.ts`) tal
 `node-pty`. Any other terminal, and every terminal on Windows, runs in main.
 
 A `session` is the terminal's own id, by which every window knows it: the pane's id for a shell of the
-drawer, the chat's id for a bot's terminal chat. A bot's program is started by a window, or by main
-with no window, at 120 columns and 32 rows.
+drawer, the chat's id for a bot's terminal chat. A bot's program is started by a window at the
+window's size, or by main with no window at 120 columns and 32 rows.
 
 - **Viewers.** A window that creates a session's terminal while it runs becomes one more viewer and
   gets the output so far to replay: at most the last MiB, cut at a line or an escape sequence, after
@@ -292,7 +297,8 @@ window can only name one of the shells found on the computer, or one of the five
 | `focus` | `terminal:focus` | Tells main whether a terminal of the window has the focus, for the keys |
 | `onData`, `onExit` | `terminal:data`, `terminal:exit` | Output and the exit of the terminals this window shows |
 
-`src/main/ipc/terminal.ts` checks every call:
+`src/main/ipc/terminal.ts` checks every call (`focus` goes to `src/main/shortcuts.ts`, which only uses
+it to decide whose keys come first):
 
 - Only the main frame of a window of the app may call. App views, unknown renderers and subframes are
   refused.
@@ -365,18 +371,19 @@ minutes. What a launch writes is under `terminal/` in the app's data folder: fil
 read, removed when the program ends, and the app's extension or plugin for Pi, OpenCode and Cline.
 
 - **A turn** that starts marks the chat as working, whoever started it; its end settles the work the
-  chat was handed and counts as the bot's work for other bots' triggers. Each ended turn is kept in the
-  chat, with a line in the notes every session of the bot shares and, when the bot's memory is on, a
-  line there ([Memory](MEMORY.md)).
+  chat was handed and counts as the bot's work for other bots' triggers. Each ended turn gets a line in
+  the notes every session of the bot shares; one that ended without an error is also kept in the chat
+  and, when the bot's memory is on, gets a line there ([Memory](MEMORY.md)).
 - **A command** that ends is told with its text, its exit code and the last 2,000 characters of its
   output, and starts the tasks of other bots that wait for it ([Background tasks](TASKS.md)).
 - **The program's exit** ends what was still open: work it was handed fails when no reply came.
 
-Main types a message into the program once it is idle: the text as a bracketed paste, then Enter once
-the program shows it. A message or a task goes in as the agent, the bot or the user wrote it, with no
-line of the app's in front; what comes back from work the bot handed on, and what set a task off, are
-told in the app's words. A text the program could read as a command, an option, a file or a subcommand
-has a blank in front that shows nothing (`src/main/terminal/handed.ts`), when it starts the program too.
+Main types a message into the program once it is idle: the text as one paste (bracketed where the
+program takes that, else on one line), then Enter once the program shows it. A message or a task goes in
+as the agent, the bot or the user wrote it, with no line of the app's in front; what comes back from work
+the bot handed on, and what set a task off, are told in the app's words. A text the program could read as
+a command, an option, a file or a subcommand has a blank in front that shows nothing
+(`src/main/terminal/handed.ts`), when it starts the program too.
 Main never types behind what the user has started to write, nor within 30 seconds of their last key:
 after two minutes they are told that "A message waits until what is written in its terminal is sent, or
 cleared with Ctrl+U." A question or permission the program shows is the user's to answer: a program that
@@ -405,9 +412,9 @@ the bot's description, tools and folder, and the chat's model, effort and permis
 starts. So once the bot's description, tools or folder change, an idle program is closed the same way
 even when it was written in, unless a text waits there to be sent or it left something running. After a
 restart the app knows of neither, so there such a program is closed all the same. A tool taken from the
-bot is refused at once in a program that runs on. All of a bot's programs are closed when the bot moves
-to another workspace and when its workspace is sealed or unsealed, and the files a launch wrote are
-removed at the next start when its program ended unheard (`leftover.ts`).
+bot is refused at once in a program that runs on. All of a bot's programs are closed when the bot is
+switched off, when it moves to another workspace and when its workspace is sealed or unsealed, and the
+files a launch wrote are removed at the next start when its program ended unheard (`leftover.ts`).
 
 The main agent can read what a coding agent's terminal shows (`PtyManager.screen`, drawn with 200 lines
 of what scrolled away) and type there for what only a keyboard can do (`bot` action `type`). A text is
@@ -436,10 +443,14 @@ the folder's settings let through asks, reading apart (`src/main/terminal/allowe
 runs no command by itself. Hooks run there also when those settings switch them off, since the app hears
 of the turns only through them.
 
+The bot's prompt names the folders the workspace excludes, whichever program runs. In every mode Claude
+Code's file tools are also kept out of those folders and out of the places where Kucedr and the other
+coding agents keep keys and sign-ins ([Workspaces](WORKSPACES.md)).
+
 The app's bot tools run in a terminal without the program asking, so a call that needs the user's yes is
-refused there: a task for another user's bot, and on a bot on a model the tools set to **Ask first**
-(`src/main/bots/tools/serve.ts`). The agent is told to say in its reply what it wanted to do; in the bot's own
-chat the same call asks.
+refused there: a task for another user's bot, for example, and every tool the bot's editor lists under
+**Ask first** (`src/main/bots/tools/serve.ts`). The agent is told to say in its reply what it wanted to
+do; in the bot's own chat the same call asks.
 
 ## Terminals a bot opens
 
@@ -454,8 +465,10 @@ Its program changes files and runs commands without asking, whatever the bot's p
 column of the table above. For Pi and Cline that means the app's extension does not ask and Cline's
 auto-approve is on.
 
-- A terminal opened from a chat that only plans only reads.
-- At most 4 terminals a bot opened itself work at once, and a bot that works for another bot opens none.
+- A terminal opened from a chat on the same coding agent takes that chat's model and effort; one opened
+  from a chat that only plans only reads.
+- At most 4 terminals a bot opened itself work at once. A bot that works for another bot, or for another
+  user's bot, opens none, and neither does a bot's own terminal chat.
 - Neither a bot nor the main agent can open a terminal on OpenCode 2, or on an OpenCode whose version
   cannot be read: its terminals do not load the app's plugin, so nothing of its turns is heard and the
   bot would wait for good. The user can still start one from the bot's list of chats.
@@ -484,11 +497,11 @@ again at the next start.
   a turn's oldest words go first.
 - **Hooks.** The programs' hooks post to the daemon, on a loopback port it picks, with a token for each
   program.
-- **Without the app.** A permission or a question waits for the next start; a bot set to edit and run
-  commands without asking gets its yes from the daemon, though never an answer to a question. On macOS
-  the computer does not go to sleep on its own while a turn works, or while a bot's program printed
-  within the last minute. The daemon ends a few seconds after nothing runs, nothing is kept and no app
-  is connected.
+- **Without the app.** A permission or a question waits for the next start; a turn of a coding agent set
+  to change files and run commands without asking gets its yes from the daemon, though never an answer
+  to a question. On macOS the computer does not go to sleep on its own while a turn works and does not
+  wait for the user, or while a bot's program at work printed within the last minute. The daemon ends a
+  few seconds after nothing runs, nothing is kept and no app is connected.
 - **Limits.** What it keeps is in memory, so a restart of the computer loses it. Windows has no daemon,
   and an AppImage's turns run in the app, whose files are gone once it closes: there, as after such a
   restart, the bot is told at the next start to go on where it left off, a coding agent with the last
