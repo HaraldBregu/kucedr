@@ -49,7 +49,7 @@ Validated by `pluginManifestSchema` (`src/shared/plugin_manifest.ts`). The objec
 | `minAppVersion` | no | Semver. The plugin fails to load if the app version is lower. |
 | `icon` | no | File name in `assets/`: `png`, `svg`, `jpg`, `jpeg`, or `webp`. Must exist and be ≤ 256 KB. |
 | `iconDark` | no | Same rules; shown in dark mode. |
-| `iconFullBleed` | no | Boolean: meant to let the provider icon fill its avatar with no padding; no screen reads it yet. |
+| `iconFullBleed` | no | Boolean: meant to let the provider icon fill its avatar with no padding; no screen reads it. |
 | `order` | no | Whole number, 0 or more. Rank of the provider on the Providers page of Settings (`/settings/providers`): connected providers come first, then lower numbers first, providers without it last. |
 | `capabilities` | no | One to four of `read`, `write`, `external`, `spend`: what the tools of the plugin's remote MCP servers do. They apply to nothing else in the plugin. See [mcp.md](mcp.md#capabilities). |
 | `retention` | no | Non-empty text on how the provider keeps the data it is sent. |
