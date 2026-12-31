@@ -34,7 +34,7 @@ it says otherwise or gives a later date. Windows and Linux paths are written but
   or DuckDuckGo.
 - **23.9 Autofill list on login fields.** Drawn in a closed shadow root in Kucedr's private script
   world (`autofill.ts`), above everything else on the page; the page cannot read or hide it, and only a
-  real click or key counts, once the list has stood uncovered in one place for about half a second. Each row
+  real click or key counts, once the list has stood uncovered in one place for a moment. Each row
   shows a key icon, the username, its site ("Saved for accounts.example.com" for a related host)
   and dots for the password. The list narrows as the user types in the username field, follows the
   pointer on hover, flips above the field when there is no room below, scrolls when long, closes on
