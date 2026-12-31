@@ -257,8 +257,7 @@ and one set of listeners, `src/main/bots/listeners`, wired for the assistant's t
 Webhooks arrive at a server on `127.0.0.1` only. Its port is derived from the data folder's path, so
 it stays the same between starts unless another program holds it. File changes a task proposes wait
 in `proposals/` until they are accepted or discarded, and the last copy of each watched page is kept
-in `task-pages/`. Tasks run only while the app is open; on macOS and Linux what a bot's task started
-in the agents daemon goes on without it. See [Tasks](TASKS.md).
+in `task-pages/`. Triggers fire only while the app is open. See [Tasks](TASKS.md).
 
 ## Channels
 
