@@ -252,7 +252,8 @@ closes.
 - **Events:** chat list, file tree and browser tab events go only to windows showing that
   workspace. Theme, language, zoom and the model catalog are the same in every window.
 - **Restart:** one window opens, on the workspace used last, or on Personal when that is gone.
-- **Closing a window** cancels the chat runs it started.
+- **Closing a window:** the first window only hides when it is closed, so its work goes on.
+  Closing an additional window cancels the chat runs started in it.
 - **Window storage:** all windows share one `localStorage`. Keys that belong to a workspace carry
   `@<id>` at the end (none for Personal): the open chat, drafts, the terminal layout, the last
   opened file. They are removed when the workspace is deleted.
