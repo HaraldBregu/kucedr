@@ -237,11 +237,12 @@ The page reads again after a chat changes, at most every 10 seconds.
 
 `/settings/privacy`. In this order:
 
-- **App lock** asks for a passphrase of at least four characters when Kucedr opens and after it was
-  idle. While it is on, the panel adds **Unlock with Touch ID** or **Unlock with Windows Hello**
-  where the computer has it, **Lock after** (**Never**, or 1, 5, 15, 30 or 60 minutes),
-  **Passphrase** with **Change**, and **Lock now**. Turning the lock off and choosing a longer delay
-  ask for the current passphrase. The lock is separate from encryption.
+- **App lock** asks for a passphrase of at least four characters when Kucedr opens and after the
+  computer was idle. While it is on, the panel adds **Unlock with Touch ID** or **Unlock with
+  Windows Hello** where the computer has it, **Lock after** (**Never**, or 1, 5, 15, 30 or 60
+  minutes), **Passphrase** with **Change**, and **Lock now**. Turning the lock off and choosing a
+  longer delay ask for the current passphrase. The lock puts a lock screen over the app; it does
+  not encrypt anything.
 - **Encrypt data on this device** encrypts chats, memory, attachments, the profile, and browser
   history, bookmarks, and tabs with a key that the system keychain protects. Exports still give
   readable files.
