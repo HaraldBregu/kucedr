@@ -17,11 +17,12 @@ Using Kucedr with models that run on the user's own machine, with nothing sent t
   repo ([Fixes from the code audit](FIXES.md#reliability-and-correctness)). On 2026-12-03 the
   Ollama plugin was in `resources/plugins` again, and the manifest field of 15.6 was added there;
   since 2026-12-05 it comes from the catalogue only, whose copy has the field too.
-- Downloading models from inside the app is designed in [Plugin system](../PLUGIN_SYSTEM.md) and
-  not built.
+- Downloading models from inside the app is designed in the plugin system plan (15.2) and not
+  built.
 - Knowledge search needs an embedding model. The pipeline accepts a local, keyless one, but none is
   offered: the catalogue's embedding models are Google's, Mistral's and OpenAI's, and models discovered from a local
-  server are listed as text models only (checked 2026-11-28).
+  server are listed as text models only (checked 2026-11-28; still so 2026-12-31, read in code:
+  the Ollama plugin declares chat models only).
 - Home says when the machine is offline (15.4).
 - A real Ollama run (2026-11-27, `qwen3:latest`, a browser and capture task) failed: every model
   call used 4,098 input tokens, Ollama's default context, so the prompt was cut and the model never
