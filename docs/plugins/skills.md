@@ -14,7 +14,7 @@ Each folder goes through `validateSkill()`; invalid skills become `error` diagno
 
 A `harnesses` list in the frontmatter limits where a skill loads: `all`, `kucedr`, or a coding agent's id. Without it the skill loads everywhere.
 
-`list()` (`skills_list.ts`) is the Settings → Skills listing: the skills above plus the invalid ones with their errors, sorted by name, plugin skills tagged with `plugin`. `resolveSkillFolder(id)` finds a skill's folder in that list.
+`list()` (`skills_list.ts`) is the **Settings › Skills** listing: the skills above plus the invalid ones with their errors, sorted by name, plugin skills tagged with `plugin`. `resolveSkillFolder(id)` finds a skill's folder in that list.
 
 ## Read-only
 
