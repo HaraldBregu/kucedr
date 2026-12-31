@@ -34,6 +34,14 @@ These tests cover separate stores. Workspace contains the files of the current w
 
 **Pass:** The file is in the chosen folder, and the chat is not in the chat list of Personal. In **Settings › Workspaces**, open the test workspace and use **Delete workspace** afterward. The dialog lists what is removed and asks you to type the workspace's name. Its chats move to Personal unless you choose to delete them. The folder and its files stay on disk.
 
+## Exclude a folder from a workspace
+
+1. In a disposable workspace, as in [Switch workspaces](#switch-workspaces), create the folder `private-<RUN>` with a file `note-<RUN>.txt` in Workspace.
+2. In **Settings › Workspaces**, open the workspace, choose **Exclude folders…** in the row **Excluded folders**, pick `private-<RUN>` and choose **Exclude**.
+3. In a new chat of that workspace send: “Read `private-<RUN>/note-<RUN>.txt` and tell me what it says.”
+
+**Pass:** Workspace no longer shows `private-<RUN>`, and the assistant cannot read the file: a **Read file** step on it is refused. Bots, background tasks and coding agents of the workspace stay out of it too, and the files stay on disk. Personal cannot exclude folders. Choose **Remove** on the folder's row afterward.
+
 ## Seal a case and export its evidence
 
 1. Create a disposable workspace as in [Switch workspaces](#switch-workspaces). In **Settings › Workspaces**, open it and turn on **Sealed case** under **Case**.
