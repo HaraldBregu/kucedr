@@ -98,7 +98,7 @@ Some providers route the requests of one conversation to the same cache when eac
 
 ## Cache fields of a model manifest
 
-Nothing in `src` names a provider. What a model is sent comes from the optional `cache` block in its metadata (`ModelCache` in `src/shared/model_types.ts`), which a provider plugin sets in its manifest.
+Nothing in `src` names a provider for caching. What a model is sent comes from the optional `cache` block in its metadata (`ModelCache` in `src/shared/model_types.ts`), which a provider plugin sets in its manifest.
 
 | Field | Type | Effect |
 | --- | --- | --- |
