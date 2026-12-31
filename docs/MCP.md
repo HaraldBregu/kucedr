@@ -355,7 +355,7 @@ The page is linked from **Settings › Chat**. It reads and writes the grants of
 ### Other places
 
 - A plugin's page under **Settings › Plugins** lists its servers in two groups: **Remote MCP servers**, whose rows open a page with the service's details, and **MCP servers**, whose rows open the server's page here.
-- The Providers page (`/settings/providers`, found through the settings search) has a section **Default MCP** with one card per offered service. Its pencil opens the server's page.
+- The Providers page (`/settings/providers`, found through the settings search) has a section **Default MCP** with one card for each remote service that plugins or your own provider manifests offer, added or not. Its pencil opens the server's page.
 
 ## Implementation reference
 
