@@ -618,10 +618,11 @@ The sidebar footer also opens the channels in a window of their own. See
 
 ### Plugins
 
-`/settings/plugins`. One list shows the installed plugins and the catalog, with **Search plugin** and
-category filters, **Built-in** and **Downloaded** first. An installed plugin has **Update** when the
-catalog has it, and a menu with **Disable** or **Enable** and **Uninstall**. A plugin of the catalog
-has **Install**. Built-in plugins cannot be uninstalled, and the core plugin is always on.
+`/settings/plugins`. One list shows the installed plugins and the catalog, with **Search plugin**
+and category filters, **Built-in** and **Downloaded** first. An installed plugin has **Update**
+when the catalog has a newer version, and a menu with **Disable** or **Enable** and **Uninstall**.
+A plugin of the catalog has **Install**. Built-in plugins cannot be uninstalled, and the core
+plugin is always on.
 
 - An installed plugin's page shows its ID, author, source, status and version, has **Enable** or
   **Disable**, **Uninstall**, and **Open folder**, then **Configuration** (an API key, or a sign-in)
