@@ -67,7 +67,15 @@ Use disposable data. File writes and commands can request permission outside the
 2. Open a bot. In the bot sidebar choose **New Chat**, the plus button above its chats, and pick that agent under **Harness**.
 3. Send: “Reply with `KUCEDR-<RUN>` and the path of the folder you work in. Change nothing.”
 
-**Pass:** The coding agent answers with the marker and a path: the bot's folder, or the workspace files when the bot has none. Under the prompt the agent's switches appear, **Auto** among them. Leave **Auto** off; the permissions from **Settings › Coding** then apply. With no coding agent signed in, the plus button offers no choice and starts a chat on the bot's model. Mark the scenario **blocked** when you have no account for any coding agent.
+**Pass:** The coding agent answers with the marker and a path: the bot's folder, or the workspace files when the bot has none. Under the prompt the agent's switches appear, **Auto** among them. **Auto** starts as the agent's **Full access** setting in **Settings › Coding**; while it is off, the agent asks before it changes files or runs commands. With no coding agent signed in, the plus button offers no choice and starts a chat on the bot's model. Mark the scenario **blocked** when you have no account for any coding agent.
+
+## Answer a main chat with a coding agent
+
+1. Sign in to a coding agent in **Settings › Coding**, as in the scenario before.
+2. In a new main chat, open the model list under the prompt and pick **Default** of that agent under **Harness**.
+3. Send: “Reply with `KUCEDR-<RUN>` and the path of the folder you work in. Change nothing.”
+
+**Pass:** The model button shows the agent's name with **Default**, and the agent answers with the marker and the path of the workspace files. New main chats start on the same agent until you pick a model again. A main chat shows no switches under the prompt: the agent asks or acts as **Full access** in **Settings › Coding** says. In a sealed case, an anonymous chat and a chat from a chat app the list offers no coding agent. Pick a model again afterward.
 
 ## Open a terminal as a bot
 
