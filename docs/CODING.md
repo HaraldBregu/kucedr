@@ -101,9 +101,8 @@ A coding agent cannot answer in:
 - A sealed case: the assistant's chats there run on a model, a channel's coding agent is not used, and a task with a harness is refused ("Background tasks of a sealed case run on a model, so that the case log names what they do."). Bots of a sealed case can still run on one, see [WORKSPACES.md](WORKSPACES.md).
 - A task another user's bot hands over through the bot network: it stays on the bot's model.
 - Subagents and voice sessions.
-- Any place while Privacy Mode is on: "This feature is unavailable while Privacy Mode is on." See [PRIVACY.md](PRIVACY.md).
 
-Runs on coding agents have run places of their own, beside those of runs on models: 3 for the assistant's chats, 8 for bots, and 3 for background tasks. A run that waits for the user holds none.
+Runs on coding agents are counted apart from runs on models: the assistant runs 3 at once, the bots 8, and 3 background tasks run on coding agents at once. A run that waits for the user is not counted.
 
 ## Switches under the prompt
 
