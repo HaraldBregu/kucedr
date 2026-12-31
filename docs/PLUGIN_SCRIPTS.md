@@ -69,7 +69,7 @@ The other actions of the `application` tool are in [Tools](TOOLS.md).
 
 ### The card in the reply
 
-A `script_run` call shows in the reply as a card with the view instead of a tool row. While the call runs, the card is a placeholder. A call that failed, and a call whose script no longer exists (its plugin was disabled or removed), show as an ordinary tool row instead.
+A `script_run` call shows in the reply as a card with the view instead of a tool row. While the call runs, the card is a placeholder. A call that failed, and a call whose script no longer exists (its plugin was disabled or removed), show as an ordinary tool row instead. When drawing the view again fails, the card shows the script's error text in its place.
 
 The view is drawn in the current theme and drawn again when the theme changes. A view loads only when it comes near the visible part of the chat, so a long chat with many charts does not draw them all at once.
 
