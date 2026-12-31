@@ -227,7 +227,7 @@ The repository may be one an agent made or changed, so git runs nothing the repo
 
 - No hooks, no file monitor, no automatic upkeep and no recursion into submodules.
 - None of the filters the repository itself defines. Such a repository cannot be switched, added to, pulled or given a worktree here: "This repository changes its files with filters of its own, such as git-crypt, which Kucedr does not run. Do this in a terminal." The user's own filters, such as Git LFS, stay.
-- No settings the repository loads only under a condition, such as on one branch.
+- A repository whose own settings load more settings only under a condition, such as on one branch, is refused in the same places.
 - No program the repository itself sets for reaching a remote or for signing, such as an SSH command, a credential helper or a signing program. Commit, fetch, pull and push are refused then, and the message names the setting.
 - No network unless the user pressed **Fetch**, **Pull** or **Push**, and then only over `https`, `http` and `ssh`.
 - No question in a terminal: a password git would ask for must come from the user's credential helper or SSH agent.
