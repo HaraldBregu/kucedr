@@ -1,6 +1,8 @@
 # Audit fixes, December 2026
 
 > **2026-12-23:** computer use has been removed from Kucedr since ([why](roadmap/COMPUTER.md)). What this page says about computer use and its desktop driver is history.
+>
+> **2026-12-31:** the rows are as written on 22 and 23 December 2026, and the data-security section as written on 30 December. Two more rows have been overtaken since. A background task is no longer paused after three queue items set aside in a row (`fd67ed168c`): failures are only counted, and only a bot's task stops starting by itself after three failed runs. Bots have had no type since 2026-12-28, so the "terminal bot" row (`03fddbc2aa`) now applies to the open terminals of any bot.
 
 What a review of the whole application found on 22 and 23 December 2026, and what was changed. It
 covered every module: security, privacy, stored data, errors, races and the interface. The starting
