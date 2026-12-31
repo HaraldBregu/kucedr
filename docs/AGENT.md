@@ -93,9 +93,9 @@ Events go to the window that sent the run. `agent:send` also resolves with the f
 
 When the model asks for several tools in one reply, `runToolCalls` takes them in the order asked. Calls next to each other whose tools are marked read-only run at the same time, and their events are interleaved. Everything else runs one after another. `ask`, `subagent`, `skill` and `tool_search` always run alone, even when read-only.
 
-- Calls that touch the same file, folder or site wait for each other through a keyed lock, also across chats and across the two engines.
+- Calls that touch the same file or folder wait for each other through a keyed lock, also across chats and across the two engines.
 - The batch stops on Stop and on an MCP authorization that is needed. After a workspace switch the remaining calls of the turn are skipped with "Not run: it came after the workspace switch. Call it again where it belongs if it is still needed.".
-- Every call passes the same pipeline in `src/main/agent/runner/run_tool_call.ts`: budget, existence, valid input, permission, `PRE_TOOL_USE` hooks, lock, the tool's own time limit, run, output limit, `POST_TOOL_USE` hooks. The tools and their limits are in [TOOLS.md](TOOLS.md), approvals and folder rules in [PERMISSIONS.md](PERMISSIONS.md).
+- Every call passes the same pipeline in `src/main/agent/runner/run_tool_call.ts`: existence, valid input, permission, budget, `PRE_TOOL_USE` hooks, lock, the tool's own time limit, run, output limit, `POST_TOOL_USE` hooks. The tools and their limits are in [TOOLS.md](TOOLS.md), approvals and folder rules in [PERMISSIONS.md](PERMISSIONS.md).
 
 A run can wait for the user in four ways. While it waits it holds no place in the queue and its time limit is switched off.
 
