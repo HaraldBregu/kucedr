@@ -105,7 +105,7 @@ The card works only in a run that a window is following. A background run, such 
 
 A saved server is matched to a plugin's service by its address (same origin and path), not by its id. The match switches on what the plugin declares:
 
-- **The plugin's own OAuth client.** The client ID and secret come from the plugin's settings under **Settings › Plugins**. The form hides **Advanced** and saves no token or client of its own. Missing values stop the sign-in with "Set … in the … plugin settings before connecting this MCP server." The Google and Microsoft plugins work this way.
+- **The plugin's own OAuth client.** The client ID and secret come from the plugin's settings under **Settings › Plugins**. The form hides **Advanced** and saves no token or client of its own. Missing values stop the sign-in with "Set … in the … plugin settings before connecting this MCP server."
 - **A token or your own client is required.** The form shows the field **GitHub personal access token** and the button **Create GitHub token**; the labels name GitHub for every service of this kind. **Connect with OAuth** appears only after a client ID is typed under **Advanced**. Without a token or a client, connecting fails with "… remote MCP requires a personal access token. … does not support dynamic client registration."
 - **An API key.** No OAuth is offered and the form has no **Authentication** row. The key goes into the fields the plugin declares.
 - **No sign-in.**
