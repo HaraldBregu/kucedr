@@ -94,7 +94,7 @@ Escape closes it. Its groups, in order:
 | **Tasks** | `/task_list`, `/create_task`, and `/delete_task`, which become a sentence for the agent when they are sent. Not with a coding agent. |
 | **Apps** | The installed apps, **Browser**, and **Terminal**. |
 | **Settings** | The pages `/settings/general`, `/settings/cloud`, `/settings/models`, and `/settings/plugins`; on macOS also **Sidebar translucency**. |
-| **Theme** | **Default** and the themes of the enabled plugins. Moving over a theme previews it. |
+| **Theme** | **Default** and the themes of the enabled plugins. Moving to a theme with the arrow keys previews it. |
 | **Files** | **Upload files**. For a model that takes no files it is disabled and reads **This model doesn't accept files.** |
 
 ### Mentions
