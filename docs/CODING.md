@@ -25,7 +25,9 @@ The five agents are fixed in the app; a plugin cannot add one. The interface lis
 
 ## Settings › Coding
 
-`/settings/coding` lists the five agents under **Agents**. A row shows the agent's name with its version, its state (**Checking…**, **Signed in**, **Signed in to** with the account names, or **Not signed in**) and a button: **Sign in**, **Add account** or **Sign out**. A click on the row opens the agent's page, `/settings/coding/<id>`, with the sections **Account**, **Model** and **Approvals**. The section **Approvals** of the list page has one row, **Ask before acting**. It explains the rule and changes nothing; the switch is on each agent's page.
+`/settings/coding` lists the five agents under **Agents**. A row shows the agent's name with its version, its state (**Checking…**, **Signed in**, **Signed in to** with the account names, **Not signed in**, or the error of the check) and a button: **Sign in**, **Add account** or **Sign out**. A click on the row opens the agent's page, `/settings/coding/<id>`, with the sections **Account**, **Model** and **Approvals**. The section **Approvals** of the list page has one row, **Ask before acting**. It explains the rule and changes nothing; the switch is on each agent's page.
+
+The first-run setup shows the same rows under **Coding agents for bots** ([ui/START.md](ui/START.md)). There a row asks its agent only after **Check**: "Checking starts … to see whether you are signed in."
 
 ### Finding an agent
 
@@ -37,7 +39,7 @@ The five agents are fixed in the app; a plugin cannot add one. The interface lis
 | Pi | Nothing. It is built in (`@earendil-works/pi-coding-agent`) | The built-in package's |
 | Cline | Nothing. It is built in (`@cline/sdk`) | The built-in package's |
 
-Kucedr looks for a program on the `PATH`, then in `~/.local/bin`, `~/.claude/local`, `/opt/homebrew/bin`, `/usr/local/bin`, `~/.bun/bin`, `~/.volta/bin`, `~/.npm-global/bin` and the Node versions of nvm, newest first. The version check gets 5 seconds. All five rows are always listed; a missing program shows only when the agent is used: "The Codex program is not installed. Install it, then try again." With OpenCode 2 installed the agent refuses to start and asks for version 1.
+Kucedr looks for a program on the `PATH`, then in `~/.local/bin`, `~/.claude/local`, `/opt/homebrew/bin`, `/usr/local/bin`, `~/.bun/bin`, `~/.volta/bin`, `~/.npm-global/bin` and the Node versions of nvm, newest first. The version check gets 5 seconds. All five rows are always listed. Opening the page starts each agent once to check its sign-in, so a missing program shows in its row: "The codex program is not installed. Install it, then try again." With OpenCode 2 installed the agent refuses to start and asks for version 1.
 
 ### Sign-in
 
@@ -51,19 +53,19 @@ Kucedr looks for a program on the `PATH`, then in `~/.local/bin`, `~/.claude/loc
 | Pi | A subscription account or a provider's API key | `~/.kucedr/coder/pi/agent/auth.json` |
 | Cline | A Cline account, a ChatGPT subscription or Oracle Code Assist. No API key | `~/.kucedr/coder/cline` |
 
-When an agent asks for an API key, the dialog offers the keys saved under **Settings › Providers** that fit the agent ("Use a key saved in Settings > Providers:"), or a typed one ("Or enter a key:"). Claude Code is offered Anthropic keys and Codex OpenAI keys. A sign-in that is not finished within 10 minutes is dropped. An agent that can hold several accounts shows **Add account** once one is signed in, and each account has its own **Sign out** on the agent's page.
+When an agent asks for an API key, the dialog offers the keys saved under **Settings › Providers** ("Use a key saved in Settings > Providers:"), or a typed one ("Or enter a key:"). Claude Code is offered only Anthropic keys and Codex only OpenAI keys; Pi and OpenCode are offered every saved key, those of the chosen provider first. A sign-in that is not finished within 10 minutes is dropped. Codex, OpenCode, Pi and Cline list the accounts they are signed in with: once one is, the row shows **Add account**, and the agent's page has a **Sign out** for each account. Claude Code shows **Sign out**.
 
-A key that Kucedr keeps itself is stored in `~/.kucedr/coder/credentials.json`, encrypted through the system's key store, in a file only the user's account can read. On Linux this needs a keyring: without one Kucedr refuses with "Enable a system keyring before saving API keys." While an agent works, the variables `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` and `CLAUDE_CODE_OAUTH_TOKEN` of the user's shell are taken out of Claude Code's environment, so it uses only the sign-in made here.
+Claude Code's API key is the one key Kucedr keeps itself, in `~/.kucedr/coder/credentials.json`, encrypted through the system's key store, in a file only the user's account can read. The other agents keep their keys in the sign-in files of the table above. On Linux saving that key needs a keyring: without one Kucedr refuses with "Enable a system keyring before saving API keys." While Claude Code works, the variables `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` and `CLAUDE_CODE_OAUTH_TOKEN` of the user's shell are taken out of its environment, so it uses only the sign-in made here, and the commands it runs are not given the key.
 
 Each agent signs in with its own account. Its prompts and the files it reads go to its provider as they are, and the provider bills the account.
 
 ### Model and effort
 
-**Model for** the agent sets the model of new sessions; the list comes from the agent once it is signed in ("Sign in to choose one of its models."). **Effort** sets how long the agent thinks by default: **Off**, **Minimal**, **Low**, **Medium**, **High**, **Extra high** or **Max**. The default is **Medium**. An agent that lacks a level takes the nearest one it has; Claude Code runs **Off** and **Minimal** as low. A chat, a task or a channel can pick another model and effort for itself.
+**Model for** the agent sets the model of new sessions; the list comes from the agent once it is signed in ("Sign in to choose one of its models."). **Effort** sets how long the agent thinks by default: **Off**, **Minimal**, **Low**, **Medium**, **High**, **Extra high** or **Max**. The default is **Medium**. An agent that lacks a level takes the nearest one it has; Claude Code runs **Off** and **Minimal** as low. A chat, a task or a channel can pick another model and effort for itself; one on **Default**, or without an effort of its own, takes these settings again at each turn.
 
 ### Approval
 
-**Full access** on the agent's page is off by default. Off, the agent asks before it runs a command or changes a file. On, "This agent changes files, runs commands and uses the network without asking, outside the project folder too. Applies to new sessions." The setting is the agent's own default. A bot's chat, a task and a channel can set their own, see [Switches under the prompt](#switches-under-the-prompt) and [Where a coding agent can answer](#where-a-coding-agent-can-answer).
+**Full access** on the agent's page is off by default. Off, the agent asks before it runs a command or changes a file. On, "This agent changes files, runs commands and uses the network without asking, outside the project folder too. Applies to new sessions." The setting is the agent's own default, read again at each turn of a chat that has no approval pick of its own. A bot's chat, a task and a channel can set their own, see [Switches under the prompt](#switches-under-the-prompt) and [Where a coding agent can answer](#where-a-coding-agent-can-answer).
 
 ## How each agent is run
 
@@ -76,8 +78,8 @@ Every turn runs in a process of its own, named `Kucedr` and the agent's name. On
 | Files from the chat | Images, PDFs | Images | Images | Images | Images |
 | Usage figure | Tokens and its cost estimate | Tokens | Tokens and its cost figure | Tokens and its cost estimate | Tokens and its cost figure |
 
-- **Claude Code** gets Claude Code's own system prompt, then the text of every `CLAUDE.md` and `.claude/CLAUDE.md` from the working folder up to the home folder, then Kucedr's instructions. No settings file of the user or of the folder is loaded, so hooks and permission settings found there do not apply. Its tools are Read, Grep, Glob, Skill, Agent, AskUserQuestion, Bash, Edit, NotebookEdit, the task tools, WebFetch, WebSearch and Write. A skill cannot run shell commands while it loads.
-- **Codex** runs with analytics, feedback and its update check off. Kucedr gives it a permission profile named `kucedr` that builds on Codex's read-only profile in **Plan** and on its workspace profile otherwise, and that denies Kucedr's key stores, the excluded folders and Codex's own sign-in file. With full access Codex runs without its sandbox and without asking. The folders from the repository's root down to the working folder are marked as not trusted, and `AGENTS.override.md` or `AGENTS.md` is read as text, up to 32 KiB. `/goal <objective>` sets a goal that Codex keeps working on, `/goal pause`, `/goal resume` and `/goal clear` change it, and `/goal` alone tells it. Stopping a turn clears the goal.
+- **Claude Code** gets Claude Code's own system prompt, then the text of every `CLAUDE.md` and `.claude/CLAUDE.md` from the working folder up to the home folder, the home folder itself left out, then Kucedr's instructions. No settings file of the user or of the folder is loaded, so hooks and permission settings found there do not apply. Its tools are Read, Grep, Glob, Skill, Agent, AskUserQuestion, Bash, Edit, NotebookEdit, the task tools, WebFetch, WebSearch and Write. A skill cannot run shell commands while it loads.
+- **Codex** runs with analytics, feedback and its update check off. Kucedr gives it a permission profile named `kucedr` that builds on Codex's read-only profile in **Plan** and on its workspace profile otherwise, and that denies Kucedr's key stores, the excluded folders and Codex's own sign-in file. With full access Codex runs without its sandbox, so without that profile, and without asking. The folders from the repository's root down to the working folder are marked as not trusted, and `AGENTS.override.md` or `AGENTS.md` is read as text, up to 32 KiB. `/goal <objective>` sets a goal that Codex keeps working on, `/goal pause`, `/goal resume` and `/goal clear` change it, and `/goal` alone tells it. Stopping a turn clears the goal.
 - **OpenCode** is started as a local server on `127.0.0.1` with a random password and with the project's own OpenCode settings off. It must start within 30 seconds. Models are named `provider/model`, and deprecated ones are left out. It refuses to work in a folder that holds an OpenCode plugin unless full access is on and **Plan** is off, because OpenCode would run that plugin without asking. A turn that waits on a usage limit for more than 5 minutes fails.
 - **Pi** treats the folder as not trusted: no extension, prompt template or theme of the folder or of the user is loaded, and of skills only Kucedr's. `/compact [what to keep]` summarizes the conversation, `/export [html|jsonl]` writes `pi-session-<id>.html` or `.jsonl` into the working folder, `/fork [message number]` goes back to before a message, `/tree [branch number]` lists or switches the session's branches, and `/share` uploads the session as a secret GitHub gist through `gh` after an approval.
 - **Cline** has its command, editor and patch tools, without its web fetch and question tools. It gives up after 6 mistakes in a row unless the chat sets another number. With **Worktree** on it works in a detached git worktree under `~/.kucedr/coder/cline/worktrees/<session>`: this needs a git repository, is refused when git ignores the working folder, and the worktree is removed with the session unless it holds uncommitted changes or commits on no branch.
@@ -130,7 +132,7 @@ The `bot` tool can set approval, plan, fast, ultra, worktree and retries (1 to 5
 - The groups **Skills** and **Tasks** of the slash menu. The menu shows a group named after the agent instead, with `/clear` (**Start over with an empty context**) and the agent's own commands.
 - The 11-minute limit of a run on a model. A turn of a coding agent has no time limit.
 - Token and cost ceilings of background tasks: "Token and cost ceilings are not available on a coding agent: it works under its own account and does not report what a run costs."
-- PDF attachments, except on Claude Code. Images go to every agent, and text files become part of the message.
+- PDF attachments, except on Claude Code. Images (JPEG, PNG, WebP or GIF, up to 5 MB each) go to every agent, PDFs up to 32 MB to Claude Code, and text files become part of the message.
 
 ## The tools Kucedr serves
 
@@ -142,7 +144,7 @@ The agent reaches Kucedr's tools as the tools of an MCP server named `kucedr`. A
 | A bot's chat | The bot's own bot tools (the other bots, terminals of its own, whoever handed it the task, its tasks, `notify`, the board) and `channels`, without the ones not picked for the bot. See [BOTS.md](BOTS.md) |
 | A background task of the assistant | None |
 
-A call from a main chat runs as it does for a model: under the rules of **Settings › Chat › Tools**, shown in the chat, and asking there when the rule says so ([TOOLS.md](TOOLS.md)). In a chat from a chat app nobody is at a window, so these tools run without asking, as they do on a model there. A bot's coding agent cannot use a tool that needs the user's yes: the call is refused and says so. While Kucedr is closed and a turn goes on in the daemon, a call answers "Kucedr is closed, so this tool cannot be used now."
+A call from a main chat runs as it does for a model: under the rules of **Settings › Chat › Tools**, shown in the chat, and asking there when the rule says so ([TOOLS.md](TOOLS.md)). In a chat from a chat app nobody is at a window, so these tools run without asking, as they do on a model there. A bot's coding agent cannot use a tool that needs the user's yes: the call is refused and says so. While Kucedr is closed and a turn goes on in the daemon, a call from Claude Code, Pi or Cline answers "Kucedr is closed, so this tool cannot be used now."
 
 ## Approvals, permissions and excluded folders
 
@@ -150,9 +152,9 @@ The folder rules of [PERMISSIONS.md](PERMISSIONS.md) are made for Kucedr's own t
 
 - **Asking.** Without full access, Claude Code, Pi and Cline ask before every tool call of their own that is not a read; OpenCode asks through its permission rules; Codex works inside its sandbox and asks when it needs more. With full access every request is answered yes at once, except a question that needs a typed answer.
 - **Where a request shows.** When the user sent the turn from a window, the request is a card in the chat: an approval is declined after 2 minutes without an answer, a question after 10 minutes. When another bot or the main agent handed the work over, the request goes to that one, which answers it or passes it to the user. With nobody to ask, as in a background task, the request waits under **Activity** with **Allow** and **Deny**, a system notification names the agent when no window has the focus, and a question that needs a typed answer is declined. A request for a secret is never shown in a chat.
-- **Kucedr's own keys.** Kucedr's key stores, the homes of the other agents and the sign-in files of Codex and OpenCode are closed to an agent's file tools.
-- **Excluded folders.** The agent is told to stay out of the folders a workspace excludes. Kucedr refuses each file tool call of the agent that names a path there, and adds deny rules through the agent's own controls where it has them: Claude Code's permission rules, Codex's permission profile and OpenCode's permission rules. A command the agent runs is held back only by that agent's own sandbox or rules. [WORKSPACES.md](WORKSPACES.md) describes excluded folders.
-- **The working folder.** A main chat works in the workspace's files folder, a bot's chat in the bot's folder, and a chat with a worktree in that worktree. The folder cannot be the disk root, the home folder or a folder above it.
+- **Kucedr's own keys.** Kucedr's key stores, the homes of the other agents and the sign-in files of Codex and OpenCode are closed to the file tools of Claude Code, OpenCode, Pi and Cline, and to Codex through its permission profile.
+- **Excluded folders.** The agent is told to stay out of the folders a workspace excludes. Kucedr refuses each file tool call of Claude Code, OpenCode, Pi and Cline that names a path there, and adds deny rules through the agent's own controls: Claude Code's permission rules, Codex's permission profile (without full access) and OpenCode's permission rules. A command the agent runs is held back only by that agent's own sandbox or rules. [WORKSPACES.md](WORKSPACES.md) describes excluded folders.
+- **The working folder.** A main chat works in the workspace's files folder, a bot's chat in the bot's folder (the workspace's files for a bot without one), and a chat with a worktree in that worktree. The folder cannot be the disk root, the home folder or a folder above it.
 - **Propose changes.** A task with **Propose changes** works on a copy of the folder, but "A harness that may edit without asking is not kept to the copy."
 
 ## Sessions
@@ -174,15 +176,13 @@ The folder rules of [PERMISSIONS.md](PERMISSIONS.md) are made for Kucedr's own t
 - Requests for permission are at the top of the list.
 - The list keeps the last 12,000 characters of text and the last 50 events of a session, and redraws streamed output at most every 5 seconds.
 
-The state **Queued**, the line "Waits for", **Continue** and **Open chat** exist in the interface, but no session started now reaches them.
-
 The usage reads "… tokens, billed externally", or "… tokens, about … by its own estimate, billed externally" when the agent reports a cost. The tokens are input plus output; the cost is in US dollars with at most 4 decimals. Codex reports no cost. These figures come from the agent, are billed to its account, and are not part of Kucedr's own usage and cost figures.
 
 ## The program in a bot's terminal
 
 A bot's **Start terminal** menu offers **Terminal**, a plain shell, and under **Harness** the coding programs found on the computer, or **No coding agent is installed**. The main agent can start one with the `bot` tool by naming a `harness` with `terminal: true`, and a bot can open terminals itself with `terminal_open`. [BOTS.md](BOTS.md) covers terminal chats and [TERMINAL.md](TERMINAL.md) the terminal.
 
-The program is the user's own installation with the user's own sign-in. Kucedr starts it in the bot's folder and passes the bot's role, memory and notes folder as its instructions, the Kucedr tools as an MCP server named `kucedr`, and the chat's picks:
+The program is the user's own installation with the user's own sign-in. Kucedr starts it in the bot's folder (the workspace's files for a bot without one) and passes the bot's role, memory and notes folder as its instructions, the Kucedr tools as an MCP server named `kucedr`, and what whoever started the chat picked for it, such as a model or whether it asks first:
 
 | Program | Asks first | Without asking | Plan |
 | --- | --- | --- | --- |
@@ -194,7 +194,7 @@ The program is the user's own installation with the user's own sign-in. Kucedr s
 
 - A terminal the user starts asks first. One a bot opens by itself never asks, and only reads when the chat it came from had **Plan** on. A bot holds at most 4 terminals of its own at work, and the app at most 32 terminals in all.
 - **Fast** and **Worktree** do not exist in a terminal, and **Ultra** only for Claude Code.
-- A call of a Kucedr tool may take up to 10 minutes.
+- In Claude Code, OpenCode and Cline a call of a Kucedr tool may take up to 10 minutes.
 - Cline is started with its self-update off.
 - Kucedr cannot follow the turns of OpenCode 2. The user can open it in a terminal, but work handed to a bot there is refused.
 
@@ -219,7 +219,7 @@ The popover shows the repository's name, the branch and what it follows, the las
 
 A new worktree is made beside the repository's first checkout, in `<checkout>-worktrees/<branch>`, and the chat works at the same place inside it as before. A worktree is refused when the workspace excludes a folder of the repository, because the worktree would show that folder again, and when its folder would be the home folder or one above it, would hold Kucedr's data, would overlap another workspace or is reached through a link. The worktrees of chats not sent yet are remembered for the next start, the last 50.
 
-Fetch, pull and push use the remote the branch follows, else `origin`, else the first. They and the pull request line are off in a sealed case: "This workspace does not go online, so it cannot pull or push."
+Fetch, pull and push use the remote the branch follows, else `origin`, else the first. In a sealed case the three buttons and the pull request line are not shown, because such a workspace does not go online.
 
 ### Safety rules git runs under
 
@@ -246,7 +246,7 @@ The repository may be one an agent made or changed, so git runs nothing the repo
 | Pi | No extensions, prompt templates or themes. `/share` needs the `gh` program and an approval |
 | Cline | Sign-in with an account only. No slash commands of its own |
 | Windows | No agents daemon: turns and terminals run in the app and end with it. Only a program installed as an `.exe` is found, not one installed with npm |
-| Linux | Saving a key needs a system keyring. In an AppImage build, turns of coding agents run in the app and end with it |
+| Linux | Saving Claude Code's API key needs a system keyring. In an AppImage build, turns of coding agents run in the app and end with it |
 | Any system | A turn held by the daemon does not survive a restart of the computer |
 
 Plans for coding agents are in [roadmap/CODING.md](roadmap/CODING.md).
@@ -264,6 +264,7 @@ Plans for coding agents are in [roadmap/CODING.md](roadmap/CODING.md).
 | `src/main/coding/skills/` | Skills given to an agent |
 | `src/main/agent/runner/coding.ts`, `src/main/agent/runner/interaction.ts` | A chat's run on a coding agent, approvals and questions in the chat |
 | `src/main/agent/coded.ts`, `src/main/agent/agent.ts` | The main chat, tasks and channels on a coding agent |
+| `src/main/agent/attachments/harness.ts` | The files a chat on a coding agent takes |
 | `src/main/agent/runner/serve.ts` | Kucedr's tools as an MCP server |
 | `src/main/bots/harness.ts`, `src/main/bots/tools/` | Bots on a coding agent, the `bot` tool's `harness` |
 | `src/main/terminal/bot.ts`, `src/main/bots/engines/terminal.ts` | A coding program in a bot's terminal |
