@@ -9,7 +9,8 @@ Part of the [Roadmap](README.md). Status: 19.1 and 19.2 built (checked 2026-11-2
 - Realtime voice (`src/main/models/adapters/realtime_voice`) in a panel on the home page
   (`src/renderer/src/pages/home/Voice.tsx`; a window of its own until 2026-12-14), dictation and read-aloud.
 - Dictation and the voice panel show mute and elapsed time (19.1); the statement in this list on
-  2026-11-19 that they were not shown came from out-of-date docs.
+  2026-11-19 that they were not shown came from out-of-date docs. 2026-12-31, read in code: dictation
+  has no mute button any more.
 - Some realtime models return no transcript of what the user said; those that do show it (19.2).
 - Voice asks before any tool that changes, runs or sends something ([Security audit](../SECURITY_AUDIT.md)
   #7, built 2026-12-09, see 19.3).
