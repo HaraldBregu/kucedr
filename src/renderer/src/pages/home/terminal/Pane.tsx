@@ -131,6 +131,7 @@ export function Pane({
 				<div ref={host} className="h-full" />
 				{live && (!program || live.shell) && <Blocks live={live} />}
 				{live?.find.open && <Find live={live} />}
+				<Dictate speech={speech} hover={several} />
 			</div>
 			{(paused || exited) && (
 				<div className="flex items-center gap-3 border-t px-4 py-1.5 text-xs text-muted-foreground">
@@ -140,7 +141,6 @@ export function Pane({
 					</Button>
 				</div>
 			)}
-			<Dictate speech={speech} />
 		</div>
 	);
 }
