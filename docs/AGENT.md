@@ -27,6 +27,8 @@ The words used here: a **chat** is a stored conversation, a **run** is the work 
 
 A main chat sent from a window with no usable provider or model fails at step 4 with "The model provider "…" is not installed or has no API key. Choose another model." or "Agent requires a configured provider and model.".
 
+**Attachments.** At step 4 the files of the message are checked against what the model takes. Images (JPEG, PNG, WebP, GIF) and PDFs are recognised by their first bytes and must match the attachment rules of the model's catalogue entry; text files with a known extension must be valid UTF-8 and go into the message between `--- BEGIN UPLOADED CONTENT ---` and `--- END UPLOADED CONTENT ---`; anything else stops the run with an error. A chat on a coding agent takes text files, images up to 5 MiB and, when the agent reads them, PDFs up to 32 MiB. In a later turn on a model that does not take an earlier attachment, the model gets the placeholder "[Historical attachment unavailable for this model: …]" in its place. The composer side is in [ui/HOME.md](ui/HOME.md).
+
 ## Several chats at once
 
 Each engine has its own queue (`AgentRunScheduler` in `src/main/agent/agent_scheduler.ts`), so the main agent and the bots never take each other's turns. The locks on files and on chats are shared, because both write the same ones.
