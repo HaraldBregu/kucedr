@@ -255,9 +255,11 @@ time.
 A finished reply in a main chat shows the websites it links as a row of cards that scrolls sideways,
 12 at most. A card has the site, the title, a description, and a picture, and a click opens the page
 in the browser of the app. The cards load as they come near the view: a page that a web search or a
-page fetch of the reply found from its own address, any other link from the home page of its site only.
-A sealed workspace loads nothing by itself: there no site is contacted until **Load previews** is
-clicked. Links in code and addresses on this computer or the local network get no card.
+page fetch of this chat found loads from its own address; for any other link only the picture of the
+home page of its site loads, and the card keeps the title and text of the reply. A sealed workspace
+loads nothing by itself: there no site is contacted until **Load previews** is clicked, and then each
+card loads from its own address. Links in code and addresses on this computer or the local network
+get no card.
 
 ## Tool activity and approvals
 
