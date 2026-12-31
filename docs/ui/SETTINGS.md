@@ -229,8 +229,8 @@ See [Cloud](../CLOUD.md) for the account.
 - **Model spend** is the total, with the number of runs that reported a cost and that were
   estimated.
 - **Monthly summary** has a month selector and **Export CSV**. Each figure says how it was obtained:
-  reported by the provider or gateway, computed from list prices, estimated, or unknown. Coding
-  agents are listed apart as billed externally.
+  reported by the provider or gateway, computed from list prices, taken from your own price,
+  estimated, from a local model, or unknown. Coding agents are listed apart as billed externally.
 - **By month**, **By provider**, and **By chat** list cost and tokens.
 
 The page reads again after a chat changes, at most every 10 seconds.
@@ -246,23 +246,32 @@ The page reads again after a chat changes, at most every 10 seconds.
   longer delay ask for the current passphrase. The lock puts a lock screen over the app; it does
   not encrypt anything.
 - **Encrypt data on this device** encrypts chats, memory, attachments, the profile, and browser
-  history, bookmarks, and tabs with a key that the system keychain protects. Exports still give
-  readable files.
+  history, bookmarks, and tabs with a key that the system keychain protects. Coding sessions are
+  encrypted as Kucedr records them; the files a coding agent keeps for itself are not. Exports
+  still give readable files. If the keychain entry is lost, the data cannot be recovered. Where the
+  keychain is unavailable, the switch cannot be changed.
 - **Hidden from the model** replaces keys and passwords with placeholders before a chat is sent.
   **Hide personal details** adds emails, phone numbers, card numbers, and similar data, and **Hide a
   term** adds your own words. Text in images, PDFs, and audio is still sent, and coding agents get
   prompts and files as they are.
-- **Kept by providers** has **Ask providers to keep less**. The section shows only when an installed
-  provider offers it.
+- **Kept by providers** has **Ask providers to keep less**, which asks for services that do not
+  store your data or train on it. Models without such a service stop answering. The section shows
+  only when an installed provider offers it.
 - **Configured data destinations** is a read-only list of the services that receive data and the
   feature that sends it. **Review agents** opens Coding and **Review plugins** opens Plugins.
 - **Command network access** has **Only allowed sites**, a list of sites, and **Add a site**. It
   limits the commands that run in the sandbox; commands that run outside it are not limited.
-- **Export all local data** has **Export everything**, which writes one readable file.
+- **Export all local data** has **Export everything**, which writes one readable file with the
+  sessions and memory of every workspace, the local knowledge index, and the app's settings. Sealed
+  cases other than the one this window shows, remote knowledge data, the terms hidden from the
+  model, and the app lock are left out.
 - **Storage use** shows **Total app data** and the space of each area. **Delete old chats** is
-  **Never**, or after 7, 30, 90 or 365 days without activity. Logs older than 30 days are removed
-  when Kucedr starts. **Memory controls** and **Knowledge controls** open those pages.
-- **Data management** has **Export** and **Purge** for the chat sessions.
+  **Never**, or after 7, 30, 90 or 365 days without activity; it deletes those chats with their
+  attachments in every workspace, checks every hour, and keeps pinned and running chats. Logs older
+  than 30 days are removed when Kucedr starts. **Memory controls** and **Knowledge controls** open
+  those pages.
+- **Data management** has **Export** and **Purge** for the assistant sessions: chats, voice
+  conversations, task runs, and subagents.
 
 Privacy Mode has no control here or anywhere else: it is switched off in code. See
 [Privacy](../PRIVACY.md).
@@ -327,11 +336,14 @@ Each workspace has a page with these sections:
 - **Folder**: **Open folder**, **Locate folder…**, and **Excluded folders** with **Exclude
   folders…**, for folders that Files does not show and that the assistant and the bots neither
   read nor change.
-- **Case**: the **Sealed case** switch. A sealed case adds the **Case log** with **Export
-  evidence…**, **Trusted timestamps** with the address of a timestamp service and **Timestamp the
-  log**, and the list of captures.
+- **Case**: the **Sealed case** switch. A sealed case keeps its own memory, knowledge sources, and
+  Library, which start empty, and adds the **Case log** with **Export evidence…**, **Trusted
+  timestamps** with the address of a timestamp service and **Timestamp the log**, and the list of
+  captures.
 - **Browser**: **Connection for new tabs**: **Direct**, **Private**, **Tor**, **Proxy**, or **VPN**.
 - **Data**: the number of chats, how many are running or waiting for you, and the workspace's ID.
+  Outside a sealed case a row says that memory, knowledge, and the Library are shared by all
+  workspaces.
 - **Window**: **Switch to this workspace** and **Open in new window**.
 - **Delete**: **Delete workspace** opens a dialog that lists what is removed, has a checkbox to
   delete the chats too, and asks you to type the workspace's name. Without the checkbox the chats
@@ -352,6 +364,7 @@ Personal has no name field, **Locate folder…**, **Excluded folders**, **Case**
 - **Compaction model**: the model that summarizes older messages. **Disabled** means the chat's own
   model.
 - **Subagent model**: the model that runs the subagents. **Disabled** means the chat's own model.
+  For both, a chat on a local model keeps its own model when the chosen one is hosted.
 - **Speech synthesis** and **Transcription**: the models that read replies aloud and turn speech
   into text.
 - **Run budgets**: **Model turns per run** and **Tokens per run**, saved with **Save limits**. An
@@ -372,9 +385,12 @@ models.
 One page serves three agents: `agent/tools` for the chat, `voice/tools` for voice, and
 `tasks/tools` for background tasks. It has a **Search tools** field and one row per tool, with
 **Search web** first. Each row has one control with four choices: **Always Allow**, **Allow for 1
-hour**, **Ask**, or **Deny**. A new tool starts on **Always Allow**. The voice and task pages list
-only the tools those agents can have. The page's description names models and a search service, but
-the page holds permissions only.
+hour**, **Ask**, or **Deny**. Until you choose, most tools are allowed. Changes to memory, creating,
+changing, or deleting a bot and handing it a task, the model tools of plugins, and MCP tools ask
+first; an MCP server can set its own default. The voice agent also asks before a tool that writes,
+reaches outside Kucedr, or costs money. A background task has no one to answer, so a tool on
+**Ask** is refused there. The voice and task pages list only the tools those agents can have. The
+page's description names models and a search service, but the page holds permissions only.
 
 `agent/mcp-tools` does the same for the tools of each MCP server, for the chat only. **Show tools**
 opens a server's saved tool list, and **Set all** applies **Always allow all**, **Ask for all**, or
@@ -421,7 +437,8 @@ background task, or a channel can run on one in place of a model.
 An agent's page has **Account** (for an agent with its own account), **Model** with the default
 model and **Effort** (**Off**, **Minimal**, **Low**, **Medium**, **High**, **Extra high**, or
 **Max**), and **Approvals** with **Full access**, which lets new sessions of the agent change files,
-run commands, and use the network without asking. See [Coding](../CODING.md).
+run commands, and use the network without asking, outside the project folder too. See
+[Coding](../CODING.md).
 
 ### Background tasks
 
@@ -467,7 +484,8 @@ skills, and MCP tools. The queue and **Run missed runs at start** are set only h
 `/settings/board`. The page lists what the bots, their tasks, and the assistant wrote on the white
 board of the workspace, newest first. Under each note, every bot mentioned in it with `@` has a row
 with its state: **Waiting**, **Deciding**, **Skipped**, **Working**, **Done**, or **Failed**. A
-note can be deleted. Nothing is written or changed here. See [Bots](../BOTS.md).
+note can be deleted. Nothing is written or changed here. The bots window shows the same board. See
+[Bots](../BOTS.md).
 
 ## Brain
 
@@ -482,7 +500,8 @@ note can be deleted. Nothing is written or changed here. See [Bots](../BOTS.md).
 - **What the assistant remembers** lists each item with its section, the chat it came from when
   known, and the date it was added. Items can be edited or deleted, and the change applies at once.
 - **Retired** lists replaced or expired items, which the model no longer sees.
-- **What {name} remembers** is one section per bot that has memory, with delete per item.
+- **What {name} remembers** is one section per bot that has memory, with delete per item. The
+  switches, the model, and the type above apply to the bots too.
 - **Data management** has **Export** and **Purge** for saved memory.
 
 See [Memory](../MEMORY.md).
@@ -514,13 +533,19 @@ See [Knowledge](../KNOWLEDGE.md) and [Knowledge vector script](../KNOWLEDGE_VECT
 `/settings/cloud`. Cloud backs up folders to S3-compatible storage.
 
 - **Folders**: **Add folders** (at most 32), **Include workspaces**, which adds the folder of every
-  workspace, **Maximum file size (MB)**, and **Exclude patterns**, one regular expression per line.
+  workspace, its excluded folders too, and of workspaces added later, **Maximum file size (MB)**,
+  and **Exclude patterns**, one regular expression per line. Larger files and matching files are
+  skipped and removed from the backup. The backup of a deleted workspace stays in the bucket.
+- **Backups under a shared name** shows only for folders that were backed up under a name another
+  folder or computer can also use. Files deleted here are kept in the backup until **Allow
+  deleting**, which asks first.
 - **Backup** and **Restore** run in the background. A backup can be stopped. **Restore** asks first;
   it replaces matching local files and keeps the others.
 - **Automatic backups**: **Backup interval** is **Off**, from **Every 15 minutes** to **Every 7
   days**, or **Custom schedule** with a cron expression. Scheduled backups run while Kucedr is open.
 - **Storage service** selects the script that runs the backup. **Configure** opens the script's
-  page, which holds the bucket, the keys, and the backup passphrase.
+  page, which holds the bucket, the keys, and the backup passphrase. Without a backup passphrase
+  the page warns that the files are stored readable for anyone who can open the bucket.
 
 See [Backup](../BACKUP.md).
 
@@ -545,12 +570,15 @@ there:
 Below it:
 
 - **Command sandbox** shows whether commands are isolated (**Ready**, **Setup required**, or
-  **Unavailable**), has **Check again**, and on Windows **Set up sandbox**. On Windows it also says
-  that commands reach places open to every user of the PC. On Linux it names the cause when the
-  sandbox does not start.
+  **Unavailable**), has **Check again**, and on Windows **Set up sandbox**. On Windows the assistant
+  runs commands only after this setup, which adds a hidden Windows account that runs them, and the
+  row says that commands reach places open to every user of the PC. On Linux it names the missing
+  programs, or says that the system does not let the sandbox start; until then the assistant runs
+  no commands.
 - **Locations** lists trusted and blocked folders for **Read**, **Write**, and **Execute**. The
   workspace is always trusted. Blocked folders win over trusted ones, also inside the workspace. A
-  row is added with a folder path, **Trusted** or **Blocked**, and the three kinds.
+  row is added with a folder path, **Trusted** or **Blocked**, and the three kinds. Tasks and other
+  runs without a window can use only trusted locations.
 - **Agents** has a row for the **Chat agent**, the **Voice agent**, and **Scheduled tasks** with the
   tools each is always allowed, and **Revoke all**.
 - **Recent activity** lists the latest tool uses and what was decided.
@@ -566,26 +594,32 @@ Kucedr's own agents; a bot on a coding agent follows that agent's rules. See
 `/settings/browser`. The page has panels without headings, in this order:
 
 - **Import browsing data** finds the browser profiles on this computer and imports the ones you
-  tick. On macOS it starts with **Find browsers**. **From a file or folder** imports an exported
-  file or a profile folder.
+  tick. On macOS it starts with **Find browsers**. **Earlier agent browser**, shown only while the
+  assistant's former browser profile is still on the computer, has **Bring over**, which moves its
+  sign-ins into the browser pane, and **Move to bin…**. **From a file or folder** imports an
+  exported file or a profile folder.
 - Four checkboxes choose what is imported: **Bookmarks**, **History**, **Default search engine**,
   and **Sign-ins**.
-- **Passwords** imports a CSV file and opens the Passwords page. **Addresses** opens its page.
-- **Bookmarks** and **History** open their pages. **Stored in Kucedr** has **Clear history** and
-  **Delete all bookmarks**, and **Cookies and site data** has **Clear**.
+- **Passwords** imports a CSV file and, once passwords are saved, opens the Passwords page.
+  **Addresses** opens its page.
+- **Bookmarks** and **History** open their pages when something is stored. **Stored in Kucedr** has
+  **Clear history** and **Delete all bookmarks**, and **Cookies and site data** has **Clear**.
 - **Search engine** is DuckDuckGo, Google, Bing, Brave, Ecosia, Qwant, or Startpage. **Show the
   agent's pointer** draws a pointer where the assistant clicks. **Reopen tabs at start** restores
   the tabs of the last session.
 - **Connections** sets the **Tor** address (empty means automatic, with **Check**) and the **Proxy**
-  address, saved with **Save**. The **VPN** row needs a VPN provider: none ships, and no plugin can
-  add one in this version. The **Tab routing** text names Privacy Mode, which is switched off in
-  code.
+  address (`socks5://` or `http://`; a proxy that needs a username and password is not supported),
+  saved with **Save**. The **VPN** row needs a VPN provider: none ships, and no plugin can add one
+  in this version. The **Tab routing** text names Privacy Mode, which is switched off in code.
 
 The four pages below it:
 
 - **Passwords**: search, **Add password**, edit, delete with **Undo**, show for 60 seconds, copy,
-  **Export**, and **Delete all passwords**. **Never saved** lists the sites where you chose not to
-  save. **Primary password** can lock the saved passwords; it needs at least 8 characters.
+  **Export**, and **Delete all passwords**. Showing, copying, or exporting a password asks for
+  Touch ID, Windows Hello, or the app lock passphrase, and a copied password is cleared from the
+  clipboard after 30 seconds. **Never saved** lists the sites where you chose not to save.
+  **Primary password** can lock the saved passwords; it needs at least 8 characters, and the
+  passwords lock again when the computer sleeps, its screen locks, or it is idle for 15 minutes.
 - **Addresses**: add, edit, and delete the names, emails, phone numbers, and postal addresses
   offered on forms.
 - **Bookmarks**: search, **Add bookmark**, **Add folder**, move, **Export…**, and delete with
@@ -597,17 +631,32 @@ See [Browser](../BROWSER.md) and [Browser routes](../BROWSER_ROUTES.md).
 ### Bot network
 
 `/settings/messaging`. **Allow the bot network** is off by default and needs a Kucedr account;
-signed out, the switch is disabled. When it is on, the page shows a notice about tasks from other
-people's bots and **Your address**, under which other bots reach this account. See
-[Bots](../BOTS.md).
+signed out, the switch is disabled. When it is on, a bot you mark as reachable takes tasks from any
+signed-in user's bot, and your bots can hand tasks to the bots in the online registry. Tasks and
+replies pass through the Kucedr server while both apps are open; they are not stored there, but the
+server could read them on the way. Passwords, keys, and personal details are masked before a task
+leaves. The page then shows **Your address**, under which other bots reach this account, and a
+notice: a task from another person's bot cannot change your bot's rules, anything that needs your
+approval is refused, and the bot runs no commands and edits no files for it, but it can read the
+files of its workspace, answer with what is in them, and use the MCP tools you allow it without
+asking. See [Bots](../BOTS.md).
 
 ### Channels
 
 `/settings/channels`. A channel plugin connects a chat app such as Telegram. Without one the page
-shows **No channel is installed** and **Open plugins**. Each channel is a section with a switch,
-which stays disabled until the required settings are saved, and these rows:
+shows **No channel is installed** and **Open plugins**. The notice on top says that Kucedr must be
+running to answer and that only linked phones can write. Nothing can be approved from a chat app,
+so a linked phone uses every tool without being asked, commands outside the sandbox included; tools
+turned off for the assistant or the bot stay off. Messages pass through the chat app's servers.
+
+Each channel is a section with a switch, which stays disabled until the required settings are
+saved, and these rows:
 
 - **Status**, and the channel's own settings, each with **Save** or **Change**;
+- **Add to a group or server** with **Open**, where the chat app has one: it opens the chat app's
+  page that adds the account to a group, where only linked people are answered and everyone reads
+  the answers;
+- **How to get these** with **Open**, where the plugin links a guide to its settings;
 - **Link a phone** with **Get a code**: send `/link` and the code from the phone within ten minutes;
 - one row per linked phone with **Unlink**;
 - **Bot**, on a channel you added, for the bot that answers in it, and **Remove this channel**;
@@ -622,15 +671,16 @@ The sidebar footer also opens the channels in a window of their own. See
 
 `/settings/plugins`. One list shows the installed plugins and the catalog, with **Search plugin**
 and category filters, **Built-in** and **Downloaded** first. An installed plugin has **Update**
-when the catalog has a newer version, and a menu with **Disable** or **Enable** and **Uninstall**.
-A plugin of the catalog has **Install**. Built-in plugins cannot be uninstalled, and the core
-plugin is always on.
+when the catalog has a newer version, and a menu with **Disable** or **Enable** and, for a
+downloaded plugin, **Uninstall**. A plugin of the catalog has **Install**. Built-in plugins cannot
+be uninstalled, and the core plugin is always on.
 
-- An installed plugin's page shows its ID, author, source, status and version, has **Enable** or
-  **Disable**, **Uninstall**, and **Open folder**, then **Configuration** (an API key, or a sign-in)
-  and one section per kind of content: **Models**, **Remote MCP servers**, **Vector databases**,
-  **Services**, **Apps**, **MCP servers**, **Skills**, **Themes**, and **Scripts**. A model provider
-  is connected here.
+- An installed plugin's page shows its ID, author, source, status and version, **Website** when
+  the plugin names one, and **Open folder**. A downloaded plugin's page also has **Enable** or
+  **Disable** and **Uninstall**; a built-in plugin is switched off from the list's menu. Then come
+  **Configuration** (an API key, or a sign-in) and one section per kind of content: **Models** with
+  **Refresh models**, **Remote MCP servers**, **Vector databases**, **Services**, **Apps**, **MCP
+  servers**, **Skills**, **Themes**, and **Scripts**. A model provider is connected here.
 - A catalog plugin's page shows its ID, author, **Requires Kucedr**, categories, contents, and
   version, with **Install**.
 - An entry's page shows **Details** of one remote MCP server, vector database, or storage entry. A
@@ -650,12 +700,12 @@ no cost for. See [Providers](../PROVIDERS.md).
 ### Skills
 
 `/settings/skills`. **Linked folders** has **Add folder** for folders of skills that are read in
-place, each with a switch and an unlink button. Below it, the skills are listed with description,
-version, author, and **Works with**. A skill's page has **Download**, which copies the skill folder
-to a place you choose, and **Delete**, which asks first and works only for a skill in Kucedr's own
-skills folder. Its sections are **Details** (ID, content hash, format, version, compatibility,
-author, tools, folder, skill file), **Security review** (bundled files and the instructions), and
-**Diagnostics**. See [Skills](../SKILLS.md).
+place, each with a switch; a folder you added also has an unlink button. Below it, the skills are
+listed with description, version, author, and **Works with**. A skill's page has **Download**,
+which copies the skill folder to a place you choose, and **Delete**, which asks first and works
+only for a skill in Kucedr's own skills folder. Its sections are **Details** (ID, content hash,
+format, version, compatibility, author, tools, folder, skill file), **Security review** (bundled
+files and the instructions), and **Diagnostics**. See [Skills](../SKILLS.md).
 
 ### MCP
 
@@ -664,7 +714,8 @@ plugins offer but that are not added yet. Search and a **Local** or **Remote** f
 list. Each row shows the number of tools and has a switch. Turning on an offered service adds it and
 tests it.
 
-A server's page has its switch, **Configuration** with **Test**, the sign-in for a remote server,
+A server's page has its switch, **Configuration** with **Tool approval** (**Default**, **Always
+require approval**, or **Never require approval**) and **Test**, the sign-in for a remote server,
 and **Tools**, where each tool has its own permission (**Always Allow**, **Ask**, or **Deny**) and
 its **Input schema**. A local package saves to its `mcp.json`; other servers are saved in Kucedr's
 settings. See [MCP](../MCP.md).
@@ -722,4 +773,5 @@ is the page they mean. See [Providers](../PROVIDERS.md).
 | Chat, tools, history pages    | `src/renderer/src/pages/settings/pages/assistant/`                 |
 | System permission rows        | `src/renderer/src/pages/settings/components/access.tsx`            |
 | Shortcut list                 | `src/shared/app_types.ts`                                          |
+| Tool permission defaults      | `src/main/agent/agent_profiles.ts`, `src/main/agent/permissions/`  |
 | Visible labels                | `resources/i18n/en/main.json`                                      |
