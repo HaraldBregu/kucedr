@@ -79,7 +79,7 @@ None of the bundled apps uses this mode.
 
 The app gets a desktop window with the size and frame its manifest asks for. Inside, Kucedr's shell page hosts the app in a sandboxed view with context isolation and no Node access. All app windows share one browser session, `persist:kucedr-apps`, which is separate from the session of the main window.
 
-- The app can move only within its own address, `kucedr-app://<id>/`. A link to anywhere else opens in the system browser, and the app cannot open windows of its own.
+- The app can move only within its own address, `kucedr-app://<id>/`. A web or `mailto:` link to anywhere else opens in the system browser, unless it carries one of the keys or tokens saved in Kucedr; other links do nothing. The app cannot open windows of its own.
 - The no-network rule above applies to apps inside the main window only. An app in its own window may load pages, scripts and data from the internet.
 - Developer tools are available only when Kucedr runs from the repository.
 - The window appears once both the shell and the app's page have loaded.
