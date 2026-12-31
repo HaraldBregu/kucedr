@@ -369,8 +369,8 @@ opens on `/tasks/<id>`. The + opens **New task**, and a right-click on the title
 A bot is an agent with its own prompt, model, tools, and chats. See [Bots](../BOTS.md).
 
 - A row shows the avatar, the name, the time of the last activity, and one line: **Disabled**, **Needs
-  you**, what the bot works on, **Last run failed**, or its description. A bot that works also shows
-  the number of its running sessions.
+  you**, what the bot works on, **Last run failed**, or else its short description, the title of its
+  latest chat, or **No chats yet**. A bot that works also shows the number of its running sessions.
 - A click opens the chat that waits for the user, or else the latest chat, or else a new one.
 - A right-click offers **New Chat**, **Run now** for each background task, **Edit bot**, **Copy bot**,
   **Move to workspace**, **Copy to workspace**, and **Delete bot**.
