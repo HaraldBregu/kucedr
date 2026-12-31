@@ -3,7 +3,8 @@
 Part of the [Roadmap](README.md). Status: proposal, written 2026-12-03. Nothing here is decided.
 Since then the CLI was dropped (6.5, 2026-12-04), the `case-memo` skill and the case and screening tools
 were removed (25.10 and 25.11, 2026-12-10), hosted models were built (9.5, 2026-12-20) and 1.3.0 was
-released from `dev` without signing (2026-12-21).
+released from `dev` without signing (2026-12-21). Credits to pay for hosted models were built
+(9.2 and 9.5, 2026-12-30). States checked 2026-12-31, read in code.
 
 Offers (a product document of 2026-12-03, kept outside this repo) lists what Kucedr can sell and
 proposes two buyer tests. This page turns it into an order of work for the app: what each offer
