@@ -19,7 +19,7 @@ Every handler calls `TrustedRenderer.assert(event)` first. It only accepts the m
 
 `onInstallProgress(callback)` listens on `plugins:install-progress` and gets `{ id, received, total? }` while a catalogue install downloads, at most every 100 ms.
 
-`changed()` clears the plugin and provider caches, broadcasts `AppChannels.modelsChanged` and `AppChannels.themesChanged`, and emits `plugins:changed` in the main process. The same callback runs from the file watcher. An install or removal by the agent's plugin tool reaches it through the watcher's reload.
+`changed()` clears the plugin and provider caches, broadcasts `AppChannels.modelsChanged` and `AppChannels.themesChanged`, and emits `plugins:changed` in the main process. The same callback runs from the file watcher, which is also how a change made by the agent's plugin tool reaches the renderer.
 
 ## `window.scripts` (`src/preload/scripts.ts` → `src/main/ipc/scripts.ts`)
 
