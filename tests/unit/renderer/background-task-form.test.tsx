@@ -110,7 +110,7 @@ describe('a new task', () => {
 			mcp: [],
 			propose: false,
 			ceilings: { runTokens: 200000, monthMicros: 5000000 },
-			trigger: null,
+			trigger: [],
 		});
 	});
 
@@ -128,7 +128,7 @@ describe('a new task', () => {
 		await user.keyboard('{Escape}');
 		await user.click(screen.getByRole('button', { name: 'Save' }));
 		await waitFor(() => expect(tasks.create).toHaveBeenCalled());
-		expect(tasks.create.mock.lastCall[0]).toMatchObject({ trigger: { kind: 'webhook' }, mcp: ['mcp__mail__list'], skills: ['reviewer'], toolsAllow: [] });
+		expect(tasks.create.mock.lastCall[0]).toMatchObject({ trigger: [{ kind: 'webhook' }], mcp: ['mcp__mail__list'], skills: ['reviewer'], toolsAllow: [] });
 	});
 
 	it('stays open and says why it could not be saved', async () => {
@@ -244,9 +244,9 @@ describe('a saved task', () => {
 
 	it('loses its start when it is set to run by hand', async () => {
 		const { user } = await edit();
-		await user.click(screen.getByRole('button', { name: 'By hand' }));
+		await user.click(screen.getByRole('button', { name: 'Remove trigger: Time' }));
 		later(400);
-		expect(saved()).toHaveProperty('trigger', null);
+		expect(saved()).toHaveProperty('trigger', []);
 	});
 
 	it('goes back to the workspace folder, or to the one picked', async () => {
@@ -374,7 +374,7 @@ describe('a saved task', () => {
 		later(400);
 		await act(async () => undefined);
 		await act(async () => undefined);
-		expect(saved()).toEqual({ trigger: { kind: 'webhook' } });
+		expect(saved()).toEqual({ trigger: [{ kind: 'schedule', cron: '0 9 * * *' }, { kind: 'webhook' }] });
 		expect(screen.getByRole('textbox', { name: 'Address' })).toHaveValue(hookUrl(4180, 'task-1'));
 		expect(screen.getByLabelText('Secret')).toHaveValue('secret');
 	});
@@ -423,7 +423,7 @@ describe('the version of a task its page shows', () => {
 
 	it.each([
 		['folder', { folder: '/data/letters' }, () => screen.getByRole('button', { name: 'letters' })],
-		['start', { cronExpression: undefined, webhook: { token: 'sealed' } }, () => screen.getByRole('button', { name: 'Web request', pressed: true })],
+		['start', { cronExpression: undefined, webhook: { token: 'sealed' } }, () => screen.getByRole('group', { name: 'Web request' })],
 	])('is the new one only with the %s on screen that a save brought back changed elsewhere', async (_what, change, shown) => {
 		await edit();
 		tasks.update.mockImplementation(async (id: string, request: object) => ({ ...stored, ...change, ...request, id, updatedAt: newer }));

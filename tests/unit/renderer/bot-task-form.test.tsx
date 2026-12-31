@@ -67,7 +67,7 @@ describe('what starts a task', () => {
 		expect(screen.getByText('It runs only when you or the assistant start it.')).toBeInTheDocument();
 		await start(name);
 		expect(onChange).toHaveBeenLastCalledWith({ id: 'mine', text: 'File the inbox', model: { providerId: 'acme', modelId: 'one' }, trigger: expected });
-		await start('By hand');
+		await userEvent.click(screen.getByRole('button', { name: `Remove trigger: ${name}` }));
 		expect(onChange.mock.lastCall[0]).toEqual({ id: 'mine', text: 'File the inbox', model: { providerId: 'acme', modelId: 'one' } });
 	});
 
@@ -101,11 +101,11 @@ describe('what starts a task', () => {
 
 	it('is a time of the day and a day of the week', async () => {
 		show({ kind: 'schedule', cron: '30 7 * * 1' });
-		fireEvent.change(screen.getByLabelText('Time'), { target: { value: '18:05' } });
+		fireEvent.change(within(screen.getByRole('group', { name: 'Time' })).getByLabelText('Time'), { target: { value: '18:05' } });
 		expect(trigger()).toEqual({ kind: 'schedule', cron: '5 18 * * 1' });
 		await choose('Day', 'Sunday');
 		expect(trigger()).toEqual({ kind: 'schedule', cron: '5 18 * * 0' });
-		fireEvent.change(screen.getByLabelText('Time'), { target: { value: '' } });
+		fireEvent.change(within(screen.getByRole('group', { name: 'Time' })).getByLabelText('Time'), { target: { value: '' } });
 		expect(trigger()).toEqual({ kind: 'schedule', cron: '0 9 * * 0' });
 	});
 
