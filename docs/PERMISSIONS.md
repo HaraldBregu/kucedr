@@ -301,7 +301,7 @@ The system decides what any app may use. Kucedr lists these permissions under **
 - Folder rules name folders. There are no wildcards and no rules by command.
 - **Trust this location** saves the kind the call needed. A folder trusted for reading still asks before a write or a command.
 - Folder rules belong to one workspace. Tool settings and the allowed sites are shared by all workspaces.
-- What a chat remembers about folders and files is lost when the app closes.
+- What a run remembers about folders and files ends with the run. The next message in the chat asks again.
 - The protected list is built in and cannot be changed, shortened or extended on the page. To close more places, block them under **Locations** or exclude them from the workspace.
 - A coding agent's own tools, and the program in a bot's terminal, follow that agent's rules, not this page's locations or sandbox.
 - An MCP server is a program outside the sandbox. Kucedr decides whether a tool of it is called and checks the paths in the call; it does not confine what the server does.
