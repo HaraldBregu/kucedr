@@ -138,7 +138,7 @@ The agent reaches Kucedr's tools as the tools of an MCP server named `kucedr`. A
 
 | Chat | Tools served |
 | --- | --- |
-| A main chat, and the chat of a first channel | `plugin_tool`, `workspace`, `channels`, and, unless the bot tool is denied, `bot`, `board_post` and `board_read`. A channel's own tool picks take tools away |
+| A main chat, and the chat of a first channel | `plugin_tool`, `workspace`, `channels`, `bot`, `board_post` and `board_read`. A tool denied under **Settings › Chat › Tools** is left out, and the board tools go with the `bot` tool. A channel's own tool picks take tools away |
 | A bot's chat | The bot's own bot tools (the other bots, terminals of its own, whoever handed it the task, its tasks, `notify`, the board) and `channels`, without the ones not picked for the bot. See [BOTS.md](BOTS.md) |
 | A background task of the assistant | None |
 
