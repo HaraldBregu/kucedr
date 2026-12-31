@@ -240,7 +240,7 @@ Besides the local index, every run can copy the passages, their paths and their 
 | **Remote vector database namespace** | None | Deletes the remote copy of the published index |
 | **All Kucedr remote vector namespaces** | None | Deletes every copy named `kucedr-<uuid>` in the remote index. The index and other data in it stay. |
 
-The remote rows appear only with a remote database selected. Purge asks in a system dialog ("Permanently purge the selected local data?" or "…remote data?"); the dialog names the index as "Local RAG index". A local purge does not touch the remote copy. Purge is refused during a run: "Cancel Knowledge indexing or wait for it to finish before purging its data." **Export all local data** in **Settings › Privacy** includes the local index, also without vectors.
+The remote rows appear only with a remote database selected. Purge asks in a system dialog ("Permanently purge the selected local data?" or "…remote data?"); its detail line calls the data "Local RAG index" or "Local RAG namespace". A local purge does not touch the remote copy. Purge is refused during a run: "Cancel Knowledge indexing or wait for it to finish before purging its data." **Export all local data** in **Settings › Privacy** includes the local index, also without vectors.
 
 ## Settings › Knowledge, section by section
 
