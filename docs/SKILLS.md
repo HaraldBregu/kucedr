@@ -255,7 +255,7 @@ What the page cannot do:
 | `src/main/agent/system/system_build_loaded_skill_prompt.ts` | The text of the skill message |
 | `src/main/agent/permissions/skills.ts` | The skill folders for file access |
 | `src/main/coding/skills/` | What a coding agent is offered and how it is linked in |
-| `src/shared/skills_types.ts`, `src/shared/skill_loads.ts`, `src/shared/bot_skills.ts` | Types, the preset linked folders, the harness ids |
+| `src/shared/skills_types.ts`, `src/shared/skill_loads.ts`, `src/shared/bot_skills.ts` | Types, the preset linked folders and the harness ids; whether a skill loads in a harness; the skills of a bot |
 | `src/main/tasks/tasks_denied.ts`, `src/main/channels/picks.ts`, `src/main/bots/engines/model.ts` | The picks of tasks, channels and bots |
 | `src/renderer/src/pages/settings/pages/skills/` | The Settings pages |
 | `src/renderer/src/components/prompt-slash.tsx`, `src/renderer/src/pages/home/components/Skills.tsx` | The `/` menu and the badges |
