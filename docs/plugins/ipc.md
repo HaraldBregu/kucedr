@@ -38,7 +38,7 @@ The `runs`, `runLog`, `stopRun` and `onRunsChanged` members of `window.scripts` 
 |---|---|---|
 | **Settings › Plugins** (`/settings/plugins`): one list of installed and catalogue plugins | `pages/settings/pages/plugins/{Page,Installed,Available}.tsx` | list, available, installCatalog, setEnabled, remove |
 | A catalogue plugin's page (`/settings/plugins/marketplace/:pluginId`) | `pages/settings/pages/plugins/Marketplace.tsx` | installCatalog |
-| An installed plugin's page (`/settings/plugins/:pluginId`) and the pages of its models and servers (`/settings/plugins/:kind/:providerId/:entryId`) | `pages/settings/pages/plugins/{Plugin,Detail,Meta}.tsx` | list, getSettings, saveSettings, setEnabled, remove, open; `window.scripts.list` |
+| An installed plugin's page (`/settings/plugins/:pluginId`) and the pages of its remote MCP servers and vector databases (`/settings/plugins/:kind/:providerId/:entryId`) | `pages/settings/pages/plugins/{Plugin,Detail,Meta}.tsx` | list, getSettings, saveSettings, setEnabled, remove, open; `window.scripts.list` |
 | First-run setup, step **Install plugins** | `pages/start/components/SetupPluginsStep.tsx` | list, available, installCatalog, onInstallProgress, cancelInstall, remove, setEnabled |
 | **Settings › Privacy**, section **Configured data destinations** | `pages/settings/pages/privacy/Destinations.tsx` | traffic |
 | Channel settings | `pages/channels/Rows.tsx` | saveSettings with a channel id |
