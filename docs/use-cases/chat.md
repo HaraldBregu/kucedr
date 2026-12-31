@@ -26,7 +26,7 @@ These tests use Home (`/home`). The [Home reference](../ui/HOME.md) describes th
 3. Choose **Regenerate** on the last reply, then on the reply before it.
 4. Choose **Edit message** on your first short question, change the text, and choose **Submit edit**.
 
-**Pass:** The stopped reply shows “Cancelled.” and receives no further text. **Regenerate** on the last reply answers the same message again at once. On the earlier reply it first asks **Regenerate response?**, and after you agree everything after that message is gone. **Submit edit** sends the changed message and drops the turns after it; **Cancel edit** changes nothing. **Edit message** is off while a reply runs.
+**Pass:** The stopped reply shows **Cancelled.** and receives no further text. **Regenerate** on the last reply answers the same message again at once. On the earlier reply it first asks **Regenerate response?**, and after you agree everything after that message is gone. **Submit edit** sends the changed message and drops the turns after it; **Cancel edit** changes nothing. **Edit message** is off while a reply runs.
 
 ## Rename and restore a session
 
