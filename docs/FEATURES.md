@@ -373,7 +373,8 @@ One terminal can be paused by itself, in its header or in the bot's list of chat
 it is resumed or written in.
 
 Bots and the main agent can leave notes for named bots on the white board of the workspace. Each bot reads a note once and decides
-whether to take it on. **Settings › Agent white board** lists the notes and deletes them.
+whether to take it on. **Settings › Agent white board** lists the notes and deletes them, and so does **Agent white board**,
+the first row under each workspace in the bots window.
 
 **Settings › Bot network** can offer a bot to other users and use theirs. It is off by default and needs a Kucedr account. No bot can be found there yet: the public registry it reads did not exist on 2026-12-23.
 
