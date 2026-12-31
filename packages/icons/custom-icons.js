@@ -9,13 +9,21 @@ const small = '<rect width="14" height="10" x="2" y="11" rx="3"/><path d="M9 11V
 
 const bot = (name, svg, tags) => ({ name, svg, categories: ['bots'], tags: tags.split(', '), aliases: [] });
 
-export const categories = { bots: 'Bots' };
+export const categories = { bots: 'Bots', whiteboards: 'Whiteboards' };
 
 // Lucide icons that also belong in a custom category.
-export const members = { bots: ['bot', 'bot-check', 'bot-message-square', 'bot-minus', 'bot-off', 'bot-plus', 'bot-x', 'robot-arm', 'robot-vacuum'] };
+export const members = { bots: ['bot', 'bot-check', 'bot-message-square', 'bot-minus', 'bot-off', 'bot-plus', 'bot-x', 'robot-arm', 'robot-vacuum'], whiteboards: ['sticky-note', 'mouse-pointer-2', 'pencil', 'shapes', 'frame', 'waypoints'] };
 
 export const icons = [
   bot('robot', head + ears + eyes + '<path d="M10 18h4"/>', 'bot, machine, automation, android, ai'),
+  { name: 'board-sticky-note', svg: '<rect width="16" height="16" x="4" y="4" rx="1"/><path d="M14 4v6h6"/><path d="M8 14h5"/><path d="M8 17h3"/>', categories: ['whiteboards'], tags: ['whiteboard', 'sticky note', 'canvas', 'idea', 'annotation', 'note'], aliases: [] },
+  { name: 'board-card', svg: '<rect width="16" height="16" x="4" y="4" rx="2"/><path d="M8 9h8"/><path d="M8 13h5"/><path d="M8 16h3"/>', categories: ['whiteboards'], tags: ['whiteboard', 'card', 'text', 'canvas', 'content'], aliases: [] },
+  { name: 'board-connector', svg: '<rect width="6" height="6" x="2" y="9" rx="1"/><rect width="6" height="6" x="16" y="9" rx="1"/><path d="M8 12h8"/><path d="m13 9 3 3-3 3"/>', categories: ['whiteboards'], tags: ['whiteboard', 'connector', 'arrow', 'flow', 'link', 'diagram'], aliases: [] },
+  { name: 'board-section', svg: '<rect width="18" height="16" x="3" y="4" rx="2"/><path d="M3 9h18"/><path d="M8 9v11"/>', categories: ['whiteboards'], tags: ['whiteboard', 'section', 'frame', 'column', 'canvas', 'layout'], aliases: [] },
+  { name: 'board-agents', svg: '<circle cx="7" cy="8" r="3"/><circle cx="17" cy="8" r="3"/><path d="M2 19a5 5 0 0 1 10 0"/><path d="M12 19a5 5 0 0 1 10 0"/><path d="M12 5V3"/><path d="M11 3h2"/>', categories: ['whiteboards'], tags: ['shared board', 'agents', 'team', 'collaboration', '多人', 'whiteboard'], aliases: [] },
+  { name: 'board-presence', svg: '<rect width="18" height="14" x="3" y="5" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M5.5 16a3.5 3.5 0 0 1 7 0"/><path d="M15 10h3"/><path d="M15 13h3"/>', categories: ['whiteboards'], tags: ['shared board', 'agent presence', 'collaboration', 'participant', 'team'], aliases: [] },
+  { name: 'board-activity', svg: '<rect width="18" height="14" x="3" y="5" rx="2"/><path d="M6 14h3l2-5 3 7 2-4h2"/>', categories: ['whiteboards'], tags: ['shared board', 'agent activity', 'live', 'collaboration', 'updates', 'team'], aliases: [] },
+  { name: 'agent-whiteboard', svg: '<rect width="13" height="11" x="9" y="3" rx="1"/><path d="M12 7h7"/><path d="M12 10h4"/><path d="M15.5 14v2"/><path d="M12 16h7"/><path d="M5 8v3"/><circle cx="5" cy="5" r="2"/><path d="M2 20a3 3 0 0 1 6 0"/><path d="M5 14v2"/>', categories: ['whiteboards'], tags: ['agent', 'bot', 'whiteboard', 'shared canvas', 'collaboration', 'assistant'], aliases: [] },
   bot('robot-happy', head + ears + eyes + '<path d="M9.5 17a3 3 0 0 0 5 0"/>', 'bot, smile, friendly, success, emotion'),
   bot('robot-sad', head + ears + eyes + '<path d="M9.5 18.5a3 3 0 0 1 5 0"/>', 'bot, frown, error, failed, emotion'),
   bot('robot-sleep', head + ears + '<path d="M8 14h2"/><path d="M14 14h2"/><path d="M11 18h2"/><path d="M16 2h4l-4 4h4"/>', 'bot, idle, paused, inactive, zzz, standby'),

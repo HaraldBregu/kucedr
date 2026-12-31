@@ -1,7 +1,7 @@
 import {
+	AgentWhiteboard,
 	AudioLines,
 	ChartNoAxesColumnIncreasing,
-	ClipboardList,
 	BookOpenText,
 	Brain,
 	Bot,
@@ -498,7 +498,7 @@ export const SETTINGS_NAVIGATION: readonly SettingsNavigationItem[] = [
 		path: '/settings/board',
 		labelKey: 'settings.board.title',
 		descriptionKey: 'settings.board.description',
-		icon: ClipboardList,
+		icon: AgentWhiteboard,
 	},
 	{
 		path: '/settings/mcp',

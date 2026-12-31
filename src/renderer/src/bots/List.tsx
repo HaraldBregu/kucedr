@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactElement } from 'react';
-import { ChevronRight, ClipboardList, Folder, Plus, Search, Settings, X } from '@kucedr/icons';
+import { AgentWhiteboard, ChevronRight, Folder, Plus, Search, Settings, X } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import type { Bot, BotChats } from '@shared/bot';
 import { DEFAULT_WORKSPACE } from '@shared/workspaces_types';
@@ -262,7 +262,7 @@ export function List({
 											onClick={() => void show(workspace)}
 										>
 											<span className="flex size-8 shrink-0 items-center justify-center">
-												<ClipboardList className="size-4" aria-hidden="true" />
+												<AgentWhiteboard className="size-4" aria-hidden="true" />
 											</span>
 											<span className="truncate text-xs font-medium">{t('settings.board.title')}</span>
 										</SidebarMenuButton>

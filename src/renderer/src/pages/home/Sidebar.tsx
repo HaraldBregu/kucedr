@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useContext, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Briefcase, ChevronRight, ClipboardList, LayoutPanelLeft, Library, ListChecks, MoreVertical, Pin, PinOff, Plus, SquareTerminal } from '@kucedr/icons';
+import { AgentWhiteboard, Briefcase, ChevronRight, LayoutPanelLeft, Library, ListChecks, MoreVertical, Pin, PinOff, Plus, SquareTerminal } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import { SPLIT_ITEM_ACTIVE_CLASS, SPLIT_ITEM_CLASS } from '@/components/app/base/page';
 import { AppSidebarFooter } from '@/components/app/SidebarFooter';
@@ -963,7 +963,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 						>
 							<Avatar className="size-5.5 shrink-0 rounded-full">
 								<AvatarFallback className="rounded-full bg-transparent">
-									<ClipboardList className="size-4.5" />
+									<AgentWhiteboard className="size-4.5" />
 								</AvatarFallback>
 							</Avatar>
 							<span className="truncate group-data-[collapsible=icon]:hidden">{t('settings.board.navigation', 'White board')}</span>

@@ -100,13 +100,13 @@ How the root scripts treat the workspaces:
 ### Icon package
 
 `packages/icons` holds every icon of the app as a React component: the Lucide outline icons (2,212)
-and 20 icons drawn for Kucedr, in a category named "Bots" that also lists nine Lucide icons. The
+and 28 icons drawn for Kucedr across the "Bots" and "Whiteboards" categories. The
 renderer imports them from `@kucedr/icons`.
 
 | File               | Purpose                                                                          |
 | ------------------ | -------------------------------------------------------------------------------- |
 | `lucide.json`      | The Lucide icons with their categories, tags and aliases                         |
-| `custom-icons.js`  | Kucedr's own icons and the "Bots" category                                       |
+| `custom-icons.js`  | Kucedr's own icons and the "Bots" and "Whiteboards" categories                   |
 | `build.js`         | Merges both sets, checks every icon and writes `dist/`                           |
 | `import-lucide.js` | Regenerates `lucide.json` and `LICENSE` from Lucide; the steps are in its header |
 | `index.html`       | A searchable catalogue of the built icons                                        |

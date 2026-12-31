@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ClipboardList } from '@kucedr/icons';
+import { AgentWhiteboard } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import type { BoardNote } from '@shared/board';
 import type { Bot } from '@shared/bot';
@@ -34,7 +34,7 @@ export function Board(): React.JSX.Element | null {
 	if (!notes.length)
 		return (
 			<SettingsPanel>
-				<SettingsEmptyState icon={ClipboardList} title={t('settings.board.empty')} description={t('settings.board.emptyDescription')} />
+				<SettingsEmptyState icon={AgentWhiteboard} title={t('settings.board.empty')} description={t('settings.board.emptyDescription')} />
 			</SettingsPanel>
 		);
 	return (
