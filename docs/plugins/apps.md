@@ -39,7 +39,7 @@ Example (`bootstrap/apps/notes/manifest.json`):
 
 An `extension` app opens inside the main window in place of the chat; a `window` app opens in a window of its own; a `both` app can do either. Asking for a window of an `extension` app is refused (`<title> only opens inside Kucedr.`). All 17 bundled apps use `window`.
 
-The bundled `notes` app may also use the workspace file API (`window.agent.*Workspace*`); `assertWorkspace()` (`src/main/ipc/core/agent_renderer.ts`) refuses it to every other app.
+The bundled `notes` app may also use the workspace file API (`window.agent.*Workspace*`); `assertWorkspace()` (`src/main/ipc/core/agent_renderer.ts`) refuses it to every other app. What else an app may call, and how a window app differs from one inside Kucedr, is in [APPS.md](../APPS.md#what-an-app-window-may-call).
 
 ## Loading
 
