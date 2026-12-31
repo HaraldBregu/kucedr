@@ -123,9 +123,7 @@ The command menu is a search box over the window. It opens with ⌘F / Ctrl+F (*
 
 ## Tray or menu bar icon
 
-Kucedr puts an icon in the macOS menu bar, the Windows notification area or the Linux tray. A click shows or hides all main windows and creates one when none exists. A right click opens a menu with **Bots** (opens the Bots window), **Microphone** (picks the input for dictation and voice: **System default** or one of the devices) and **Quit** (see [Quitting](#quitting)). On Linux the menu is attached to the icon itself.
-
-**Show Tray Icon** in **Settings › General** (**Menu bar** in the native **Settings** menu) removes or restores the icon; it is on at first.
+Kucedr puts an icon in the macOS menu bar, the Windows notification area or the Linux tray. A click shows or hides all main windows and creates one when none exists. A right click opens a menu with **Bots** (opens the Bots window), **Microphone** (picks the input for dictation and voice: **System default** or one of the devices) and **Quit** (see [Quitting](#quitting)). On Linux the menu is attached to the icon itself. **Show Tray Icon** in **Settings › General** (**Menu bar** in the native **Settings** menu) removes or restores the icon; it is on at first.
 
 ## Native menus
 
