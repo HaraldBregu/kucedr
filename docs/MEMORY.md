@@ -5,7 +5,7 @@ Memory is what the assistant keeps about the user from one chat to the next: sho
 ## What you get
 
 - Records learned from chats without the user doing anything.
-- A selection of them in every chat and voice conversation, with the day each was saved.
+- A selection of them in every chat and voice conversation; in a chat each record shows the day it was saved.
 - The `memory` tool: search all records, remember a fact, forget facts.
 - A list of every record in Settings, with the chat it came from, an edit and a delete button, and a hint when two records contradict each other.
 - Rules for what is never remembered: passwords, keys, card and bank numbers, health and similar private matters.
