@@ -170,7 +170,7 @@ All four work on UTF-8 text files. A relative path starts at the workspace's fil
 
 - A command still running after `yieldMs` (10 seconds by default, 540 seconds when `timeout` is set) moves to the background, and the call returns a `sessionId` for `process`. `background: true` returns at once. No call waits longer than 540 seconds.
 - The result is standard output and standard error as one text, cut to its last 2,000 lines or 50 KiB. When it is cut, the full output is in a log file that the notice names (up to 64 MiB).
-- `pty: true` runs the command in a pseudo-terminal for programs that need one; it is ignored on Windows. Without it a command gets no input, no colours and no pager.
+- `pty: true` runs the command in a pseudo-terminal for programs that need one; it is ignored on Windows. Without it, colours and pagers are switched off for the command.
 - `elevated: true` runs the command outside the sandbox. It always asks, gives no administrator rights, and cannot be combined with `env`.
 
 `process` works on the commands of its own chat. `list` shows the live sessions and the finished earlier runs. `poll` waits up to `timeout` milliseconds (5,000 by default, 540,000 at most) and returns the output since the last poll. `log` pages through the output by line (200 lines by default). `send-keys` sends a named key (Enter, Tab, Escape, Backspace, Ctrl+C, Ctrl+D, Ctrl+Z, Ctrl+L, the arrow keys) or literal text to a session started with `pty: true`; Ctrl+C interrupts any session. `kill` ends the whole process tree (SIGTERM by default). A session keeps the last 500,000 characters of its output, and 20 finished sessions are kept per chat. Sending keys to a command that runs outside the sandbox asks first.
