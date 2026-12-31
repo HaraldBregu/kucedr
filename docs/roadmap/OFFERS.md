@@ -42,7 +42,7 @@ These are the rows the offers depend on most, in the order to take them.
 
 | # | Item | Why the offers need it | Left | Size |
 | --- | --- | --- | --- | --- |
-| 26.88 | [The pipeline runs on `dev`](FIXES.md) | Nothing checks `dev` before a release. The last five runs, all on 2026-11-25, failed | `dev` in the pipeline's branches; the deleted folders left the audit and Dependabot 2026-12-08 | S |
+| 26.88 | [The pipeline runs on `dev`](FIXES.md) | Nothing checks `dev` before a release. The last five runs, all on 2026-11-25, failed | `dev` in the pipeline's branches; the deleted folders left the audit and Dependabot 2026-12-08. 2026-12-31, read in code: the pipeline still runs on pushes and pull requests to `main` only | S |
 | 26.150 | [Tests that read provider folders the tree no longer has](FIXES.md) | The green baseline (22.1) is gone | Nothing: its tests were fixed 2026-12-08 and 2026-12-09, its docs by 2026-12-23 | S |
 | 26.117, 26.52 | [Setup that ends with a local model](FIXES.md) | A demo on a clean machine, and a studio that runs its own model | The Ollama plugin was bundled again until 2026-12-05; it now comes from the catalogue. Both rows are partly fixed since 2026-12-15: offline, or with only a local server, setup still cannot end | S each |
 | The rows fixed on 2026-12-02 | [Fixes from the code audit](FIXES.md) | Among them the failures at launch on Windows, Linux and Apple silicon. Each is marked "not run in the app" | The check in each row, in a built app on the three systems | S each |
