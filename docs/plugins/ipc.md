@@ -47,6 +47,6 @@ The `runs`, `runLog`, `stopRun` and `onRunsChanged` members of `window.scripts` 
 | Chat | `pages/home/components/PluginScriptCard.tsx`, `components/plugin-script/Frame.tsx` | script frames: `window.scripts.render`, `frame` |
 | Documents | `pages/workspace/CodeBlock.tsx`, `Properties.tsx` | script fences |
 
-An installed plugin's page has the sections **Configuration**, **Models**, **Remote MCP servers**, **Vector databases**, **Services**, **Apps**, **MCP servers**, **Skills**, **Themes** and **Scripts**, each shown only when the plugin has such items. A disabled plugin shows "This plugin is disabled, so its contents aren't loaded. Enable it to see them." instead.
+An installed plugin's page has the sections **Configuration**, **Models**, **Remote MCP servers**, **Vector databases**, **Services**, **Apps**, **MCP servers**, **Skills**, **Themes** and **Scripts**; apart from **Configuration**, a section is shown only when the plugin has such items. A disabled plugin shows "This plugin is disabled, so its contents aren't loaded. Enable it to see them." and keeps only **Configuration** and **Themes**.
 
 Renderer caches (`usePluginScripts`, model lists) are cleared on `window.app.onModelsChanged`; themes reload on `window.app.onThemesChanged`.
