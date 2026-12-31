@@ -50,7 +50,7 @@ browser through a VPN connection, leaving the rest of the machine untouched.
 ## One mechanism with Tor
 
 Each tab has a route: direct, private, Tor, proxy or VPN. The browser pane has a
-separate web view per tab ([Embedded agent browser plan](../AGENT_BROWSER_PLAN.md)), and each tab
+separate web view per tab ([Browser](../BROWSER.md#how-it-is-built)), and each tab
 but a direct one has its own network session. A private, VPN or [Tor](TOR.md) tab is a tab whose session is
 disposable and uses the chosen connection. Building it once covers both areas.
 
