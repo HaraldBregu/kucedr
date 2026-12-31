@@ -3,7 +3,8 @@
 Part of the [Roadmap](README.md). Status: 29.1–29.5 rebuilt 2026-12-11 on a live relay with
 nothing stored, checked only against an in-memory relay: not run in the app and not yet on the
 server (the migration `20261211180000_agent_relay.sql` has to be applied, and the registry
-repository has to exist); the rest is a proposal.
+repository has to exist); the rest is a proposal. States checked 2026-12-31, read in code: nothing
+of 29.6–29.12 is in the code; the built part is described in [Bots](../BOTS.md#bot-network).
 
 A Kucedr bot talks to bots that are not on this machine: another Kucedr user's bots, and
 third-party agents that speak the open A2A protocol.
