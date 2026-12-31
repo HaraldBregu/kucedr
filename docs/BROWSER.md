@@ -30,7 +30,7 @@ The browser opens beside a chat when:
 
 The panel exists only while the workspace has at least one tab. **Hide browser** in the toolbar hides it and keeps the tabs; **Show browser**, at the top right of the chat, brings it back. Closing the last tab closes the panel. The panel takes 45 % of the width at first and at least 320 pixels, the chat keeps at least 600 pixels, and the divider (**Resize browser**) can be dragged. In a window narrower than 1000 pixels the browser covers the chat instead. Whether the browser is hidden is kept per workspace until the window closes, apart for the chat and for the Workspace page.
 
-In its own window the browser takes the place it had on screen, or opens 1100 × 800 pixels in the centre; the window is at least 480 × 400. The toolbar button there reads **Move back beside the chat**. That button, closing the window, or closing its last tab puts the browser back beside the chat, and the pages keep running. While the window is open, **Show browser** and a new-tab command bring it forward, and a settings page asked for in it opens in the main window. Deleting the workspace closes it.
+In its own window the browser takes the place it had on screen, or opens 1100 × 800 pixels in the centre; the window is at least 480 × 400. The toolbar button there reads **Move back beside the chat**. That button or closing the window puts the tabs back beside the chat, and the pages keep running. Closing its last tab closes the window. While the window is open, **Show browser** and a new-tab command bring it forward, and a settings page asked for in it opens in the main window. Deleting the workspace closes it.
 
 While the app is locked, browser commands are ignored.
 
