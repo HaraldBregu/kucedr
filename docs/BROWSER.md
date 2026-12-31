@@ -305,7 +305,7 @@ A background run gets a browser of its own in place of your tabs: background tas
 
 - It is Google Chrome, started headless on first use with a temporary profile. Chrome must be installed on the computer. The browser closes when the run ends.
 - It has none of your sign-ins, cookies or saved passwords. `sign_in` is refused.
-- It connects directly only. A call with another route is refused. In a workspace whose connection is Tor, proxy or VPN, `open` and `start` fail unless the call asks for the direct route, which the user must have agreed to, for example in the task's instructions.
+- It connects directly only. A call with another route is refused. In a workspace whose connection is Tor, proxy or VPN, `open` and `start` fail unless the call asks for the direct route. The assistant is told to do that only after the user agreed.
 - The shield's checks for the local network, stored keys, trackers, tracking parameters and malware sites apply there too.
 - The same actions work, `scroll` and `reload` included. Captures are recorded with the direct route.
 
