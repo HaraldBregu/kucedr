@@ -41,7 +41,7 @@ Before text goes to the embedding service, the values that **Settings › Privac
 
 ### Folders
 
-A source must be a real folder. A path that contains a symbolic link is refused. Folders are saved without duplicates. Each folder row shows "Files: … · Passages: … · indexed …" taken from the index and, in red, "N source files skipped" when the last run of this session skipped files in it. Adding or removing a folder makes the index stale (see [Rebuild required](#rebuild-required)).
+A source must be a real folder: a run fails when a source folder is missing, is not a folder, or has a symbolic link anywhere in its path. Folders are saved without duplicates. Each folder row shows "Files: … · Passages: … · indexed …" taken from the index and, in red, "N source files skipped" when the last run of this session skipped files in it, or else the error of the last run. Adding or removing a folder makes the index stale (see [Rebuild required](#rebuild-required)).
 
 ### What a run walks
 
@@ -51,7 +51,7 @@ A source must be a real folder. A path that contains a symbolic link is refused.
 | Symbolic link | Skipped, reason **Link** |
 | Folder more than 12 levels below the source | Skipped, reason **Over the index limits** |
 | Folder that cannot be read | Skipped, reason **Could not be read** |
-| File after the 20,000th, counted over all sources with files sorted by path | Skipped, reason **Over the index limits** |
+| File after the 20,000th, counted over the sources in their order, with the files of each sorted by path | Skipped, reason **Over the index limits** |
 
 A run stops with "Knowledge folder exceeds the entry limit." when the sources hold more than 200,000 entries, and with "Knowledge directory changed while listing." when a folder is replaced while it is being read.
 
@@ -72,7 +72,7 @@ A run stops with "Knowledge folder exceeds the entry limit." when the sources ho
 
 Such a file is never embedded or stored. It is skipped with the reason **May contain a password or key**.
 
-- By name, before the file is opened: `.env` files, `credentials.json`, `id_rsa`, and files ending in `.pem`, `.key`, `.p12`, `.pfx`, `.asc` or `.ppk`.
+- By name, before the file is opened: `credentials.json`, `id_rsa`, and files ending in `.pem`, `.key`, `.p12`, `.pfx`, `.asc` or `.ppk`. `.env` files start with a dot and are never read at all.
 - By content, after the text is extracted: private key blocks, assignments such as `api_key=` or `password:` with a value of 8 or more characters, tokens in the shapes of common services (for example OpenAI, AWS, GitHub, GitLab, Hugging Face, npm, Google, Stripe and Slack), JSON web tokens, AWS secret keys and URLs with a password in them.
 
 The check works on these names and shapes. A secret written in another form is not recognised. A search query that matches the same shapes is refused with "Query is empty, oversized or contains credential-like content."
@@ -107,7 +107,7 @@ Passages are sent in batches of 64. A model that takes fewer inputs per request 
 
 ### A run
 
-**Run indexing** reads the source folders, embeds what is new or changed and publishes a new index in one step. While it runs the status row reads **Indexing…** with "Reading and indexing file N of M…" and the button becomes **Cancel**. Afterwards it shows "Files indexed: N. Vectors: M.", and the rows **Published index** (provider, model and number of dimensions) and **Last run**.
+**Run indexing** reads the source folders, embeds what is new or changed and publishes a new index in one step. While it runs the status row reads **Indexing…** with "Reading and indexing file N of M…" (before the files are counted, "Manual indexing is running in the background." or "Scheduled indexing is running in the background.") and the button becomes **Cancel**. Afterwards it shows "Files indexed: N. Vectors: M.", and the rows **Published index** (provider, model and number of dimensions) and **Last run**.
 
 - One run at a time. A second start answers "Knowledge indexing is already running."
 - A file whose size, modification time and embedding service are the ones stored with the index is reused without being opened. A file that was touched but whose text is the same is reused after it is read. Only new and changed files are embedded.
@@ -115,7 +115,7 @@ Passages are sent in batches of 64. A model that takes fewer inputs per request 
 - A file that would take the index past 20,000 passages or 20,000,000 vector values is skipped as **Over the index limits**.
 - The new index replaces the old one in a single database transaction. A run that fails or is cancelled leaves the old index in place.
 - A run that finds no text to index deletes the index.
-- The settings are checked again before every batch and before publishing. When the model, the database, the index name, the folders or a consent changed meanwhile, the run stops: "Knowledge settings changed. Run indexing again with the selected settings."
+- The settings are checked again before every batch and before publishing. When Knowledge was switched off or the model, the database, the index name or the folders changed meanwhile, the run stops: "Knowledge settings changed. Run indexing again with the selected settings." A consent that no longer holds stops it with a request to confirm the consent again.
 - A run ends after 2 hours at the latest. One embedding request and the reading of one PDF have 2 minutes each.
 
 Progress, result, error and the list of skipped files live in memory. After a restart the page shows **Index ready** from the stored index, without the last result.
@@ -162,7 +162,7 @@ The user's own documents are indexed and searchable with `knowledge`. Search the
 - <N> files (<count and extension of the six most frequent types>), <N> passages, indexed <YYYY-MM-DD>
 ```
 
-Folders are given by name, not by full path. The text changes only when the index is published again or the folder list changes, so it does not disturb the provider's prompt cache between runs.
+Folders are given by name, not by full path. The text changes only with an indexing run or a change of the folder list, so it does not disturb the provider's prompt cache from one chat run to the next.
 
 ### The `knowledge` tool
 
@@ -181,7 +181,7 @@ Who has the tool:
 | --- | --- |
 | A chat answered by a model | Yes, when Knowledge is on and the embedding consent holds. Otherwise the tool is not in the list at all. |
 | Background tasks | Yes, under the same condition (see [TASKS.md](TASKS.md)) |
-| Bots | Only when `knowledge` is picked among the bot's tools and the bot answers with a model. A new bot starts without it (see [BOTS.md](BOTS.md)). |
+| Bots | Under the same condition, and only when `knowledge` is picked among the bot's tools and the bot answers with a model. A new bot starts without it (see [BOTS.md](BOTS.md)). |
 | Voice conversations | Never |
 | A chat, task or bot answered by a coding agent | No tool and no card (see [CODING.md](CODING.md)) |
 
@@ -224,9 +224,9 @@ Besides the local index, every run can copy the passages, their paths and their 
 
 - **Database** lists **Local SQLite** and one entry per installed script. **Configure databases** opens **Settings › Scripts**, or the page of the selected script, where the key is saved.
 - A remote database needs a second consent, **Store plaintext knowledge in the vector database**. It is saved for one script, index name and key, and is dropped when any of them changes.
-- In a run, everything is uploaded under a new name (`kucedr-<uuid>`) before the local index is published. Then the copy of the run before is deleted. When the run fails after the upload began, what it uploaded is deleted.
+- In a run, everything is uploaded under a new name (`kucedr-<uuid>`) before the local index is published. Then the copy of the run before is deleted; when that fails, the old copy stays in the account until it is purged with **All Kucedr remote vector namespaces**. When the run fails after the upload began, what it uploaded is deleted.
 - A run that finds no text deletes the remote copy before the local index.
-- Choosing another database asks first: **Change the database?** "Document text already copied to … stays in that account, and Kucedr no longer offers to delete it. To delete it first, cancel and purge the remote data under Data management."
+- Leaving a remote database for another choice asks first: **Change the database?** "Document text already copied to … stays in that account, and Kucedr no longer offers to delete it. To delete it first, cancel and purge the remote data under Data management."
 - Deleting a sealed case tries to delete its remote copy and names index and copy when it could not.
 
 ## Export and purge
@@ -240,7 +240,7 @@ Besides the local index, every run can copy the passages, their paths and their 
 | **Remote vector database namespace** | None | Deletes the remote copy of the published index |
 | **All Kucedr remote vector namespaces** | None | Deletes every copy named `kucedr-<uuid>` in the remote index. The index and other data in it stay. |
 
-The remote rows appear only with a remote database selected. Purge asks in a system dialog ("Permanently purge the selected local data?" or "…remote data?"); its detail line calls the data "Local RAG index" or "Local RAG namespace". A local purge does not touch the remote copy. Purge is refused during a run: "Cancel Knowledge indexing or wait for it to finish before purging its data." **Export all local data** in **Settings › Privacy** includes the local index, also without vectors.
+The remote rows appear only with a remote database selected. **Export** and **Purge** stay disabled while there is no published index, except **Purge** of **All Kucedr remote vector namespaces**, which works whenever a remote database is selected. Purge asks in a system dialog ("Permanently purge the selected local data?" or "…remote data?"); its detail line calls the data "Local RAG index" or "Local RAG namespace". A local purge does not touch the remote copy. Purge is refused during a run: "Cancel Knowledge indexing or wait for it to finish before purging its data." **Export all local data** in **Settings › Privacy** includes the local index, also without vectors.
 
 ## Settings › Knowledge, section by section
 
@@ -254,7 +254,7 @@ The remote rows appear only with a remote database selected. Purge asks in a sys
 | **Search** | **Minimum similarity**, **Test query** with **Search**; results show path and the start of the passage |
 | **Data management** | The export and purge rows above |
 
-All controls are disabled while the page loads, saves, indexes or searches. The page reads the status every 2 seconds during a run and every 10 seconds otherwise. **Settings › Privacy** links here with **Knowledge controls**.
+All controls except **Cancel** are disabled while the page loads, saves, indexes or searches. The page reads the status every 2 seconds during a run and every 10 seconds otherwise. **Settings › Privacy** links here with **Knowledge controls**.
 
 ## Limits
 
