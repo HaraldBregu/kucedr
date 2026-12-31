@@ -120,7 +120,7 @@ The assistant can use tools while you talk, one at a time. It gets fewer than in
 
 When a tool needs approval, the assistant asks aloud and the approval card appears in the voice bar.
 
-- A spoken yes or no settles one kind of approval only: a write outside a trusted location. It counts only when you were heard speaking after the question.
+- A spoken yes or no settles one kind of approval only: a write outside a trusted location. A yes counts only when you were heard speaking after the question.
 - Every other approval needs a button on the card. The assistant is told to say so, and the card stays open.
 - An action on a web page (`use_web_browser` with `act`, other than hover, wait and scroll) always waits for a click, because a microphone hears everyone in the room.
 - Approvals that are still open when the conversation ends are refused.
