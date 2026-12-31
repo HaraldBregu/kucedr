@@ -22,4 +22,4 @@ A `harnesses` list in the frontmatter limits where a skill loads: `all`, `kucedr
 
 ## Bundled skills
 
-`bootstrap` ships 32 skills, all under the MIT licence: `bot-creator`, `briefing`, `calendar-planning`, `code-review`, `data`, `debug`, `deep-research`, `delegate`, `develop`, `doc-coauthoring`, `docx`, `explore-code`, `frontend-design`, `inbox-triage`, `kucedr`, `mcp-builder`, `media`, `meeting`, `mvp-creator`, `pdf`, `plugin-creator`, `pptx`, `processes`, `redact`, `refactor`, `ship`, `skill-creator`, `tidy`, `watch`, `webapp-testing`, `weekly-review` and `xlsx`. All but `kucedr`, which has helper scripts, are instructions only. The `kucedr` plugin adds `google-search`.
+`bootstrap` ships 32 skills and the `kucedr` plugin one, `google-search`, all under the MIT licence. Fifteen of the `bootstrap` skills and `google-search` load only in Kucedr's own agent (`harnesses: [kucedr]`); the others load everywhere. [bundled.md](bundled.md) lists them by name, and [../BOOTSTRAP_SKILLS.md](../BOOTSTRAP_SKILLS.md) says what each does. The general rules for skills are in [../SKILLS.md](../SKILLS.md).
