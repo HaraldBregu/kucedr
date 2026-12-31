@@ -205,7 +205,7 @@ Two things share the word. Both summarize the older part of a chat with the same
 
 - Both work only for chats of category `main` on a model. Background tasks, subagents and voice sessions are not compacted. A chat on a coding agent is refused ("A chat that a coding agent answers in cannot be compacted."), and its menu has no such item.
 - The automatic one is tried once per run.
-- **Compaction model.** **Settings › Chat** has the row **Compaction model** (`/settings/agent/compaction`, **Disabled** by default). When set, that model writes the summaries of both kinds; otherwise the chat's own model does. A chat on a local model keeps its own when the compaction model is hosted.
+- **Compaction model.** **Settings › Chat** has the row **Compaction model** (`/settings/agent/compaction`, **Disabled** by default). When set, that model writes the summaries of both kinds; otherwise the chat's own model does. A chat on a local model keeps its own when the compaction model is hosted. Once a model is picked, the row offers no way back to **Disabled**.
 - The transcript is summarized in parts of at most 540,000 bytes, smaller for a small context window, into one running summary. The calls do not stream, have 5 minutes in all, and are written to the run log with purpose `compaction`.
 - A successful compaction of either kind makes the chat take a new copy of memory (see [PROMPT_CACHE.md](PROMPT_CACHE.md)).
 
