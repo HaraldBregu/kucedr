@@ -16,6 +16,8 @@ const rowDrag = 'application/x-kucedr-terminal';
 export interface Last {
 	readonly name?: string;
 	readonly running?: boolean;
+	// Whether there was more than a prompt in it.
+	readonly content?: boolean;
 	readonly folder?: string;
 	readonly shell?: string;
 }

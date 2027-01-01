@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState, type ReactElement } from 'react';
-import { useTranslation } from 'react-i18next';
 import type { ChatProgram } from '@shared/terminal';
-import { useConfirmation } from '@/components/ui/confirmation';
 import { cn } from '@/lib/utils';
 import { Actions } from './Actions';
+import { content } from './content';
 import { dividers } from './dividers';
 import { paneDrag } from './drag';
 import { frames } from './frames';
@@ -15,6 +14,7 @@ import { near } from './near';
 import { Pane } from './Pane';
 import { Recent } from './Recent';
 import { resize } from './resize';
+import { sure } from './sure';
 import { swap } from './swap';
 import { useChats } from './useChats';
 import { usePanes } from './usePanes';
@@ -66,8 +66,6 @@ export function Terminal({
 	const [used, setUsed] = useState(session);
 	// A split's shell starts in the folder and on the shell of the pane it was split from.
 	const starts = useRef<Record<string, { readonly folder?: string; readonly shell?: string }>>({});
-	const { t } = useTranslation();
-	const { confirm, dialog } = useConfirmation();
 	// Splits a pane, or closes it when down is left out.
 	const change = useCallback(
 		(id: string, down?: boolean): void => {
@@ -92,18 +90,14 @@ export function Terminal({
 		if (bot && ready) shown.get(session)?.focus();
 	}, [bot, ready, session]);
 	useEffect(() => onPanes?.(frames(panes).map(({ id }) => id), change, panes), [panes, onPanes, change]);
-	// Ends a pane, once the user is sure when its program is at work.
+	// Ends a pane, once the user is sure when there is something in it.
 	const end = async (id: string): Promise<void> => {
 		const live = shown.get(id);
-		if (live && !live.ended && (live.busy || live.track.current?.output)) {
+		const working = live && (live.busy || live.track.current?.output);
+		if (live && !live.ended && (working || content(live))) {
 			// The question gives the focus back to what had it, which is not to be the button that closes.
 			live.focus();
-			const agreed = await confirm({
-				title: t('terminal.killTitle', 'Kill the terminal?'),
-				description: t('terminal.killDescription', { command: label(live), defaultValue: 'Still running: {{command}}' }),
-				confirmLabel: t('terminal.kill', 'Kill Terminal'),
-			});
-			if (!agreed) return;
+			if (!(await sure(working ? [label(live) ?? ''] : []))) return;
 		}
 		live?.close(true);
 		change(id);
@@ -153,7 +147,6 @@ export function Terminal({
 
 	return (
 		<div className="relative min-h-0 flex-1">
-			{dialog}
 			{slot && (
 				<Actions
 					live={live}

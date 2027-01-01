@@ -4764,6 +4764,7 @@
 		"killAll": "Kill All Terminals",
 		"killTitle": "Kill the terminal?",
 		"killDescription": "Still running: {{command}}",
+		"killContent": "What it shows will be lost.",
 		"copy": "Copy",
 		"paste": "Paste",
 		"selectAll": "Select All",

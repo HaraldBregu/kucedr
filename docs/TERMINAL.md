@@ -25,7 +25,8 @@ Terminal on Another Shell**, **More Actions** (**Find**, **Recent Commands**, **
 Right**, **Split Down**, **Kill All Terminals**) and **Hide Panel**. Going to a chat or another page
 hides the drawer, and so does anything that asks for the chat, such as **Ask in Chat**. Settings opens
 over it and leaves it as it is. Terminals that are not shown keep running. Killing a terminal asks
-first ("Kill the terminal?", "Still running: …") when a command runs in it, and killing the last one
+first, in a dialog of the system ("Kill the terminal?", with "Still running: …" or "What it shows will be lost."),
+when a command runs in it or it holds more than its prompt; killing the last one
 closes the drawer. A pane of the drawer closes when its shell exits; one that failed within its first
 two seconds stays, with "Exited with code N." and **Restart**, to tell why.
 

@@ -4764,6 +4764,7 @@
 		"killAll": "Termina tutti i terminali",
 		"killTitle": "Terminare il terminale?",
 		"killDescription": "Ancora in esecuzione: {{command}}",
+		"killContent": "Il suo contenuto andrà perso.",
 		"copy": "Copia",
 		"paste": "Incolla",
 		"selectAll": "Seleziona tutto",

@@ -3,12 +3,12 @@ import { ChevronDown, Ellipsis, Plus, X } from '@kucedr/icons';
 import { createPortal, flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
-import { useConfirmation } from '@/components/ui/confirmation';
 import { cn } from '@/lib/utils';
 import { scoped } from '@/spaces/scoped';
 import { choose } from '../browser/choose';
 import { stored } from '../stored';
 import { accelerator } from './accelerator';
+import { content } from './content';
 import { frames } from './frames';
 import type { Command } from './keys';
 import { layout, type Layout } from './layout';
@@ -18,6 +18,7 @@ import { move } from './move';
 import { named } from './named';
 import { Row, type Last } from './Row';
 import { Sessions } from './Sessions';
+import { sure } from './sure';
 import { Terminal } from './Terminal';
 import { titled } from './titled';
 
@@ -54,7 +55,6 @@ export function Drawer({
 	readonly onEmpty: () => void;
 }): ReactElement {
 	const { t } = useTranslation();
-	const { confirm, dialog } = useConfirmation();
 	const [saved] = useState(() => stored<Saved | null>('terminal-drawer', null, workspace));
 	const [groups, setGroups] = useState<string[]>(() => (saved?.groups.length ? saved.groups : [crypto.randomUUID()]));
 	const [activated, setActive] = useState(saved?.active);
@@ -83,7 +83,7 @@ export function Drawer({
 				if (!live?.shell || live.ended) continue;
 				const { current } = live.track;
 				// Of a command the name of its program alone, as what it was given can be a secret; a title can tell it too.
-				last.set(id, { name: (current?.output && named(current.text)) || live.shell, running: Boolean(current?.output), folder: live.folder(), shell: live.shell });
+				last.set(id, { name: (current?.output && named(current.text)) || live.shell, running: Boolean(current?.output), content: content(live), folder: live.folder(), shell: live.shell });
 			}
 			localStorage.setItem(scoped('terminal-last', workspace), JSON.stringify(Object.fromEntries([...last].filter(([id]) => ids.includes(id)))));
 		};
@@ -193,8 +193,12 @@ export function Drawer({
 	useEffect(() => {
 		if (open) enter();
 	}, [open]);
-	// Whether panes can be ended: nothing runs in them, or the user says so.
-	const sure = async (targets: string[]): Promise<boolean> => {
+	// Whether panes can be ended: there is nothing in them, or the user says so.
+	const agreed = async (targets: string[]): Promise<boolean> => {
+		const filled = targets.filter((id) => {
+			const live = shown.get(id);
+			return live?.shell || live?.ended ? !live.ended && content(live) : last.get(id)?.content;
+		});
 		const running = targets.flatMap((id) => {
 			const live = shown.get(id);
 			const { name, running } = last.get(id) ?? {};
@@ -202,14 +206,10 @@ export function Drawer({
 			const { current } = live.track;
 			return current?.output && !live.ended ? [current.text.split('\n')[0]] : [];
 		});
-		if (!running.length) return true;
+		if (!filled.length && !running.length) return true;
 		// The question gives the focus back to what had it, which is not to be the button that kills.
 		shown.get(marked)?.focus();
-		return confirm({
-			title: t('terminal.killTitle', 'Kill the terminal?'),
-			description: t('terminal.killDescription', { command: running.join(', '), defaultValue: 'Still running: {{command}}' }),
-			confirmLabel: t('terminal.kill', 'Kill Terminal'),
-		});
+		return sure(running);
 	};
 	// Ends panes' shells; a pane taken from the page otherwise leaves its shell running.
 	const end = (targets: string[]): void => targets.forEach((id) => shown.get(id)?.close(true));
@@ -220,7 +220,7 @@ export function Drawer({
 	// Kills terminals of a session, all of them with the session. focus: whether the terminal shown next takes the focus, as this
 	// one had it or was picked in the list.
 	const kill = async (group: string, targets: string[], focus = true): Promise<void> => {
-		if (!(await sure(targets))) return;
+		if (!(await agreed(targets))) return;
 		end(targets);
 		const rest = (panes[group] ?? [group]).filter((pane) => !targets.includes(pane));
 		if (rest.length) for (const id of targets) changes.current[group]?.(id);
@@ -231,7 +231,7 @@ export function Drawer({
 		else if (left.length) pick(left[Math.max(0, groups.indexOf(group) - 1)], undefined, focus);
 	};
 	const killAll = async (): Promise<void> => {
-		if (!(await sure(kept))) return;
+		if (!(await agreed(kept))) return;
 		end(kept);
 		setGroups([]);
 	};
@@ -306,7 +306,6 @@ export function Drawer({
 
 	return (
 		<div className="flex min-h-0 min-w-0 flex-1 flex-col">
-			{dialog}
 			{createPortal(
 				<div className="flex items-center" onMouseDown={(event) => document.activeElement?.closest('[data-pane]') && event.preventDefault()}>
 					<Button type="button" variant="ghost" size="icon" aria-label={t('terminal.new', 'New Terminal')} className={small} onClick={() => add()}>
