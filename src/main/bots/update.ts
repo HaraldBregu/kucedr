@@ -25,7 +25,8 @@ export function updateBot(id: string, input: BotInput): Bot {
 			? {
 					tasks: checked.tasks.map((task) => {
 						const kept = paused.has(task.id) && task.trigger ? { ...task, paused: true as const } : task;
-						return since ? mapTriggers(kept, (trigger) => (trigger.kind === 'schedule' ? { ...trigger, since } : trigger)) : kept;
+						const woken = !task.disabled && current.tasks?.find((item) => item.id === task.id)?.disabled ? new Date().toISOString() : undefined;
+						return since || woken ? mapTriggers(kept, (trigger) => (trigger.kind === 'schedule' ? { ...trigger, since: since ?? woken } : trigger)) : kept;
 					}),
 				}
 			: {}),

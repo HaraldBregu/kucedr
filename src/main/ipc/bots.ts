@@ -52,7 +52,7 @@ export class BotsIpc {
 	}: {
 		windows: WindowContextManager;
 		apps: AppRegistry;
-		bots: Pick<BotHarness, 'atWork' | 'dropShells' | 'listSessions' | 'moveSession' | 'pause' | 'runTask' | 'stopBot' | 'terminals'>;
+		bots: Pick<BotHarness, 'atWork' | 'dropShells' | 'listSessions' | 'moveSession' | 'pause' | 'runTask' | 'stopBot' | 'stopTask' | 'terminals'>;
 	}): void {
 		const trusted = new TrustedRenderer(windows, apps);
 		const changed = (...workspaces: string[]): void => {
@@ -93,6 +93,7 @@ export class BotsIpc {
 			const bot = workspaceScope.run(workspace, () => updateBot(id, current && change ? mergeBot(current, input, change) : input));
 			changed(workspace.id);
 			if (bot.disabled && !current?.disabled) await bots.stopBot(id);
+			for (const task of bot.tasks ?? []) if (task.disabled && !current?.tasks?.find((item) => item.id === task.id)?.disabled) bots.stopTask(task.id);
 			return bot;
 		});
 		registerCommandWithEvent(BotChannels.remove, async (event, id: string) => {

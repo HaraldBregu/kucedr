@@ -76,7 +76,9 @@ export function TasksPanel({
 	const state = (task: Task): string =>
 		task.running
 			? t('settings.cron.actions.running')
-			: task.pending
+			: task.disabled
+				? t('settings.cron.status.disabled')
+				: task.pending
 				? t('settings.cron.status.pending')
 				: task.lastRun?.error
 					? t('settings.cron.status.failed')
@@ -102,6 +104,7 @@ export function TasksPanel({
 							sessions={<TaskSessions task={selected} open={session} onOpen={(id) => navigate(`/tasks/${selected.id}/${id}`)} />}
 							onRun={() => toggle(selected)}
 							onApprove={(seen) => act(() => window.tasks.approve(selected.id, seen))}
+							onDisable={(disabled) => act(() => window.tasks.update(selected.id, { disabled }))}
 							onRemove={() => remove(selected)}
 						/>
 					}

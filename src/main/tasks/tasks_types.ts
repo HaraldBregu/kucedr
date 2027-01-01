@@ -26,6 +26,8 @@ export interface TaskSchedule {
 	cronExpression?: string;
 	/** Waits for the user's approval before it runs: set when the agent creates the task or changes what it does or may use. */
 	pending?: true;
+	/** Switched off by the user: it starts neither by itself nor by hand until switched on again. */
+	disabled?: true;
 	prompt: string;
 	toolsAllow?: string[];
 	/** Skills the task may load, by name; left out, every skill when its tools have the skill tool. */
@@ -228,8 +230,10 @@ export type TaskScheduleUpdateRequest = Partial<
 		| 'also'
 		| 'effort'
 		| 'folder'
+		| 'disabled'
 	>
 > & {
+	disabled?: boolean;
 	model?: TaskModel | null;
 	harness?: ChatHarness | null;
 	folder?: string | null;

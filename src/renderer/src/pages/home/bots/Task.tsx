@@ -99,7 +99,9 @@ export function BotTaskRow({
 				<BotRow
 					title={<span className="line-clamp-1">{task.text.trim() || t('bots.task', 'Task')}</span>}
 					hint={
-						task.paused
+						task.disabled
+							? t('bots.taskDisabled', 'Switched off. It does not start until you switch it on.')
+							: task.paused
 							? t('bots.taskPausedByYou', 'Paused. It starts only when you run it.')
 							: paused
 							? t('bots.taskPaused', { count: BOT_PAUSE_AFTER, defaultValue: 'Paused after {{count}} failed runs in a row. Run it now from the bot to start it again.' })

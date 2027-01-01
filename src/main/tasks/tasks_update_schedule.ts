@@ -36,6 +36,9 @@ export function updateSchedule(
 		patch.cronExpression = normalizeCron(request.cronExpression);
 	}
 	if (request.pending) patch.pending = true;
+	if (typeof request.disabled === 'boolean') patch.disabled = request.disabled || undefined;
+	// Switched on again, its times count from now: one that came while it was off is not caught up.
+	if (current.disabled && request.disabled === false) patch.since = now;
 	if (typeof request.prompt === 'string') patch.prompt = request.prompt.trim();
 	if (request.toolsAllow) patch.toolsAllow = normalizeTools(request.toolsAllow);
 	if (request.skills) patch.skills = normalizeNames(request.skills, 'skills');
@@ -71,7 +74,7 @@ export function updateSchedule(
 	if (request.trigger !== undefined)
 		Object.assign(patch, starts(request.trigger, scheduleId, files, current));
 	if (typeof request.catchUp === 'boolean') patch.catchUp = request.catchUp;
-	if (request.pending) stopRun(scheduleId);
+	if (request.pending || request.disabled) stopRun(scheduleId);
 	const same = sameStart(current, { ...current, ...patch });
 	// What listens goes on as it is, with the changed files it has gathered; a folder whose watch broke off is watched again.
 	if (same && (!watched(current).length || (watchers.has(scheduleId) && !watchers.get(scheduleId)?.lost))) return update(scheduleId, patch);

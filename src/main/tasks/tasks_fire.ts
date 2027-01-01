@@ -19,7 +19,7 @@ import { withItem } from './tasks_with_item';
 import { withPaths } from './tasks_with_paths';
 import type { TaskRunResult, TaskTrigger } from './tasks_types';
 
-export type TaskFired = 'started' | 'missing' | 'unavailable' | 'running' | 'capacity' | 'held' | 'empty';
+export type TaskFired = 'started' | 'missing' | 'unavailable' | 'running' | 'capacity' | 'held' | 'empty' | 'disabled';
 
 export function fire(
 	scheduleId: string,
@@ -36,7 +36,10 @@ export function fire(
 	}
 	const schedule = requireSchedule(scheduleId);
 	const run = runner;
-	if (!run) {
+	if (schedule.disabled) {
+		console.warn('[Task]', `Schedule ${scheduleId} skipped: it is switched off.`);
+		return 'disabled';
+	} else if (!run) {
 		console.warn('[Task]', `Schedule ${scheduleId} skipped: no agent runner registered.`);
 		return 'unavailable';
 	} else if (running.has(scheduleId)) {

@@ -3,6 +3,7 @@ import { Play, Square, Trash2 } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import { TextShimmer } from '@/components/prompt-kit/text-shimmer';
 import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
 import type { Task } from '@/hooks/tasks';
 import { cn } from '@/lib/utils';
 import { BotRow } from '@/pages/home/bots/Row';
@@ -18,6 +19,7 @@ export function TaskDetails({
 	sessions,
 	onRun,
 	onApprove,
+	onDisable,
 	onRemove,
 }: {
 	readonly task: Task;
@@ -26,6 +28,7 @@ export function TaskDetails({
 	readonly sessions: ReactNode;
 	readonly onRun: () => void;
 	readonly onApprove: (seen: string) => void;
+	readonly onDisable: (disabled: boolean) => void;
 	readonly onRemove: () => void;
 }): ReactElement {
 	const { t, i18n } = useTranslation();
@@ -78,11 +81,14 @@ export function TaskDetails({
 							{t('settings.cron.actions.approve')}
 						</Button>
 					)}
-					<Button type="button" variant="outline" size="icon" className="rounded-full" aria-label={runLabel} title={runLabel} disabled={task.pending && !task.running} onClick={onRun}>
+					<Button type="button" variant="outline" size="icon" className="rounded-full" aria-label={runLabel} title={runLabel} disabled={(task.pending || task.disabled) && !task.running} onClick={onRun}>
 						{task.running ? <Square className="fill-current" /> : <Play className="fill-current" />}
 					</Button>
 				</BotRow>
 			</div>
+			<BotRow title={t('settings.cron.detail.enabled')} hint={t('settings.cron.detail.enabledDescription')}>
+				<Switch aria-label={t('settings.cron.detail.enabled')} checked={!task.disabled} onCheckedChange={(checked) => onDisable(!checked)} />
+			</BotRow>
 			{sessions}
 			<TaskForm
 				key={task.id}

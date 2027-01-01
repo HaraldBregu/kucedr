@@ -108,9 +108,10 @@ export function ActivityTask({
 			}
 			details={run?.sessionId && <Outcome session={run.sessionId} note={run.error} failed onOpen={onOpenLink} />}
 		>
-			{(task.pending || held) && (
+			{(task.pending || task.disabled || held) && (
 				<div className="mt-1 flex flex-wrap gap-1">
 					{task.pending && <Badge variant="outline">{t('settings.cron.status.pending')}</Badge>}
+					{task.disabled && <Badge variant="outline">{t('settings.cron.status.disabled')}</Badge>}
 					{held && <Badge variant="outline">{held}</Badge>}
 				</div>
 			)}

@@ -6,9 +6,10 @@ import { listBots } from '../list';
 // a bot to wait for is named, not given by id, and the secret of a web request stays out.
 export function shownTasks(tasks: readonly BotTask[] = []): Omit<BotTask, 'hook'>[] {
 	const bots = listBots();
-	return tasks.map(({ id, text, trigger, also, harness, model, effort }) => ({
+	return tasks.map(({ id, text, trigger, also, harness, model, effort, disabled }) => ({
 		id,
 		text,
+		...(disabled ? { disabled } : {}),
 		...(harness ? { harness } : {}),
 		...(model ? { model, ...(effort ? { effort } : {}) } : {}),
 		...mapTriggers({ ...(trigger ? { trigger } : {}), ...(also ? { also } : {}) }, (item) =>

@@ -892,10 +892,12 @@ export function BotEdit({
 									openTaskMenu({
 										canRun: Boolean(bot) && run?.task !== task.id,
 										paused: task.paused,
+										disabled: task.disabled,
 										t,
 										onOpen: () => setPage({ task: task.id! }),
 										onRun: () => runTask(task.id),
 										onPause: bot && task.id && task.trigger ? () => pauseTask(task.id!, !task.paused) : undefined,
+										onDisable: task.id ? () => changeTask({ ...task, disabled: !task.disabled }) : undefined,
 										onRemove: () => discardTask(task.id),
 									})
 								}

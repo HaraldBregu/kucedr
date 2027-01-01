@@ -80,6 +80,8 @@ export interface BotTask {
 	readonly hook?: string;
 	// The user paused it: it does not start by itself until they resume it, but it still runs when started by hand; set by the app.
 	readonly paused?: true;
+	// Switched off: it starts neither by itself nor by hand until switched on again, and a run at work was stopped when it was set.
+	readonly disabled?: boolean;
 }
 
 // One run a bot made: of one of its background tasks, a task handed to it or a turn in a chat.

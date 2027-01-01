@@ -50,7 +50,8 @@ export class TaskIpc implements IpcModule<TaskIpcDependencies> {
 		const trusted = new TrustedRenderer(windows, apps);
 		const parseRequest = (
 			request: unknown
-		): Omit<TaskScheduleCreateRequest, 'model' | 'harness' | 'queue' | 'fileTrigger' | 'toolsAllow' | 'trigger' | 'effort' | 'folder'> & {
+		): Omit<TaskScheduleCreateRequest, 'model' | 'harness' | 'queue' | 'fileTrigger' | 'toolsAllow' | 'trigger' | 'effort' | 'folder' | 'disabled'> & {
+			disabled?: boolean;
 			toolsAllow?: string[];
 			folder?: string | null;
 			model?: TaskModel | null;
@@ -70,6 +71,7 @@ export class TaskIpc implements IpcModule<TaskIpcDependencies> {
 				mcp,
 				folder,
 				catchUp,
+				disabled,
 				ceilings,
 				model,
 				harness,
@@ -91,6 +93,7 @@ export class TaskIpc implements IpcModule<TaskIpcDependencies> {
 						typeof (fileTrigger as TaskFileTrigger).folder !== 'string')) ||
 				(queue !== undefined && queue !== null && typeof queue !== 'object') ||
 				(catchUp !== undefined && typeof catchUp !== 'boolean') ||
+				(disabled !== undefined && typeof disabled !== 'boolean') ||
 				(ceilings !== undefined && (ceilings === null || typeof ceilings !== 'object')) ||
 				(model !== undefined &&
 					model !== null &&
@@ -119,6 +122,7 @@ export class TaskIpc implements IpcModule<TaskIpcDependencies> {
 				...(mcp === undefined ? {} : { mcp: mcp as string[] }),
 				...(folder === undefined ? {} : { folder: folder as string | null }),
 				...(catchUp === undefined ? {} : { catchUp: catchUp as boolean }),
+				...(disabled === undefined ? {} : { disabled: disabled as boolean }),
 				...(propose === undefined ? {} : { propose: propose as boolean }),
 				...(queue === undefined ? {} : { queue: queue as TaskQueueRequest | null }),
 				...(ceilings === undefined ? {} : { ceilings }),
@@ -151,6 +155,7 @@ export class TaskIpc implements IpcModule<TaskIpcDependencies> {
 				folder: parsed.folder ?? undefined,
 				fileTrigger: parsed.fileTrigger ?? undefined,
 				effort: parsed.effort ?? undefined,
+				disabled: parsed.disabled || undefined,
 			});
 		});
 		registerCommandWithEvent(TaskChannels.update, (event, scheduleId: string, request: unknown) => {

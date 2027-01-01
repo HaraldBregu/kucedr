@@ -46,6 +46,8 @@ export interface BotJobs {
 	// Stops the bot's open jobs, or only the one in the session; for the main agent, all the bot works on.
 	stop(botId: string, session: string | undefined): boolean;
 	stopBot(botId: string): Promise<void>;
+	// Stops the run of a background task at work, once it was switched off.
+	stopTask(taskId: string): void;
 	dropShells(botId: string): Promise<void>;
 	// For the main agent only. Starts one of the bot's background tasks now, and gives its session; the chat that asked is told how
 	// it ended.
@@ -168,7 +170,11 @@ export async function delegate(
 		};
 	if (input.action === 'status') return { jobs: jobs.status(bot.id), ...work(bot) };
 	if (input.action === 'read') return jobs.read(bot, input.session);
-	if (input.action === 'task') return { tasks: shownTasks(retask(bot.id, input.task ?? {}).tasks) };
+	if (input.action === 'task') {
+		const tasks = retask(bot.id, input.task ?? {}).tasks;
+		if (input.task?.disabled && input.task.id) jobs.stopTask(input.task.id);
+		return { tasks: shownTasks(tasks) };
+	}
 	if (input.action === 'run') {
 		if (!input.task?.id) throw new Error('bot run: task with the id of the background task is required.');
 		return { session: jobs.run(bot.id, input.task.id) };

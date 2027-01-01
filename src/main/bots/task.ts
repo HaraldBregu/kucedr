@@ -44,7 +44,7 @@ export function checkTask(input: BotTaskInput, folder?: string): BotTask {
 	const triggers = checked.filter((trigger, index) => checked.findIndex((other) => sameTrigger(other, trigger)) === index);
 	// The secret is the app's to set: the one the task was saved with stays while it can still be read, and one that comes in is not taken.
 	const hook = owner?.tasks?.find((task) => task.id === id)?.hook;
-	const task: BotTask = { id, text, ...own };
+	const task: BotTask = { id, text, ...own, ...(input.disabled === true ? { disabled: true as const } : {}) };
 	return {
 		...withTriggers(task, triggers),
 		...(triggers.some((trigger) => trigger.kind === 'webhook') ? { hook: hook && hookOpen(hook) ? hook : hookSeal(hookToken()) } : {}),

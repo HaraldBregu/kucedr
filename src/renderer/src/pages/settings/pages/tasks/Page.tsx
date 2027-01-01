@@ -185,6 +185,7 @@ const TasksPage: React.FC = () => {
 										</ItemTitle>
 										<div className="ml-auto flex shrink-0 items-center gap-3">
 											{task.pending && <Badge variant="outline">{t('settings.cron.status.pending')}</Badge>}
+											{task.disabled && <Badge variant="outline">{t('settings.cron.status.disabled')}</Badge>}
 											{task.lastRun?.error && (
 												<Badge variant="destructive">{t('settings.cron.status.failed')}</Badge>
 											)}

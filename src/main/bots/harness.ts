@@ -978,6 +978,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 				return chosen.length + starts.length + notes.length > 0 || undecided;
 			},
 			stopBot: (botId) => this.stopBot(botId, callerSession),
+			stopTask: (taskId) => this.stopTask(taskId, callerSession),
 			dropShells: (botId) => this.dropShells(botId),
 			run: (botId, taskId) => {
 				const started = this.runTask(botId, taskId, 'manual', undefined, [], { session: callerSession, user, written }) && this.tasks.get(taskId);
@@ -1289,6 +1290,12 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		this.drop(session);
 		for (const { request } of [...this.runs.values()]) if (request.sessionId === session) this.cancel(request.id);
 		if (this.terminals.has(session) || this.terminals.working(session)) this.terminals.stop(session, true);
+	}
+
+	// A background task was switched off: the run of it at work stops. by: the chat that wants it.
+	stopTask(taskId: string, by = ''): void {
+		const run = this.tasks.get(taskId);
+		if (run) this.halt(run.session, by);
 	}
 
 	// The user pauses the terminal of a bot's chat where it is, or lets it go on.
@@ -1766,6 +1773,10 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		}
 		if (bot.disabled) {
 			if (trigger === 'manual') throw new Error(phrase('botDisabled'));
+			return false;
+		}
+		if (task.disabled) {
+			if (trigger === 'manual') throw new Error(phrase('taskDisabled'));
 			return false;
 		}
 		if (this.tasks.has(taskId)) {

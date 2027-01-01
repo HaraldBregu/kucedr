@@ -516,7 +516,7 @@ const TaskDetailsPage: React.FC = () => {
 						{t('settings.cron.actions.stop')}
 					</Button>
 				) : (
-					<Button size="sm" disabled={deleting || task.pending} onClick={() => void runNow()}>
+					<Button size="sm" disabled={deleting || task.pending || task.disabled} onClick={() => void runNow()}>
 						{t('settings.cron.actions.run')}
 					</Button>
 				)}

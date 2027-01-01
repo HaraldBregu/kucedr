@@ -57,6 +57,7 @@ export const taskProperties = z.strictObject({
 		.optional()
 		.describe("The model the task runs on, in place of the bot's. Left out, the bot's model; set it only when the user names another model for this task. Never together with harness."),
 	effort: z.enum(MODEL_REASONING_EFFORTS).optional().describe("With model: how hard it thinks; left out, the bot's effort when it is the bot's model, else the model's own."),
+	disabled: z.boolean().optional().describe('true switches the task off: it starts neither by itself nor by hand, and a run at work stops; false switches it on again. Only when the user asks.'),
 });
 
 export const botProperties = z.strictObject({
@@ -135,7 +136,7 @@ export async function manage(
 		updates = [],
 		names = [],
 	}: { bots?: readonly z.infer<typeof botProperties>[]; updates?: readonly z.infer<typeof botUpdate>[]; names?: readonly string[] },
-	{ stopBot, dropShells }: Pick<BotJobs, 'dropShells' | 'stopBot'>
+	{ stopBot, stopTask, dropShells }: Pick<BotJobs, 'dropShells' | 'stopBot' | 'stopTask'>
 ): Promise<unknown> {
 	mainOnly(action);
 	const workspace = currentWorkspace();
@@ -248,6 +249,10 @@ export async function manage(
 	if (new Set(edits.map((edit) => edit.input.name.toLowerCase())).size !== edits.length) throw new Error('update: two bots in updates get the same name.');
 	const saved = edits.map(({ id, input }) => updateBot(id, input));
 	changed();
-	for (const bot of saved) if (bot.disabled && !bots.find((item) => item.id === bot.id)?.disabled) await stopBot(bot.id);
+	for (const bot of saved) {
+		const before = bots.find((item) => item.id === bot.id);
+		if (bot.disabled && !before?.disabled) await stopBot(bot.id);
+		for (const task of bot.tasks ?? []) if (task.disabled && !before?.tasks?.find((item) => item.id === task.id)?.disabled) stopTask(task.id);
+	}
 	return saved.map(({ name, id, disabled }) => ({ name, id, ...(disabled ? { disabled } : {}) }));
 }

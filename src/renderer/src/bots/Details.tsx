@@ -130,6 +130,13 @@ export function Details({ bot, onSaved, toolbar }: { readonly bot: Bot; readonly
 		setError('');
 		void window.bots.pause(bot.id, paused, { task: id }).catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)));
 	};
+	const disableTask = (id: string, disabled: boolean): void => {
+		setError('');
+		void window.bots
+			.update(bot.id, { ...bot, tasks: bot.tasks?.map((task) => (task.id === id ? { ...task, disabled } : task)) }, { fields: [], tasks: [id] })
+			.then(onSaved)
+			.catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)));
+	};
 	const removeTask = (id: string): void =>
 		void confirmTask('remove', t, confirm).then((confirmed) => {
 			if (!confirmed) return;
@@ -397,10 +404,12 @@ export function Details({ bot, onSaved, toolbar }: { readonly bot: Bot; readonly
 									openTaskMenu({
 										canRun: true,
 										paused: task.paused,
+										disabled: task.disabled,
 										t,
 										onOpen: () => edit({ task: task.id }),
 										onRun: () => runTask(task.id),
 										onPause: task.trigger ? () => pauseTask(task.id, !task.paused) : undefined,
+										onDisable: () => disableTask(task.id, !task.disabled),
 										onRemove: () => removeTask(task.id),
 									})
 								}

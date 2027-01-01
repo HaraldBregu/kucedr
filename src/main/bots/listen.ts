@@ -82,7 +82,7 @@ export function listenBots(run = runner, leads = led): void {
 	listened = true;
 	const wanted = new Map<string, { bot: Bot; task: BotTask; trigger: BotTrigger }>();
 	for (const bot of listBots().filter((item) => !item.disabled))
-		for (const task of bot.tasks ?? []) if (!task.paused) for (const trigger of taskTriggers(task)) wanted.set(listenerKey(bot, task, trigger), { bot, task, trigger });
+		for (const task of bot.tasks ?? []) if (!task.paused && !task.disabled) for (const trigger of taskTriggers(task)) wanted.set(listenerKey(bot, task, trigger), { bot, task, trigger });
 	for (const [key, close] of open)
 		if (!wanted.has(key)) {
 			close();
