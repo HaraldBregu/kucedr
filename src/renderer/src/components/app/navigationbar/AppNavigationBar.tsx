@@ -8,7 +8,7 @@ import { NavigationBarLeftContainer } from './NavigationBarLeftContainer';
 import { NavigationBarRightContainer } from './NavigationBarRightContainer';
 import { AppNavigationBarButton } from './AppNavigationBarButton';
 import { WindowControls } from './components/WindowControls';
-import { useAppWindowState } from './hooks/useAppWindowState';
+import { useWindowState } from './hooks/useWindowState';
 import { IS_MAC } from '@/lib/platform';
 
 interface AppNavigationBarProps {
@@ -21,11 +21,11 @@ export function AppNavigationBar({
 	rightButtons = [],
 }: AppNavigationBarProps): React.JSX.Element {
 	const { t } = useTranslation();
-	const isMaximized = useAppWindowState();
+	const { isFullScreen, isMaximized } = useWindowState();
 
 	return (
 		<NavigationBarContainer>
-			<NavigationBarLeftContainer isMac={IS_MAC}>
+			<NavigationBarLeftContainer isMac={IS_MAC} isFullScreen={isFullScreen}>
 				{!IS_MAC ? (
 					<Tooltip>
 						<TooltipTrigger render={

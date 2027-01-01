@@ -2,6 +2,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { Copy, Minus, Square, X } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import { NavigationBarRightContainer } from '../NavigationBarRightContainer';
+import { useWindowState } from '../hooks/useWindowState';
 
 const btnBase =
 	'flex items-center justify-center h-full w-[46px] text-foreground hover:bg-muted hover:text-foreground dark:hover:bg-muted/50 active:bg-muted transition-colors duration-100';
@@ -12,7 +13,8 @@ interface WindowControlsProps {
 
 export function WindowControls({ isMaximized }: WindowControlsProps) {
 	const { t } = useTranslation();
-	const maximizeLabel = t(isMaximized ? 'navigationBar.restore' : 'navigationBar.maximize');
+	const { isFullScreen } = useWindowState();
+	const maximizeLabel = t(isFullScreen ? 'navigationBar.exitFullScreen' : isMaximized ? 'navigationBar.restore' : 'navigationBar.maximize');
 
 	return (
 		<NavigationBarRightContainer>
@@ -30,7 +32,7 @@ export function WindowControls({ isMaximized }: WindowControlsProps) {
 				<TooltipContent side="bottom">{t('navigationBar.minimize')}</TooltipContent>
 			</Tooltip>
 
-			{isMaximized === undefined ? null : (
+			{isMaximized === undefined && !isFullScreen ? null : (
 				<Tooltip>
 					<TooltipTrigger render={
 						<button
@@ -39,7 +41,7 @@ export function WindowControls({ isMaximized }: WindowControlsProps) {
 							className={btnBase}
 							aria-label={maximizeLabel}
 						>
-							{isMaximized ? (
+							{isFullScreen || isMaximized ? (
 								<Copy className="h-[11px] w-[11px]" />
 							) : (
 								<Square className="h-[11px] w-[11px]" />

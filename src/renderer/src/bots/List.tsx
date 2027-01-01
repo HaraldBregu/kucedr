@@ -19,6 +19,7 @@ import { newChat } from '@/pages/home/bots/start';
 import { active } from '@/spaces/active';
 import { useWorkspaces } from './spaces';
 import { APP_EVENTS } from '@/lib/events';
+import { useWindowState } from '@/components/app/navigationbar/hooks/useWindowState';
 import { IS_MAC } from '@/lib/platform';
 
 const COLLAPSED_KEY = 'bots-window-collapsed';
@@ -51,6 +52,7 @@ export function List({
 	readonly onLoaded: (list: BotChats[]) => void;
 }): ReactElement {
 	const { t } = useTranslation();
+	const { isFullScreen } = useWindowState();
 	const [items, setItems] = useState<BotChats[]>([]);
 	const [query, setQuery] = useState('');
 	const searchInput = useRef<HTMLInputElement>(null);
@@ -151,7 +153,7 @@ export function List({
 	return (
 		<>
 			<header
-				className={cn('flex h-12 shrink-0 items-center gap-2 pr-2', IS_MAC ? 'pl-20' : 'pl-4')}
+				className={cn('flex h-12 shrink-0 items-center gap-2 pr-2', IS_MAC && !isFullScreen ? 'pl-20' : 'pl-4')}
 				style={{ WebkitAppRegion: 'drag' } as CSSProperties}
 			>
 				<h1 className="min-w-0 flex-1 truncate text-sm font-semibold">{t('bots.title', 'Bots')}</h1>

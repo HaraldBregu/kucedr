@@ -26,7 +26,7 @@ const still = { WebkitAppRegion: 'no-drag' } as CSSProperties;
 export function ChannelsWindow(): ReactElement {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
-	const { isMaximized } = useWindowState();
+	const { isFullScreen, isMaximized } = useWindowState();
 	useZoom();
 	const [state, setState] = useState<ChannelsState>();
 	const [picked, setPicked] = useState<string>();
@@ -80,7 +80,7 @@ export function ChannelsWindow(): ReactElement {
 				<ResizablePanelGroup orientation="horizontal" defaultLayout={layout.defaultLayout} onLayoutChanged={layout.onLayoutChanged}>
 					<ResizablePanel id="channels-list" defaultSize={288} minSize={200} maxSize={420} groupResizeBehavior="preserve-pixel-size" className="min-w-0">
 						<aside aria-label={t('settings.channels.title')} className="flex h-full flex-col">
-							<header className={cn('flex h-12 shrink-0 items-center gap-2 pr-2', IS_MAC ? 'pl-20' : 'pl-4')} style={drag}>
+							<header className={cn('flex h-12 shrink-0 items-center gap-2 pr-2', IS_MAC && !isFullScreen ? 'pl-20' : 'pl-4')} style={drag}>
 								<h1 className="min-w-0 flex-1 truncate text-sm font-semibold">{t('settings.channels.title')}</h1>
 								<DropdownMenu>
 									<DropdownMenuTrigger asChild>

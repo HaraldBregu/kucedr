@@ -83,6 +83,10 @@ export class WindowIpc implements IpcModule<WindowIpcDeps> {
 		ipcMain.on(WindowChannels.maximize, (event) => {
 			const win = BrowserWindow.fromWebContents(event.sender);
 			if (win) {
+				if (win.isFullScreen()) {
+					win.setFullScreen(false);
+					return;
+				}
 				if (!win.isMaximizable()) return;
 				if (win.isMaximized()) {
 					win.unmaximize();

@@ -8,6 +8,7 @@ import { blank } from './blank';
 import { BrowserFrame } from './Frame';
 import { ROUTE_LOOKS } from './routes';
 import { SHORTCUTS } from '@shared/app_types';
+import { useWindowState } from '@/components/app/navigationbar/hooks/useWindowState';
 import { IS_MAC } from '@/lib/platform';
 
 const DRAG = { WebkitAppRegion: 'drag' } as CSSProperties;
@@ -38,6 +39,7 @@ export function BrowserTabs({
 	readonly onMenu: (tab: BrowserPaneTab) => void;
 }): ReactElement {
 	const { t } = useTranslation();
+	const { isFullScreen } = useWindowState();
 	const list = useRef<HTMLDivElement>(null);
 	const moved = useRef<string | null>(null);
 	const [drop, setDrop] = useState<number | null>(null);
@@ -54,7 +56,7 @@ export function BrowserTabs({
 		blank(tab) ? t('settings.shortcuts.keys.browserNewTab') : tab.title || tab.url;
 
 	return (
-		<div className={cn('flex h-12 shrink-0 items-center gap-1 bg-muted px-2', detached && IS_MAC && 'pl-20')} style={DRAG}>
+		<div className={cn('flex h-12 shrink-0 items-center gap-1 bg-muted px-2', detached && IS_MAC && !isFullScreen && 'pl-20')} style={DRAG}>
 			<div
 				ref={list}
 				role="tablist"

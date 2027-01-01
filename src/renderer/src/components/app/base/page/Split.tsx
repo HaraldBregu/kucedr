@@ -15,6 +15,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { usePageContext } from './hooks/use-page-context';
 import { MAX_SIDEBAR_WIDTH } from './context/state';
 import { WorkspaceSwitcher } from './WorkspaceSwitcher';
+import { useWindowState } from '@/components/app/navigationbar/hooks/useWindowState';
 import { IS_MAC } from '@/lib/platform';
 
 interface SplitProps extends Omit<React.ComponentProps<'div'>, 'children'> {
@@ -48,10 +49,11 @@ export function Split({
 	const { t } = useTranslation();
 	const { state, dispatch, isMobile, sidebarWidth, minSidebarWidth, setSidebarWidth } =
 		usePageContext();
+	const { isFullScreen } = useWindowState();
 	const [resizing, setResizing] = useState(false);
 	const label = sidebarLabel ?? t('navigationBar.navigation', 'Navigation');
 	const header = (
-		<header data-slot="sidebar-header" className={cn('flex h-12 shrink-0 items-center gap-2 pr-3', IS_MAC ? 'pl-20' : 'pl-3')} style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}>
+		<header data-slot="sidebar-header" className={cn('flex h-12 shrink-0 items-center gap-2 pr-3', IS_MAC && !isFullScreen ? 'pl-20' : 'pl-3')} style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}>
 			{(isMobile || state.sidebarOpen) && <Toggle showTitle />}
 		</header>
 	);

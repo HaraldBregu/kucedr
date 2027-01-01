@@ -4019,6 +4019,7 @@
 		"minimize": "Minimize",
 		"maximize": "Maximize",
 		"restore": "Restore",
+		"exitFullScreen": "Exit Full Screen",
 		"close": "Close",
 		"navigateBack": "Navigate back",
 		"navigateForward": "Navigate forward",
