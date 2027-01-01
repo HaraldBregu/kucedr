@@ -78,8 +78,8 @@ npm run build
 npm run test:e2e
 ```
 
-The [pipeline](.github/workflows/pipeline.yml) runs these checks on pull requests to `main`. A push to
-a branch without a pull request runs nothing, so report the commands you ran, their results, and any
+The [pipeline](.github/workflows/pipeline.yml) runs these checks only on `main`, after the merge. Pull
+requests and other branches run nothing, so report the commands you ran, their results, and any
 baseline failures. Packaging and publishing checks belong to the
 [development and release guide](docs/DEVELOPMENT.md).
 

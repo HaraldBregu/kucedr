@@ -4,8 +4,6 @@ on:
   push:
     branches: [main]
     tags: ['v*.*.*']
-  pull_request:
-    branches: [main]
   workflow_dispatch:
     inputs:
       network_idle:
@@ -22,6 +20,8 @@ permissions:
 
 jobs:
   verify:
+    # Only main and its release tags; a manual run on another branch skips every job.
+    if: github.ref_type == 'tag' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -42,6 +42,7 @@ jobs:
           if-no-files-found: ignore
 
   links:
+    if: github.ref_type == 'tag' || github.ref == 'refs/heads/main'
     # kucedr://plugins/<id> must open on every desktop platform before a release publishes the link.
     strategy:
       fail-fast: false
@@ -63,14 +64,14 @@ jobs:
       - run: ${{ matrix.display }} npx playwright test tests/e2e/plugin-links.spec.ts
 
   prepare:
-    # Only main and its release tags go past verify.
-    if: github.ref_type == 'tag' || github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
     needs: [verify, links]
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.release.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
       - id: release
         shell: bash
         run: |
@@ -79,10 +80,13 @@ jobs:
             echo "::error::Tag ${GITHUB_REF_NAME} does not match package version v${version}."
             exit 1
           fi
+          if ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "::error::${GITHUB_REF_NAME} is not on main."
+            exit 1
+          fi
           echo "version=${version}" >> "$GITHUB_OUTPUT"
 
   build:
-    if: github.ref_type == 'tag' || github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
     needs: [prepare]
     strategy:
       fail-fast: false

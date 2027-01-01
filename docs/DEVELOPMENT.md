@@ -660,13 +660,12 @@ side.
 One GitHub Actions workflow, **Pipeline** (`.github/workflows/pipeline.yml`), checks, builds and
 releases.
 
-| Event                                                   | Jobs that run                         |
-| ------------------------------------------------------- | ------------------------------------- |
-| Pull request to `main`                                  | `verify`, `links`                     |
-| Push to `main`                                          | `verify`, `links`, `prepare`, `build` |
-| Push of a tag `v*.*.*`                                  | All five, ending with `release`       |
-| Manual run, on any branch                               | `verify`, `links`, `prepare`, `build` |
-| Push to `dev` or another branch, without a pull request | Nothing                               |
+| Event                                                | Jobs that run                         |
+| ---------------------------------------------------- | ------------------------------------- |
+| Push to `main`                                       | `verify`, `links`, `prepare`, `build` |
+| Push of a tag `v*.*.*`                               | All five, ending with `release`       |
+| Manual run on `main`                                 | `verify`, `links`, `prepare`, `build` |
+| Push, pull request or manual run on any other branch | Nothing                               |
 
 - A newer run cancels an older one for the same branch and event, so a cancelled run is not a
   failed test: look at the newest run. A tag run always finishes.
@@ -704,7 +703,7 @@ Playwright spec for plugin links. A failure on one system does not stop the othe
 ### `prepare`
 
 The job reads the version from `package.json` and passes it on. For a tag it fails when the tag is
-not exactly `v` plus that version.
+not exactly `v` plus that version, or when its commit is not on `main`.
 
 ### `build`
 
@@ -737,7 +736,8 @@ updates of the Vite packages and of the i18next packages come as groups of their
 
 ## Push a normal change
 
-A push to a branch alone starts nothing; the pipeline reacts to a pull request to `main`.
+The pipeline runs only on `main`: neither a push to a branch nor a pull request starts it, so run the
+checks yourself.
 
 ```sh
 git switch -c your-change
@@ -761,8 +761,8 @@ git commit -m "describe the change"
 git push --set-upstream kucedr your-change
 ```
 
-Open a pull request, name the checks you ran, and wait for the newest **Pipeline** run to pass
-before the merge into `main`.
+Open a pull request and name the checks you ran. After the merge, wait for the **Pipeline** run on
+`main` to pass.
 
 The repository also carries settings for coding agents. `AGENTS.md` and `CLAUDE.md` hold their
 working rules. With Claude Code, `.claude/settings.json` commits every file the agent writes or
