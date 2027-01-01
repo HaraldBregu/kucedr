@@ -1,5 +1,5 @@
 import { useState, type ReactElement } from 'react';
-import { Columns2, Maximize2, Minimize2, MoreHorizontal, Rows2, SquareTerminal, Trash2 } from '@kucedr/icons';
+import { Columns2, Maximize2, Minimize2, MoreHorizontal, Pencil, Rows2, SquareTerminal, Trash2 } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { paneDrag } from './drag';
@@ -10,8 +10,8 @@ import { menu } from './menu';
 import { Rename } from './Rename';
 import { Status } from './Status';
 
-// The bar over a pane: at its left the name the user gave it, else what runs in it, which a double click changes where onRename is
-// given, and at its right what splits, maximizes and kills it. One of several panes drags onto another by it.
+// The bar over a pane: at its left the name the user gave it, else what runs in it, which a double click or the pencil changes where onRename
+// is given, and at its right what splits, maximizes and kills it. One of several panes drags onto another by it.
 export function Bar({
 	session,
 	live,
@@ -37,6 +37,7 @@ export function Bar({
 	const name = title ?? (live && label(live)) ?? t('terminal.title', 'Terminal');
 	const movable = several && !alone && !renaming;
 	const actions: readonly { readonly label: string; readonly icon: ReactElement; readonly run: () => void }[] = [
+		...(onRename ? [{ label: t('common.rename', 'Rename'), icon: <Pencil />, run: () => setRenaming(true) }] : []),
 		{ label: t('terminal.splitRight', 'Split Right'), icon: <Columns2 />, run: () => act('splitRight') },
 		{ label: t('terminal.splitDown', 'Split Down'), icon: <Rows2 />, run: () => act('splitDown') },
 		...(several

@@ -359,6 +359,7 @@ export function Drawer({
 						setListed(next);
 						if (next) setRenaming(undefined);
 					}}
+					onRenamed={(name) => rename(titled(active), name, solo(active) ? first : undefined)}
 					onClosed={() => shown.get(marked)?.focus()}
 				>
 					<ul className="flex min-w-0 flex-col gap-1">

@@ -50,7 +50,8 @@ terminals of the workspace's drawer. The terminal chats of bots are not in it: t
 the chats of their bot.
 
 - **Sessions and terminals.** A terminal and its panes are a session. Each session has a name of its own, and so
-  has each terminal of a split one; the navigation bar reads **session / terminal** then.
+  has each terminal of a split one; the navigation bar reads **session / terminal** then. The pencil beside
+  it renames the session.
 - **Row.** The name the user gave, else the title of the program that runs, else the first line of the
   running command, else the shell. The folder's name follows when it is not the workspace's, or the
   host over a remote connection. The terminals of a split session hang
@@ -74,7 +75,7 @@ Restore** (⌘⇧↩, Ctrl+Shift+Enter) shows one pane alone while the others ru
 (Ctrl+Alt with an arrow) goes to the pane beside, and **Close** (⌘W, Ctrl+Shift+W) ends a pane.
 
 - **Bar.** Every terminal of the drawer has a bar: its name at the left, which a double click renames, and at
-  the right **Split Right**, **Split Down**, **Maximize Pane** or **Restore Panes** (with several panes), **More
+  the right **Rename**, **Split Right**, **Split Down**, **Maximize Pane** or **Restore Panes** (with several panes), **More
   Actions** and **Kill Terminal**. A bar dragged onto another pane swaps the two.
 - **In the drawer** a new pane is a shell in the folder and on the shell of the pane it was split
   from. **Unsplit Terminal** moves a pane out into a terminal of its own and keeps its shell.
