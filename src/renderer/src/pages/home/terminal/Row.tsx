@@ -1,9 +1,10 @@
 import { useState, type ReactElement } from 'react';
-import { SquareTerminal } from '@kucedr/icons';
+import { Pencil, SquareTerminal } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import { SPLIT_ITEM_ACTIVE_CLASS, SPLIT_ITEM_CLASS } from '@/components/app/base/page';
-import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { Rename } from './Rename';
 import { Status } from './Status';
 import { useName } from './useName';
 import { useShown } from './useShown';
@@ -19,7 +20,7 @@ export interface Last {
 	readonly shell?: string;
 }
 
-// A terminal in the navigation bar's list: the name the user gave it, else what runs in it, with its folder when that is not the
+// A session, or a terminal of a split one, in the navigation bar's list: the name the user gave it, else what runs in it, with its folder when that is not the
 // workspace's, and how it is. It drags onto another to take its place.
 export function Row({
 	id,
@@ -39,8 +40,8 @@ export function Row({
 }: {
 	readonly id: string;
 	readonly group: string;
-	// How it hangs on the terminals split with it.
-	readonly branch?: '┌' | '├' | '└';
+	// How it hangs on its session, when it is split.
+	readonly branch?: '├' | '└';
 	readonly marked: boolean;
 	readonly title?: string;
 	readonly last?: Last;
@@ -64,7 +65,7 @@ export function Row({
 	return (
 		<li
 			draggable={!renaming}
-			className={cn('relative flex min-w-0', over && 'after:absolute after:inset-x-1 after:-top-0.5 after:h-0.5 after:rounded-full after:bg-ring')}
+			className={cn('group/row relative flex min-w-0 items-center', over && 'after:absolute after:inset-x-1 after:-top-0.5 after:h-0.5 after:rounded-full after:bg-ring')}
 			onMouseDown={(event) => event.button === 1 && event.preventDefault()}
 			onAuxClick={(event) => event.button === 1 && onKill()}
 			onContextMenu={(event) => {
@@ -88,50 +89,46 @@ export function Row({
 			}}
 		>
 			{renaming ? (
-				<Input
-					autoFocus
-					maxLength={64}
-					defaultValue={name}
-					aria-label={t('common.rename', 'Rename')}
-					className="h-7 min-w-0 flex-1 border-0 bg-transparent px-3.5 text-sm shadow-none outline-none focus-visible:outline-none! ring-0 focus-visible:border-0 focus-visible:ring-0 dark:bg-transparent"
-					onFocus={(event) => event.currentTarget.select()}
-					onKeyDown={(event) => {
-						if (event.key === 'Escape') event.currentTarget.value = name;
-						else if (event.key !== 'Enter') return;
-						event.currentTarget.blur();
-						onPick();
-					}}
-					onBlur={(event) => {
-						const next = event.currentTarget.value.trim();
-						onRenamed(next === name ? (title ?? '') : next);
-					}}
-				/>
+				<Rename name={name} title={title} className="px-3.5" onRenamed={onRenamed} onDone={onPick} />
 			) : (
-				<button
-					type="button"
-					title={[name, live?.track.remote, folder].filter(Boolean).join('\n')}
-					aria-current={marked || undefined}
-					className={cn(
-						SPLIT_ITEM_CLASS,
-						'h-7 min-w-0 flex-1 px-3.5 text-sidebar-foreground/70 hover:bg-sidebar-accent [&_svg]:size-3.5',
-						marked && SPLIT_ITEM_ACTIVE_CLASS
-					)}
-					onClick={onPick}
-					onKeyDown={(event) => {
-						if (event.key === 'F2') onRename();
-						if (event.key === 'Delete') onKill();
-					}}
-				>
-					{branch && <span className="w-3 shrink-0 font-code text-xs opacity-60">{branch}</span>}
-					<SquareTerminal className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-					<span>{name}</span>
-					{place && <span className="min-w-0 shrink-[2] text-xs font-normal opacity-60">{place}</span>}
-					{live && (
-						<span className="ml-auto flex shrink-0">
-							<Status live={live} />
-						</span>
-					)}
-				</button>
+				<>
+					<button
+						type="button"
+						title={[name, live?.track.remote, folder].filter(Boolean).join('\n')}
+						aria-current={marked || undefined}
+						className={cn(
+							SPLIT_ITEM_CLASS,
+							'h-7 min-w-0 flex-1 px-3.5 text-sidebar-foreground/70 hover:bg-sidebar-accent [&_svg]:size-3.5',
+							marked && SPLIT_ITEM_ACTIVE_CLASS
+						)}
+						onClick={onPick}
+						onKeyDown={(event) => {
+							if (event.key === 'F2') onRename();
+							if (event.key === 'Delete') onKill();
+						}}
+					>
+						{branch && <span className="w-3 shrink-0 font-code text-xs opacity-60">{branch}</span>}
+						<SquareTerminal className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+						<span>{name}</span>
+						{place && <span className="min-w-0 shrink-[2] text-xs font-normal opacity-60">{place}</span>}
+						{live && (
+							<span className="ml-auto flex shrink-0">
+								<Status live={live} />
+							</span>
+						)}
+					</button>
+					<Button
+						type="button"
+						variant="ghost"
+						size="icon-xs"
+						className="shrink-0 text-muted-foreground opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100"
+						aria-label={`${t('common.rename', 'Rename')}: ${name}`}
+						title={t('common.rename', 'Rename')}
+						onClick={onRename}
+					>
+						<Pencil className="size-3.5" aria-hidden="true" />
+					</Button>
+				</>
 			)}
 		</li>
 	);

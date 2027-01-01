@@ -19,6 +19,7 @@ import { named } from './named';
 import { Row, type Last } from './Row';
 import { Sessions } from './Sessions';
 import { Terminal } from './Terminal';
+import { titled } from './titled';
 
 interface Saved {
 	readonly groups: string[];
@@ -60,14 +61,14 @@ export function Drawer({
 	const active = activated && groups.includes(activated) ? activated : groups[0];
 	const [panes, setPanes] = useState<Record<string, string[]>>({});
 	const [layouts, setLayouts] = useState<Record<string, Layout>>(saved?.layouts ?? {});
-	// The names the user gave.
+	// The names the user gave to sessions and to their terminals.
 	const [titles, setTitles] = useState<Record<string, string>>(saved?.titles ?? {});
 	const [last] = useState(() => new Map(Object.entries(stored<Record<string, Last>>('terminal-last', {}, workspace))));
 	// The pane last clicked in the list or focused in its terminal, which the list marks.
 	const [selected, setSelected] = useState<string>();
 	// Whether the list of terminals is dropped down.
 	const [listed, setListed] = useState(false);
-	// The pane being renamed in place.
+	// The session, by what its name is kept under, or the pane being renamed in place.
 	const [renaming, setRenaming] = useState<string>();
 	const kept = groups.flatMap((group) => panes[group] ?? frames(layouts[group] ?? group).map(({ id }) => id));
 	const ids = kept.join();
@@ -142,7 +143,7 @@ export function Drawer({
 			for (const id of closed) changes.current[group]?.(id);
 			return true;
 		});
-		const names = [...listed].filter((id) => titles[id] !== other.titles?.[id]);
+		const names = [...listed, ...other.groups.map(titled)].filter((id) => titles[id] !== other.titles?.[id]);
 		if (names.length)
 			setTitles((current) => {
 				const next = { ...current };
@@ -165,7 +166,7 @@ export function Drawer({
 					...other,
 					groups: [...other.groups, ...Object.keys(own)],
 					layouts: { ...other.layouts, ...own },
-					titles: { ...other.titles, ...Object.fromEntries(missing.flatMap((id) => (titles[id] ? [[id, titles[id]]] : []))) },
+					titles: { ...other.titles, ...Object.fromEntries(missing.flatMap((id) => [id, titled(id)]).flatMap((id) => (titles[id] ? [[id, titles[id]]] : []))) },
 				})
 			);
 		}
@@ -216,16 +217,17 @@ export function Drawer({
 	useEffect(() => {
 		if (!groups.length) empty();
 	}, [groups]);
-	// focus: whether the terminal shown next takes the focus, as this one had it or was picked in the list.
-	const kill = async (group: string, id: string, focus = true): Promise<void> => {
-		if (!(await sure([id]))) return;
-		end([id]);
-		const rest = (panes[group] ?? [group]).filter((pane) => pane !== id);
-		if (rest.length) changes.current[group]?.(id);
+	// Kills terminals of a session, all of them with the session. focus: whether the terminal shown next takes the focus, as this
+	// one had it or was picked in the list.
+	const kill = async (group: string, targets: string[], focus = true): Promise<void> => {
+		if (!(await sure(targets))) return;
+		end(targets);
+		const rest = (panes[group] ?? [group]).filter((pane) => !targets.includes(pane));
+		if (rest.length) for (const id of targets) changes.current[group]?.(id);
 		else setGroups((current) => current.filter((other) => other !== group));
 		const left = groups.filter((other) => other !== group);
 		if (group !== active) pick(active, marked, focus);
-		else if (rest.length) pick(group, marked === id ? rest[0] : marked, focus);
+		else if (rest.length) pick(group, targets.includes(marked) ? rest[0] : marked, focus);
 		else if (left.length) pick(left[Math.max(0, groups.indexOf(group) - 1)], undefined, focus);
 	};
 	const killAll = async (): Promise<void> => {
@@ -256,17 +258,29 @@ export function Drawer({
 		if (step && groups.length < 2) return false;
 		if (step) pick(groups[(groups.indexOf(group) + step + groups.length) % groups.length]);
 		else if (command === 'new') add();
-		else if (command === 'close') void kill(group, id, Boolean(document.activeElement?.closest(`[data-pane="${id}"]`)));
+		else if (command === 'close') void kill(group, [id], Boolean(document.activeElement?.closest(`[data-pane="${id}"]`)));
 		else return false;
 		return true;
 	};
-	const menu = (group: string, id: string): void =>
+	const solo = (group: string): boolean => (panes[group] ?? [group]).length < 2;
+	// Names a session or a terminal, no name giving back what runs in it. alone: the one terminal of the session, whose name the
+	// session went by until it had one.
+	const rename = (key: string, name: string, alone?: string): void =>
+		setTitles((current) => {
+			const next = { ...current };
+			if (alone) delete next[alone];
+			if (name) next[key] = name;
+			else delete next[key];
+			return next;
+		});
+	// The menu of a session, or of a terminal of a split one; only a terminal splits.
+	const menu = (group: string, key: string, targets: string[]): void =>
 		void choose([
-			{ label: t('common.rename', 'Rename'), run: () => setRenaming(id) },
-			{ label: t('terminal.split', 'Split Terminal'), accelerator: accelerator('splitRight'), run: () => split(group, id) },
-			...((panes[group] ?? [group]).length > 1 ? [{ label: t('terminal.unsplit', 'Unsplit Terminal'), run: () => unsplit(group, id) }] : []),
+			{ label: t('common.rename', 'Rename'), run: () => setRenaming(key) },
+			...(targets.length < 2 ? [{ label: t('terminal.split', 'Split Terminal'), accelerator: accelerator('splitRight'), run: () => split(group, targets[0]) }] : []),
+			...(key !== titled(group) ? [{ label: t('terminal.unsplit', 'Unsplit Terminal'), run: () => unsplit(group, key) }] : []),
 			'separator',
-			{ label: t('terminal.kill', 'Kill Terminal'), accelerator: accelerator('close'), run: () => kill(group, id) },
+			{ label: t('terminal.kill', 'Kill Terminal'), accelerator: accelerator('close'), run: () => kill(group, targets) },
 		]).catch(() => undefined);
 	const more = (): void => {
 		const live = shown.get(marked);
@@ -287,6 +301,7 @@ export function Drawer({
 			.shells()
 			.then((names) => choose(names.map((name) => ({ label: name, run: () => add(name) }))))
 			.catch(() => undefined);
+	const [first] = panes[active] ?? [active];
 	const small = 'size-8 rounded-full text-muted-foreground dark:hover:bg-accent';
 
 	return (
@@ -324,6 +339,8 @@ export function Drawer({
 							cwd={cwd}
 							saved={layouts[group]}
 							marked={group === active ? marked : undefined}
+							title={(id) => (solo(group) ? titles[titled(group)] : undefined) ?? titles[id]}
+							onRename={(id, name) => rename(solo(group) ? titled(group) : id, name, solo(group) ? id : undefined)}
 							first={(id) => last.get(id)}
 							onPanes={(ids, change, layout) => report(group, ids, change, layout)}
 							onAct={(id, command) => act(group, id, command)}
@@ -333,9 +350,10 @@ export function Drawer({
 			</div>
 			{createPortal(
 				<Sessions
-					id={marked}
-					title={titles[marked]}
-					last={last.get(marked)}
+					id={first}
+					title={titles[titled(active)] ?? titles[first]}
+					last={last.get(first)}
+					pane={(panes[active] ?? [active]).length > 1 ? { id: marked, title: titles[marked], last: last.get(marked) } : undefined}
 					open={open && listed}
 					onOpenChange={(next) => {
 						setListed(next);
@@ -344,35 +362,40 @@ export function Drawer({
 					onClosed={() => shown.get(marked)?.focus()}
 				>
 					<ul className="flex min-w-0 flex-col gap-1">
-						{groups.map((group) =>
-							(panes[group] ?? [group]).map((id, index, all) => (
+						{groups.map((group) => {
+							const all = panes[group] ?? [group];
+							const row = (key: string, id: string, targets: string[], title?: string, branch?: '├' | '└'): ReactElement => (
 								<Row
-									key={id}
+									key={key}
 									id={id}
 									group={group}
-									branch={all.length < 2 ? undefined : index === 0 ? '┌' : index === all.length - 1 ? '└' : '├'}
-									marked={open && id === marked}
-									title={titles[id]}
+									branch={branch}
+									marked={open && id === marked && (Boolean(branch) || all.length < 2)}
+									title={title}
 									last={last.get(id)}
 									cwd={cwd}
-									renaming={renaming === id}
+									renaming={renaming === key}
 									// The keys that end a rename go back to the terminal shown.
 									onPick={() => {
-										if (renaming === id) return pick(active, marked);
+										if (renaming === key) return pick(active, marked);
 										setListed(false);
 										pick(group, id);
 									}}
-									onRename={() => setRenaming(id)}
+									onRename={() => setRenaming(key)}
 									onRenamed={(name) => {
 										setRenaming(undefined);
-										setTitles(({ [id]: _previous, ...others }) => (name ? { ...others, [id]: name } : others));
+										rename(key, name, all.length < 2 ? id : undefined);
 									}}
-									onKill={() => void kill(group, id, false)}
-									onMenu={() => menu(group, id)}
+									onKill={() => void kill(group, targets, false)}
+									onMenu={() => menu(group, key, targets)}
 									onMove={(dragged) => setGroups((current) => move(current, dragged, group))}
 								/>
-							))
-						)}
+							);
+							return [
+								row(titled(group), all[0], all, titles[titled(group)] ?? titles[all[0]]),
+								...(all.length > 1 ? all.map((id, index) => row(id, id, [id], titles[id], index === all.length - 1 ? '└' : '├')) : []),
+							];
+						})}
 					</ul>
 				</Sessions>,
 				slot(workspace, 'title')

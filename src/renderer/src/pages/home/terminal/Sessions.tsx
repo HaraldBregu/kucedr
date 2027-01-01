@@ -5,11 +5,12 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import type { Last } from './Row';
 import { useName } from './useName';
 
-// The terminal page's title in the navigation bar: the name of the terminal shown, which drops down the list of them all.
+// The terminal page's title in the navigation bar: the name of the session shown, and of its terminal when it is split, which drops down the list of them all.
 export function Sessions({
 	id,
 	title,
 	last,
+	pane,
 	open,
 	onOpenChange,
 	onClosed,
@@ -18,6 +19,8 @@ export function Sessions({
 	readonly id: string;
 	readonly title?: string;
 	readonly last?: Last;
+	// The terminal last used in a split session.
+	readonly pane?: { readonly id: string; readonly title?: string; readonly last?: Last };
 	readonly open: boolean;
 	readonly onOpenChange: (open: boolean) => void;
 	// The list is gone, and nothing else took the focus.
@@ -25,7 +28,9 @@ export function Sessions({
 	readonly children: ReactNode;
 }): ReactElement {
 	const { t } = useTranslation();
-	const name = useName(id, title, last);
+	const session = useName(id, title, last);
+	const terminal = useName(pane?.id ?? id, pane?.title, pane?.last);
+	const name = pane ? `${session} / ${terminal}` : session;
 	const label = t('terminal.sessions', 'Terminal sessions');
 
 	return (

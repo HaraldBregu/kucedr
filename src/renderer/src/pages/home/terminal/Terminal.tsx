@@ -22,7 +22,7 @@ import { useShown } from './useShown';
 
 // The terminal of a bot's chat, in panes: the first runs the chat's program, and each pane splits in two, side by side or
 // one above the other, the new one a new terminal session of the bot on the same program, listed with the bot's sessions; its
-// actions are in the page's header, and each of several panes has a bar over it.
+// actions are in the page's header, and each of several panes has a bar over it, as every pane of the drawer has.
 // A pane dragged by its bar onto another takes its place, and the other the dragged one's; the line between two panes drags to
 // give one more of their space, and evens them on a double click. One pane can be shown alone, the others running on.
 export function Terminal({
@@ -32,6 +32,8 @@ export function Terminal({
 	bot,
 	saved,
 	marked,
+	title,
+	onRename,
 	first,
 	onPanes,
 	onAct,
@@ -45,6 +47,9 @@ export function Terminal({
 	readonly saved?: Layout;
 	// The pane picked in the list, which is the one shown when one is shown alone.
 	readonly marked?: string;
+	// The name the user gave a pane, and how to give one.
+	readonly title?: (id: string) => string | undefined;
+	readonly onRename?: (id: string, name: string) => void;
 	// The folder and the shell a pane's shell starts with anew.
 	readonly first?: (id: string) => { readonly folder?: string; readonly shell?: string } | undefined;
 	// Told the panes' ids, in order, whenever they change, how to split or close one, and their layout.
@@ -189,7 +194,9 @@ export function Terminal({
 						act={act}
 						closable={id !== session || Boolean(onAct)}
 						several={several}
-						bar={Boolean(bot) && several}
+						bar={!bot || several}
+						title={title?.(id)}
+						onRename={onRename && ((name) => onRename(id, name))}
 						alone={alone === id}
 						paused={chats.find((chat) => chat.id === id)?.paused}
 						onResume={() => pause(id, false)}

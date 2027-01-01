@@ -49,10 +49,14 @@ The name of the terminal shown, at the left of the navigation bar, opens **Termi
 terminals of the workspace's drawer. The terminal chats of bots are not in it: they are listed with
 the chats of their bot.
 
+- **Sessions and terminals.** A terminal and its panes are a session. Each session has a name of its own, and so
+  has each terminal of a split one; the navigation bar reads **session / terminal** then.
 - **Row.** The name the user gave, else the title of the program that runs, else the first line of the
   running command, else the shell. The folder's name follows when it is not the workspace's, or the
-  host over a remote connection. The panes of one terminal are bracketed with `┌ ├ └`.
-- **Actions.** A click shows the terminal and closes the list. F2 renames it (64 characters at most), a
+  host over a remote connection. The terminals of a split session hang
+  below it with `├ └`.
+- **Actions.** A click shows the terminal and closes the list. The pencil that
+  shows under the pointer, or F2, renames it (64 characters at most; an empty name gives back what runs), a
   middle click or Delete kills it, and a drag onto another row moves it there. A right click offers
   **Rename**, **Split Terminal**, **Unsplit Terminal** (on a split one) and **Kill Terminal**.
 - **Status.** A percentage while the program reports progress, a bell ("It called for you"), a green
@@ -69,11 +73,13 @@ to give one between 10% and 90% of their space, and a double click on it evens t
 Restore** (⌘⇧↩, Ctrl+Shift+Enter) shows one pane alone while the others run on, ⌘⌥ with an arrow
 (Ctrl+Alt with an arrow) goes to the pane beside, and **Close** (⌘W, Ctrl+Shift+W) ends a pane.
 
+- **Bar.** Every terminal of the drawer has a bar: its name at the left, which a double click renames, and at
+  the right **Split Right**, **Split Down**, **Maximize Pane** or **Restore Panes** (with several panes), **More
+  Actions** and **Kill Terminal**. A bar dragged onto another pane swaps the two.
 - **In the drawer** a new pane is a shell in the folder and on the shell of the pane it was split
   from. **Unsplit Terminal** moves a pane out into a terminal of its own and keeps its shell.
 - **In a bot's terminal** a split starts a new terminal chat of the same bot on the same program.
-  Each of several panes has a bar that names what runs in it, with **Maximize Pane** or **Restore
-  Panes** and **Close Pane**; a bar dragged onto another pane swaps the two. Closing a pane ends its
+  Each of several panes has the same bar, without renaming. Closing a pane ends its
   program, after a question while that is at work. The chat's own pane cannot be closed. The layout is
   kept and laid out again when the chat is shown again, without the panes whose chats are gone.
 

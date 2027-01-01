@@ -21,7 +21,7 @@ import { useShown } from './useShown';
 // replay; one already running, such as work handed to the bot, is shown as it is.
 // Once the program exits, the pane is the user's shell until the program is started again. act runs the commands that are the
 // panes', false when one does not apply; a closable pane closes when its shell exits. several: it is not the only pane. bar: the
-// pane has a bar over it, which shows it alone when alone. paused: the user paused what its program works on, which goes on with onResume.
+// pane has a bar over it, with its title, the name the user gave it, which onRename changes; alone: it is shown alone. paused: the user paused what its program works on, which goes on with onResume.
 export function Pane({
 	program,
 	cwd,
@@ -31,6 +31,8 @@ export function Pane({
 	closable,
 	several,
 	bar,
+	title,
+	onRename,
 	alone,
 	paused,
 	onResume,
@@ -43,6 +45,8 @@ export function Pane({
 	readonly closable: boolean;
 	readonly several: boolean;
 	readonly bar: boolean;
+	readonly title?: string;
+	readonly onRename?: (name: string) => void;
 	readonly alone: boolean;
 	readonly paused?: boolean;
 	readonly onResume: () => void;
@@ -107,7 +111,7 @@ export function Pane({
 			}}
 		>
 			{dialog}
-			{bar && <Bar session={session} live={live} alone={alone} closable={closable} act={(command) => act(session, command)} />}
+			{bar && <Bar session={session} live={live} title={title} onRename={onRename} several={several} alone={alone} closable={closable} act={(command) => act(session, command)} />}
 			<div
 				className="relative min-h-0 flex-1"
 				onContextMenu={(event) => {
