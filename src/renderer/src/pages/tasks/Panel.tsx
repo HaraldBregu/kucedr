@@ -143,7 +143,7 @@ export function TasksPanel({
 						</div>
 						{selected && (
 							<section id="task-panel" aria-label={selected.name} className="min-h-0 min-w-0 flex-1 overflow-y-auto">
-								<SettingsPageShell className="max-w-2xl p-3 sm:p-3 [&_[data-slot=bot-row]]:rounded-lg">
+								<SettingsPageShell className="mx-0 max-w-2xl p-3 sm:p-3 [&_[data-slot=bot-row]]:rounded-lg">
 									{alert}
 									<TaskDetails
 										key={selected.id}
