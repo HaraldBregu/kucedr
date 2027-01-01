@@ -7,6 +7,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { useConfirmation } from '@/components/ui/confirmation';
 import type { Task } from '@/hooks/tasks';
+import { cn } from '@/lib/utils';
 import { describeTriggers } from '@/pages/home/bots/triggers/summary';
 import type { ChatLink } from '@/pages/home/components/links';
 import { SidePanel } from '@/pages/home/Side';
@@ -19,7 +20,7 @@ import { TaskSession } from './Session';
 import { TaskSessions } from './Sessions';
 import { taskStarts } from './starts';
 
-// The tasks page: the list in the page's own container, the picked task in one beside it, and its open session in a third.
+// The tasks page: the list and, beside it under the same navigation bar, the picked task; its open session has a container of its own.
 export function TasksPanel({
 	list,
 	title,
@@ -135,44 +136,34 @@ export function TasksPanel({
 				)}
 			{list &&
 				createPortal(
-					<>
-						{!selected && alert}
-						{tasks && <TaskList tasks={tasks} picked={picked} starts={starts} state={state} onOpen={(id) => navigate(taskPath(id))} />}
-					</>,
+					<div className="flex h-full min-h-0">
+						<div className={cn('min-h-0 overflow-y-auto', picked ? 'w-70 shrink-0' : 'flex-1')}>
+							{!selected && alert}
+							{tasks && <TaskList tasks={tasks} picked={picked} starts={starts} state={state} onOpen={(id) => navigate(taskPath(id))} />}
+						</div>
+						{selected && (
+							<section id="task-panel" aria-label={selected.name} className="min-h-0 min-w-0 flex-1 overflow-y-auto">
+								<SettingsPageShell className="max-w-2xl p-3 sm:p-3 [&_[data-slot=bot-row]]:rounded-lg">
+									{alert}
+									<TaskDetails
+										key={selected.id}
+										task={selected}
+										starts={starts(selected)}
+										state={state(selected)}
+										sessions={<TaskSessions task={selected} open={session} onOpen={(id) => navigate(taskPath(selected.id, id))} />}
+										onRun={() => toggle(selected)}
+										onApprove={(seen) => act(() => window.tasks.approve(selected.id, seen))}
+										onDisable={(disabled) => act(() => window.tasks.update(selected.id, { disabled }))}
+										onRemove={() => remove(selected)}
+									/>
+								</SettingsPageShell>
+							</section>
+						)}
+					</div>,
 					list
 				)}
-			{picked && (
-				<SidePanel
-					id="home-task"
-					minSize={320}
-					defaultSize={session ? 440 : undefined}
-					groupResizeBehavior={session ? 'preserve-pixel-size' : undefined}
-					resize={t('navigationBar.taskResize')}
-					title={selected?.name ?? ''}
-				>
-					{selected && (
-						<SettingsPageShell className="max-w-2xl p-3 sm:p-3 [&_[data-slot=bot-row]]:rounded-lg">
-							{alert}
-							<TaskDetails
-								key={selected.id}
-								task={selected}
-								starts={starts(selected)}
-								state={state(selected)}
-								sessions={<TaskSessions task={selected} open={session} onOpen={(id) => navigate(taskPath(selected.id, id))} />}
-								onRun={() => toggle(selected)}
-								onApprove={(seen) => act(() => window.tasks.approve(selected.id, seen))}
-								onDisable={(disabled) => act(() => window.tasks.update(selected.id, { disabled }))}
-								onRemove={() => remove(selected)}
-							/>
-						</SettingsPageShell>
-					)}
-				</SidePanel>
-			)}
 			{picked && session && (
 				<SidePanel
-					id="home-history"
-					minSize={240}
-					resize={t('navigationBar.historyResize')}
 					title={opened ? new Date(opened.at).toLocaleString() : t('settings.cron.history.title')}
 					onClose={() => navigate(taskPath(picked))}
 				>

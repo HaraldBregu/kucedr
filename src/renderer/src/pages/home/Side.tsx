@@ -1,32 +1,26 @@
-import type { ComponentProps, CSSProperties, ReactElement, ReactNode } from 'react';
+import type { CSSProperties, ReactElement, ReactNode } from 'react';
 import { X } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import { NavigationBarContainer } from '@/components/app/navigationbar/NavigationBarContainer';
 import { Button } from '@/components/ui/button';
 import { ResizableHandle, ResizablePanel } from '@/components/ui/resizable';
 
-// A container at the right of a task or channel page, with its own navigation bar and a divider before it.
+// The chat at the right of a task or channel page, in a container with its own navigation bar and a divider before it.
 export function SidePanel({
-	id,
 	title,
-	resize,
 	onClose,
 	children,
-	...panel
 }: {
-	readonly id: 'home-task' | 'home-history';
 	readonly title: string;
-	// What the divider is called.
-	readonly resize: string;
 	readonly onClose?: () => void;
 	readonly children: ReactNode;
-} & Pick<ComponentProps<typeof ResizablePanel>, 'minSize' | 'defaultSize' | 'groupResizeBehavior'>): ReactElement {
+}): ReactElement {
 	const { t } = useTranslation();
 	return (
 		<>
-			<ResizableHandle aria-label={resize} />
-			<ResizablePanel id={id} {...panel} className="min-w-0">
-				<section id={id === 'home-task' ? 'task-panel' : 'history-panel'} aria-label={title} className="relative flex h-full flex-col bg-background text-foreground">
+			<ResizableHandle aria-label={t('navigationBar.historyResize')} />
+			<ResizablePanel id="home-history" minSize={240} className="min-w-0">
+				<section id="history-panel" aria-label={title} className="relative flex h-full flex-col bg-background text-foreground">
 					<NavigationBarContainer className="gap-1 px-2.5">
 						<span className="min-w-0 flex-1 truncate px-1.5 text-sm font-medium">{title}</span>
 						{onClose && (

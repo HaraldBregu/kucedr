@@ -357,11 +357,10 @@ function PageContent(): ReactElement {
 	const pageOpen = libraryOpen || historyOpen;
 	const [historyList, setHistoryList] = useState<HTMLDivElement | null>(null);
 	const [historyTitle, setHistoryTitle] = useState<HTMLDivElement | null>(null);
-	// The tasks page has its list here, and containers on the right for the task picked and its open session; a channel page has
-	// its settings here and always its chat there. Beside them, or beside a document or the browser, this one starts narrow and
+	// The tasks page has its list and the task picked here, and a container on the right only for the open session; a channel page
+	// has its settings here and always its chat there. Beside them, or beside a document or the browser, this one starts narrow and
 	// keeps its width as the window changes.
-	const historyWidth = appSidebar + (taskRoute ? 280 : 400);
-	const taskSide = Boolean(taskRoute?.taskId);
+	const historyWidth = appSidebar + (taskRoute ? 640 : 400);
 	const historySide = Boolean(channelRoute ?? taskRoute?.sessionId);
 	// The terminal fills the page where the chat would show, and the navigation bar names it and holds its actions.
 	const shellPage = shellShown && !pageOpen && !openExtension;
@@ -741,10 +740,10 @@ function PageContent(): ReactElement {
 		return () => window.removeEventListener(APP_EVENTS.showBrowser, close);
 	}, [taskPage, setDoc]);
 	const browserSide = browserHere && !browserCovers;
-	const historyBeside = historyOpen && (taskSide || historySide || docShown || browserSide);
+	const historyBeside = historyOpen && (historySide || docShown || browserSide);
 	const panelIds = useMemo(
-		() => ['home-chat', ...(taskSide ? ['home-task'] : []), ...(historySide ? ['home-history'] : []), ...(panelOpen ? ['home-chat-panel'] : []), ...(taskLinksShown ? ['home-task-links'] : []), ...(docShown ? ['home-chat-doc'] : []), ...(browserSide ? ['home-browser'] : [])],
-		[taskSide, historySide, panelOpen, taskLinksShown, docShown, browserSide]
+		() => ['home-chat', ...(historySide ? ['home-history'] : []), ...(panelOpen ? ['home-chat-panel'] : []), ...(taskLinksShown ? ['home-task-links'] : []), ...(docShown ? ['home-chat-doc'] : []), ...(browserSide ? ['home-browser'] : [])],
+		[historySide, panelOpen, taskLinksShown, docShown, browserSide]
 	);
 	const browserLayout = useDefaultLayout({ id: 'home-browser', onlySaveAfterUserInteractions: true, panelIds });
 	const sourcesPopoverButton = sources && links.length > 0 && !(agent.bot ?? startedBot) ? (

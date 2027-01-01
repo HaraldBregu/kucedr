@@ -1,6 +1,5 @@
 import type { ReactElement, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { useTranslation } from 'react-i18next';
 import { SettingsPageShell } from '@/pages/settings/components';
 import { SidePanel } from './Side';
 
@@ -22,7 +21,6 @@ export function HistoryPage({
 	readonly detail: ReactNode;
 	readonly panel: { readonly title: string; readonly children: ReactNode };
 }): ReactElement {
-	const { t } = useTranslation();
 	return (
 		<>
 			{title && createPortal(<span className="min-w-0 truncate font-medium">{name}</span>, title)}
@@ -38,9 +36,7 @@ export function HistoryPage({
 					</SettingsPageShell>,
 					list
 				)}
-			<SidePanel id="home-history" minSize={240} resize={t('navigationBar.historyResize')} title={panel.title}>
-				{panel.children}
-			</SidePanel>
+			<SidePanel title={panel.title}>{panel.children}</SidePanel>
 		</>
 	);
 }
