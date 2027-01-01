@@ -50,7 +50,7 @@ user sees them.
 | Plugin app | `app.html`                   | `AppWindow.tsx`          | `src/main/apps/app_render.ts` | Closes; the app's own page is a `WebContentsView` inside it                                                                  |
 
 The main window's routes are in `src/renderer/src/router.tsx`: `/start`, `/home`,
-`/bots/:botId/:sessionId`, `/workspace`, `/library`, `/tasks/:taskId/:sessionId?`,
+`/bots/:botId/:sessionId`, `/workspace`, `/library`, `/tasks/:taskId?/:sessionId?`,
 `/channels/:channelId` and `/settings/...`. The home page (`pages/home`) draws every chat route and
 the Library, `pages/workspace` draws `/workspace`, and the one that was open stays mounted while
 Settings is open. A plugin app's page loads from `kucedr-app://<app id>/` in a browser session of

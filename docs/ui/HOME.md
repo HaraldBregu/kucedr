@@ -32,7 +32,7 @@ own. In a window narrower than 1000 pixels the browser covers the chat. See [Bro
 bar then reads **Terminal**. See [Terminal](../TERMINAL.md).
 
 The same view shows more pages in the place of the chat: the Library on `/library`
-([Media](../MEDIA.md)), a background task on `/tasks/<id>` ([Background tasks](../TASKS.md)), a
+([Media](../MEDIA.md)), the background tasks on `/tasks` ([Background tasks](../TASKS.md)), a
 channel on `/channels/<id>` ([Channels](../CHANNELS.md)), and an installed app.
 
 ## Empty chat
@@ -329,7 +329,7 @@ chat that came from a chat app.
 ## Sidebar
 
 From top to bottom the sidebar has the workspace switcher ([Multiple workspaces](../WORKSPACES.md)),
-**Library**, **New Chat** with the **Workspace** button, the chats, **Background tasks**, **Terminal
+**Library**, **Background tasks** (the page on `/tasks`), **New Chat** with the **Workspace** button, the chats, **Background tasks**, **Terminal
 sessions**, and **Bots**.
 
 ### Chat list and menus

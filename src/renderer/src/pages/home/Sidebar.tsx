@@ -48,6 +48,7 @@ import { isChatPath } from '@/chat/path';
 import { APP_EVENTS } from '@/lib/events';
 import { useTasks } from '@/hooks/tasks';
 import { taskIcon } from '@/pages/tasks/icon';
+import { taskPath } from '@/pages/tasks/path';
 import { taskStart } from '@/pages/tasks/start';
 import { taskStarts } from '@/pages/tasks/starts';
 import { describeTriggers } from '@/pages/home/bots/triggers/summary';
@@ -821,7 +822,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 
 	const taskRow = (task: (typeof tasks)[number]): ReactElement => {
 		const Icon = taskIcon(taskStart(task));
-		const path = `/tasks/${task.id}`;
+		const path = taskPath(task.id);
 		// ponytail: no bot list here, so a task started by another bot reads "another bot", not its name
 		const info = [
 			task.description || task.prompt,
@@ -877,6 +878,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 		);
 	};
 
+	const tasksOpen = pathname === '/tasks' || pathname.startsWith('/tasks/');
 	const tasksHeader = (
 		<SidebarMenuButton
 			type="button"
@@ -947,6 +949,26 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 								</AvatarFallback>
 							</Avatar>
 							<span className="truncate group-data-[collapsible=icon]:hidden">{t('library.title')}</span>
+						</SidebarMenuButton>
+					</SidebarMenuItem>
+					<SidebarMenuItem>
+						<SidebarMenuButton
+							type="button"
+							size="lg"
+							tooltip={t('navigationBar.backgroundTasks', 'Background tasks')}
+							className={cn('h-9 py-1.5 pl-2.5 text-sm group-data-[collapsible=icon]:justify-center', tasksOpen && SPLIT_ITEM_ACTIVE_CLASS)}
+							aria-current={tasksOpen ? 'page' : undefined}
+							onClick={() => {
+								playSound('navigate');
+								navigate(taskPath());
+							}}
+						>
+							<Avatar className="size-5.5 shrink-0 rounded-full">
+								<AvatarFallback className="rounded-full bg-transparent">
+									<ListChecks className="size-4.5" />
+								</AvatarFallback>
+							</Avatar>
+							<span className="truncate group-data-[collapsible=icon]:hidden">{t('navigationBar.backgroundTasks', 'Background tasks')}</span>
 						</SidebarMenuButton>
 					</SidebarMenuItem>
 					<SidebarMenuItem className="relative group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:gap-1">
@@ -1176,7 +1198,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 					<TaskForm
 						onClose={(id) => {
 							setNewTask(false);
-							if (id) navigate(`/tasks/${id}`);
+							if (id) navigate(taskPath(id));
 						}}
 					/>
 				</Suspense>

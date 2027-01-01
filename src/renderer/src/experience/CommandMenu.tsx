@@ -450,7 +450,7 @@ export function CommandMenu({
 			if (document.activeElement?.closest('[data-browser-pane="page"]') && (shortcut === 'commandMenu' || shortcut === 'chatHistory'))
 				return;
 			if (shortcut.startsWith('browser')) {
-				if (!isChatPath(location.pathname) && location.pathname !== '/workspace' && !/^\/(tasks|channels)\//.test(location.pathname)) {
+				if (!isChatPath(location.pathname) && location.pathname !== '/workspace' && !/^\/(tasks|channels)(\/|$)/.test(location.pathname)) {
 					revealBrowser();
 					navigateTo('/home');
 				}

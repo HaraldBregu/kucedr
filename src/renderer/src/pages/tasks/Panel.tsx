@@ -1,17 +1,25 @@
-import { useCallback, useEffect, useState, type ReactElement } from 'react';
+import { useCallback, useEffect, useState, type CSSProperties, type ReactElement } from 'react';
+import { Plus } from '@kucedr/icons';
 import type { Bot } from '@shared/bot';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { Button } from '@/components/ui/button';
 import { useConfirmation } from '@/components/ui/confirmation';
 import type { Task } from '@/hooks/tasks';
 import { describeTriggers } from '@/pages/home/bots/triggers/summary';
 import type { ChatLink } from '@/pages/home/components/links';
-import { HistoryPage } from '@/pages/home/History';
+import { SidePanel } from '@/pages/home/Side';
+import { SettingsPageShell } from '@/pages/settings/components';
 import { TaskDetails } from './Details';
+import TaskForm from './Form';
+import { TaskList } from './List';
+import { taskPath } from './path';
 import { TaskSession } from './Session';
 import { TaskSessions } from './Sessions';
 import { taskStarts } from './starts';
 
+// The tasks page: the list in the page's own container, the picked task in one beside it, and its open session in a third.
 export function TasksPanel({
 	list,
 	title,
@@ -21,11 +29,11 @@ export function TasksPanel({
 }: {
 	readonly list: HTMLDivElement | null;
 	readonly title: HTMLDivElement | null;
-	readonly picked: string;
+	readonly picked: string | undefined;
 	readonly session: string | undefined;
 	// Told the documents and links of the open session, for its details container.
 	readonly onLinks: (sessionId: string, links: readonly ChatLink[]) => void;
-}): ReactElement | null {
+}): ReactElement {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const location = useLocation();
@@ -35,6 +43,7 @@ export function TasksPanel({
 	const [listed, setListed] = useState<string>();
 	const [bots, setBots] = useState<Bot[]>([]);
 	const [error, setError] = useState('');
+	const [adding, setAdding] = useState(false);
 
 	useEffect(() => {
 		void window.bots
@@ -57,11 +66,13 @@ export function TasksPanel({
 	}, [load, picked]);
 
 	const selected = tasks?.find((task) => task.id === picked);
-	// The page shows one task only: without one, as after its delete, it goes home. Under Settings that waits until they close, as it
+	const first = tasks?.[0]?.id;
+	// Without a task picked, as after its delete, the page opens the first one. Under Settings that waits until they close, as it
 	// would close them; the location here changes only then.
 	useEffect(() => {
-		if (listed === picked && !selected && !window.location.hash.startsWith('#/settings')) navigate('/home', { replace: true });
-	}, [listed, picked, selected, navigate, location]);
+		if (selected || window.location.hash.startsWith('#/settings')) return;
+		if (picked ? listed === picked : first) navigate(taskPath(picked ? undefined : first), { replace: true });
+	}, [listed, picked, first, selected, navigate, location]);
 
 	const opened = selected?.runs?.find((run) => run.sessionId === session);
 	const own = (tasks ?? []).map((task) => ({ id: task.id, text: task.prompt }));
@@ -87,37 +98,86 @@ export function TasksPanel({
 		void confirm({ title: task.name, description: t('settings.cron.actions.confirmRemove', { id: task.id }), phrase: task.name }).then((confirmed) => {
 			if (confirmed) act(() => window.tasks.delete(task.id));
 		});
+	const alert = error && (
+		<p role="alert" className="px-3 text-xs text-destructive">
+			{error}
+		</p>
+	);
 	return (
 		<>
 			{dialog}
-			{selected && (
-				<HistoryPage
-					list={list}
-					title={title}
-					name={selected.name}
-					error={error}
-					detail={
-						<TaskDetails
-							task={selected}
-							starts={starts(selected)}
-							state={state(selected)}
-							sessions={<TaskSessions task={selected} open={session} onOpen={(id) => navigate(`/tasks/${selected.id}/${id}`)} />}
-							onRun={() => toggle(selected)}
-							onApprove={(seen) => act(() => window.tasks.approve(selected.id, seen))}
-							onDisable={(disabled) => act(() => window.tasks.update(selected.id, { disabled }))}
-							onRemove={() => remove(selected)}
-						/>
-					}
-					panel={
-						session
-							? {
-									title: opened ? new Date(opened.at).toLocaleString() : t('settings.cron.history.title'),
-									onClose: () => navigate(`/tasks/${selected.id}`),
-									children: <TaskSession key={`${session}:${selected.running}`} sessionId={session} folder={selected.folder} onLinks={onLinks} />,
-								}
-							: undefined
-					}
+			{adding && (
+				<TaskForm
+					onClose={(id) => {
+						setAdding(false);
+						if (id) navigate(taskPath(id));
+					}}
 				/>
+			)}
+			{title &&
+				createPortal(
+					<>
+						<span className="min-w-0 truncate font-medium">{t('navigationBar.backgroundTasks', 'Background tasks')}</span>
+						<Button
+							type="button"
+							variant="ghost"
+							size="icon-sm"
+							className="shrink-0 rounded-full text-muted-foreground"
+							style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}
+							aria-label={t('settings.cron.form.newTitle')}
+							title={t('settings.cron.form.newTitle')}
+							onClick={() => setAdding(true)}
+						>
+							<Plus className="size-4" />
+						</Button>
+					</>,
+					title
+				)}
+			{list &&
+				createPortal(
+					<>
+						{!selected && alert}
+						{tasks && <TaskList tasks={tasks} picked={picked} starts={starts} state={state} onOpen={(id) => navigate(taskPath(id))} />}
+					</>,
+					list
+				)}
+			{picked && (
+				<SidePanel
+					id="home-task"
+					minSize={320}
+					defaultSize={session ? 440 : undefined}
+					groupResizeBehavior={session ? 'preserve-pixel-size' : undefined}
+					resize={t('navigationBar.taskResize')}
+					title={selected?.name ?? ''}
+				>
+					{selected && (
+						<SettingsPageShell className="max-w-2xl p-3 sm:p-3 [&_[data-slot=bot-row]]:rounded-lg">
+							{alert}
+							<TaskDetails
+								key={selected.id}
+								task={selected}
+								starts={starts(selected)}
+								state={state(selected)}
+								sessions={<TaskSessions task={selected} open={session} onOpen={(id) => navigate(taskPath(selected.id, id))} />}
+								onRun={() => toggle(selected)}
+								onApprove={(seen) => act(() => window.tasks.approve(selected.id, seen))}
+								onDisable={(disabled) => act(() => window.tasks.update(selected.id, { disabled }))}
+								onRemove={() => remove(selected)}
+							/>
+						</SettingsPageShell>
+					)}
+				</SidePanel>
+			)}
+			{picked && session && (
+				<SidePanel
+					id="home-history"
+					minSize={240}
+					resize={t('navigationBar.historyResize')}
+					title={opened ? new Date(opened.at).toLocaleString() : t('settings.cron.history.title')}
+					onClose={() => navigate(taskPath(picked))}
+				>
+					{selected && <TaskSession key={`${session}:${selected.running}`} sessionId={session} folder={selected.folder} onLinks={onLinks} />}
+				</SidePanel>
 			)}
 		</>
 	);

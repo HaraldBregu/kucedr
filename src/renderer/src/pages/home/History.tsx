@@ -1,14 +1,11 @@
-import type { CSSProperties, ReactElement, ReactNode } from 'react';
-import { X } from '@kucedr/icons';
+import type { ReactElement, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { NavigationBarContainer } from '@/components/app/navigationbar/NavigationBarContainer';
-import { Button } from '@/components/ui/button';
-import { ResizableHandle, ResizablePanel } from '@/components/ui/resizable';
 import { SettingsPageShell } from '@/pages/settings/components';
+import { SidePanel } from './Side';
 
-// A task or channel page: its settings in the page's own container, kept narrow, and, with panel, a container of its own
-// on the right with its own navigation bar, such as the session open, taking the width the containers beside it leave.
+// A channel page: its settings in the page's own container, kept narrow, and its chat in a container of its own on the right,
+// taking the width the containers beside it leave.
 export function HistoryPage({
 	list,
 	title,
@@ -23,7 +20,7 @@ export function HistoryPage({
 	readonly name: string;
 	readonly error: string;
 	readonly detail: ReactNode;
-	readonly panel?: { readonly title: string; readonly onClose?: () => void; readonly children: ReactNode };
+	readonly panel: { readonly title: string; readonly children: ReactNode };
 }): ReactElement {
 	const { t } = useTranslation();
 	return (
@@ -41,33 +38,9 @@ export function HistoryPage({
 					</SettingsPageShell>,
 					list
 				)}
-			{panel && (
-				<>
-					<ResizableHandle aria-label={t('navigationBar.historyResize')} />
-					<ResizablePanel id="home-history" minSize={240} className="min-w-0">
-						<section id="history-panel" aria-label={panel.title} className="relative flex h-full flex-col bg-background text-foreground">
-							<NavigationBarContainer className="gap-1 px-2.5">
-								<span className="min-w-0 flex-1 truncate px-1.5 text-sm font-medium">{panel.title}</span>
-								{panel.onClose && (
-									<Button
-										type="button"
-										variant="ghost"
-										size="icon"
-										aria-label={t('common.close', 'Close')}
-										title={t('common.close', 'Close')}
-										className="size-8 shrink-0 rounded-full text-muted-foreground hover:text-foreground"
-										style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}
-										onClick={panel.onClose}
-									>
-										<X className="size-4" />
-									</Button>
-								)}
-							</NavigationBarContainer>
-							<div className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-2.5 pb-4">{panel.children}</div>
-						</section>
-					</ResizablePanel>
-				</>
-			)}
+			<SidePanel id="home-history" minSize={240} resize={t('navigationBar.historyResize')} title={panel.title}>
+				{panel.children}
+			</SidePanel>
 		</>
 	);
 }

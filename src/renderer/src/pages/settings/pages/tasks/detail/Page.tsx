@@ -24,6 +24,7 @@ import { ORDERED_AGENT_TOOL_GROUPS } from '../../assistant/tools/groups';
 import { APP_EVENTS } from '@/lib/events';
 import { describeTriggers } from '@/pages/home/bots/triggers/summary';
 import { forgetDraft } from '@/pages/home/draft/forget';
+import { taskPath } from '@/pages/tasks/path';
 import { taskSettings } from '@/pages/tasks/settings';
 import { taskStarts } from '@/pages/tasks/starts';
 
@@ -232,7 +233,7 @@ const TaskDetailsPage: React.FC = () => {
 							</Badge>
 						)}
 						{task.pending && (
-							<Button type="button" size="sm" onClick={() => navigate(`/tasks/${encodeURIComponent(task.id)}`)}>
+							<Button type="button" size="sm" onClick={() => navigate(taskPath(task.id))}>
 								{t('settings.cron.actions.review')}
 							</Button>
 						)}

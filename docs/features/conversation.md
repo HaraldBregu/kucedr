@@ -6,7 +6,7 @@ This part covers the chat: first-run setup, the prompt and what can be sent with
 | ---------------------------- | ------------------------------------------- |
 | `/home`                      | A chat with the main assistant              |
 | `/bots/:botId/:sessionId`    | A chat with a bot                           |
-| `/tasks/:taskId/:sessionId?` | A background task and the chats of its runs |
+| `/tasks/:taskId?/:sessionId?` | A background task and the chats of its runs |
 | `/channels/:channelId`       | The chats of one channel of a chat app      |
 | `/library`                   | The Library, in place of the chat column    |
 

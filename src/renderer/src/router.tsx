@@ -32,6 +32,7 @@ import {
 import { cn } from './lib/utils';
 import HomePage from './pages/home/Page';
 import { useShells } from './pages/home/terminal/context';
+import { TASK_ROUTE } from './pages/tasks/path';
 import StartPage from './pages/start/StartPage';
 import { StartupGate } from './auth/Gate';
 import { OpenRoute } from './OpenRoute';
@@ -253,7 +254,7 @@ function RootRouteComponent(): React.JSX.Element {
 		return () => window.removeEventListener(APP_EVENTS.channelChat, view);
 	}, []);
 	// A task's page shows the run open in it, else the task itself, which stands for its runs that have no chat.
-	const task = matchPath('/tasks/:taskId/:sessionId?', location.pathname)?.params;
+	const task = matchPath(TASK_ROUTE, location.pathname)?.params;
 	const taskSettings = matchPath('/settings/tasks/:taskId/detail', location.pathname)?.params;
 	const pageSessionId = isHome ? (terminalOpen ? undefined : chatSessionId) : (task?.sessionId ?? task?.taskId);
 	const visibleSessionId = (isSettings ? taskSettings?.taskId : (channelChat ?? pageSessionId)) ?? null;
@@ -382,7 +383,7 @@ const routes: RouteObject[] = [
 				element: null,
 			},
 			{
-				path: 'tasks/:taskId/:sessionId?',
+				path: TASK_ROUTE,
 				element: null,
 			},
 			{

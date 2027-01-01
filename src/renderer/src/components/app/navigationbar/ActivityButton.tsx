@@ -22,6 +22,7 @@ import { APP_EVENTS } from '@/lib/events';
 import { cn } from '@/lib/utils';
 import { openWebLink } from '@/lib/weblink';
 import type { ChatLink } from '@/pages/home/components/links';
+import { taskPath } from '@/pages/tasks/path';
 
 // When the list was last closed: bot outcomes after it are new.
 const SEEN_KEY = 'activity-seen-at';
@@ -120,7 +121,7 @@ export function ActivityButton(): React.JSX.Element {
 					}}
 					onOpenRun={(taskId, sessionId) => {
 						setOpen(false);
-						navigate(`/tasks/${encodeURIComponent(taskId)}/${encodeURIComponent(sessionId)}`);
+						navigate(taskPath(taskId, sessionId));
 					}}
 					onOpenLink={openLink}
 				/>

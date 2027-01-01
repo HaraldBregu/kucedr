@@ -80,6 +80,7 @@ import { ChatPanel } from './panel/Panel';
 import { HoverLinks } from './panel/Hover';
 import { ChatDoc } from './panel/Doc';
 import { TasksPanel } from '@/pages/tasks/Panel';
+import { TASK_ROUTE } from '@/pages/tasks/path';
 import { TaskLinks } from '@/pages/tasks/Links';
 import { ChannelsPanel } from '@/pages/channels/Panel';
 import { useStartedBot } from './bots/current';
@@ -350,14 +351,17 @@ function PageContent(): ReactElement {
 		status: voiceStatus,
 	} = useVoiceInput({ voice, editor, sessionId: chatSessionId, loading: agent.isLoading, onSend: () => void files.send(agent, () => setChatSearch({ query: '' })), onSettings: () => navigate('/settings/general/media/microphone'), model: (agent.bot ?? startedBot)?.transcription });
 	const libraryOpen = location.pathname === '/library';
-	const taskRoute = matchPath('/tasks/:taskId/:sessionId?', location.pathname)?.params;
+	const taskRoute = matchPath(TASK_ROUTE, location.pathname)?.params;
 	const channelRoute = matchPath('/channels/:channelId', location.pathname)?.params;
 	const historyOpen = Boolean(taskRoute ?? channelRoute);
 	const pageOpen = libraryOpen || historyOpen;
 	const [historyList, setHistoryList] = useState<HTMLDivElement | null>(null);
 	const [historyTitle, setHistoryTitle] = useState<HTMLDivElement | null>(null);
-	// A task page has a container on the right only for the session open; a channel page always shows its chat there.
-	// Beside it, or beside a document or the browser, the page's settings start narrow and keep their width as the window changes.
+	// The tasks page has its list here, and containers on the right for the task picked and its open session; a channel page has
+	// its settings here and always its chat there. Beside them, or beside a document or the browser, this one starts narrow and
+	// keeps its width as the window changes.
+	const historyWidth = appSidebar + (taskRoute ? 280 : 400);
+	const taskSide = Boolean(taskRoute?.taskId);
 	const historySide = Boolean(channelRoute ?? taskRoute?.sessionId);
 	// The terminal fills the page where the chat would show, and the navigation bar names it and holds its actions.
 	const shellPage = shellShown && !pageOpen && !openExtension;
@@ -703,7 +707,7 @@ function PageContent(): ReactElement {
 	}, [images, chatSessionId, navigate, setBrowserHidden]);
 	const [doc, setDoc] = useKept<{ readonly chat: string; readonly file: WorkspaceTreeEntry } | undefined>('home-doc', undefined);
 	// A task page keeps its own document, beside its sessions.
-	const docKey = taskRoute?.taskId ? `task:${taskRoute.taskId}` : chatSessionId;
+	const docKey = taskRoute ? `task:${taskRoute.taskId}` : chatSessionId;
 	// On a task page the right sidebar shows one of them: the document or the browser.
 	const taskPage = Boolean(taskRoute);
 	const openPanelLink = useCallback((link: ChatLink): void => {
@@ -737,10 +741,10 @@ function PageContent(): ReactElement {
 		return () => window.removeEventListener(APP_EVENTS.showBrowser, close);
 	}, [taskPage, setDoc]);
 	const browserSide = browserHere && !browserCovers;
-	const historyBeside = historyOpen && (historySide || docShown || browserSide);
+	const historyBeside = historyOpen && (taskSide || historySide || docShown || browserSide);
 	const panelIds = useMemo(
-		() => ['home-chat', ...(historySide ? ['home-history'] : []), ...(panelOpen ? ['home-chat-panel'] : []), ...(taskLinksShown ? ['home-task-links'] : []), ...(docShown ? ['home-chat-doc'] : []), ...(browserSide ? ['home-browser'] : [])],
-		[historySide, panelOpen, taskLinksShown, docShown, browserSide]
+		() => ['home-chat', ...(taskSide ? ['home-task'] : []), ...(historySide ? ['home-history'] : []), ...(panelOpen ? ['home-chat-panel'] : []), ...(taskLinksShown ? ['home-task-links'] : []), ...(docShown ? ['home-chat-doc'] : []), ...(browserSide ? ['home-browser'] : [])],
+		[taskSide, historySide, panelOpen, taskLinksShown, docShown, browserSide]
 	);
 	const browserLayout = useDefaultLayout({ id: 'home-browser', onlySaveAfterUserInteractions: true, panelIds });
 	const sourcesPopoverButton = sources && links.length > 0 && !(agent.bot ?? startedBot) ? (
@@ -776,13 +780,13 @@ function PageContent(): ReactElement {
 			<ResizablePanelGroup orientation="horizontal" defaultLayout={browserLayout.defaultLayout} onLayoutChanged={browserLayout.onLayoutChanged}>
 			<ResizablePanel
 				id="home-chat"
-				minSize={historyOpen ? appSidebar + 400 : browserSide ? 600 : 0}
-				defaultSize={historyBeside ? appSidebar + 400 : undefined}
+				minSize={historyOpen ? historyWidth : browserSide ? 600 : 0}
+				defaultSize={historyBeside ? historyWidth : undefined}
 				groupResizeBehavior={historyBeside ? 'preserve-pixel-size' : undefined}
 				className="min-w-0"
 			>
 			<ResizablePanelGroup orientation="horizontal" className="min-w-0">
-			<ResizablePanel id="home-main" minSize={historyOpen ? appSidebar + 400 : 0} className="min-w-0">
+			<ResizablePanel id="home-main" minSize={historyOpen ? historyWidth : 0} className="min-w-0">
 			<Split
 				className="min-w-0"
 				navigationTitle={pageOpen ? undefined : (agent.bot ?? startedBot)?.name}
@@ -961,7 +965,7 @@ function PageContent(): ReactElement {
 			{!pageOpen && !browserCovers && <BotPanel botId={(agent.bot ?? startedBot)?.id} fold={shellShown} />}
 			</ResizablePanelGroup>
 			</ResizablePanel>
-			{taskRoute?.taskId && (
+			{taskRoute && (
 				<TasksPanel
 					list={historyList}
 					title={historyTitle}
