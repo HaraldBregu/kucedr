@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useContext, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { BoardStickyNote, Briefcase, ChevronRight, LayoutPanelLeft, Library, ListChecks, MoreVertical, Pin, PinOff, Plus, SquareTerminal } from '@kucedr/icons';
+import { Briefcase, ChevronRight, LayoutPanelLeft, Library, ListChecks, MoreVertical, Pin, PinOff, Plus, SquareTerminal } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import { SPLIT_ITEM_ACTIVE_CLASS, SPLIT_ITEM_CLASS } from '@/components/app/base/page';
 import { AppSidebarFooter } from '@/components/app/SidebarFooter';
@@ -37,7 +37,6 @@ import { moveDrafts } from '@/spaces/drafts';
 import { listChats } from './chats';
 import { Spaces } from './Spaces';
 import { Bots } from './bots/Bots';
-import { BoardModal } from '@/board/Modal';
 import { Rows } from './Rows';
 import { ChatIcon } from './bots/Kind';
 import { forgetDraft } from './draft/forget';
@@ -97,7 +96,6 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 	const [collapsed, setCollapsed] = useState<string[]>([]);
 	const tasks = useTasks(rail || !collapsed.includes('tasks'));
 	const [newTask, setNewTask] = useState(false);
-	const [board, setBoard] = useState(false);
 	const [categoriesLoaded, setCategoriesLoaded] = useState(false);
 	const savedCategories = useRef<string>(undefined);
 	const [editingCategoryId, setEditingCategoryId] = useState<string>();
@@ -1171,32 +1169,8 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 						</CollapsibleContent>
 					</Collapsible>
 				</SidebarMenu>
-				<Bots board={(
-				<SidebarMenu className="gap-1">
-					<SidebarMenuItem>
-						<SidebarMenuButton
-							type="button"
-							size="lg"
-							tooltip={t('settings.board.navigation', 'White board')}
-							className="h-9 py-1.5 pl-2.5 text-sm group-data-[collapsible=icon]:justify-center"
-							aria-haspopup="dialog"
-							onClick={() => {
-								playSound('navigate');
-								setBoard(true);
-							}}
-						>
-							<Avatar className="size-5.5 shrink-0 rounded-full">
-								<AvatarFallback className="rounded-full bg-transparent">
-									<BoardStickyNote className="size-4.5" />
-								</AvatarFallback>
-							</Avatar>
-							<span className="truncate group-data-[collapsible=icon]:hidden">{t('settings.board.navigation', 'White board')}</span>
-						</SidebarMenuButton>
-					</SidebarMenuItem>
-				</SidebarMenu>
-				)} />
+				<Bots />
 			</div>
-			<BoardModal open={board} onOpenChange={setBoard} />
 			{newTask && (
 				<Suspense fallback={null}>
 					<TaskForm

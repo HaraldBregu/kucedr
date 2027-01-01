@@ -10,7 +10,6 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { ChatModeContext, type ChatMode } from '@/contexts/chat-mode';
 import { useZoom } from '@/hooks/zoom';
 import { cn } from '@/lib/utils';
-import { BoardModal } from '@/board/Modal';
 import { openChat } from '@/chat/open';
 import { ChatSessionContext } from '@/contexts/chat-session';
 import { Provider } from '@/pages/home/context';
@@ -29,13 +28,9 @@ export function Window(): ReactElement {
 	useZoom();
 	const [details, setDetails] = useState(() => localStorage.getItem('bots-window-details') !== '0');
 	const saved = (bot: Bot): void => setOpen((current) => (current && current.bot.id === bot.id ? { ...current, bot } : current));
-	// The workspace whose board is open in a modal over the chat.
-	const [board, setBoard] = useState<string>();
 	const select = useCallback((bot: Bot, id: string): void => {
-		setBoard(undefined);
 		setOpen({ bot, sessionId: id });
 	}, []);
-	const show = useCallback((workspace: string): void => setBoard(workspace), []);
 	const loaded = useCallback(
 		(list: BotChats[]): void =>
 			setOpen((current) => {
@@ -83,7 +78,7 @@ export function Window(): ReactElement {
 					aria-label={t('bots.title', 'Bots')}
 					className="flex w-72 shrink-0 flex-col"
 				>
-					<List selected={open?.bot.id} board={board} onSelect={select} onBoard={show} onLoaded={loaded} />
+					<List selected={open?.bot.id} onSelect={select} onLoaded={loaded} />
 				</aside>
 				<ChatSessionContext.Provider
 					value={{ sessionId: open?.sessionId ?? '', setSessionId: (id) => setOpen((current) => current && { bot: current.bot, sessionId: id }) }}
@@ -120,7 +115,6 @@ export function Window(): ReactElement {
 					)}
 				</ChatSessionContext.Provider>
 			</div>
-			<BoardModal open={Boolean(board)} onOpenChange={(value) => !value && setBoard(undefined)} />
 		</div>
 	);
 }

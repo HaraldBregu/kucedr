@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
+import { useCallback, useContext, useEffect, useRef, useState, type ReactElement } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Check, ChevronRight, LoaderCircle, Plus, Search, SlidersHorizontal, X } from '@kucedr/icons';
@@ -36,7 +36,7 @@ const PREVIEWS: BotAvatar[] = [
 // ponytail: a bot row is 46px with a 2px gap; the list height is counted in rows from these
 const ROW = 48;
 // The Bots section of the home sidebar: a row per bot, each opening its latest chat.
-export function Bots({ board }: { readonly board: ReactNode }): ReactElement {
+export function Bots(): ReactElement {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const location = useLocation();
@@ -314,13 +314,6 @@ export function Bots({ board }: { readonly board: ReactNode }): ReactElement {
 						</div>,
 						slot
 					)}
-				<Collapsible open={!collapsed} onOpenChange={(open) => { setCollapsed(!open); localStorage.setItem('bots-collapsed', open ? '0' : '1'); }} render={<SidebarGroup />}>
-					<SidebarMenuButton type="button" size="lg" tooltip={t('bots.title', 'Bots')} aria-expanded={!collapsed} onClick={() => { setCollapsed(!collapsed); localStorage.setItem('bots-collapsed', collapsed ? '0' : '1'); }}>
-						<span className="truncate">{t('bots.title', 'Bots')}</span>
-						<ChevronRight className={cn('ml-auto size-4.5 transition-transform', !collapsed && 'rotate-90')} />
-					</SidebarMenuButton>
-					<CollapsibleContent>{board}</CollapsibleContent>
-				</Collapsible>
 				{edit}
 			</>
 		);
@@ -393,7 +386,6 @@ export function Bots({ board }: { readonly board: ReactNode }): ReactElement {
 							</Button>
 						</div>
 						{rows(most)}
-						{board}
 					</HoverCardContent>
 				</HoverCard>
 			</SidebarGroup>
@@ -575,7 +567,6 @@ export function Bots({ board }: { readonly board: ReactNode }): ReactElement {
 					</div>
 				)}
 				{rows(visible)}
-				{board}
 			</CollapsibleContent>
 		</Collapsible>
 	);

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactElement } from 'react';
-import { AgentWhiteboard, ChevronRight, Folder, Plus, Search, Settings, X } from '@kucedr/icons';
+import { ChevronRight, Folder, Plus, Search, Settings, X } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import type { Bot, BotChats } from '@shared/bot';
 import { DEFAULT_WORKSPACE } from '@shared/workspaces_types';
@@ -43,16 +43,11 @@ const latest = (item: BotChats): number => {
 // The bots of every workspace, grouped by workspace, the one talked to last first in each.
 export function List({
 	selected,
-	board,
 	onSelect,
-	onBoard,
 	onLoaded,
 }: {
 	readonly selected?: string;
-	// The workspace whose board is open.
-	readonly board?: string;
 	readonly onSelect: (bot: Bot, sessionId: string) => void;
-	readonly onBoard: (workspace: string) => void;
 	readonly onLoaded: (list: BotChats[]) => void;
 }): ReactElement {
 	const { t } = useTranslation();
@@ -99,24 +94,6 @@ export function List({
 			}
 		},
 		[onSelect, t]
-	);
-
-	// A board is its workspace's, so the window moves there first, as for a bot.
-	const show = useCallback(
-		async (workspace: string): Promise<void> => {
-			const previous = active.id;
-			try {
-				await window.workspaces.select(workspace);
-				active.id = workspace;
-				setError('');
-				onBoard(workspace);
-			} catch {
-				active.id = previous;
-				void window.workspaces.select(previous).catch(() => undefined);
-				setError(t('bots.errors.board', 'The board could not be opened.'));
-			}
-		},
-		[onBoard, t]
 	);
 
 	const load = useCallback((): void => {
@@ -252,22 +229,6 @@ export function List({
 						</CollapsibleTrigger>
 						<CollapsibleContent>
 							<ul className="flex min-w-0 flex-col gap-0.5">
-								{!search && (
-									<li>
-										<SidebarMenuButton
-											type="button"
-											isActive={workspace === board}
-											aria-current={workspace === board}
-											className="gap-2 rounded-lg px-2.5"
-											onClick={() => void show(workspace)}
-										>
-											<span className="flex size-8 shrink-0 items-center justify-center">
-												<AgentWhiteboard className="size-4" aria-hidden="true" />
-											</span>
-											<span className="truncate text-xs font-medium">{t('settings.board.title')}</span>
-										</SidebarMenuButton>
-									</li>
-								)}
 								{group.map((item) => (
 									<li key={item.bot.id}>
 										<BotItem
