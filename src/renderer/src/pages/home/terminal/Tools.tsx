@@ -3,6 +3,7 @@ import { Copy, MessageSquarePlus, MoreHorizontal, RotateCcw } from '@kucedr/icon
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { ask } from './ask';
+import { beside } from './beside';
 import type { Live } from './live';
 import { menu } from './menu';
 import { notes } from './notes';
@@ -16,7 +17,7 @@ export function Tools({ live, block, style }: { readonly live: Live; readonly bl
 		{ label: t('terminal.copyOutput', 'Copy Output'), icon: <Copy />, run: () => void navigator.clipboard.writeText(output(live.term, block)).catch(() => undefined) },
 		{ label: t('terminal.again', 'Use Again'), icon: <RotateCcw />, off: Boolean(live.track.current?.output), run: () => live.insert(block.text) },
 		// A bot's terminal has no chat beside it.
-		...(live.program ? [] : [{ label: t('terminal.ask', 'Ask in Chat'), icon: <MessageSquarePlus />, run: () => ask(live, block) }]),
+		...(live.program || !beside ? [] : [{ label: t('terminal.ask', 'Ask in Chat'), icon: <MessageSquarePlus />, run: () => ask(live, block) }]),
 		{ label: t('terminal.more', 'More Actions'), icon: <MoreHorizontal />, run: () => menu(live, t, block) },
 	];
 	const note = notes(block, t);

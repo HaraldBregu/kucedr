@@ -244,7 +244,7 @@ Guide: [Privacy](../PRIVACY.md) · [Architecture](../ARCHITECTURE.md)
 
 ### Calls from pages
 
-- Calls that change settings or touch secrets are accepted only from the main frame of one of the app's own pages (`index.html`, `app.html`, `bots.html`, `browser.html`, `channels.html`, or the dev server in a run from source) in a window the app registered.
+- Calls that change settings or touch secrets are accepted only from the main frame of one of the app's own pages (`index.html`, `app.html`, `bots.html`, `browser.html`, `channels.html`, `terminal.html`, or the dev server in a run from source) in a window the app registered.
 - Plugin app views share the preload but are refused these calls ("Privileged IPC is unavailable to app views."). They may use model calls, and only the bundled apps `workspace` and `notes` get workspace calls.
 - Error messages sent back to a window have stored keys starred out; their stack is included only in development.
 

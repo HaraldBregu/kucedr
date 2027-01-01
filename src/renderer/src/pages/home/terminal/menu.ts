@@ -2,6 +2,7 @@ import type { TFunction } from 'i18next';
 import { choose, type Choice } from '../browser/choose';
 import { accelerator } from './accelerator';
 import { ask } from './ask';
+import { beside } from './beside';
 import type { Command } from './keys';
 import type { Live } from './live';
 import { output } from './output';
@@ -21,14 +22,14 @@ export function menu(live: Live, t: TFunction, block?: Block, pane?: { readonly 
 				copy(t('terminal.copyBoth', 'Copy Command and Output'), () => whole(term, block)),
 				{ label: t('terminal.again', 'Use Again'), enabled: !track.current?.output, run: () => live.insert(block.text) },
 				// A bot's terminal has no chat beside it.
-				...(live.program ? [] : [{ label: t('terminal.ask', 'Ask in Chat'), run: () => ask(live, block) }]),
+				...(live.program || !beside ? [] : [{ label: t('terminal.ask', 'Ask in Chat'), run: () => ask(live, block) }]),
 			]
 		: [];
 	const ofAll: Choice[] = [
 		act(t('terminal.copy', 'Copy'), 'copy', term.hasSelection() || Boolean(track.selected)),
 		act(t('terminal.paste', 'Paste'), 'paste'),
 		act(t('terminal.selectAll', 'Select All'), 'selectAll'),
-		...(live.program || !term.hasSelection() ? [] : [{ label: t('terminal.askSelection', 'Ask About Selection'), run: () => ask(live) }]),
+		...(live.program || !beside || !term.hasSelection() ? [] : [{ label: t('terminal.askSelection', 'Ask About Selection'), run: () => ask(live) }]),
 		'separator',
 		act(t('terminal.find', 'Find'), 'find'),
 		...(track.blocks.length ? [act(t('terminal.recent', 'Recent Commands'), 'recent')] : []),

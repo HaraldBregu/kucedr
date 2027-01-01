@@ -17,6 +17,7 @@ A coding agent that answers in a normal chat in place of a model runs in no term
 | Place                                                                       | What runs there                                                                             | How to open it                                                                                                                                                                    |
 | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Home page, in the place of the chat                                         | The user's shells: one drawer for each workspace, each shell in the folder of the workspace | `` ⌃` `` (`` Ctrl+` `` on Windows and Linux), **Terminal** in the `/` menu of the prompt, or the **Terminal** button on the **New Chat** row of the sidebar |
+| The Terminal window, on every desktop and above other windows | The same shells, of the workspace used last when it opened; without **Ask in Chat** | **Terminal** in the menu of the tray icon |
 | A terminal chat of a bot, on `/bots/<bot>/<session>` and in the Bots window | A coding agent's own program as the bot, or the user's shell in the bot's folder            | **Start terminal** in the bot's list of chats: **Terminal** for the shell, or a program under **Harness**                                                                         |
 
 The **Terminal** button shows the terminal used last in the workspace, or starts a first one. While the
@@ -66,6 +67,13 @@ the chats of their bot.
   failed"), or a dot for "Running".
 
 A second window on the same workspace lists the same terminals and can show them too.
+
+### The Terminal window
+
+**Terminal** in the tray menu opens the terminals of the workspace used last in a window of their own, with the
+system's title bar. It stays above other windows and is on every desktop, so it is there when you move from one to
+another; Windows cannot show a window on all its desktops, so there it only stays above the others. Another click on
+the item brings the open window up. Closing it leaves the shells running; killing the last one closes it.
 
 ### Split panes
 

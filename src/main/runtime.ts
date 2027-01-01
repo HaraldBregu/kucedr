@@ -67,6 +67,7 @@ import { pluginLinkId, pluginLinks } from './plugins/plugins_link';
 import { loadLocalEnvironment } from './cloud/environment';
 import { BotsWindow } from './bots_window';
 import { ChannelsWindow } from './channels_window';
+import { TerminalWindow } from './terminal_window';
 import { findBrowserProfiles } from './agent/permissions/browsers';
 import { paneEvents, paneTabs, paneWindows } from './agent/tools/web/browser/pane';
 import { history } from './browser/history';
@@ -128,6 +129,8 @@ const botsWindow = new BotsWindow(
 );
 const openBots = (): void => (isLocked() ? mainWindow.showOrCreate() : botsWindow.show());
 const channelsWindow = new ChannelsWindow(appState, windowFactory, windowContextManager);
+const terminalWindow = new TerminalWindow(appState, windowFactory, windowContextManager);
+const openTerminal = (): void => (isLocked() ? mainWindow.showOrCreate() : terminalWindow.show());
 const openChannels = (): void => (isLocked() ? mainWindow.showOrCreate() : channelsWindow.show());
 removeOutputs();
 privacyChanged.on('change', (state) => eventBus.broadcast(AppChannels.privacyChanged, state));
@@ -191,6 +194,7 @@ app.on('browser-window-created', (_event, win) => {
 const trayManager = new Tray({
 	onToggleChat: () => mainWindow.toggleVisibility(),
 	onOpenBots: () => openBots(),
+	onOpenTerminal: openTerminal,
 	onQuit: () => {
 		appState.setQuitting();
 		app.quit();

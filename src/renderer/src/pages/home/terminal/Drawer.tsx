@@ -50,8 +50,8 @@ export function Drawer({
 	readonly open: boolean;
 	// Shows the drawer.
 	readonly onShow: () => void;
-	// Hides the drawer, its terminals running on.
-	readonly onClose: () => void;
+	// Hides the drawer, its terminals running on; left out where it cannot hide.
+	readonly onClose?: () => void;
 	readonly onEmpty: () => void;
 }): ReactElement {
 	const { t } = useTranslation();
@@ -317,9 +317,11 @@ export function Drawer({
 					<Button type="button" variant="ghost" size="icon" aria-label={t('terminal.more', 'More Actions')} className={small} onClick={more}>
 						<Ellipsis />
 					</Button>
-					<Button type="button" variant="ghost" size="icon" aria-label={t('terminal.hide', 'Hide Panel')} className={small} onClick={onClose}>
-						<X />
-					</Button>
+					{onClose && (
+						<Button type="button" variant="ghost" size="icon" aria-label={t('terminal.hide', 'Hide Panel')} className={small} onClick={onClose}>
+							<X />
+						</Button>
+					)}
 				</div>,
 				slot(workspace, 'bar')
 			)}

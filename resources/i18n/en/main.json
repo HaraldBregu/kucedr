@@ -5577,6 +5577,7 @@
 		"botsWindow": "Bots",
 		"browserWindow": "Browser",
 		"channelsWindow": "Channels",
+		"terminalWindow": "Terminal",
 		"addressGone": "That address is no longer saved.",
 		"addressSecureOnly": "Addresses are only filled on secure pages.",
 		"addressFrame": "Fill in your address at {{site}}?",

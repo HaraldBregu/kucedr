@@ -24,10 +24,11 @@ Only one copy of Kucedr runs per user. Starting it again brings a window of the 
 | Further main windows | **File › New Window**, **Open in new window**                                                         | As the main window                                                   | Closes.                                                  |
 | **Bots**             | Tray menu **Bots**; **Open in window** in the right-click menu of the **Bots** heading in the sidebar | 1240 × 720 (680 × 440)                                               | Hides, then closes by itself when nothing goes on in it. |
 | **Channels**         | The **Channels** button in the sidebar footer                                                         | 1240 × 760 (900 × 480)                                               | Closes.                                                  |
+| **Terminal**         | Tray menu **Terminal**                                                                                | 900 × 560 (480 × 240)                                                | Closes. Its shells run on.                               |
 | **Browser**          | **Open in a new window** in the browser's toolbar                                                     | The place the browser had beside the chat, or 1100 × 800 (480 × 400) | Closes and puts the tabs back beside the chat.           |
 | Plugin app window    | Opening an app that runs in a window                                                                  | Set by the app; 820 × 640 (620 × 480) when it sets nothing           | Closes once the app's page agrees.                       |
 
-While the app is locked, the Bots window and the plugin app windows are hidden and every other window shows only the lock screen. Opening the Bots or Channels window then shows the main window instead. See [Privacy](../PRIVACY.md).
+While the app is locked, the Bots window and the plugin app windows are hidden and every other window shows only the lock screen. Opening the Bots, Channels or Terminal window then shows the main window instead. See [Privacy](../PRIVACY.md).
 
 ### Main windows and workspaces
 
@@ -123,7 +124,7 @@ The command menu is a search box over the window. It opens with ⌘F / Ctrl+F (*
 
 ## Tray or menu bar icon
 
-Kucedr puts an icon in the macOS menu bar, the Windows notification area or the Linux tray. A click hides every main window when one is showing; otherwise it shows the main window, and creates one when none exists. A right click opens a menu with **Bots** (opens the Bots window), **Microphone** (picks the input for dictation and voice: **System default** or one of the devices) and **Quit** (see [Quitting](#quitting)). On Linux the menu is attached to the icon itself. **Show Tray Icon** in **Settings › General** (**Menu bar** in the native **Settings** menu) removes or restores the icon; it is on at first.
+Kucedr puts an icon in the macOS menu bar, the Windows notification area or the Linux tray. A click hides every main window when one is showing; otherwise it shows the main window, and creates one when none exists. A right click opens a menu with **Bots** (opens the Bots window), **Terminal** (opens the Terminal window), **Microphone** (picks the input for dictation and voice: **System default** or one of the devices) and **Quit** (see [Quitting](#quitting)). On Linux the menu is attached to the icon itself. **Show Tray Icon** in **Settings › General** (**Menu bar** in the native **Settings** menu) removes or restores the icon; it is on at first.
 
 ## Native menus
 
@@ -330,7 +331,7 @@ On Windows the programs of bots' terminals and the turns of their coding agents 
 Main process:
 
 - `src/main/index.ts`, `src/main/runtime.ts`: start, single instance, wiring of windows, menu and tray, quit.
-- `src/main/create_window.ts`, `src/main/bots_window.ts`, `src/main/channels_window.ts`, `src/main/browser_window.ts`, `src/main/apps/app_render.ts`, `src/main/window_factory.ts`: the windows.
+- `src/main/create_window.ts`, `src/main/bots_window.ts`, `src/main/channels_window.ts`, `src/main/terminal_window.ts`, `src/main/browser_window.ts`, `src/main/apps/app_render.ts`, `src/main/window_factory.ts`: the windows.
 - `src/main/menu.ts`, `src/main/tray.ts`, `src/main/shortcuts.ts`, `src/main/text_menu.ts`, `src/main/ipc/window.ts`: menus, tray, shortcuts, window calls.
 - `src/shared/app_types.ts` (the `SHORTCUTS` table, languages, zoom steps, update channels, setting defaults), `src/shared/window_size.ts`, `src/main/settings_store.ts`: settings and their values.
 - `src/main/updater.ts`, `src/main/notifications/`, `src/main/keep_awake.ts`, `src/main/bots/guard.ts`, `src/main/bots/hidden.ts`, `src/main/bots/awake.ts`, `src/main/quit/`, `src/main/reload_after_crash.ts`, `src/main/shared/error_reporter.ts`: updates, notifications, keep awake, quitting, crash recovery.

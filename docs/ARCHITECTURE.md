@@ -47,6 +47,7 @@ user sees them.
 | Bots       | `bots.html`                  | `Bots.tsx`               | `src/main/bots_window.ts`     | Hides, and closes after about a minute with nothing running in it                                                            |
 | Browser    | `browser.html`               | `Browser.tsx`            | `src/main/browser_window.ts`  | One per workspace; closing it puts the browser back beside the chat                                                          |
 | Channels   | `channels.html`              | `Channels.tsx`           | `src/main/channels_window.ts` | Closes; nothing runs in it                                                                                                   |
+| Terminal   | `terminal.html`              | `Terminal.tsx`           | `src/main/terminal_window.ts` | Closes; its shells run on                                                                                                    |
 | Plugin app | `app.html`                   | `AppWindow.tsx`          | `src/main/apps/app_render.ts` | Closes; the app's own page is a `WebContentsView` inside it                                                                  |
 
 The main window's routes are in `src/renderer/src/router.tsx`: `/start`, `/home`,
@@ -505,7 +506,7 @@ run in one workflow, `.github/workflows/pipeline.yml`.
 | `workspaces`    | Workspaces: resolution, binding to windows, excluded folders, sealed cases                                                                                                                                                                                                                              |
 
 The main files at the top of `src/main`: `index.ts`, `runtime.ts` and `bootstrap.ts` (start-up);
-`create_window.ts`, `bots_window.ts`, `browser_window.ts`, `channels_window.ts`,
+`create_window.ts`, `bots_window.ts`, `browser_window.ts`, `channels_window.ts`, `terminal_window.ts`,
 `window_factory.ts` and `window_context.ts` (windows); `protocol.ts` (schemes and media
 permissions); `event_bus.ts`; `settings_store.ts` (app settings); `chats.ts`; `models.ts` (the model
 list plugins bring); `menu.ts`, `tray.ts` and `shortcuts.ts`; `updater.ts`; `i18n.ts` and
@@ -513,7 +514,7 @@ list plugins bring); `menu.ts`, `tray.ts` and `shortcuts.ts`; `updater.ts`; `i18
 
 ### `src/renderer`
 
-Five pages, `index.html`, `app.html`, `bots.html`, `browser.html` and `channels.html`, and
+Six pages, `index.html`, `app.html`, `bots.html`, `browser.html`, `channels.html` and `terminal.html`, and
 `src/renderer/src`:
 
 | Path                                                       | Holds                                                                                         |

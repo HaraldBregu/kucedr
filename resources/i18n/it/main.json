@@ -5577,6 +5577,7 @@
 		"botsWindow": "Bot",
 		"browserWindow": "Browser",
 		"channelsWindow": "Canali",
+		"terminalWindow": "Terminale",
 		"addressGone": "Questo indirizzo non è più salvato.",
 		"addressSecureOnly": "Gli indirizzi vengono compilati solo nelle pagine sicure.",
 		"addressFrame": "Inserire il tuo indirizzo su {{site}}?",

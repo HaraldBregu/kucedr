@@ -533,7 +533,7 @@ app and all test launches run:
 | -------- | ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
 | Main     | `out/main/index.js`, `coder.js`, `agents.js` (ES modules)                                              | The main process; the worker that runs a coding agent's turn; the agents daemon                                      |
 | Preload  | `out/preload/index.js` (CommonJS)                                                                      | One preload script, shared by all windows                                                                            |
-| Renderer | `out/renderer/index.html`, `app.html`, `bots.html`, `browser.html`, `channels.html` with their scripts | The main and start windows; windows of installed apps; the bots window; the browser-only window; the channels window |
+| Renderer | `out/renderer/index.html`, `app.html`, `bots.html`, `browser.html`, `channels.html`, `terminal.html` with their scripts | The main and start windows; windows of installed apps; the bots window; the browser-only window; the channels window; the terminal window |
 
 The main and preload bundles leave the `dependencies` outside, so the packaged app carries
 `node_modules`. The build also runs the builds of the four plugin workspaces (see

@@ -8,6 +8,7 @@ import { resourceRoot } from './shared/resource_root';
 interface TrayManagerCallbacks {
 	onToggleChat: () => void;
 	onOpenBots: () => void;
+	onOpenTerminal: () => void;
 	onQuit: () => void;
 	getMicrophoneInputs?: () => Promise<readonly MicrophoneInput[]>;
 	getMicrophoneInputId?: () => string;
@@ -118,10 +119,17 @@ export class Tray {
 			return;
 		}
 		const m = loadTranslations(this.currentLanguage, 'tray');
+		const terminal = nativeImage.createFromPath(path.join(resourceRoot(), 'resources/icons/terminal.png'));
+		if (process.platform === 'darwin') terminal.setTemplateImage(true);
 		this.contextMenu = Menu.buildFromTemplate([
 			{
 				label: m.bots || 'Bots',
 				click: () => this.callbacks.onOpenBots(),
+			},
+			{
+				label: m.terminal || 'Terminal',
+				icon: terminal,
+				click: () => this.callbacks.onOpenTerminal(),
 			},
 			{ type: 'separator' },
 			this.microphoneMenu(this.currentLanguage),
