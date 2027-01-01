@@ -50,6 +50,8 @@ import { APP_EVENTS } from '@/lib/events';
 import { useTasks } from '@/hooks/tasks';
 import { taskIcon } from '@/pages/tasks/icon';
 import { taskStart } from '@/pages/tasks/start';
+import { taskStarts } from '@/pages/tasks/starts';
+import { describeTriggers } from '@/pages/home/bots/triggers/summary';
 import { choose } from './browser/choose';
 import { useShells } from './terminal/context';
 import { slot } from './terminal/slot';
@@ -822,29 +824,57 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 	const taskRow = (task: (typeof tasks)[number]): ReactElement => {
 		const Icon = taskIcon(taskStart(task));
 		const path = `/tasks/${task.id}`;
+		// ponytail: no bot list here, so a task started by another bot reads "another bot", not its name
+		const info = [
+			task.description || task.prompt,
+			describeTriggers(taskStarts(task), [], t, tasks.map((item) => ({ id: item.id, text: item.prompt }))),
+			task.running
+				? t('settings.cron.actions.running')
+				: task.disabled
+					? t('settings.cron.status.disabled')
+					: task.pending
+						? t('settings.cron.status.pending')
+						: task.lastRun?.error
+							? t('settings.cron.status.failed')
+							: '',
+			task.nextRun && !task.disabled ? t('activity.tasks.nextRun', { time: new Date(task.nextRun).toLocaleString() }) : '',
+			task.lastRun ? t('activity.tasks.lastRun', { time: new Date(task.lastRun.at).toLocaleString() }) : t('activity.tasks.neverRun'),
+		].filter(Boolean);
 		return (
 			<li key={task.id} className="flex min-w-0">
-				<button
-					type="button"
-					className={cn(
-						SPLIT_ITEM_CLASS,
-						'h-7 min-w-0 flex-1 px-3.5 text-sidebar-foreground/70 hover:bg-sidebar-accent [&_svg]:size-3.5',
-						(pathname === path || pathname.startsWith(`${path}/`)) && SPLIT_ITEM_ACTIVE_CLASS
-					)}
-					onClick={() => {
-						playSound('navigate');
-						navigate(path);
-					}}
-				>
-					<Icon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-					{task.running ? (
-						<TextShimmer duration={2} className="truncate" style={{ '--foreground': 'var(--sidebar-foreground)' } as React.CSSProperties}>
-							{task.name}
-						</TextShimmer>
-					) : (
-						<span className="truncate">{task.name}</span>
-					)}
-				</button>
+				<Tooltip>
+					<TooltipTrigger
+						render={
+							<button
+								type="button"
+								className={cn(
+									SPLIT_ITEM_CLASS,
+									'h-7 min-w-0 flex-1 px-3.5 text-sidebar-foreground/70 hover:bg-sidebar-accent [&_svg]:size-3.5',
+									(pathname === path || pathname.startsWith(`${path}/`)) && SPLIT_ITEM_ACTIVE_CLASS
+								)}
+								onClick={() => {
+									playSound('navigate');
+									navigate(path);
+								}}
+							/>
+						}
+					>
+						<Icon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+						{task.running ? (
+							<TextShimmer duration={2} className="truncate" style={{ '--foreground': 'var(--sidebar-foreground)' } as React.CSSProperties}>
+								{task.name}
+							</TextShimmer>
+						) : (
+							<span className={cn('truncate', task.disabled && 'text-muted-foreground')}>{task.name}</span>
+						)}
+					</TooltipTrigger>
+					<TooltipContent side="right" className="grid max-w-xs gap-1 text-left wrap-anywhere">
+						<span className="font-medium">{task.name}</span>
+						{info.map((line, index) => (
+							<span key={index} className={cn('opacity-80', index === 0 && 'line-clamp-4')}>{line}</span>
+						))}
+					</TooltipContent>
+				</Tooltip>
 			</li>
 		);
 	};
