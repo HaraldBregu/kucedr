@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useContext, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Briefcase, ChevronRight, LayoutPanelLeft, Library, ListChecks, MoreVertical, Pin, PinOff, Plus, SquareTerminal } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
@@ -10,10 +10,8 @@ import { Button } from '@/components/ui/button';
 import { useConfirmation } from '@/components/ui/confirmation';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card';
 import { Input } from '@/components/ui/input';
 import {
-	SidebarContext,
 	SidebarGroup,
 	SidebarGroupContent,
 	SidebarGroupLabel,
@@ -46,17 +44,10 @@ import { useFreshChat } from '@/chat/fresh';
 import { openChat } from '@/chat/open';
 import { isChatPath } from '@/chat/path';
 import { APP_EVENTS } from '@/lib/events';
-import { useTasks } from '@/hooks/tasks';
-import { taskIcon } from '@/pages/tasks/icon';
 import { taskPath } from '@/pages/tasks/path';
-import { taskStart } from '@/pages/tasks/start';
-import { taskStarts } from '@/pages/tasks/starts';
-import { describeTriggers } from '@/pages/home/bots/triggers/summary';
 import { choose } from './browser/choose';
 import { useShells } from './terminal/context';
 import { slot } from './terminal/slot';
-
-const TaskForm = lazy(() => import('@/pages/tasks/Form'));
 
 const SESSION_MIME = 'application/x-chat-session';
 const syncedCategories = new Map<string, string | null>();
@@ -76,9 +67,6 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 	const { confirm, dialog } = useConfirmation();
 	const navigate = useNavigate();
 	const { pathname } = useLocation();
-	const sidebar = useContext(SidebarContext);
-	// The collapsed sidebar shows a section's items in a card on hover.
-	const rail = sidebar?.state === 'collapsed' && !sidebar.isMobile;
 	const libraryOpen = pathname === '/library';
 	const { sessionId, setSessionId, setSessionTitle } = useChatSession();
 	const freshChat = useFreshChat();
@@ -95,8 +83,6 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 	const [categories, setCategories] = useState<ChatCategory[]>([]);
 	const [assignments, setAssignments] = useState<Record<string, string>>({});
 	const [collapsed, setCollapsed] = useState<string[]>([]);
-	const tasks = useTasks(rail || !collapsed.includes('tasks'));
-	const [newTask, setNewTask] = useState(false);
 	const [categoriesLoaded, setCategoriesLoaded] = useState(false);
 	const savedCategories = useRef<string>(undefined);
 	const [editingCategoryId, setEditingCategoryId] = useState<string>();
@@ -820,111 +806,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 		);
 	};
 
-	const taskRow = (task: (typeof tasks)[number]): ReactElement => {
-		const Icon = taskIcon(taskStart(task));
-		const path = taskPath(task.id);
-		// ponytail: no bot list here, so a task started by another bot reads "another bot", not its name
-		const info = [
-			task.description || task.prompt,
-			describeTriggers(taskStarts(task), [], t, tasks.map((item) => ({ id: item.id, text: item.prompt }))),
-			task.running
-				? t('settings.cron.actions.running')
-				: task.disabled
-					? t('settings.cron.status.disabled')
-					: task.pending
-						? t('settings.cron.status.pending')
-						: task.lastRun?.error
-							? t('settings.cron.status.failed')
-							: '',
-			task.nextRun && !task.disabled ? t('activity.tasks.nextRun', { time: new Date(task.nextRun).toLocaleString() }) : '',
-			task.lastRun ? t('activity.tasks.lastRun', { time: new Date(task.lastRun.at).toLocaleString() }) : t('activity.tasks.neverRun'),
-		].filter(Boolean);
-		return (
-			<li key={task.id} className="flex min-w-0">
-				<Tooltip>
-					<TooltipTrigger
-						render={
-							<button
-								type="button"
-								className={cn(
-									SPLIT_ITEM_CLASS,
-									'h-7 min-w-0 flex-1 px-3.5 text-sidebar-foreground/70 hover:bg-sidebar-accent [&_svg]:size-3.5',
-									(pathname === path || pathname.startsWith(`${path}/`)) && SPLIT_ITEM_ACTIVE_CLASS
-								)}
-								onClick={() => {
-									playSound('navigate');
-									navigate(path);
-								}}
-							/>
-						}
-					>
-						<Icon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-						{task.running ? (
-							<TextShimmer duration={2} className="truncate" style={{ '--foreground': 'var(--sidebar-foreground)' } as React.CSSProperties}>
-								{task.name}
-							</TextShimmer>
-						) : (
-							<span className={cn('truncate', task.disabled && 'text-muted-foreground')}>{task.name}</span>
-						)}
-					</TooltipTrigger>
-					<TooltipContent side="right" className="grid max-w-xs gap-1 text-left wrap-anywhere">
-						<span className="font-medium">{task.name}</span>
-						{info.map((line, index) => (
-							<span key={index} className={cn('opacity-80', index === 0 && 'line-clamp-4')}>{line}</span>
-						))}
-					</TooltipContent>
-				</Tooltip>
-			</li>
-		);
-	};
-
 	const tasksOpen = pathname === '/tasks' || pathname.startsWith('/tasks/');
-	const tasksHeader = (
-		<SidebarMenuButton
-			type="button"
-			size="lg"
-			className="h-9 py-1.5 pl-2.5 pr-16 text-sm group-data-[collapsible=icon]:justify-center"
-			aria-label={t('navigationBar.backgroundTasks', 'Background tasks')}
-			aria-expanded={!collapsed.includes('tasks')}
-			onClick={() => setCollapsed((current) => (current.includes('tasks') ? current.filter((item) => item !== 'tasks') : [...current, 'tasks']))}
-			onKeyDown={(event: React.KeyboardEvent) => {
-				if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
-					event.preventDefault();
-					event.currentTarget.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true }));
-				}
-			}}
-			onContextMenu={(event) => {
-				event.preventDefault();
-				void window.tasks
-					.status()
-					.catch(() => tasks)
-					.then((current) => {
-						const running = current.filter((task) => task.running);
-						return choose([
-							{ label: t('settings.cron.form.newTitle'), run: () => setNewTask(true) },
-							'separator',
-							{
-								label: t('settings.cron.stopAll', 'Stop all running tasks'),
-								enabled: running.length > 0,
-								run: () => void Promise.all(running.map((task) => window.tasks.stop(task.id))).catch(() => undefined),
-							},
-						]);
-					})
-					.catch(() => undefined);
-			}}
-		>
-			<Avatar className="size-5.5 shrink-0 rounded-full">
-				<AvatarFallback className="rounded-full bg-transparent">
-					<ListChecks className="size-4.5" />
-				</AvatarFallback>
-			</Avatar>
-			<span className="truncate group-data-[collapsible=icon]:hidden">{t('navigationBar.backgroundTasks', 'Background tasks')}</span>
-			<ChevronRight
-				className={cn('pointer-events-none absolute top-2.5 right-2.5 size-4.5 text-muted-foreground transition-transform group-data-[collapsible=icon]:hidden', !collapsed.includes('tasks') && 'rotate-90')}
-			/>
-		</SidebarMenuButton>
-	);
-
 	return (
 		<div data-slot="home-sidebar" className="flex h-full min-h-0 flex-col">
 			{dialog}
@@ -961,6 +843,28 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 							onClick={() => {
 								playSound('navigate');
 								navigate(taskPath());
+							}}
+							onKeyDown={(event: React.KeyboardEvent) => {
+								if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
+									event.preventDefault();
+									event.currentTarget.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true }));
+								}
+							}}
+							onContextMenu={(event) => {
+								event.preventDefault();
+								void window.tasks
+									.status()
+									.then((tasks) => {
+										const running = tasks.filter((task) => task.running);
+										return choose([
+											{
+												label: t('settings.cron.stopAll', 'Stop all running tasks'),
+												enabled: running.length > 0,
+												run: () => void Promise.all(running.map((task) => window.tasks.stop(task.id))).catch(() => undefined),
+											},
+										]);
+									})
+									.catch(() => undefined);
 							}}
 						>
 							<Avatar className="size-5.5 shrink-0 rounded-full">
@@ -1090,50 +994,6 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 			</section>
 			<div className="shrink-0 p-2">
 				<SidebarMenu className="gap-1">
-					<Collapsible open={!collapsed.includes('tasks')} render={<SidebarMenuItem className="relative" />}>
-						{rail ? (
-							<HoverCard>
-								<HoverCardTrigger render={tasksHeader} />
-								<HoverCardContent side="right" align="end" className="w-64 p-1">
-									<div className="flex items-center justify-between py-0.5 pr-0.5 pl-2.5">
-										<span className="text-xs font-medium text-muted-foreground">{t('navigationBar.backgroundTasks', 'Background tasks')}</span>
-										<Button type="button" variant="ghost" size="icon-xs" className="text-muted-foreground" aria-label={t('settings.cron.form.newTitle')} onClick={() => setNewTask(true)}>
-											<Plus className="size-4.5" />
-										</Button>
-									</div>
-									{tasks.length > 0 && <Rows items={tasks} row={taskRow} />}
-								</HoverCardContent>
-							</HoverCard>
-						) : (
-							tasksHeader
-						)}
-						{!collapsed.includes('tasks') && (
-							<Tooltip>
-								<TooltipTrigger
-									render={
-										<Button
-											type="button"
-											variant="ghost"
-											size="icon-sm"
-											className="absolute top-1 right-7 text-muted-foreground group-data-[collapsible=icon]:hidden hover:bg-sidebar-accent hover:text-sidebar-accent-foreground dark:hover:bg-sidebar-accent"
-											aria-label={t('settings.cron.form.newTitle')}
-											onClick={() => setNewTask(true)}
-										>
-											<Plus className="size-4.5" />
-										</Button>
-									}
-								/>
-								<TooltipContent>{t('settings.cron.form.newTitle')}</TooltipContent>
-							</Tooltip>
-						)}
-						{tasks.length > 0 && (
-							<CollapsibleContent className="group-data-[collapsible=icon]:hidden">
-								<nav aria-label={t('navigationBar.backgroundTasks', 'Background tasks')} className="pt-1">
-									<Rows items={tasks} row={taskRow} />
-								</nav>
-							</CollapsibleContent>
-						)}
-					</Collapsible>
 					{/* ponytail: no hover card on the folded sidebar, as the list's one element shows in one place. */}
 					<Collapsible open={!collapsed.includes('terminals')} render={<SidebarMenuItem className="relative" />}>
 						<SidebarMenuButton
@@ -1193,16 +1053,6 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 				</SidebarMenu>
 				<Bots />
 			</div>
-			{newTask && (
-				<Suspense fallback={null}>
-					<TaskForm
-						onClose={(id) => {
-							setNewTask(false);
-							if (id) navigate(taskPath(id));
-						}}
-					/>
-				</Suspense>
-			)}
 			<Dialog open={!!pendingAction} onOpenChange={(open) => { if (!open) setPendingAction(undefined); }}>
 				<DialogContent showCloseButton={false}>
 					<DialogHeader>

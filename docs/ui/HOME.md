@@ -329,7 +329,7 @@ chat that came from a chat app.
 ## Sidebar
 
 From top to bottom the sidebar has the workspace switcher ([Multiple workspaces](../WORKSPACES.md)),
-**Library**, **Background tasks** (the page on `/tasks`), **New Chat** with the **Workspace** button, the chats, **Background tasks**, **Terminal
+**Library**, **Background tasks**, **New Chat** with the **Workspace** button, the chats, **Terminal
 sessions**, and **Bots**.
 
 ### Chat list and menus
@@ -361,9 +361,9 @@ run is queued or running has a shimmering title.
 
 ### Background tasks and terminal sessions
 
-**Background tasks** lists the tasks of the workspace, and a running one has a shimmering name. A task
-opens on `/tasks/<id>`. The + opens **New task**, and a right-click on the title offers **New task** and
-**Stop all running tasks**. See [Background tasks](../TASKS.md).
+**Background tasks**, under **Library**, opens the page on `/tasks`: the tasks of the workspace on the left,
+a running one with a shimmering name, and the picked one on the right. The + there opens **New task**, and a
+right-click on the sidebar item offers **Stop all running tasks**. See [Background tasks](../TASKS.md).
 
 **Terminal sessions** lists the open terminals of the workspace, and its + is **New Terminal**. See
 [Terminal](../TERMINAL.md).
