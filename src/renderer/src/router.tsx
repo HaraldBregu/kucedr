@@ -197,7 +197,6 @@ function RootRouteComponent(): React.JSX.Element {
 		isWorkspace ||
 		isSettings ||
 		location.pathname === '/library' ||
-		location.pathname === '/board' ||
 		location.pathname.startsWith('/tasks') ||
 		location.pathname.startsWith('/channels') ||
 		location.pathname === '/code' ||
@@ -380,10 +379,6 @@ const routes: RouteObject[] = [
 			},
 			{
 				path: 'library',
-				element: null,
-			},
-			{
-				path: 'board',
 				element: null,
 			},
 			{

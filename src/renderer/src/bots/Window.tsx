@@ -10,11 +10,10 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { ChatModeContext, type ChatMode } from '@/contexts/chat-mode';
 import { useZoom } from '@/hooks/zoom';
 import { cn } from '@/lib/utils';
-import { Board } from '@/board/Board';
+import { BoardModal } from '@/board/Modal';
 import { openChat } from '@/chat/open';
 import { ChatSessionContext } from '@/contexts/chat-session';
 import { Provider } from '@/pages/home/context';
-import { SettingsPageShell } from '@/pages/settings/components';
 import { Chat } from './Chat';
 import { Details } from './Details';
 import { List } from './List';
@@ -30,16 +29,13 @@ export function Window(): ReactElement {
 	useZoom();
 	const [details, setDetails] = useState(() => localStorage.getItem('bots-window-details') !== '0');
 	const saved = (bot: Bot): void => setOpen((current) => (current && current.bot.id === bot.id ? { ...current, bot } : current));
-	// The workspace whose board is shown in place of a chat.
+	// The workspace whose board is open in a modal over the chat.
 	const [board, setBoard] = useState<string>();
 	const select = useCallback((bot: Bot, id: string): void => {
 		setBoard(undefined);
 		setOpen({ bot, sessionId: id });
 	}, []);
-	const show = useCallback((workspace: string): void => {
-		setOpen(undefined);
-		setBoard(workspace);
-	}, []);
+	const show = useCallback((workspace: string): void => setBoard(workspace), []);
 	const loaded = useCallback(
 		(list: BotChats[]): void =>
 			setOpen((current) => {
@@ -104,7 +100,6 @@ export function Window(): ReactElement {
 									{!details && toggle}
 								</>
 							)}
-							{board && <h1 className="min-w-0 flex-1 truncate text-sm font-medium">{t('settings.board.title')}</h1>}
 							{/* Windows and Linux have no native buttons on a frameless window. */}
 							{!IS_MAC && (
 								<div className={cn('h-full', !open && 'ml-auto')}>
@@ -119,19 +114,13 @@ export function Window(): ReactElement {
 								</Provider>
 							</ChatModeContext.Provider>
 						)}
-						{board && (
-							<div className="min-h-0 flex-1 overflow-y-auto">
-								<SettingsPageShell className="pt-6 sm:pt-6">
-									<Board key={board} />
-								</SettingsPageShell>
-							</div>
-						)}
 					</main>
 					{open && details && (
 						<Details bot={open.bot} onSaved={saved} toolbar={toggle} />
 					)}
 				</ChatSessionContext.Provider>
 			</div>
+			<BoardModal open={Boolean(board)} onOpenChange={(value) => !value && setBoard(undefined)} />
 		</div>
 	);
 }

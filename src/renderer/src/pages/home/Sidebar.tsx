@@ -37,6 +37,7 @@ import { moveDrafts } from '@/spaces/drafts';
 import { listChats } from './chats';
 import { Spaces } from './Spaces';
 import { Bots } from './bots/Bots';
+import { BoardModal } from '@/board/Modal';
 import { Rows } from './Rows';
 import { ChatIcon } from './bots/Kind';
 import { forgetDraft } from './draft/forget';
@@ -94,6 +95,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 	const [collapsed, setCollapsed] = useState<string[]>([]);
 	const tasks = useTasks(rail || !collapsed.includes('tasks'));
 	const [newTask, setNewTask] = useState(false);
+	const [board, setBoard] = useState(false);
 	const [categoriesLoaded, setCategoriesLoaded] = useState(false);
 	const savedCategories = useRef<string>(undefined);
 	const [editingCategoryId, setEditingCategoryId] = useState<string>();
@@ -1146,11 +1148,11 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 							type="button"
 							size="lg"
 							tooltip={t('settings.board.navigation', 'White board')}
-							className={cn('h-9 py-1.5 pl-2.5 text-sm group-data-[collapsible=icon]:justify-center', pathname === '/board' && SPLIT_ITEM_ACTIVE_CLASS)}
-							aria-current={pathname === '/board' ? 'page' : undefined}
+							className="h-9 py-1.5 pl-2.5 text-sm group-data-[collapsible=icon]:justify-center"
+							aria-haspopup="dialog"
 							onClick={() => {
 								playSound('navigate');
-								navigate('/board');
+								setBoard(true);
 							}}
 						>
 							<Avatar className="size-5.5 shrink-0 rounded-full">
@@ -1164,6 +1166,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 				</SidebarMenu>
 				)} />
 			</div>
+			<BoardModal open={board} onOpenChange={setBoard} />
 			{newTask && (
 				<Suspense fallback={null}>
 					<TaskForm
