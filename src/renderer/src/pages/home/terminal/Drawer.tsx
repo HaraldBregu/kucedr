@@ -17,6 +17,7 @@ import { shown, watchers } from './live';
 import { move } from './move';
 import { named } from './named';
 import { Row, type Last } from './Row';
+import { Sessions } from './Sessions';
 import { Terminal } from './Terminal';
 
 interface Saved {
@@ -27,8 +28,8 @@ interface Saved {
 }
 
 // The home page's terminal drawer, filling the page in the chat's place, laid out as in VS Code: the shown terminal, its
-// actions in the navigation bar, and in the home sidebar the list of terminals, a terminal's split panes bracketed together, each with more on a right
-// click; picking one there shows the drawer. Each terminal is a shell in cwd, the user's own or one picked with the arrow beside
+// actions in the navigation bar, and in its title there the list of terminals, a terminal's split panes bracketed together, each with more on a right
+// click. Each terminal is a shell in cwd, the user's own or one picked with the arrow beside
 // New; those not shown keep running, and a pane moved out by Unsplit keeps its shell. Killing the last one calls onEmpty. The terminals, their panes and names are
 // kept for the workspace, so a reloaded window, or the app started again, lays them out again and shows the shells, which ran
 // on; after a restart of the computer they start anew, each on its shell and in the folder it was in.
@@ -37,8 +38,6 @@ export function Drawer({
 	workspace,
 	cwd,
 	open,
-	adds,
-	menus,
 	onShow,
 	onClose,
 	onEmpty,
@@ -47,10 +46,6 @@ export function Drawer({
 	readonly cwd?: string;
 	// Whether the drawer shows in its workspace, which gives it the focus.
 	readonly open: boolean;
-	// How many new terminals were asked for from outside, each added as the count goes up.
-	readonly adds: number;
-	// How many times the sidebar asked for the terminals' menu, which opens as the count goes up.
-	readonly menus: number;
 	// Shows the drawer.
 	readonly onShow: () => void;
 	// Hides the drawer, its terminals running on.
@@ -70,6 +65,8 @@ export function Drawer({
 	const [last] = useState(() => new Map(Object.entries(stored<Record<string, Last>>('terminal-last', {}, workspace))));
 	// The pane last clicked in the list or focused in its terminal, which the list marks.
 	const [selected, setSelected] = useState<string>();
+	// Whether the list of terminals is dropped down.
+	const [listed, setListed] = useState(false);
 	// The pane being renamed in place.
 	const [renaming, setRenaming] = useState<string>();
 	const kept = groups.flatMap((group) => panes[group] ?? frames(layouts[group] ?? group).map(({ id }) => id));
@@ -190,13 +187,6 @@ export function Drawer({
 		setGroups((current) => [...current, id]);
 		pick(id, id);
 	};
-	const added = useEffectEvent(() => add());
-	const handled = useRef(adds);
-	useEffect(() => {
-		if (adds === handled.current) return;
-		handled.current = adds;
-		added();
-	}, [adds]);
 	const marked = selected && (panes[active] ?? [active]).includes(selected) ? selected : active;
 	const enter = useEffectEvent(() => shown.get(marked)?.focus());
 	useEffect(() => {
@@ -297,47 +287,6 @@ export function Drawer({
 			.shells()
 			.then((names) => choose(names.map((name) => ({ label: name, run: () => add(name) }))))
 			.catch(() => undefined);
-	// The sidebar section's menu: a new terminal, on the user's shell or another, or all of them killed.
-	const section = useEffectEvent(
-		(): void =>
-			void window.terminalAPI
-				.shells()
-				.catch((): string[] => [])
-				.then((names) =>
-					choose([
-						{
-							label: t('terminal.new', 'New Terminal'),
-							run: () => {
-								onShow();
-								add();
-							},
-						},
-						...(names.length
-							? [
-									{
-										label: t('terminal.newWith', 'New Terminal on Another Shell'),
-										items: names.map((name) => ({
-											label: name,
-											run: () => {
-												onShow();
-												add(name);
-											},
-										})),
-									},
-								]
-							: []),
-						'separator',
-						{ label: t('terminal.killAll', 'Kill All Terminals'), run: killAll },
-					])
-				)
-				.catch(() => undefined)
-	);
-	const asked = useRef(menus);
-	useEffect(() => {
-		if (menus === asked.current) return;
-		asked.current = menus;
-		section();
-	}, [menus]);
 	const small = 'size-8 rounded-full text-muted-foreground dark:hover:bg-accent';
 
 	return (
@@ -383,38 +332,50 @@ export function Drawer({
 				))}
 			</div>
 			{createPortal(
-				<ul className="flex min-w-0 flex-col gap-1">
-					{groups.map((group) =>
-						(panes[group] ?? [group]).map((id, index, all) => (
-							<Row
-								key={id}
-								id={id}
-								group={group}
-								branch={all.length < 2 ? undefined : index === 0 ? '┌' : index === all.length - 1 ? '└' : '├'}
-								marked={open && id === marked}
-								title={titles[id]}
-								last={last.get(id)}
-								cwd={cwd}
-								renaming={renaming === id}
-								// The keys that end a rename go back to the terminal shown.
-								onPick={() => {
-									if (renaming === id) return pick(active, marked);
-									onShow();
-									pick(group, id);
-								}}
-								onRename={() => setRenaming(id)}
-								onRenamed={(name) => {
-									setRenaming(undefined);
-									setTitles(({ [id]: _previous, ...others }) => (name ? { ...others, [id]: name } : others));
-								}}
-								onKill={() => void kill(group, id)}
-								onMenu={() => menu(group, id)}
-								onMove={(dragged) => setGroups((current) => move(current, dragged, group))}
-							/>
-						))
-					)}
-				</ul>,
-				slot(workspace, 'list')
+				<Sessions
+					id={marked}
+					title={titles[marked]}
+					last={last.get(marked)}
+					open={open && listed}
+					onOpenChange={(next) => {
+						setListed(next);
+						if (next) setRenaming(undefined);
+					}}
+					onClosed={() => shown.get(marked)?.focus()}
+				>
+					<ul className="flex min-w-0 flex-col gap-1">
+						{groups.map((group) =>
+							(panes[group] ?? [group]).map((id, index, all) => (
+								<Row
+									key={id}
+									id={id}
+									group={group}
+									branch={all.length < 2 ? undefined : index === 0 ? '┌' : index === all.length - 1 ? '└' : '├'}
+									marked={open && id === marked}
+									title={titles[id]}
+									last={last.get(id)}
+									cwd={cwd}
+									renaming={renaming === id}
+									// The keys that end a rename go back to the terminal shown.
+									onPick={() => {
+										if (renaming === id) return pick(active, marked);
+										setListed(false);
+										pick(group, id);
+									}}
+									onRename={() => setRenaming(id)}
+									onRenamed={(name) => {
+										setRenaming(undefined);
+										setTitles(({ [id]: _previous, ...others }) => (name ? { ...others, [id]: name } : others));
+									}}
+									onKill={() => void kill(group, id, false)}
+									onMenu={() => menu(group, id)}
+									onMove={(dragged) => setGroups((current) => move(current, dragged, group))}
+								/>
+							))
+						)}
+					</ul>
+				</Sessions>,
+				slot(workspace, 'title')
 			)}
 		</div>
 	);

@@ -16,10 +16,11 @@ A coding agent that answers in a normal chat in place of a model runs in no term
 
 | Place                                                                       | What runs there                                                                             | How to open it                                                                                                                                                                    |
 | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Home page, in the place of the chat                                         | The user's shells: one drawer for each workspace, each shell in the folder of the workspace | `` ⌃` `` (`` Ctrl+` `` on Windows and Linux), **Terminal** in the `/` menu of the prompt, **New Terminal** (+) beside **Terminal sessions** in the sidebar, or a row of that list |
+| Home page, in the place of the chat                                         | The user's shells: one drawer for each workspace, each shell in the folder of the workspace | `` ⌃` `` (`` Ctrl+` `` on Windows and Linux), **Terminal** in the `/` menu of the prompt, or the **Terminal** button on the **New Chat** row of the sidebar |
 | A terminal chat of a bot, on `/bots/<bot>/<session>` and in the Bots window | A coding agent's own program as the bot, or the user's shell in the bot's folder            | **Start terminal** in the bot's list of chats: **Terminal** for the shell, or a program under **Harness**                                                                         |
 
-While the drawer shows, the navigation bar reads **Terminal** and holds **New Terminal**, **New
+The **Terminal** button shows the terminal used last in the workspace, or starts a first one. While the
+drawer shows, the navigation bar names the terminal shown, which drops down the list of terminals, and holds **New Terminal**, **New
 Terminal on Another Shell**, **More Actions** (**Find**, **Recent Commands**, **Clear**, **Split
 Right**, **Split Down**, **Kill All Terminals**) and **Hide Panel**. Going to a chat or another page
 hides the drawer, and so does anything that asks for the chat, such as **Ask in Chat**. Settings opens
@@ -42,18 +43,16 @@ terminal. A terminal chat has no message box: the user writes in the terminal. I
   program back.
 - A disabled bot starts no terminal.
 
-### Terminal sessions in the sidebar
+### Terminal sessions in the navigation bar
 
-**Terminal sessions** is a group of the Home sidebar, below **Background tasks**. It lists the
+The name of the terminal shown, at the left of the navigation bar, opens **Terminal sessions**. It lists the
 terminals of the workspace's drawer. The terminal chats of bots are not in it: they are listed with
 the chats of their bot.
 
-- **Title.** The + is **New Terminal**. A right click offers **New Terminal**, **New Terminal on
-  Another Shell** and **Kill All Terminals**; before a first terminal it offers **New Terminal** only.
 - **Row.** The name the user gave, else the title of the program that runs, else the first line of the
   running command, else the shell. The folder's name follows when it is not the workspace's, or the
   host over a remote connection. The panes of one terminal are bracketed with `┌ ├ └`.
-- **Actions.** A click shows the terminal. A double click or F2 renames it (64 characters at most), a
+- **Actions.** A click shows the terminal and closes the list. F2 renames it (64 characters at most), a
   middle click or Delete kills it, and a drag onto another row moves it there. A right click offers
   **Rename**, **Split Terminal**, **Unsplit Terminal** (on a split one) and **Kill Terminal**.
 - **Status.** A percentage while the program reports progress, a bell ("It called for you"), a green
@@ -180,7 +179,7 @@ so nothing runs by it.
 ### Marks and notices
 
 The terminal reads what programs tell it beside their output: their title, the bell, notices (OSC 9,
-OSC 777), progress in percent (OSC 9;4) and text to copy (OSC 52). A mark in the sidebar row, or in
+OSC 777), progress in percent (OSC 9;4) and text to copy (OSC 52). A mark in the list's row, or in
 the bar of a bot's pane, is set only while the terminal does not have the focus. A system notification
 follows only when the terminal is out of sight or the window is not in front, and for a command that
 ended only when it took 30 seconds or more: "… finished in …", "… failed after … with exit code …",

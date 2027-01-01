@@ -29,7 +29,7 @@ shows it again when it is hidden, and brings its window to the front when it is 
 own. In a window narrower than 1000 pixels the browser covers the chat. See [Browser](../BROWSER.md).
 
 `` Ctrl+` `` shows or hides the terminal of the workspace in the place of the chat, and the navigation
-bar then reads **Terminal**. See [Terminal](../TERMINAL.md).
+bar then names the terminal shown and drops down the list of them. See [Terminal](../TERMINAL.md).
 
 The same view shows more pages in the place of the chat: the Library on `/library`
 ([Media](../MEDIA.md)), the background tasks on `/tasks` ([Background tasks](../TASKS.md)), a
@@ -329,8 +329,8 @@ chat that came from a chat app.
 ## Sidebar
 
 From top to bottom the sidebar has the workspace switcher ([Multiple workspaces](../WORKSPACES.md)),
-**Library**, **Background tasks**, **New Chat** with the **Workspace** button, the chats, **Terminal
-sessions**, and **Bots**.
+**Library**, **Background tasks**, **New Chat** with the **Terminal** and **Workspace** buttons, the chats,
+and **Bots**.
 
 ### Chat list and menus
 
@@ -359,13 +359,13 @@ run is queued or running has a shimmering title.
   when that fails, and **No stored sessions** when it is empty. A failed action shows its error in the
   list.
 
-### Background tasks and terminal sessions
+### Background tasks and terminal
 
 **Background tasks**, under **Library**, opens the page on `/tasks`: the tasks of the workspace on the left,
 a running one with a shimmering name, and the picked one on the right. The + there opens **New task**, and a
 right-click on the sidebar item offers **Stop all running tasks**. See [Background tasks](../TASKS.md).
 
-**Terminal sessions** lists the open terminals of the workspace, and its + is **New Terminal**. See
+**Terminal**, on the **New Chat** row, shows the terminal used last in the workspace. See
 [Terminal](../TERMINAL.md).
 
 ### Bots

@@ -300,6 +300,12 @@ function PageContent(): ReactElement {
 		},
 		[shellHolder]
 	);
+	const holdTitle = useCallback(
+		(node: HTMLDivElement | null): void => {
+			if (node) node.appendChild(slot(space, 'title'));
+		},
+		[space]
+	);
 	const holdBar = useCallback(
 		(node: HTMLDivElement | null): void => {
 			if (node) node.appendChild(slot(space, 'bar'));
@@ -362,7 +368,7 @@ function PageContent(): ReactElement {
 	// keeps its width as the window changes.
 	const historyWidth = appSidebar + (taskRoute ? 640 : 400);
 	const historySide = Boolean(channelRoute ?? taskRoute?.sessionId);
-	// The terminal fills the page where the chat would show, and the navigation bar names it and holds its actions.
+	// The terminal fills the page where the chat would show, and the navigation bar holds its list of terminals and its actions.
 	const shellPage = shellShown && !pageOpen && !openExtension;
 	useEffect(() => {
 		// With its prompt out of sight a dictation ends as Confirm does, and the microphone goes off.
@@ -790,7 +796,7 @@ function PageContent(): ReactElement {
 				className="min-w-0"
 				navigationTitle={pageOpen ? undefined : (agent.bot ?? startedBot)?.name}
 				navigationContent={historyOpen ? <div ref={setHistoryTitle} className="contents" /> : undefined}
-				navigationPage={shellPage ? t('terminal.title', 'Terminal') : undefined}
+				navigationPage={shellPage ? <div ref={holdTitle} className="contents" /> : undefined}
 				navigationActions={
 					pageOpen ? undefined : (
 						<>

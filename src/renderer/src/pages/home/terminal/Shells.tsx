@@ -1,11 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { DEFAULT_WORKSPACE } from '@shared/workspaces_types';
 import { useSpaces } from '@/spaces/context';
 import { scoped } from '@/spaces/scoped';
-import { choose } from '../browser/choose';
 import { stored } from '../stored';
 import { Drawer } from './Drawer';
 import { holder } from './holder';
@@ -18,7 +16,6 @@ import { APP_EVENTS } from '@/lib/events';
 // each runs in its workspace's holder and folder, so its terminals live on while another workspace is shown. Which drawers
 // are open is kept, so a reloaded or restarted app opens them again. A deleted workspace's drawer goes with it.
 export function Shells({ children }: { readonly children: ReactNode }): ReactElement {
-	const { t } = useTranslation();
 	const { current, workspaces } = useSpaces();
 	const navigate = useNavigate();
 	const location = useLocation();
@@ -63,25 +60,7 @@ export function Shells({ children }: { readonly children: ReactNode }): ReactEle
 	// The drawer fills the chat page in the chat's place, which a navigation asking for it brings it to.
 	const show = useCallback(() => navigate(isChatPath(pathname) ? pathname : '/home', { state: { terminal: true } }), [navigate, pathname]);
 	const start = useCallback(() => setStarted((all) => (all.includes(current) ? all : [...all, current])), [current]);
-	// The sidebar lists the workspace's terminals, so its drawer starts with them; their shells start once they show.
-	useEffect(() => {
-		if (stored<{ groups: string[] } | null>('terminal-drawer', null, current)?.groups.length) start();
-	}, [current, start]);
-	// The new terminals asked for in each workspace's drawer that runs; one that starts opens with its first.
-	const [adds, setAdds] = useState<Record<string, number>>({});
-	const add = useCallback((): void => {
-		if (started.includes(current)) setAdds((all) => ({ ...all, [current]: (all[current] ?? 0) + 1 }));
-		else start();
-		show();
-	}, [started, current, start, show]);
-	// The menus asked for of each workspace's drawer that runs; with none running there is nothing to kill or split.
-	const [menus, setMenus] = useState<Record<string, number>>({});
-	const menu = useCallback((): void => {
-		if (started.includes(current)) setMenus((all) => ({ ...all, [current]: (all[current] ?? 0) + 1 }));
-		// ponytail: before a first terminal the menu offers one on the user's shell only, not on another.
-		else void choose([{ label: t('terminal.new', 'New Terminal'), run: add }]).catch(() => undefined);
-	}, [started, current, add, t]);
-	const value = useMemo(() => ({ open: Boolean(open[current]), setOpen, start, add, menu }), [open, current, setOpen, start, add, menu]);
+	const value = useMemo(() => ({ open: Boolean(open[current]), setOpen, start, show }), [open, current, setOpen, start, show]);
 
 	return (
 		<ShellsContext.Provider value={value}>
@@ -92,8 +71,6 @@ export function Shells({ children }: { readonly children: ReactNode }): ReactEle
 						workspace={workspace}
 						cwd={workspaces.find((space) => space.id === workspace)?.folder}
 						open={Boolean(open[workspace])}
-						adds={adds[workspace] ?? 0}
-						menus={menus[workspace] ?? 0}
 						onShow={show}
 						onClose={() => setOpenAll((all) => ({ ...all, [workspace]: false }))}
 						onEmpty={() => {

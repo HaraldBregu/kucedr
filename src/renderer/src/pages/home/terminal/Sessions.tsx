@@ -1,0 +1,52 @@
+import type { ReactElement, ReactNode } from 'react';
+import { ChevronDown } from '@kucedr/icons';
+import { useTranslation } from 'react-i18next';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import type { Last } from './Row';
+import { useName } from './useName';
+
+// The terminal page's title in the navigation bar: the name of the terminal shown, which drops down the list of them all.
+export function Sessions({
+	id,
+	title,
+	last,
+	open,
+	onOpenChange,
+	onClosed,
+	children,
+}: {
+	readonly id: string;
+	readonly title?: string;
+	readonly last?: Last;
+	readonly open: boolean;
+	readonly onOpenChange: (open: boolean) => void;
+	// The list is gone, and nothing else took the focus.
+	readonly onClosed: () => void;
+	readonly children: ReactNode;
+}): ReactElement {
+	const { t } = useTranslation();
+	const name = useName(id, title, last);
+	const label = t('terminal.sessions', 'Terminal sessions');
+
+	return (
+		<Popover open={open} onOpenChange={onOpenChange}>
+			<PopoverTrigger asChild>
+				<button type="button" className="inline-flex min-w-0 items-center gap-1 font-medium" aria-label={`${label}: ${name}`}>
+					<span className="truncate">{name}</span>
+					<ChevronDown className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+				</button>
+			</PopoverTrigger>
+			<PopoverContent
+				align="start"
+				aria-label={label}
+				className="max-h-[min(70vh,36rem)] w-80 overflow-y-auto rounded-xl p-1"
+				onCloseAutoFocus={(event) => {
+					event.preventDefault();
+					if (document.activeElement === document.body) onClosed();
+				}}
+			>
+				{children}
+			</PopoverContent>
+		</Popover>
+	);
+}

@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { SPLIT_ITEM_ACTIVE_CLASS, SPLIT_ITEM_CLASS } from '@/components/app/base/page';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
-import { label } from './label';
 import { Status } from './Status';
+import { useName } from './useName';
 import { useShown } from './useShown';
 
 const rowDrag = 'application/x-kucedr-terminal';
@@ -19,7 +19,7 @@ export interface Last {
 	readonly shell?: string;
 }
 
-// A terminal in the home sidebar's list: the name the user gave it, else what runs in it, with its folder when that is not the
+// A terminal in the navigation bar's list: the name the user gave it, else what runs in it, with its folder when that is not the
 // workspace's, and how it is. It drags onto another to take its place.
 export function Row({
 	id,
@@ -57,7 +57,7 @@ export function Row({
 	const { t } = useTranslation();
 	const [over, setOver] = useState(false);
 	const live = useShown(id);
-	const name = title ?? (live && label(live)) ?? last?.name ?? t('terminal.title', 'Terminal');
+	const name = useName(id, title, last);
 	const folder = live?.shell ? live.folder() : last?.folder;
 	const place = live?.track.remote ?? (folder && folder !== cwd ? (folder.split(/[\\/]/).findLast(Boolean) ?? folder) : undefined);
 
@@ -117,7 +117,6 @@ export function Row({
 						marked && SPLIT_ITEM_ACTIVE_CLASS
 					)}
 					onClick={onPick}
-					onDoubleClick={onRename}
 					onKeyDown={(event) => {
 						if (event.key === 'F2') onRename();
 						if (event.key === 'Delete') onKill();

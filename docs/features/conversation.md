@@ -224,7 +224,7 @@ Guide: [Home](../ui/HOME.md) and [Agent runtime](../AGENT.md)
 
 ### Chat list
 
-- **Sidebar.** The left sidebar of Home holds, top to bottom: the workspace switcher, **Library**, **Background tasks**, **New Chat** with a button to the Workspace page, the chat groups **Pinned**, the user's categories and **Chat history**, then **Terminal sessions** and the bots.
+- **Sidebar.** The left sidebar of Home holds, top to bottom: the workspace switcher, **Library**, **Background tasks**, **New Chat** with buttons to the terminal and to the Workspace page, the chat groups **Pinned**, the user's categories and **Chat history**, then the bots.
 - **What the groups list.** The chats of the current workspace, newest first by creation time, not by last message. Archived chats, chats from a chat app and chats of background tasks are left out. Rows are drawn 60 at a time.
 - **Titles.** A chat is titled from its first user message, shortened to 60 characters, until it is renamed. A title the user gives has at most 120 characters, and a chat without one is **Untitled chat**.
 - **New chat.** **New Chat** in the sidebar, **New** in the navigation bar's chat list, ⌘N / Ctrl+N, and the row and group menus. A chat is written to disk with its first message, and the last open chat is remembered per workspace.
