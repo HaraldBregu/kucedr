@@ -177,11 +177,12 @@ test('the navbar opens Search and Workspace keeps its sidebar footer', async () 
 	});
 	const sidebar = page.locator('[data-slot="home-sidebar"]');
 	const actions = sidebar.locator('header [data-sidebar="menu-button"]');
-	await expect(actions).toHaveCount(3);
+	await expect(actions).toHaveCount(4);
 	await expect(actions.nth(0)).toHaveAccessibleName('Switch workspace');
 	await expect(actions.nth(1)).toContainText('Library');
-	await expect(actions.nth(2)).toContainText('New Chat');
-	await expect(actions.nth(2).locator('kbd')).toHaveCount(0);
+	await expect(actions.nth(2)).toContainText('Background tasks');
+	await expect(actions.nth(3)).toContainText('New Chat');
+	await expect(actions.nth(3).locator('kbd')).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Open Coder' })).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Open Workspace' })).toHaveCount(0);
 	await expect(page.getByRole('group', { name: 'View' })).toHaveCount(0);
