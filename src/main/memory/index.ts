@@ -39,7 +39,7 @@ export function createMemory(workspace: Workspace, config?: () => MemoryConfig):
 		name: 'settings',
 		cwd: prepareMemorySettings(workspace),
 		accessPropertiesByDotNotation: false,
-		defaults: defaultState(),
+		defaults: { ...defaultState() },
 	});
 	const model = new LlmModel();
 	return new Memory({

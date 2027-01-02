@@ -8,7 +8,8 @@ export async function start(config: SandboxRuntimeConfig): Promise<void> {
 		await SandboxManager.initialize(config, egress);
 	} catch (cause) {
 		const { allowRead = [], allowWrite } = config.filesystem;
-		const opened = (root: string): boolean => !String(cause).includes(`grant '${path.toNamespacedPath(realPath(root))}'`);
+		const opened = (root: (typeof allowWrite)[number]): boolean =>
+			!String(cause).includes(`grant '${path.toNamespacedPath(realPath(typeof root === 'string' ? root : root.path))}'`);
 		if ([...allowRead, ...allowWrite].every(opened)) throw cause;
 		const filesystem = { ...config.filesystem, allowRead: allowRead.filter(opened), allowWrite: allowWrite.filter(opened) };
 		await SandboxManager.initialize({ ...config, filesystem }, egress);
