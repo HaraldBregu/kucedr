@@ -76,7 +76,7 @@ window up. Closing it leaves the shells running; killing the last one closes it.
 - **Workspace.** The switcher at the left of its navigation bar picks the workspace whose terminals it shows. It is
   the window's own: the main window stays on its workspace, and the terminal window opens again on the one it had.
 - **Every desktop.** Off at first. The pin in its navigation bar (**Show on every desktop**), or **Terminal window on
-  every desktop** in **Settings › General**, keeps the window above the others and shows it on every desktop you
+  every desktop** in **Settings › General**, in the native **Settings** menu and under **Settings** in the tray menu, keeps the window above the others and shows it on every desktop you
   move to. The window is made anew when this changes, its shells running on. Windows cannot show a window on all its
   desktops, so there it only stays above the others.
 

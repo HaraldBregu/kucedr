@@ -57,7 +57,6 @@ import {
 	getKeepAwake as getStoredKeepAwake,
 	setKeepAwake as setStoredKeepAwake,
 	getTerminalFollows,
-	setTerminalFollows,
 	getSoundFeedbackEnabled as getStoredSoundFeedbackEnabled,
 	setSoundFeedbackEnabled as setStoredSoundFeedbackEnabled,
 	getNotificationsEnabled as getStoredNotificationsEnabled,
@@ -627,10 +626,7 @@ export class AppIpc implements IpcModule {
 		ipcMain.handle(
 			AppChannels.setTerminalFollows,
 			wrapTrustedHandler((enabled: boolean) => {
-				if (typeof enabled !== 'boolean' || enabled === getTerminalFollows()) return;
-				setTerminalFollows(enabled);
-				eventBus.emit('terminal:follows', { enabled });
-				eventBus.broadcast(AppChannels.terminalFollowsChanged, enabled);
+				if (typeof enabled === 'boolean') eventBus.emit('terminal:follows', { enabled });
 			}, AppChannels.setTerminalFollows)
 		);
 

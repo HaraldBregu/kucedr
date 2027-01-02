@@ -1,6 +1,9 @@
 {
 	"bots": "Bots",
 	"terminal": "Terminal",
+	"settings": "Settings",
+	"terminalFollows": "Terminal window on every desktop",
+	"allSettings": "All settings…",
 	"voice": "Voice",
 	"apps": "Apps",
 	"tasks": "Tasks",

@@ -9,6 +9,9 @@ interface TrayManagerCallbacks {
 	onToggleChat: () => void;
 	onOpenBots: () => void;
 	onOpenTerminal: () => void;
+	getTerminalFollows: () => boolean;
+	onTerminalFollowsChange: (enabled: boolean) => void;
+	onOpenSettings: () => void;
 	onQuit: () => void;
 	getMicrophoneInputs?: () => Promise<readonly MicrophoneInput[]>;
 	getMicrophoneInputId?: () => string;
@@ -133,6 +136,22 @@ export class Tray {
 			},
 			{ type: 'separator' },
 			this.microphoneMenu(this.currentLanguage),
+			{
+				label: m.settings || 'Settings',
+				submenu: [
+					{
+						label: m.terminalFollows || 'Terminal window on every desktop',
+						type: 'checkbox',
+						checked: this.callbacks.getTerminalFollows(),
+						click: ({ checked }) => this.callbacks.onTerminalFollowsChange(checked),
+					},
+					{ type: 'separator' },
+					{
+						label: m.allSettings || 'All settings…',
+						click: () => this.callbacks.onOpenSettings(),
+					},
+				],
+			},
 			{ type: 'separator' },
 			{
 				label: m.quit,

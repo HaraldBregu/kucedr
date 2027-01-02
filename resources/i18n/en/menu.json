@@ -12,6 +12,7 @@
 	"openAppData": "Open app data folder",
 	"openData": "Open data folder",
 	"menuBar": "Menu bar",
+	"terminalFollows": "Terminal window on every desktop",
 	"keepAwake": "Keep awake",
 	"soundFeedback": "Sound feedback",
 	"theme": "Theme",

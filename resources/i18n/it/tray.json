@@ -1,6 +1,9 @@
 {
 	"bots": "Bot",
 	"terminal": "Terminale",
+	"settings": "Impostazioni",
+	"terminalFollows": "Finestra del terminale su ogni scrivania",
+	"allSettings": "Tutte le impostazioni…",
 	"voice": "Voce",
 	"apps": "App",
 	"tasks": "Attività",

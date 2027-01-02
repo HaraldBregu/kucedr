@@ -35,6 +35,8 @@ interface MenuManagerCallbacks {
 	onOpenDataFolder?: () => void;
 	getTrayEnabled?: () => boolean;
 	onTrayEnabledChange?: (enabled: boolean) => void;
+	getTerminalFollows?: () => boolean;
+	onTerminalFollowsChange?: (enabled: boolean) => void;
 	getKeepAwake?: () => boolean;
 	onKeepAwakeChange?: (enabled: boolean) => void;
 	getMicrophoneMenu?: (language: string) => Electron.MenuItemConstructorOptions;
@@ -280,6 +282,13 @@ export class Menu {
 						type: 'checkbox' as const,
 						checked: this.callbacks.getTrayEnabled?.() ?? true,
 						click: switchTray,
+					},
+					{
+						id: 'terminal-follows',
+						label: m.terminalFollows,
+						type: 'checkbox' as const,
+						checked: this.callbacks.getTerminalFollows?.() ?? false,
+						click: ({ checked }): void => this.callbacks.onTerminalFollowsChange?.(checked),
 					},
 					{
 						id: 'keep-awake',

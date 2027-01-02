@@ -1,4 +1,4 @@
-import { app, crashReporter, dialog, ipcMain, nativeTheme, shell } from 'electron';
+import { app, crashReporter, dialog, ipcMain, Menu as ElectronMenu, nativeTheme, shell } from 'electron';
 import { interruptRuns, removeOutputs } from './runs';
 import { guardQuit } from './bots/guard';
 import { quitHold } from './quit/held';
@@ -12,6 +12,8 @@ import {
 	setTrayEnabled as setStoredTrayEnabled,
 	getKeepAwake,
 	setKeepAwake as setStoredKeepAwake,
+	getTerminalFollows,
+	setTerminalFollows,
 	getSoundFeedbackEnabled,
 	setSoundFeedbackEnabled,
 	getChatFullWidth,
@@ -195,6 +197,9 @@ const trayManager = new Tray({
 	onToggleChat: () => mainWindow.toggleVisibility(),
 	onOpenBots: () => openBots(),
 	onOpenTerminal: openTerminal,
+	getTerminalFollows,
+	onTerminalFollowsChange: (enabled) => eventBus.emit('terminal:follows', { enabled }),
+	onOpenSettings: () => (isLocked() ? mainWindow.showOrCreate() : mainWindow.showRoute('settings/general')),
 	onQuit: () => {
 		appState.setQuitting();
 		app.quit();
@@ -267,6 +272,8 @@ const menuManager = new Menu({
 		setTrayEnabled(trayManager, enabled);
 		eventBus.broadcast(AppChannels.trayEnabledChanged, enabled);
 	},
+	getTerminalFollows,
+	onTerminalFollowsChange: (enabled) => eventBus.emit('terminal:follows', { enabled }),
 	getKeepAwake,
 	onKeepAwakeChange: (enabled) => {
 		setKeepAwake(enabled);
@@ -399,8 +406,18 @@ app.whenReady().then(async () => {
 	trayManager.updateLanguage(storedLanguage);
 	nativeTheme.themeSource = getTheme();
 
-	// After the answer to the window that asked, which may be the one made anew.
-	eventBus.on('terminal:follows', () => void setImmediate(() => terminalWindow.renew()));
+	// Asked for in Settings, the terminal window, the native menu or the tray, which all show it.
+	eventBus.on('terminal:follows', (event) => {
+		const { enabled } = event.payload as { enabled: boolean };
+		if (enabled === getTerminalFollows()) return;
+		setTerminalFollows(enabled);
+		const item = ElectronMenu.getApplicationMenu()?.getMenuItemById('terminal-follows');
+		if (item) item.checked = enabled;
+		trayManager.updateContextMenu();
+		eventBus.broadcast(AppChannels.terminalFollowsChanged, enabled);
+		// After the answer to the window that asked, which may be the one made anew.
+		setImmediate(() => terminalWindow.renew());
+	});
 
 	// Toggle tray from renderer settings
 	eventBus.on('tray:set-enabled', (event) => {
