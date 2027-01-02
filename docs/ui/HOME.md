@@ -129,7 +129,8 @@ button when a pick cannot be saved.
 ### Folder and branch buttons
 
 The folder button under the prompt opens the folder the chat works in: its worktree, the folder of its
-bot or task, or the files of the workspace. Its tooltip reads **Open folder:** and the path.
+bot or task, or the files of the workspace. It shows `../` and the name of that folder, and its tooltip
+reads **Open folder:** and the path.
 
 When that folder is a git repository, the branch button beside it shows the branch, the commit, or **No
 branch**, with `● n` for changed files, `↑ n` for commits to push, and `↓ n` for commits to pull. Its
