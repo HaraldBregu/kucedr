@@ -306,26 +306,11 @@ it('shows the settings of a bot whose sidebar was hidden, also when they are ask
 	expect(localStorage.getItem('bot-panel-hidden')).toBe('0');
 });
 
-it('keeps the list folded over a restart, of a single bot too, until its title is clicked', async () => {
+it('keeps the list folded over a restart, and a single bot always in view', async () => {
 	localStorage.setItem('bots-collapsed', '1');
-	api.list.mockResolvedValue([bot('Brunel')]);
-	api.sessions.mockResolvedValue([]);
-	render(
-		<MemoryRouter>
-			<ChatSessionContext.Provider value={{ sessionId: 'home', setSessionId, setSessionTitle }}>
-				<PageContainer>
-					<Bots />
-				</PageContainer>
-			</ChatSessionContext.Provider>
-		</MemoryRouter>
-	);
-	const title = await screen.findByRole('button', { name: 'Bots' });
-	expect(title).toHaveAttribute('aria-expanded', 'false');
-	expect(screen.queryByText('Brunel')).not.toBeInTheDocument();
-	await userEvent.click(title);
+	await show([bot('Brunel')]);
 	expect(open('Brunel')).toBeInTheDocument();
-	expect(localStorage.getItem('bots-collapsed')).toBe('0');
-	await userEvent.click(title);
+	expect(screen.getByRole('button', { name: 'Bots' })).toHaveAttribute('aria-expanded', 'true');
 	api.list.mockResolvedValue([bot('Brunel'), bot('Engel')]);
 	await act(async () => changed());
 	expect(screen.getByRole('button', { name: 'Bots' })).toHaveAttribute('aria-expanded', 'false');
