@@ -390,9 +390,9 @@ export function WorkspaceSidebar({ onFileSelect, onFilesLoaded, onEntryRenamed, 
 			{collisionDialog}
 			<header className="shrink-0 px-2 pb-2">
 				<SidebarMenu>
-					<Spaces className="hover:bg-transparent hover:text-inherit" />
+					<Spaces />
 					<SidebarMenuItem>
-						<SidebarMenuButton type="button" tooltip={t('settings.returnToChat', 'Back to home')} className="h-9 py-1.5 pl-2.5 text-sm hover:bg-transparent hover:text-inherit" onClick={() => navigate('/home')}>
+						<SidebarMenuButton type="button" tooltip={t('settings.returnToChat', 'Back to home')} className="h-9 py-1.5 pl-2.5 text-sm" onClick={() => navigate('/home')}>
 							<ArrowLeft className="size-4.5 shrink-0" />
 							<span className="truncate group-data-[collapsible=icon]:hidden">{t('settings.returnToChat', 'Back to home')}</span>
 						</SidebarMenuButton>
@@ -405,7 +405,7 @@ export function WorkspaceSidebar({ onFileSelect, onFilesLoaded, onEntryRenamed, 
 					</div>
 					<DropdownMenu>
 						<DropdownMenuTrigger asChild>
-							<Button type="button" variant="ghost" size="icon-sm" aria-label={t('workspaceSidebar.create', 'Create')} className="text-muted-foreground"><Plus className="size-4.5" /></Button>
+							<Button type="button" variant="ghost" size="icon-sm" aria-label={t('workspaceSidebar.create', 'Create')} className="text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground dark:hover:bg-sidebar-accent"><Plus className="size-4.5" /></Button>
 						</DropdownMenuTrigger>
 						<DropdownMenuContent align="end">
 							{([

@@ -99,7 +99,7 @@ export function WorkspaceTree({ entries, parentPath = '', creating, onCreate, on
 								return next;
 							});
 						}}>
-						<summary draggable data-path={entry.path} onPointerDown={() => { pressedAt = performance.now(); }} className="group/row flex min-h-8 cursor-pointer items-center gap-2 rounded-md px-2.5 text-sm text-sidebar-foreground/70 hover:bg-sidebar-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring data-[drop-target]:bg-sidebar-accent data-[drop-target]:ring-2 data-[drop-target]:ring-sidebar-ring" onDragStart={(event) => {
+						<summary draggable data-path={entry.path} onPointerDown={() => { pressedAt = performance.now(); }} className="group/row flex min-h-8 cursor-pointer items-center gap-2 rounded-md px-2.5 text-sm text-sidebar-foreground/70 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring data-[drop-target]:bg-sidebar-accent data-[drop-target]:ring-2 data-[drop-target]:ring-sidebar-ring" onDragStart={(event) => {
 							event.stopPropagation();
 							if (performance.now() - pressedAt < dragHoldMs) return event.preventDefault();
 							event.dataTransfer.setData(workspacePathDrag, entry.path);
@@ -126,7 +126,7 @@ export function WorkspaceTree({ entries, parentPath = '', creating, onCreate, on
 						<button
 							type="button"
 							aria-current={selectedPath === entry.path ? 'page' : undefined}
-							className="flex min-h-8 w-full items-center gap-2 rounded-md px-2.5 text-left text-sm text-sidebar-foreground/70 hover:bg-sidebar-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring aria-[current=page]:font-medium aria-[current=page]:text-sidebar-foreground data-[selected]:text-sidebar-foreground"
+							className="flex min-h-8 w-full items-center gap-2 rounded-md px-2.5 text-left text-sm text-sidebar-foreground/70 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring aria-[current=page]:font-medium aria-[current=page]:text-sidebar-foreground data-[selected]:text-sidebar-foreground"
 							title={entry.path}
 							data-path={entry.path}
 							data-selected={selection.has(entry.path) || undefined}

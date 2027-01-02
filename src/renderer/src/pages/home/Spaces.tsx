@@ -19,7 +19,7 @@ import { DEFAULT_WORKSPACE } from '@shared/workspaces_types';
 import { Space } from './Space';
 import { SpaceEdit } from './SpaceEdit';
 
-export function Spaces({ className }: { readonly className?: string } = {}): ReactElement | null {
+export function Spaces(): ReactElement | null {
 	const { t } = useTranslation();
 	const { current, workspaces, select } = useSpaces();
 	const [editing, setEditing] = useState(false);
@@ -41,7 +41,7 @@ export function Spaces({ className }: { readonly className?: string } = {}): Rea
 						type="button"
 						size="lg"
 						tooltip={shown.id === DEFAULT_WORKSPACE ? t('spaces.personal') : shown.name}
-						className={cn('h-9 px-2.5 py-1.5 text-sm group-data-[collapsible=icon]:justify-center data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground', className)}
+						className="h-9 px-2.5 py-1.5 text-sm group-data-[collapsible=icon]:justify-center data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
 						aria-label={t('spaces.switch')}
 					>
 						<Space workspace={shown} large showAvatarLabel={false} />
