@@ -459,7 +459,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 					) : (
 						<CollapsibleTrigger
 							nativeButton={false}
-							render={<SidebarGroupLabel className="text-sidebar-foreground transition-[margin,opacity,color,background-color] hover:bg-sidebar-accent hover:text-sidebar-accent-foreground" />}
+							render={<SidebarGroupLabel className="text-sidebar-foreground" />}
 							onDoubleClick={category ? () => setEditingCategoryId(category.id) : undefined}
 							onKeyDown={(event: React.KeyboardEvent) => {
 								if (category && event.key === 'F2') {

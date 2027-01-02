@@ -483,7 +483,7 @@ export function Bots(): ReactElement {
 					type="button"
 					size="lg"
 					tooltip={t('bots.title', 'Bots')}
-					className={cn('h-9 py-1.5 pl-2.5 text-sm group-data-[collapsible=icon]:justify-center', !folded && 'group-data-[collapsible=icon]:hidden', !folded && bots.length > 10 ? 'pr-30' : 'pr-16')}
+					className={cn('h-9 py-1.5 pl-2.5 text-sm hover:bg-transparent hover:text-sidebar-foreground group-data-[collapsible=icon]:hover:bg-sidebar-accent group-data-[collapsible=icon]:justify-center', !folded && 'group-data-[collapsible=icon]:hidden', !folded && bots.length > 10 ? 'pr-30' : 'pr-16')}
 					aria-expanded={!folded}
 					onClick={() => {
 						if (bots.length === 1) return;
