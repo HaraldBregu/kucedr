@@ -1361,6 +1361,7 @@
 			"detailsTitle": "Dettagli attività",
 			"detail": {
 				"enabled": "Attiva",
+				"resizeList": "Ridimensiona elenco attività",
 				"overview": "Panoramica",
 				"enabledDescription": "Disattivata, l'attività non parte né da sola né a mano.",
 				"pendingDescription": "L'assistente ha impostato o cambiato cosa fa questa attività o cosa può usare. Controlla le impostazioni, poi approvala perché possa essere eseguita.",

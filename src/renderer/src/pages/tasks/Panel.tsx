@@ -6,8 +6,8 @@ import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { useConfirmation } from '@/components/ui/confirmation';
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable';
 import type { Task } from '@/hooks/tasks';
-import { cn } from '@/lib/utils';
 import { describeTriggers } from '@/pages/home/bots/triggers/summary';
 import type { ChatLink } from '@/pages/home/components/links';
 import { SidePanel } from '@/pages/home/Side';
@@ -136,13 +136,16 @@ export function TasksPanel({
 				)}
 			{list &&
 				createPortal(
-					<div className="flex h-full min-h-0">
-						<div className={cn('min-h-0 overflow-y-auto', picked ? 'w-60 shrink-0 border-r border-border' : 'flex-1')}>
+					<ResizablePanelGroup orientation="horizontal" className="min-h-0">
+						<ResizablePanel id="tasks-list" defaultSize={240} minSize={160} maxSize={480} groupResizeBehavior="preserve-pixel-size" className="min-w-0 overflow-y-auto">
 							{!selected && alert}
 							{tasks && <TaskList tasks={tasks} picked={picked} starts={starts} state={state} onOpen={(id) => navigate(taskPath(id))} />}
-						</div>
+						</ResizablePanel>
 						{selected && (
-							<section id="task-panel" aria-label={selected.name} className="min-h-0 min-w-0 flex-1 overflow-y-auto">
+							<>
+							<ResizableHandle aria-label={t('settings.cron.detail.resizeList')} className="bg-transparent" />
+							<ResizablePanel id="task-details" minSize={240} className="min-w-0">
+							<section id="task-panel" aria-label={selected.name} className="h-full min-h-0 min-w-0 overflow-y-auto">
 								<SettingsPageShell className="mx-0 max-w-2xl p-4 sm:p-4">
 									{alert}
 									<TaskDetails
@@ -158,8 +161,10 @@ export function TasksPanel({
 									/>
 								</SettingsPageShell>
 							</section>
+							</ResizablePanel>
+							</>
 						)}
-					</div>,
+					</ResizablePanelGroup>,
 					list
 				)}
 			{picked && session && (
