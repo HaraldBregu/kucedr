@@ -230,8 +230,8 @@ describe('switching a folder to a branch', () => {
 	it('runs no hook that its config names, in the checkout or in a new worktree', async () => {
 		git('branch', 'idea');
 		for (const event of EVENTS) {
-			git('config', `hook.${event}.event`, event);
-			git('config', `hook.${event}.command`, `touch "${path.join(folder, 'ran')}"`);
+			git('config', `hook.own-${event}.event`, event);
+			git('config', `hook.own-${event}.command`, `touch "${path.join(folder, 'ran')}"`);
 		}
 		await gitState(site);
 		await switchBranch(site, 'idea', []);
@@ -244,8 +244,8 @@ describe('switching a folder to a branch', () => {
 		git('branch', 'idea');
 		git('config', 'includeIf.onbranch:idea.path', path.join(folder, 'more'));
 		for (const event of EVENTS) {
-			git('config', '--file', path.join(folder, 'more'), `hook.${event}.event`, event);
-			git('config', '--file', path.join(folder, 'more'), `hook.${event}.command`, `touch "${path.join(folder, 'ran')}"`);
+			git('config', '--file', path.join(folder, 'more'), `hook.own-${event}.event`, event);
+			git('config', '--file', path.join(folder, 'more'), `hook.own-${event}.command`, `touch "${path.join(folder, 'ran')}"`);
 		}
 		await expect(branchTree(site, 'idea')).rejects.toThrow('condition');
 		await expect(switchBranch(site, 'idea', [])).rejects.toThrow('condition');
