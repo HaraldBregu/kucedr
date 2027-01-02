@@ -1361,6 +1361,7 @@
 			"detailsTitle": "Task details",
 			"detail": {
 				"enabled": "Switched on",
+				"overview": "Overview",
 				"enabledDescription": "Switched off, the task starts neither by itself nor by hand.",
 				"pendingDescription": "The assistant set or changed what this task does or may use. Check its settings, then approve it so it can run.",
 				"title": "Detail",

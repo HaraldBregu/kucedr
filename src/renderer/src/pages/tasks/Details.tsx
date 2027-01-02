@@ -86,9 +86,9 @@ export function TaskDetails({
 						{task.running ? <Square className="fill-current" /> : <Play className="fill-current" />}
 					</Button>
 				</BotRow>
-			<BotRow title={t('settings.cron.detail.enabled')} hint={t('settings.cron.detail.enabledDescription')}>
-				<Switch aria-label={t('settings.cron.detail.enabled')} checked={!task.disabled} onCheckedChange={(checked) => onDisable(!checked)} />
-			</BotRow>
+				<BotRow title={t('settings.cron.detail.enabled')} hint={t('settings.cron.detail.enabledDescription')}>
+					<Switch aria-label={t('settings.cron.detail.enabled')} checked={!task.disabled} onCheckedChange={(checked) => onDisable(!checked)} />
+				</BotRow>
 			</BotSection>
 			{sessions}
 			<TaskForm
@@ -99,9 +99,9 @@ export function TaskDetails({
 				onShown={setSeen}
 			/>
 			<div className="border-t border-border pt-2">
-			<BotRow title={<span className="text-destructive">{t('settings.cron.actions.remove')}</span>} onClick={onRemove}>
-				<Trash2 className="size-4 shrink-0 text-destructive" aria-hidden="true" />
-			</BotRow>
+				<BotRow title={<span className="text-destructive">{t('settings.cron.actions.remove')}</span>} onClick={onRemove}>
+					<Trash2 className="size-4 shrink-0 text-destructive" aria-hidden="true" />
+				</BotRow>
 			</div>
 		</div>
 	);

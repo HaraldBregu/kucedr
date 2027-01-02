@@ -53,8 +53,7 @@ export function TaskList({
 									)}
 								</span>
 								<span className={cn('max-w-[40%] shrink truncate text-xs font-normal text-muted-foreground', !task.running && !task.disabled && !task.pending && task.lastRun?.error && 'text-destructive')} title={state(task) || starts(task)}>
-										{state(task) || starts(task)}
-									</span>
+									{state(task) || starts(task)}
 								</span>
 							</button>
 						</li>
