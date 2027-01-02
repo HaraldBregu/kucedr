@@ -6,13 +6,16 @@ Computer use let the assistant work in desktop apps outside the browser pane. Bu
 
 ## Planned: a second version
 
-The owner decided on 2027-01-02 that computer use comes back, with the functions of [OpenAI's Skydive](https://openai.com/index/meet-skydive/): the user talks or types, the assistant sees the screen live, acts in desktop apps meanwhile, and draws on the screen to explain. No API for Skydive itself was found. Its parts are documented: [`gpt-live-1.2`](https://developers.openai.com/api/docs/models/gpt-live-1.2) takes voice and live video and [hands tool use to a second model](https://developers.openai.com/api/docs/guides/live-delegation), which can use the computer tool; the app supplies the driver. None of this has been tried with Kucedr.
+The owner decided on 2027-01-02 that computer use comes back as Kucedr's own product: similar to OpenAI's Skydive, not built on it. The user talks or types, the assistant sees the screen, acts in desktop apps, and draws on the screen to explain.
 
-- 24.13 Trial: three real tasks with a script outside the app, measuring time, errors and cost. Its result decides the rest.
-- 24.14 See and explain: live video in voice conversations, a small panel over all apps, and pointers, circles and notes drawn on the screen. Nothing is clicked.
-- 24.15 Act: click, type, scroll and move between apps with a cursor of its own; the user can correct it by talking, and Stop, Esc twice or moving the mouse halts it.
-- 24.16 Limits: approval per app; a button before it sends, buys, deletes or enters a password; one app or the whole screen shared, as the user picks, with a visible sign; screen text marked untrusted; refused in a sealed case and off in background tasks.
-- 24.17 Offered to everyone: off by default, a spending limit, macOS first, only with signed builds (6.1) and after a recorded run in the packaged app.
+The reference is [OpenDive](https://github.com/elreco/opendive) (MIT, read at `1439c59`, not run): an Electron app for macOS, Windows and Linux on the Cua Driver. Three ideas come from it: a live model that only listens, sees and speaks while the app's own agent does the work, so any suitable model can be chosen; a guard that checks window and target before each action; and drawings that stay out of the picture the model gets. Code is rewritten in Kucedr's structure; any part copied keeps its MIT notice.
+
+- 24.13 Trial: OpenDive itself on three real tasks, measuring success, time and cost. Its result decides the rest.
+- 24.14 One window, by text: the driver in its own process, a computer tool for the assistant, the window's text before pictures, and a halt on Stop, Esc or the user's own mouse.
+- 24.15 Limits: approval per app; a button before it sends, buys, deletes or enters a password; a visible sign while the screen is shared; screen text marked untrusted; refused in a sealed case unless the model is local; off in background tasks.
+- 24.16 Explain: a small panel over all apps, and pointers, circles and notes drawn on the screen with nothing clicked.
+- 24.17 Live: the screen in voice conversations, correction by voice, and moving between apps, with the whole screen shared only if the user chooses it.
+- 24.18 Offered to everyone: off by default, a spending limit, macOS first, only with signed builds (6.1) and after a recorded run in the packaged app.
 
 ## Why it was removed
 

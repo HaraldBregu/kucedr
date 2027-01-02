@@ -93,7 +93,7 @@ catalogue and paid plugins (8), Kucedr Storage (9.1), voice approvals (19.3), mo
 generation as a headline feature and a hosted Kucedr Cloud (added the afternoon of 2026-12-02;
 nothing is removed from the code). 25.3–25.12, 10.10 and parts of 23 were built on 2026-12-02 ahead of this
 order; their audit fixes are in area 26. Computer use (24), built that day too, was removed on
-2026-12-23 and is planned again since 2027-01-02: 24.13–24.17 are open, the trial (24.13) first.
+2026-12-23 and is planned again since 2027-01-02: 24.13–24.18 are open, the trial (24.13) first.
 
 ## Added 2026-11-27 and 2026-11-28
 
