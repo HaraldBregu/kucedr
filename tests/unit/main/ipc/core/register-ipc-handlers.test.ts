@@ -36,6 +36,7 @@ const OPEN = [
 	'app:get-chat-full-width',
 	'app:get-chat-outline',
 	'app:get-chat-text-size',
+	'app:get-follows',
 	'app:get-font',
 	'app:get-icon-stroke',
 	'app:get-keep-awake',

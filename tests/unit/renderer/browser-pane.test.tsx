@@ -119,7 +119,7 @@ beforeEach(() => {
 	pane.vpn.mockResolvedValue(null);
 	win.showContextMenu.mockResolvedValue(null);
 	Object.defineProperty(document, 'elementFromPoint', { configurable: true, value: () => document.documentElement });
-	Object.defineProperty(window, 'win', { configurable: true, value: win });
+	Object.defineProperty(window, 'win', { configurable: true, value: { ...win, isFullScreen: async () => false, isMaximized: async () => false, onFullScreenChange: () => () => undefined, onMaximizeChange: () => () => undefined } });
 	Object.defineProperty(window, 'app', { configurable: true, value: { onShortcut: listens('app'), getZoomFactor: async () => 1.5, onZoomFactorChanged: listens('zoom') } });
 	Object.defineProperty(window, 'browserPane', {
 		configurable: true,

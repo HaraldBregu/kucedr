@@ -135,7 +135,7 @@ beforeEach(() => {
 	window.agent = {
 		getModelId: jest.fn(async () => ''),
 	} as never;
-	window.win = { openStart: jest.fn(), openMain: jest.fn() } as never;
+	window.win = { openStart: jest.fn(), openMain: jest.fn(), isFullScreen: async () => false, isMaximized: async () => false, onFullScreenChange: () => () => undefined, onMaximizeChange: () => () => undefined } as never;
 });
 
 it.each(['/auth', '/setup', '/config', '/home'])(

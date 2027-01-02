@@ -15,6 +15,8 @@ it('marks a bot that waits for the user in a background chat, which the list of 
 	Object.defineProperty(window, 'bots', { configurable: true, value: { all: async () => all } });
 	Object.defineProperty(window, 'agent', { configurable: true, value: { onSessionsChanged: off, onRunStarted: off, onOpenSession: off } });
 	Object.defineProperty(window, 'workspaces', { configurable: true, value: { list: async () => ({ current: 'default', workspaces: [] }), onChanged: off } });
+	Object.defineProperty(window, 'app', { configurable: true, value: { getFollows: async () => false, onFollowsChanged: off } });
+	Object.defineProperty(window, 'win', { configurable: true, value: { isFullScreen: async () => false, isMaximized: async () => false, onFullScreenChange: off, onMaximizeChange: off } });
 	render(<List onSelect={jest.fn()} onLoaded={jest.fn()} />);
 	await flush();
 	expect(screen.getByText('Ada').closest('li')).toContainElement(screen.getByTitle('Which colour?'));

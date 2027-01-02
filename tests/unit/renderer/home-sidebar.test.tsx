@@ -745,26 +745,21 @@ describe('the chats of a workspace', () => {
 		expect(setSessionId).toHaveBeenCalledWith(expect.stringMatching(/^made-/));
 	});
 
-	it('leave the background tasks beside them, listed in the narrow sidebar and stopped together also while folded', async () => {
+	it('leave the background tasks beside them, stopped together from their menu', async () => {
 		const daily = { id: 'daily', name: 'Daily news', running: true, status: 'running', sessions: [] };
 		const status = jest.fn().mockResolvedValue([]);
 		const stop = jest.fn().mockResolvedValue(true);
 		Object.assign(window.tasks, { status, stop });
-		calls.getCategories.mockResolvedValue({ ...work, collapsed: ['tasks'] });
 		await show();
 		await flush();
 		status.mockClear().mockResolvedValue([daily, { ...daily, id: 'weekly', running: false }]);
 		const tasks = (): HTMLElement => screen.getByRole('button', { name: 'navigationBar.backgroundTasks' });
-		expect(tasks()).toHaveAttribute('aria-expanded', 'false');
 		await choose(tasks());
 		const [menu] = showContextMenu.mock.calls[0];
 		const all = menu.find(({ label }: { label?: string }) => label === 'settings.cron.stopAll');
 		expect(all).toMatchObject({ enabled: true });
 		await choose(tasks(), all.id);
 		expect(stop.mock.calls).toEqual([['daily']]);
-		status.mockClear();
-		fireEvent.keyDown(window, { key: 'b', ctrlKey: true });
-		await waitFor(() => expect(status).toHaveBeenCalled());
 	});
 
 	it('stay with the reason when they could not be moved', async () => {

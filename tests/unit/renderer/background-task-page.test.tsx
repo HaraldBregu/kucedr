@@ -7,6 +7,7 @@ import { MemoryRouter, matchPath, useLocation, useNavigate, type NavigateFunctio
 import en from '../../../resources/i18n/en/main.json';
 import { ResizablePanelGroup } from '../../../src/renderer/src/components/ui/resizable';
 import { TasksPanel } from '../../../src/renderer/src/pages/tasks/Panel';
+import { TASK_ROUTE } from '../../../src/renderer/src/pages/tasks/path';
 
 jest.mock('../../../src/renderer/src/pages/tasks/Form', () => ({
 	__esModule: true,
@@ -60,7 +61,7 @@ function Page(): React.JSX.Element {
 	const [list, setList] = useState<HTMLDivElement | null>(null);
 	const [title, setTitle] = useState<HTMLDivElement | null>(null);
 	const { pathname } = useLocation();
-	const route = matchPath('/tasks/:taskId/:sessionId?', pathname)?.params;
+	const route = matchPath(TASK_ROUTE, pathname)?.params;
 	const navigate = useNavigate();
 	useEffect(() => void (go = navigate));
 	return (
@@ -69,7 +70,7 @@ function Page(): React.JSX.Element {
 			<div ref={setTitle} data-testid="title" />
 			<div ref={setList} />
 			<ResizablePanelGroup>
-				{route?.taskId && <TasksPanel list={list} title={title} picked={route.taskId} session={route.sessionId} onLinks={jest.fn()} />}
+				{route && <TasksPanel list={list} title={title} picked={route.taskId} session={route.sessionId} onLinks={jest.fn()} />}
 			</ResizablePanelGroup>
 		</>
 	);
@@ -82,6 +83,7 @@ const open = (session?: string): void => {
 	);
 };
 const place = (): string | null => screen.getByTestId('place').textContent;
+const shown = (name = 'Morning mail') => within(screen.getByRole('region', { name }));
 
 beforeAll(async () => {
 	Object.defineProperty(window, 'PointerEvent', { configurable: true, value: MouseEvent });
@@ -126,7 +128,9 @@ it('says that a task of the assistant waits, and approves what its settings show
 	const user = userEvent.setup();
 	tasks.status.mockResolvedValue([{ ...task, pending: true }]);
 	open();
-	expect(await screen.findByText('Needs your approval')).toBeInTheDocument();
+	await screen.findByRole('region', { name: 'Morning mail' });
+	expect(shown().getByText('Needs your approval')).toBeInTheDocument();
+	expect(within(screen.getByRole('navigation', { name: 'Background tasks' })).getByText('Needs your approval')).toBeInTheDocument();
 	expect(screen.getByText(/The assistant set or changed what this task does or may use/)).toBeInTheDocument();
 	const approve = screen.getByRole('button', { name: 'Approve' });
 	expect(approve).toBeDisabled();
@@ -145,7 +149,7 @@ it('says that a task of the assistant waits, and approves what its settings show
 	expect(screen.getByText('Active')).toBeInTheDocument();
 });
 
-it('deletes a task only once its name is typed, and then leaves its page', async () => {
+it('deletes a task only once its name is typed, and then goes back to the list', async () => {
 	const user = userEvent.setup();
 	open();
 	await user.click(await screen.findByRole('button', { name: 'Delete' }));
@@ -159,7 +163,7 @@ it('deletes a task only once its name is typed, and then leaves its page', async
 	tasks.status.mockResolvedValue([]);
 	await user.click(confirm);
 	expect(tasks.delete).toHaveBeenCalledWith('task-1');
-	await waitFor(() => expect(place()).toBe('/home'));
+	await waitFor(() => expect(place()).toBe('/tasks'));
 });
 
 it('keeps the task when the question is left', async () => {
@@ -200,7 +204,7 @@ it('says so when a session left nothing or cannot be read', async () => {
 	expect(await screen.findByText('This run left no report.')).toBeInTheDocument();
 });
 
-it('leaves the page when the task is deleted elsewhere', async () => {
+it('goes back to the list when the task is deleted elsewhere', async () => {
 	jest.useFakeTimers();
 	try {
 		open();
@@ -208,13 +212,13 @@ it('leaves the page when the task is deleted elsewhere', async () => {
 		expect(screen.getByRole('button', { name: 'Run now' })).toBeInTheDocument();
 		tasks.status.mockResolvedValue([]);
 		await act(async () => void jest.advanceTimersByTime(2000));
-		expect(place()).toBe('/home');
+		expect(place()).toBe('/tasks');
 	} finally {
 		jest.useRealTimers();
 	}
 });
 
-it('stays under Settings when the task is deleted there, and goes home once they close', async () => {
+it('stays under Settings when the task is deleted there, and goes back to the list once they close', async () => {
 	jest.useFakeTimers();
 	try {
 		open();
@@ -227,7 +231,7 @@ it('stays under Settings when the task is deleted there, and goes home once they
 
 		window.location.hash = '#/tasks/task-1';
 		await act(async () => go('/tasks/task-1', { replace: true }));
-		expect(place()).toBe('/home');
+		expect(place()).toBe('/tasks');
 	} finally {
 		jest.useRealTimers();
 	}
@@ -242,14 +246,14 @@ it('opens a task that was not there yet when the list was last read, from the pa
 	expect(place()).toBe('/tasks/task-2');
 	await act(async () => answer([task, { ...task, id: 'task-2', name: 'Evening mail' }]));
 	expect(place()).toBe('/tasks/task-2');
-	expect(screen.getByTestId('title')).toHaveTextContent('Evening mail');
+	expect(shown('Evening mail').getByRole('button', { name: 'Run now' })).toBeInTheDocument();
 });
 
-it('goes home from a task that is not in the list read for it', async () => {
+it('opens the first task in place of one that is not in the list read for it', async () => {
 	open();
 	expect(await screen.findByRole('button', { name: 'Run now' })).toBeInTheDocument();
 	await act(async () => go('/tasks/gone'));
-	await waitFor(() => expect(place()).toBe('/home'));
+	await waitFor(() => expect(place()).toBe('/tasks/task-1'));
 });
 
 it('stays open when it cannot be read once', async () => {
@@ -271,7 +275,7 @@ it('tells a run that was stopped from one that worked, and that the last one fai
 	open();
 	expect(await screen.findByText('Stopped')).toBeInTheDocument();
 	expect(screen.queryByText('Worked')).not.toBeInTheDocument();
-	expect(screen.getByText('Failed')).toBeInTheDocument();
+	expect(shown().getByText('Failed')).toBeInTheDocument();
 });
 
 it('shows what the task used this month and that a ceiling holds it', async () => {
@@ -279,5 +283,5 @@ it('shows what the task used this month and that a ceiling holds it', async () =
 	open();
 	expect(await screen.findByText(/Ceiling reached/)).toBeInTheDocument();
 	expect(screen.getByText('$0.034 · 1,200 tokens')).toBeInTheDocument();
-	expect(screen.getByTestId('title')).toHaveTextContent('Morning mail');
+	expect(shown().getByText(/Ceiling reached/)).toBeInTheDocument();
 });

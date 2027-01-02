@@ -14,6 +14,7 @@ jest.mock('electron', () => ({
 	nativeImage: {
 		createFromPath: jest.fn(() => ({
 			resize: jest.fn(() => ({ setTemplateImage: jest.fn() })),
+			setTemplateImage: jest.fn(),
 		})),
 	},
 }));
@@ -49,6 +50,10 @@ it('lists microphone inputs and checks the persisted selection', async () => {
 	const tray = new Tray({
 		onToggleChat: jest.fn(),
 		onOpenBots: jest.fn(),
+		onOpenTerminal: jest.fn(),
+		getFollows: () => false,
+		onFollowsChange: jest.fn(),
+		onOpenSettings: jest.fn(),
 		onQuit: jest.fn(),
 		getMicrophoneInputs: async () => [
 			{ id: 'built-in', label: 'Built-in microphone' },
@@ -84,6 +89,10 @@ it('toggles the chat on a left click and opens the tray menu on a right click', 
 	const tray = new Tray({
 		onToggleChat,
 		onOpenBots: jest.fn(),
+		onOpenTerminal: jest.fn(),
+		getFollows: () => false,
+		onFollowsChange: jest.fn(),
+		onOpenSettings: jest.fn(),
 		onQuit: jest.fn(),
 	});
 

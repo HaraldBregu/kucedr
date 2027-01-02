@@ -16,6 +16,7 @@ import type { ChatProgram } from '../../../src/shared/terminal';
 jest.mock('marked', () => jest.requireActual('../../../node_modules/marked/lib/marked.umd.js'));
 
 const showContextMenu = jest.fn();
+const confirmDelete = jest.fn();
 const bots = { sessions: jest.fn(), start: jest.fn(), pause: jest.fn() };
 const wide: Layout = { down: false, size: 0.5, first: 'a', second: { down: true, size: 0.25, first: 'b', second: 'c' } };
 const tick = (ms = 20): Promise<void> => act(async () => void (await settle(ms)));
@@ -47,7 +48,8 @@ beforeEach(() => {
 	for (const mock of Object.values(bots)) mock.mockReset().mockResolvedValue(undefined);
 	bots.sessions.mockResolvedValue([]);
 	showContextMenu.mockReset().mockResolvedValue(null);
-	Object.defineProperty(window, 'win', { configurable: true, value: { showContextMenu } });
+	confirmDelete.mockReset().mockResolvedValue(false);
+	Object.defineProperty(window, 'win', { configurable: true, value: { showContextMenu, confirmDelete } });
 	Object.defineProperty(window, 'bots', { configurable: true, value: bots });
 	Object.defineProperty(window, 'agent', { configurable: true, value: { onSessionsChanged: () => () => undefined } });
 });
@@ -116,16 +118,12 @@ describe("a bot's terminal", () => {
 		await act(() => prints(added, '\x1b]0;⠋ Fix the login\x07'));
 		command(added, 'close');
 		await tick();
-		const asked = screen.getByRole('dialog');
-		expect(asked).toHaveTextContent('Still running: Fix the login');
-		await userEvent.click(within(asked).getByRole('button', { name: 'Cancel' }));
-		await tick();
+		expect(confirmDelete.mock.calls).toEqual([['Kill the terminal?', 'Still running: Fix the login']]);
 		expect(panes()).toEqual(['chat', added]);
 		expect(api.kill).not.toHaveBeenCalled();
 
+		confirmDelete.mockResolvedValue(true);
 		command(added, 'close');
-		await tick();
-		await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Kill Terminal' }));
 		await tick();
 		expect(api.kill.mock.calls).toEqual([[{ id: added }]]);
 		expect(panes()).toEqual(['chat']);
@@ -304,8 +302,8 @@ describe('a command', () => {
 		window.addEventListener('kucedr:ask-chat', listen);
 		await ran(program);
 		const live = shown.get('chat')!;
-		render(<Tools live={live} block={live.track.blocks[0]} style={{}} />);
-		await userEvent.click(screen.getByRole('button', { name: 'More Actions' }));
+		const tools = within(render(<Tools live={live} block={live.track.blocks[0]} style={{}} />, { container: document.body.appendChild(document.createElement('div')) }).container);
+		await userEvent.click(tools.getByRole('button', { name: 'More Actions' }));
 		expect(labels().includes('Ask in Chat')).toBe(expected);
 		const ask = screen.queryByRole('button', { name: 'Ask in Chat' });
 		expect(ask !== null).toBe(expected);

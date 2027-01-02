@@ -25,7 +25,7 @@ export const readText = jest.fn();
 
 const data = new Set<(event: TerminalDataEvent) => void>();
 const exit = new Set<(event: TerminalExitEvent) => void>();
-const sized = new Set<() => void>();
+const sized = new Set<(entries: []) => void>();
 let size = 100;
 
 export const settle = async (ms = 20): Promise<void> => {
@@ -45,7 +45,7 @@ export const emits = (event: TerminalDataEvent): void => data.forEach((listener)
 export const exits = (event: TerminalExitEvent): void => exit.forEach((listener) => listener(event));
 export const resized = (next = size): void => {
 	size = next;
-	sized.forEach((listener) => listener());
+	sized.forEach((listener) => listener([]));
 };
 export const prints = async (id: string, text: string): Promise<void> => {
 	emits({ id, data: text });
@@ -75,7 +75,7 @@ export function terminals(): void {
 	Object.defineProperty(window, 'ResizeObserver', {
 		configurable: true,
 		value: class {
-			constructor(readonly listener: () => void) {}
+			constructor(readonly listener: (entries: []) => void) {}
 			observe(): void {
 				sized.add(this.listener);
 			}
