@@ -143,25 +143,25 @@ export function TasksPanel({
 						</ResizablePanel>
 						{selected && (
 							<>
-							<ResizableHandle aria-label={t('settings.cron.detail.resizeList')} className="bg-transparent" />
-							<ResizablePanel id="task-details" minSize={240} className="min-w-0">
-							<section id="task-panel" aria-label={selected.name} className="h-full min-h-0 min-w-0 overflow-y-auto">
-								<SettingsPageShell className="mx-0 max-w-2xl p-4 sm:p-4">
-									{alert}
-									<TaskDetails
-										key={selected.id}
-										task={selected}
-										starts={starts(selected)}
-										state={state(selected)}
-										sessions={<TaskSessions task={selected} open={session} onOpen={(id) => navigate(taskPath(selected.id, id))} />}
-										onRun={() => toggle(selected)}
-										onApprove={(seen) => act(() => window.tasks.approve(selected.id, seen))}
-										onDisable={(disabled) => act(() => window.tasks.update(selected.id, { disabled }))}
-										onRemove={() => remove(selected)}
-									/>
-								</SettingsPageShell>
-							</section>
-							</ResizablePanel>
+								<ResizableHandle aria-label={t('settings.cron.detail.resizeList')} className="bg-transparent" />
+								<ResizablePanel id="task-details" minSize={240} className="min-w-0">
+								<section id="task-panel" aria-label={selected.name} className="h-full min-h-0 min-w-0 overflow-y-auto">
+									<SettingsPageShell className="mx-0 max-w-2xl p-4 sm:p-4">
+										{alert}
+										<TaskDetails
+											key={selected.id}
+											task={selected}
+											starts={starts(selected)}
+											state={state(selected)}
+											sessions={<TaskSessions task={selected} open={session} onOpen={(id) => navigate(taskPath(selected.id, id))} />}
+											onRun={() => toggle(selected)}
+											onApprove={(seen) => act(() => window.tasks.approve(selected.id, seen))}
+											onDisable={(disabled) => act(() => window.tasks.update(selected.id, { disabled }))}
+											onRemove={() => remove(selected)}
+										/>
+									</SettingsPageShell>
+								</section>
+								</ResizablePanel>
 							</>
 						)}
 					</ResizablePanelGroup>,
