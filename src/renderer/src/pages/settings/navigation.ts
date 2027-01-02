@@ -1,5 +1,5 @@
 import {
-	StickyNotes,
+	Presentation,
 	AudioLines,
 	ChartNoAxesColumnIncreasing,
 	BookOpenText,
@@ -498,7 +498,7 @@ export const SETTINGS_NAVIGATION: readonly SettingsNavigationItem[] = [
 		path: '/settings/board',
 		labelKey: 'settings.board.title',
 		descriptionKey: 'settings.board.description',
-		icon: StickyNotes,
+		icon: Presentation,
 	},
 	{
 		path: '/settings/mcp',

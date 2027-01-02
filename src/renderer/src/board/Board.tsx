@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { StickyNotes } from '@kucedr/icons';
+import { Presentation } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import type { BoardNote } from '@shared/board';
 import type { Bot } from '@shared/bot';
@@ -34,7 +34,7 @@ export function Board(): React.JSX.Element | null {
 	if (!notes.length)
 		return (
 			<SettingsPanel>
-				<SettingsEmptyState icon={StickyNotes} title={t('settings.board.empty')} description={t('settings.board.emptyDescription')} />
+				<SettingsEmptyState icon={Presentation} title={t('settings.board.empty')} description={t('settings.board.emptyDescription')} />
 			</SettingsPanel>
 		);
 	return (
