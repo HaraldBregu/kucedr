@@ -189,7 +189,7 @@ export const AssistantMessage = memo(function AssistantMessage({
 	// The addresses the chat's web searches found, one per line.
 	readonly searched?: string;
 }): ReactElement {
-	const { t } = useTranslation();
+	const { t, i18n } = useTranslation();
 	const { speak, isSpeaking, errorMessage: speakErrorMessage, clearError } = useReadMessageAloud();
 	const isRunning = isStreaming && isRunningState(message.state);
 
@@ -341,7 +341,7 @@ export const AssistantMessage = memo(function AssistantMessage({
 		? <Insights key={sessionId + ':' + reply} sessionId={sessionId} reply={reply} message={message} />
 		: null;
 	const time = !isRunning && message.completedAtMs !== undefined
-		? <span className={cn('text-[11.5px] whitespace-nowrap tabular-nums', !bot && 'ml-auto')}>{messageTime(message.completedAtMs)}</span>
+		? <span className={cn('text-[11.5px] whitespace-nowrap tabular-nums', !bot && 'ml-auto')}>{messageTime(message.completedAtMs, i18n.language)}</span>
 		: null;
 	const header = bot && (
 		<>

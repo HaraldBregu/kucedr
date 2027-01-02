@@ -43,7 +43,7 @@ export function UserMessage({
 	const [open, setOpen] = useState(false);
 	// A long message folds to its first lines inside its bubble, with a button that shows it whole; measured again once an edit closes.
 	const [text, long] = useFold(!isEditing);
-	const { t } = useTranslation();
+	const { t, i18n } = useTranslation();
 	if (!content.trim() && attachments.length === 0) return null;
 	const folded = long && !open;
 
@@ -209,7 +209,7 @@ export function UserMessage({
 						</Button>
 						<Hidden text={content} />
 						{createdAtMs !== undefined && (
-							<span className="text-[11px] whitespace-nowrap tabular-nums">{messageTime(createdAtMs)}</span>
+							<span className="text-[11px] whitespace-nowrap tabular-nums">{messageTime(createdAtMs, i18n.language)}</span>
 						)}
 					</MessageActions>
 				) : null}
