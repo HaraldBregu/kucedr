@@ -1,5 +1,5 @@
 import React from 'react';
-import { Folder } from 'lucide-react';
+import { Folder } from '@kucedr/icons';
 import type { LibraryFile } from '@shared/library_types';
 import { cn } from '@/lib/utils';
 import { LibraryPreview } from './Preview';

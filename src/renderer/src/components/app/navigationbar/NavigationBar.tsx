@@ -1,6 +1,6 @@
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import React, { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ChevronDown, Menu, Plus } from 'lucide-react';
+import { ChevronDown, Menu, Plus, Radio } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { NavigationBarContainer } from './NavigationBarContainer';
@@ -26,6 +26,7 @@ import { WindowControls } from './components/WindowControls';
 import { useWindowState } from './hooks/useWindowState';
 import { ActivityButton } from './ActivityButton';
 import { PrivacyButton } from './PrivacyButton';
+import { isChatPath } from '@/chat/path';
 import { APP_EVENTS } from '@/lib/events';
 import { IS_MAC } from '@/lib/platform';
 
@@ -40,10 +41,14 @@ export interface NavigationBarProps {
 	contextContent?: ReactNode;
 	/** Custom content rendered on the right before window controls */
 	rightContent?: ReactNode;
+	/** Sidebar toggles, rendered last, after the activity bell */
+	endContent?: ReactNode;
 	/** Shows the Workspace entry on app routes with a sidebar */
 	showWorkspace?: boolean;
 	/** Replaces "Chat" before the chat title, such as the name of the bot the chat belongs to */
 	title?: string;
+	/** Names what fills the home page in the chat's place, shown alone in place of the chat's crumbs */
+	page?: ReactNode;
 }
 
 export const NavigationBar = React.memo(function NavigationBar({
@@ -51,8 +56,10 @@ export const NavigationBar = React.memo(function NavigationBar({
 	startContent,
 	contextContent,
 	rightContent,
+	endContent,
 	showWorkspace,
 	title,
+	page,
 }: NavigationBarProps) {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
@@ -66,10 +73,11 @@ export const NavigationBar = React.memo(function NavigationBar({
 	const [chatSessionsLoadError, setChatSessionsLoadError] = useState(false);
 	const chatSessionsRef = useRef<HTMLDivElement>(null);
 
-	const isHome = location.pathname === '/home';
+	const isHome = isChatPath(location.pathname);
 	const isHomeRoute = isHome;
 	const isWorkspace = location.pathname === '/workspace';
 	const isLibrary = location.pathname === '/library';
+	const isTasks = location.pathname.startsWith('/tasks') || location.pathname.startsWith('/channels');
 	const isCode = location.pathname === '/code' || location.pathname.startsWith('/code/');
 	const isOnboarding = ['/start', '/auth', '/setup', '/config'].includes(location.pathname);
 	const isSettings = location.pathname.startsWith('/settings');
@@ -88,7 +96,7 @@ export const NavigationBar = React.memo(function NavigationBar({
 						setChatSessionsLoading(true);
 						setChatSessionsLoadError(false);
 						void window.agent.listSessions().then(
-							(sessions) => setChatSessions(sessions.filter((session) => !session.archived)),
+							(sessions) => setChatSessions(sessions.filter((session) => !session.archived && !session.channel)),
 							() => setChatSessionsLoadError(true)
 						).finally(() => setChatSessionsLoading(false));
 					}}
@@ -111,7 +119,7 @@ export const NavigationBar = React.memo(function NavigationBar({
 								}}
 							>
 								<Plus className="size-3" />
-								New
+								{t('navigationBar.new', 'New')}
 							</DropdownMenuItem>
 						</div>
 						<DropdownMenuSeparator />
@@ -182,7 +190,7 @@ export const NavigationBar = React.memo(function NavigationBar({
 										onClick={() => window.win?.popupMenu()}
 										className="ml-2 rounded-full dark:hover:bg-accent"
 									>
-										<Menu className="size-4" strokeWidth={1.5} />
+										<Menu className="size-4" />
 									</Button>
 								} />
 								<TooltipContent side="bottom">{t('navigationBar.applicationMenu')}</TooltipContent>
@@ -190,7 +198,7 @@ export const NavigationBar = React.memo(function NavigationBar({
 						)}
 						{startContent}
 					</div>
-					{!isHomeRoute && !isWorkspace && !isLibrary && !isOnboarding && !isSettings && !isCode && (
+					{!isHomeRoute && !isWorkspace && !isLibrary && !isTasks && !isOnboarding && !isSettings && !isCode && (
 						<Tooltip>
 							<TooltipTrigger render={
 								<Button
@@ -210,9 +218,15 @@ export const NavigationBar = React.memo(function NavigationBar({
 
 					{showWorkspace && (
 						<div data-slot="navigationbar-context" className="flex min-w-0 items-center gap-3 px-3 text-sm">
-							{!(isWorkspace && (isMobile ? state.sidebarOpenMobile : state.sidebarOpen)) && (isHome && !(isMobile ? state.sidebarOpenMobile : state.sidebarOpen) ? chatHistoryDropdown(<button type="button" className="inline-flex shrink-0 items-center gap-1 font-medium text-muted-foreground" aria-label={chatHistoryLabel}>{homeLabel}<ChevronDown className="size-3.5" /></button>, "start") : isWorkspace || isLibrary || location.pathname.startsWith('/settings') ? null : <span className="shrink-0 font-medium text-muted-foreground">{isHome ? homeLabel : t('settings.title')}</span>)}
-							{contextContent}
-							{isHome && <><span aria-hidden="true" className="text-muted-foreground/50">/</span><span className="truncate font-medium">{sessionTitle || newChatLabel}</span></>}
+							{page && isHome ? (
+								page
+							) : (
+								<>
+									{!(isWorkspace && (isMobile ? state.sidebarOpenMobile : state.sidebarOpen)) && (isHome && !(isMobile ? state.sidebarOpenMobile : state.sidebarOpen) ? chatHistoryDropdown(<button type="button" className="inline-flex shrink-0 items-center gap-1 font-medium text-muted-foreground" aria-label={chatHistoryLabel}>{homeLabel}<ChevronDown className="size-3.5" /></button>, "start") : isWorkspace || isLibrary || isTasks || location.pathname.startsWith('/settings') ? null : <span className="shrink-0 font-medium text-muted-foreground">{isHome ? homeLabel : t('settings.title')}</span>)}
+									{contextContent}
+									{isHome && <><span aria-hidden="true" className="text-muted-foreground/50">/</span><span className="truncate font-medium">{sessionTitle || newChatLabel}</span></>}
+								</>
+							)}
 						</div>
 					)}
 				</NavigationBarLeftContainer>
@@ -223,13 +237,23 @@ export const NavigationBar = React.memo(function NavigationBar({
 				<div
 					className={`z-10 mr-3 ${actionGroupClassName}`}
 				>
-					<ActivityButton />
-					<PrivacyButton />
+					{!isTasks && !page && <PrivacyButton />}
 					{rightContent && (
 						<div className="flex h-full items-center">
 							{rightContent}
 						</div>
 					)}
+					{!isTasks && page && <PrivacyButton />}
+					<Tooltip>
+						<TooltipTrigger render={
+							<Button type="button" variant="ghost" size="icon" className="size-8 rounded-full" aria-label={t('settings.channels.title')} onClick={() => { playSound('navigate'); window.win.openChannels(); }}>
+								<Radio />
+							</Button>
+						} />
+						<TooltipContent side="bottom">{t('settings.channels.title')}</TooltipContent>
+					</Tooltip>
+					<ActivityButton />
+					{endContent}
 				</div>
 
 				{!IS_MAC && <WindowControls isMaximized={isMaximized} />}

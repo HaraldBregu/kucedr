@@ -40,4 +40,8 @@ export default class Store<T extends Record<string, unknown> = Record<string, un
 		delete value[key];
 		this.value = value;
 	}
+
+	onDidChange(): () => void {
+		return () => undefined;
+	}
 }

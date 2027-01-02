@@ -13,9 +13,9 @@ import type { RealtimeVoiceEvent, RealtimeVoiceSession } from '../../../src/shar
 jest.mock('react-markdown', () => ({ defaultUrlTransform: (url: string) => url }));
 jest.mock('react-i18next', () => ({
 	useTranslation: () => ({
-		t: (key: string, options?: { action?: string; defaultValue?: string }) =>
-			options?.defaultValue ??
-			(key === 'toolPermission.title' ? `Allow ${options?.action}?` : key.split('.').at(-1)),
+		t: (key: string, options?: string | { action?: string; defaultValue?: string }) =>
+			(typeof options === 'string' ? options : options?.defaultValue) ??
+			(key === 'toolPermission.title' ? `Allow ${(options as { action?: string })?.action}?` : key.split('.').at(-1)),
 	}),
 }));
 jest.mock('@/components/prompt-kit/markdown', () => ({

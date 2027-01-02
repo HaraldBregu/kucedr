@@ -35,7 +35,7 @@ jest.mock('react-i18next', () => {
 		'common.save': 'Save',
 	};
 	const t = (key: string, options?: Record<string, string>): string =>
-		(translations[key] ?? key).replace(/\{\{(\w+)\}\}/g, (_, name: string) => options?.[name] ?? '');
+		(translations[key] ?? options?.defaultValue ?? key).replace(/\{\{(\w+)\}\}/g, (_, name: string) => options?.[name] ?? '');
 	return { useTranslation: () => ({ t }) };
 });
 

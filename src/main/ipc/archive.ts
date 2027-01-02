@@ -5,6 +5,7 @@ import { ZipArchive } from 'archiver';
 import unzipper from 'unzipper';
 
 import { resolveWorkspaceFile } from './workspace';
+import { phrase } from '../phrase';
 
 export async function archiveWorkspaceEntry(
 	root: string,
@@ -15,9 +16,12 @@ export async function archiveWorkspaceEntry(
 	const resolvedRoot = await fs.realpath(root);
 	const source = await resolveWorkspaceFile(root, entryPath);
 	if (path.resolve(resolvedRoot, entryPath) !== source) {
-		throw new Error('Workspace symlinks cannot be archived.');
+		throw new Error(phrase('symlinkArchive'));
 	}
 	const sourceStats = await fs.stat(source);
+	if (!sourceStats.isFile() && !sourceStats.isDirectory()) {
+		throw new Error(phrase('notFileOrFolder'));
+	}
 	const relativePath = (target: string) => path.relative(resolvedRoot, target).split(path.sep).join('/');
 
 	if (action === 'compress') {
@@ -38,27 +42,26 @@ export async function archiveWorkspaceEntry(
 			const archive = new ZipArchive({ zlib: { level: 9 } });
 			output.on('close', resolve);
 			output.on('error', reject);
-			archive.on('error', reject);
+			archive.on('error', (error: Error) => output.destroy(error));
 			archive.pipe(output);
 			if (sourceStats.isDirectory()) archive.directory(source, sourceName);
-			else if (sourceStats.isFile()) archive.file(source, { name: sourceName });
-			else {
-				reject(new Error('Workspace path is not a file or folder.'));
-				return;
-			}
-			void archive.finalize();
+			else archive.file(source, { name: sourceName });
+			archive.finalize().catch((error: Error) => output.destroy(error));
+		}).catch(async (error: NodeJS.ErrnoException) => {
+			if (error.code !== 'EEXIST') await fs.rm(destination, { force: true }).catch(() => undefined);
+			throw error;
 		});
 		return exportDirectory ? destination : relativePath(destination);
 	}
 
 	if (!sourceStats.isFile() || path.extname(source).toLowerCase() !== '.zip') {
-		throw new Error('Only ZIP files can be extracted.');
+		throw new Error(phrase('zipOnly'));
 	}
 	const destinationDirectory = path.dirname(source);
 	const archive = await unzipper.Open.file(source);
 	const destinations = archive.files.map((entry) => {
 		if (entry.type !== 'File' && entry.type !== 'Directory') {
-			throw new Error('ZIP archives with links cannot be extracted.');
+			throw new Error(phrase('zipLinks'));
 		}
 		const destination = path.resolve(destinationDirectory, entry.path);
 		const relativeDestination = path.relative(destinationDirectory, destination);
@@ -67,14 +70,18 @@ export async function archiveWorkspaceEntry(
 			relativeDestination.startsWith(`..${path.sep}`) ||
 			path.isAbsolute(relativeDestination)
 		) {
-			throw new Error('ZIP archive contains a path outside the workspace.');
+			throw new Error(phrase('zipOutside'));
 		}
 		return { destination, entry };
 	});
 	for (const { destination } of destinations) {
+		for (let current = destination; current !== destinationDirectory; current = path.dirname(current)) {
+			const stats = await fs.lstat(current).catch(() => null);
+			if (stats?.isSymbolicLink()) throw new Error(phrase('symlinkExtract'));
+		}
 		try {
 			await fs.access(destination);
-			throw new Error(`An item named "${path.basename(destination)}" already exists.`);
+			throw new Error(phrase('itemExists', { destination: path.basename(destination) }));
 		} catch (error) {
 			if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
 		}

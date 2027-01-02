@@ -3,6 +3,7 @@ import type { StoredProvider } from '../../shared/provider_types';
 import { isSafeStorageAvailable } from '../shared/safe_storage';
 import { openProvider } from './open';
 import type { PersistedProvider } from './providers_types';
+import { phrase } from '../phrase';
 
 export function sealProvider(provider: StoredProvider, saved?: PersistedProvider): PersistedProvider {
 	const { apiKey, ...metadata } = provider;
@@ -14,5 +15,5 @@ export function sealProvider(provider: StoredProvider, saved?: PersistedProvider
 		return { ...metadata, encryptedApiKey: safeStorage.encryptString(apiKey).toString('base64') };
 	}
 	if (saved?.apiKey === apiKey) return provider;
-	throw new Error('Secure storage is unavailable.');
+	throw new Error(phrase('secureStorage'));
 }

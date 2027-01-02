@@ -7,6 +7,7 @@ import type { CatalogModel } from '../../shared/model_types';
 import { normalizeProviderId } from '../../shared/provider_types';
 import { getVoiceModel, setVoiceModel } from '../agent/agent_store';
 import { findModel, modelsFor } from '../models';
+import { phrase } from '../phrase';
 
 function supportedModels(): RealtimeVoiceModelRef[] {
 	return modelsFor('realtime-voice').map((model) => ({
@@ -68,7 +69,7 @@ export function setRealtimeVoiceSetup(request: RealtimeVoiceSetupRequest): Realt
 		throw new Error('Invalid realtime voice options.');
 	}
 	const model = findModel(providerId, 'realtime-voice', modelId);
-	if (!model) throw new Error('The selected realtime voice model is not available.');
+	if (!model) throw new Error(phrase('voiceModelMissing'));
 	const options = canonicalOptions(model, request.options);
 	setVoiceModel('realtimeVoice', { providerId, modelId, options });
 	return { providerId, modelId, options, supportedModels: supportedModels() };

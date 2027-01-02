@@ -1,6 +1,7 @@
 import type { TFunction } from 'i18next';
 import type { AgentSessionSummary } from '@shared/agent_types';
 import type { useConfirmation } from '@/components/ui/confirmation';
+import { forgetDraft } from '../draft/forget';
 
 // Deletes a bot's chats once the user confirms; resolves with the ids deleted, none when cancelled.
 export async function discardBotChats({
@@ -25,6 +26,6 @@ export async function discardBotChats({
 		confirmLabel: t('common.delete', 'Delete'),
 	});
 	if (!confirmed) return [];
-	await Promise.all(chats.map((chat) => window.agent.deleteSession(chat.id)));
+	await Promise.all(chats.map((chat) => window.agent.deleteSession(chat.id).then(() => forgetDraft(chat.id))));
 	return chats.map((chat) => chat.id);
 }

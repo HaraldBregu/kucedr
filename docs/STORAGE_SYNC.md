@@ -1,15 +1,17 @@
 # Cloud file synchronization design
 
-Status, checked 2026-12-17: this is a design. The code in `src/main/storage/cloud` and
-`src/main/storage/local` is not wired into the app: no setting, schedule, start-up step or IPC
-channel calls it, Settings has no Version history sync switch, and there is no folder watcher or
-retry timer. Settings → Cloud runs the folder backup described in [Backup](BACKUP.md). Read the
-present tense below as the intended behavior.
+Status, read from the code on 2026-12-31: this is a design, not a feature. The sync code in
+`src/main/storage/cloud` and `src/main/storage/local` is not connected to the interface: no
+setting, schedule, start-up step or IPC channel calls it, Settings has no Version history sync
+switch, and there is no folder watcher or retry timer. Only `local/paths.ts` is in use, by the
+folder backup that Settings › Cloud runs (see [Backup](BACKUP.md)). Its migrations and Edge
+Functions are checked in under `supabase/` and nothing in the app calls them. Read the present
+tense below as the intended behavior.
 
 ## Existing data and rollout
 
-The Storage backup feature selects local paths, uploads to an S3-compatible bucket by path, and
-restores by replacing matching local files. Its folder, provider selection, and schedule settings
+The folder backup selects local folders, uploads each to its own prefix in an S3-compatible bucket,
+and restores by replacing matching local files. Its folder, provider selection, and schedule settings
 live in `~/.kucedr/storage/settings.json`; S3 credentials are encrypted with Electron
 `safeStorage`. Version history sync is a separate, opt-in path. It does not interpret existing
 backup objects as published versions or remove them. Backup settings are migrated from the former
@@ -28,15 +30,19 @@ the existing E2E data-root override. Partition state and blobs by account and wo
 an account mismatch before opening a partition. Never traverse `storage/` as selected user
 content, even if its parent is selected.
 
-| Path                    | Responsibility                                                                                                        |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `storage/settings.json` | Selected backup folders, provider ID, and schedule. Migrated from the former `settings/app.json` `cloud` field.       |
-| `storage/config.json`   | Versioned, nonsecret provider, bucket, region, prefix, Supabase URL, and sync settings; atomic replacement.           |
-| `storage/state.sqlite`  | Transactional local versions, parents, heads, operations, upload progress, conflicts, retry state, and change cursor. |
-| `storage/blobs/`        | Immutable snapshots; pending snapshots are irreplaceable until publication is confirmed.                              |
-| `storage/staging/`      | Partial transfers and temporary files; safe to remove only after examining pending operations.                        |
-| `storage/locks/`        | Reserved for process coordination; the app currently holds a single-instance lock.                                    |
-| `storage/logs/`         | Bounded event-count diagnostics without credentials, paths, or file content.                                          |
+| Path                    | Responsibility                                                                                                             |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `storage/settings.json` | Selected backup folders, provider ID, and schedule. Migrated from the former `settings/app.json` `cloud` field.            |
+| `storage/config.json`   | Versioned, nonsecret provider, bucket, region, prefix, Supabase URL, workspace IDs, and sync settings; atomic replacement. |
+| `storage/state.sqlite`  | Transactional local versions, parents, heads, operations, upload progress, conflicts, retry state, and change cursor.      |
+| `storage/blobs/`        | Immutable snapshots; pending snapshots are irreplaceable until publication is confirmed.                                   |
+| `storage/staging/`      | Partial transfers and temporary files; safe to remove only after examining pending operations.                             |
+| `storage/locks/`        | Reserved for process coordination; the app currently holds a single-instance lock.                                         |
+| `storage/logs/`         | Bounded event-count diagnostics without credentials, paths, or file content.                                               |
+
+Of these, the app writes only `settings.json` today. The folder backup also keeps `roots.json`,
+`backup-status.json` and, during a restore, `restore-hold/` in this folder. The sync code creates the
+rest when it runs.
 
 An edit is saved to a staged file, flushed, atomically installed in `blobs/`, then recorded with
 its pending operation in one SQLite transaction. The UI can then report “Saved locally / Pending
@@ -64,7 +70,7 @@ publication; ETag is not a full-file checksum.
 
 ## Sync and recovery
 
-After enabling Version history sync in Settings → Storage, the main process watches selected
+After enabling Version history sync in Settings › Cloud, the main process watches selected
 folders and snapshots added, changed, and removed files. It retries after sign-in and on a
 one-minute timer, including after missed filesystem or network notifications. A snapshot is
 durable locally before upload; until publication succeeds, loss of that device loses the only
@@ -97,9 +103,9 @@ heads, and a per-device change cursor; these items close the gaps in the current
 ### Fast-forward apply in catch-up
 
 Today `cloud/catchup.ts` installs a working file only when its path is absent
-(`cloud/install_working.ts` links and gives up on `EEXIST`), so edits, deletions, and renames
-made on another device never reach existing files. Replace that with a fast-forward rule per
-incoming change:
+(`cloud/install_working.ts` links and gives up on `EEXIST`, `EXDEV` or `EPERM`), so edits,
+deletions, and renames made on another device never reach existing files. Replace that with a
+fast-forward rule per incoming change:
 
 - **Unchanged locally.** The local file is unchanged since the last sync when
   `working_files.content_hash` equals the content hash of one of the incoming version's parents
@@ -142,18 +148,19 @@ verifies, use it and skip the transfer.
 
 ## Service setup
 
-Apply both migrations under `supabase/migrations/` in filename order to the intended Supabase
-project before enabling version sync. Deploy the `storage-provider`, `storage-upload`,
-`storage-publish`, and `storage-download` Edge Functions from `supabase/functions/`. Configure
+Apply `20260923000000_storage_versions.sql` and `20260924140017_storage_provider_connections.sql`
+from `supabase/migrations/`, in this order, to the intended Supabase project before enabling version
+sync. Deploy the `storage-provider`, `storage-upload`, `storage-publish`, and `storage-download`
+Edge Functions from `supabase/functions/`. Configure
 `STORAGE_PROVIDER_ENCRYPTION_KEY` as a base64-encoded 32-byte server secret; generate it with
 `openssl rand -base64 32`, keep a secure backup, and never put it in a desktop build or local
-storage config. The backend registers each saved S3-compatible provider and encrypts its S3
-credentials at rest. Scope each provider's IAM credentials to its own bucket and prefix, reject
-overwrites, and enable S3 Versioning. See [File sync backend](../supabase/README.md) for the
+storage config. The backend registers the saved S3-compatible provider selected for sync and encrypts
+its S3 credentials at rest. Scope each provider's IAM credentials to its own bucket and prefix, reject
+overwrites, and enable S3 Versioning. See `supabase/README.md` for the
 legacy global S3 settings retained for older versions.
 
 The desktop build uses only the project's public Supabase URL and publishable key as described
-in [Supabase Adapter](SUPABASE.md). Validate with two separate accounts: each account must be
+in [Supabase back end](SUPABASE.md). Validate with two separate accounts: each account must be
 unable to list or publish the other's workspace, versions, and objects. Keep the old backup
 settings and S3 objects until an explicit import has checked the object bytes and installed the
 corresponding metadata; the version-sync database migration does not convert them.
@@ -164,16 +171,19 @@ corresponding metadata; the version-sync database migration does not convert the
   a configured S3-compatible provider before version history sync can operate.
 - Existing S3 backup objects remain intact but are not automatically converted to immutable
   versions. Their old backup and restore path remains available when version history sync is off.
-- The first sync registers the selected saved provider's credentials with the trusted backend,
-  after saving local edits. The backend encrypts them with its server-only key. Existing legacy versions with no
-  provider ID continue to use their original global S3 environment configuration.
-- Catch-up installs only new working files. Existing paths stay in place even when a newer cloud
+- Every run sends the selected saved provider with its credentials to the trusted backend; a backup
+  saves local edits first. The backend encrypts the credentials with its server-only key. Existing
+  legacy versions with no provider ID continue to use their original global S3 environment
+  configuration.
+- Catch-up installs only new working files, and only in a folder on the same volume as `~/.kucedr`,
+  because it hard-links them into place. Existing paths stay in place even when a newer cloud
   version is available; the local cache and conflict list retain the alternative version. The
   merge and historical-restore primitives are present in main-process code but have no conflict
   resolution controls in Settings yet. The planned fix is described in
   [Two-way sync across devices](#two-way-sync-across-devices).
+- A file larger than 50 MiB stops the run for its folder; it is not skipped.
 - `maxCacheBytes` is reserved for future cache eviction. No immutable blob is automatically
   deleted, so pending local work is never evicted, but the storage directory can grow.
-- Custom S3-compatible endpoints require backend network egress controls. URL validation rejects
-  local addresses and unsafe URL fields, but it cannot prevent a public hostname from later
-  resolving to a private address.
+- Custom S3-compatible endpoints require network egress controls on the backend. The URL check in
+  the registration function rejects local addresses and unsafe URL fields; it does not replace
+  those controls.

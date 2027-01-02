@@ -41,6 +41,7 @@ beforeEach(() => {
 			getSessionModel: jest.fn().mockResolvedValue(undefined),
 			onResponse: jest.fn(() => () => undefined),
 			onRunStarted: jest.fn(() => () => undefined),
+			onSessionsChanged: jest.fn(() => () => undefined),
 		},
 	});
 	Object.defineProperty(window, 'app', {

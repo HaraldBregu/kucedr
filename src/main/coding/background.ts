@@ -18,11 +18,15 @@ import type {
 } from '../../shared/coding_types';
 import { writeFileAtomic } from '../browser/write';
 import { readSealed } from '../vault/read';
+import { toError } from '../ipc/core/error';
+import { isVaultLocked } from '../vault/locked';
 import { seal } from '../vault/seal';
 import type { Coder } from './coding';
+import type { HostTools } from './host/protocol';
 import { codingSessionsLocation } from './location';
 import { repository } from './repository';
 import { samePathOrWithin } from '../agent/permissions/same_path_or_within';
+import { phrase } from '../phrase';
 
 const OWNER = -1;
 const MAX_TEXT = 12_000;
@@ -118,10 +122,12 @@ export interface CodingStart {
 
 
 // The chat of a bot that runs on a coding agent: it shows the agent's words as they come and, when its user is in it,
-// answers what the agent asks; without ask the requests wait in Activity.
+// answers what the agent asks; without ask, or when it takes no request now, they wait in Activity. tools: the app's own, which it
+// offers the agent.
 export interface BotChat {
+	readonly tools?: HostTools;
 	text(delta: string): void;
-	ask?(request: CoderInteraction): Promise<CoderInteractionResponse>;
+	ask?(request: CoderInteraction): Promise<CoderInteractionResponse> | undefined;
 }
 
 // Coding-agent sessions the chat agent starts and manages in the background.
@@ -132,6 +138,8 @@ export class CodingSessions {
 	private refreshed = 0;
 	onChange?: () => void;
 	onApproval?: (approval: CodingActivityApproval) => void;
+	// Told when a session begins to wait for an approval in Activity, so that what is queued behind its chat starts.
+	readonly waits = new Set<() => void>();
 	onSettled?: (chatId: string, workspaceId: string, report: string) => void;
 
 	constructor(
@@ -142,6 +150,8 @@ export class CodingSessions {
 	// Read on first use, not at startup: the vault key can only be read once the app is ready.
 	private get live(): Map<string, Live> {
 		if (this.loaded) return this.loaded;
+		// Without the vault key the saved sessions stay as they are until it can be read.
+		if (isVaultLocked()) return new Map();
 		this.loaded = this.load();
 		this.drain();
 		return this.loaded;
@@ -160,8 +170,11 @@ export class CodingSessions {
 		}));
 	}
 
-	async check(name: string): Promise<void> {
-		await this.coder.listModels(name).catch(() => undefined);
+	async check(name: string): Promise<string | undefined> {
+		return this.coder.listModels(name).then(
+			() => undefined,
+			(error: unknown) => toError(error, 'It could not be asked.').message
+		);
 	}
 
 	// The models a signed-in agent can run, for start's model field.
@@ -174,7 +187,7 @@ export class CodingSessions {
 		const folder = this.folder(request.folder);
 		const agent = this.agent(request.name, request.type);
 		if (request.model && !(await this.models(agent.id)).some((model) => model.id === request.model))
-			throw new Error(`${agent.name} has no model ${request.model}. List them with action models.`);
+			throw new Error(phrase('agentModelGone', { name: agent.name, model: request.model }));
 		const saved = this.coder.getSettings(agent.id);
 		const settings: CodingSettings = {
 			...saved,
@@ -226,26 +239,38 @@ export class CodingSessions {
 		);
 	}
 
-	// One turn of a bot that runs on a coding agent, in the session that carries its chat's id; returns once the turn has ended.
+	// One turn of a chat that runs on a coding agent, a bot's or the main agent's, in the session that carries its chat's id; returns once the turn has ended.
 	// No chat is woken: the caller has the result. system joins the agent's system prompt on every turn; the instructions go whole ahead
 	// of the first task and after that only their new lines, the note ahead of every task.
 	// A task that starts with a slash is one of the agent's own commands and goes as it is, since anything ahead of it would make it plain text.
-	// ponytail: a chat whose bot moved to another agent starts over there without the old agent's context; replay the chat if that is missed.
+	// attach: the turn ran on in the agents daemon while the app was closed, and is followed from there; it takes no new task.
+	// ponytail: a chat whose bot moved to another agent or folder starts over there without the old agent's context; replay the chat if that is missed.
 	async turn(
-		request: CodingStart & { id: string; name: string; workspaceId: string; note?: string },
+		request: CodingStart & { id: string; name: string; workspaceId: string; note?: string; attach?: boolean },
 		chat: BotChat,
 		signal: AbortSignal
 	): Promise<CodingSessionSummary> {
 		const known = this.live.get(request.id);
-		if (known && (known.harness !== request.name || known.workspaceId !== request.workspaceId)) await this.delete(known.workspaceId, known.id);
+		if (
+			known &&
+			!request.attach &&
+			(known.harness !== request.name ||
+				known.workspaceId !== request.workspaceId ||
+				known.folder !== this.folder(request.folder) ||
+				// Its record was damaged or lost, so it can only start over.
+				(known.projectId && !this.coder.hasSession(known.id)))
+		)
+			await this.delete(known.workspaceId, known.id);
+		// A record that lost its entry here, as when the saved list was damaged, would refuse the new session.
+		if (!known && this.loaded) await this.coder.dropSession(request.id);
 		this.taps.set(request.id, chat);
 		try {
-			const { note, ...start } = request;
+			const { note, attach, ...start } = request;
 			const command = /^\/[a-z][\w:-]*(\s|$)/i.test(request.task);
 			const current = this.live.get(request.id);
 			// The bot's model and effort as they are now, the agent's own in Settings > Coding when it has none.
 			const saved = this.coder.getSettings(request.name);
-			if (current)
+			if (current && !attach)
 				Object.assign(current, {
 					system: request.system,
 					bot: true,
@@ -259,14 +284,15 @@ export class CodingSessions {
 			const fresh = lines.filter((line) => !current?.given?.includes(line));
 			const brief = !current?.given ? request.instructions : fresh.length ? `## Memory, new since your last turn\n${fresh.join('\n')}` : '';
 			const ahead = command ? '' : [brief, note].filter(Boolean).join('\n\n');
-			if (current) await this.send('', request.workspaceId, request.id, ahead ? `${ahead}\n\n${request.task}` : request.task, request.files);
+			if (current && attach) await this.run(current, { projectId: current.projectId, sessionId: current.id, mode: 'agent', input: '' }, true);
+			else if (current) await this.send('', request.workspaceId, request.id, ahead ? `${ahead}\n\n${request.task}` : request.task, request.files);
 			else await this.start('', { ...start, instructions: ahead, bot: true });
 			const entry = this.owned(request.workspaceId, request.id);
 			const stop = (): void => void this.halt(entry);
 			signal.addEventListener('abort', stop, { once: true });
 			if (signal.aborted) stop();
 			await entry.turn.finally(() => signal.removeEventListener('abort', stop));
-			if (!command && entry.status !== 'failed') {
+			if (!command && !attach && entry.status === 'idle') {
 				entry.given = lines;
 				this.save();
 			}
@@ -284,8 +310,8 @@ export class CodingSessions {
 		if (agent) return agent;
 		throw new Error(
 			name
-				? `No signed-in agent named ${name}${type ? ` of type ${type}` : ''}. List them with action agents.`
-				: 'No agent is signed in. Sign in to one in Settings > Coding.'
+				? `No signed-in agent named ${name}${type ? ` of type ${type}` : ''}. Sign in to it in Settings > Coding.`
+				: phrase('codingNoneSignedIn')
 		);
 	}
 
@@ -297,12 +323,7 @@ export class CodingSessions {
 		const entry = this.owned(workspaceId, id);
 		entry.chatId = chatId;
 		while (this.active(entry)) {
-			if (!files.length && (await this.coder.steer(entry.runId, text, OWNER))) {
-				entry.lastEvent = `steered: ${text}`;
-				entry.events.push(entry.lastEvent);
-				this.onChange?.();
-				return this.summary(entry);
-			}
+			if (!files.length && (await this.steer(entry, text))) return this.summary(entry);
 			await entry.turn;
 		}
 		const { pending } = entry;
@@ -316,9 +337,33 @@ export class CodingSessions {
 		);
 	}
 
+	// Whether the agents daemon has a turn of the session, which goes on, or went on to its end, without the app.
+	holds(id: string): boolean {
+		return this.coder.holds(this.live.get(id)?.runId ?? '');
+	}
+
+	// Ends the turn the agents daemon has of a session when nobody follows it.
+	endTurn(id: string): void {
+		this.coder.endTurn(this.live.get(id)?.runId ?? '');
+	}
+
+	// Ends the turns the agents daemon went on with while the app was closed but for those of these sessions, or all it has.
+	endHeld(but?: readonly string[]): void {
+		this.coder.endHeld(but && new Set(but.map((id) => this.live.get(id)?.runId ?? '')));
+	}
+
 	// A deleted chat's sessions keep running and stay in the workspace; their report has no chat to go to.
 	detachChat(chatId: string): void {
 		for (const entry of this.live.values()) if (entry.chatId === chatId) entry.chatId = '';
+		this.save();
+		this.onChange?.();
+	}
+
+	// A chat's sessions go with it to its new workspace.
+	moveChat(chatId: string, workspaceId: string): void {
+		const moved = [...this.live.values()].filter((entry) => entry.id === chatId || entry.chatId === chatId);
+		if (!moved.length) return;
+		for (const entry of moved) entry.workspaceId = workspaceId;
 		this.save();
 		this.onChange?.();
 	}
@@ -339,6 +384,7 @@ export class CodingSessions {
 					...this.tracked(entry),
 					...(entry.model ? { model: entry.model } : {}),
 					...(entry.review ? { review: true } : {}),
+					...(entry.bot ? { bot: true } : {}),
 					...(entry.lastEvent ? { lastEvent: entry.lastEvent } : {}),
 					changedFiles: [...entry.changedFiles],
 					...(entry.usage ? { usage: entry.usage } : {}),
@@ -356,14 +402,15 @@ export class CodingSessions {
 
 	log(id: string) {
 		const entry = this.live.get(id);
-		if (!entry) throw new Error(`Coding session '${id}' not found.`);
+		if (!entry) throw new Error(phrase('codingSessionMissing', { id }));
 		return this.coder.getSession(entry.projectId, id);
 	}
 
 	// Removes a finished session with its log and the agent's own copy of the conversation.
 	async delete(workspaceId: string, id: string): Promise<void> {
 		const entry = this.owned(workspaceId, id);
-		if (this.unfinished(entry)) throw new Error('Stop the session first, then delete it.');
+		this.checkHeld(entry);
+		if (this.unfinished(entry)) throw new Error(phrase('codingStopFirst'));
 		if (entry.projectId) await this.coder.deleteSession(entry.projectId, id);
 		this.live.delete(id);
 		this.save();
@@ -379,7 +426,8 @@ export class CodingSessions {
 
 	async resume(id: string): Promise<boolean> {
 		const entry = this.live.get(id);
-		if (!entry || this.unfinished(entry)) return false;
+		if (!entry || entry.bot || this.unfinished(entry)) return false;
+		this.checkHeld(entry);
 		if (entry.pending) await this.begin(entry, entry.pending);
 		else await this.send(entry.chatId, entry.workspaceId, id, 'Continue where you left off.');
 		return true;
@@ -388,13 +436,15 @@ export class CodingSessions {
 	async message(id: string, text: string): Promise<boolean> {
 		const entry = this.live.get(id);
 		if (!entry) return false;
-		await this.send(entry.chatId, entry.workspaceId, id, text);
+		this.checkHeld(entry);
+		if (!entry.bot) await this.send(entry.chatId, entry.workspaceId, id, text);
+		else if (!this.active(entry) || !(await this.steer(entry, text))) throw new Error(phrase('codingNotTaken'));
 		return true;
 	}
 
 	async remove(id: string): Promise<boolean> {
 		const entry = this.live.get(id);
-		if (!entry) return false;
+		if (!entry) return this.loaded !== undefined && this.coder.dropSession(id);
 		await this.delete(entry.workspaceId, id);
 		return true;
 	}
@@ -403,8 +453,34 @@ export class CodingSessions {
 		return entry.status === 'running' || entry.status === 'waiting';
 	}
 
+	private async steer(entry: Live, text: string): Promise<boolean> {
+		if (!(await this.coder.steer(entry.runId, text, OWNER))) return false;
+		entry.lastEvent = `steered: ${text}`;
+		entry.events.push(entry.lastEvent);
+		this.onChange?.();
+		return true;
+	}
+
+	// Right after a start of the app the agents daemon may still run a session's turn that nobody follows yet: another turn would
+	// work beside it in the same folder.
+	private checkHeld(entry: Live): void {
+		if (this.holds(entry.id) && !this.unfinished(entry)) throw new Error(phrase('codingStillWorks'));
+	}
+
 	private unfinished(entry: Live): boolean {
 		return this.active(entry) || entry.status === 'queued';
+	}
+
+	private untapped(): Live[] {
+		return [...(this.loaded?.values() ?? [])].filter((entry) => !entry.stopped && !this.taps.has(entry.id));
+	}
+
+	get unfinishedSessions(): number {
+		return this.untapped().filter((entry) => this.unfinished(entry)).length;
+	}
+
+	get busy(): boolean {
+		return this.untapped().some((entry) => entry.status === 'running');
 	}
 
 	// Ends the current turn, or takes a queued one out of the queue; neither wakes the chat.
@@ -459,7 +535,7 @@ export class CodingSessions {
 				(error: unknown) => {
 					Object.assign(entry, {
 						status: 'failed',
-						error: error instanceof Error ? error.message : 'Coding session failed.',
+						error: error instanceof Error ? error.message : phrase('codingSessionFailed'),
 						reported: false,
 					});
 					this.save();
@@ -486,8 +562,9 @@ export class CodingSessions {
 		return entry && { session: entry.id, folder: entry.folder };
 	}
 
-	private async run(entry: Live, request: CodingRunRequest): Promise<Live> {
-		const runId = randomUUID();
+	private async run(entry: Live, request: CodingRunRequest, attach = false): Promise<Live> {
+		const runId = attach ? entry.runId : randomUUID();
+		const chat = this.taps.get(entry.id);
 		let started!: () => void;
 		const ready = new Promise<void>((resolve) => (started = resolve));
 		const emit = (event: CodingResponseEvent): void => {
@@ -514,21 +591,25 @@ export class CodingSessions {
 		const sent = this.coder.send(
 			OWNER,
 			runId,
-			{
-				...request,
-				...(entry.system ? { system: entry.system } : {}),
-				...(entry.toolMode ? { toolMode: entry.toolMode } : {}),
-				...(entry.bot && entry.model ? { modelId: entry.model } : {}),
-				...(entry.bot && entry.effort ? { thinkingLevel: entry.effort } : {}),
-				...(entry.modes ? { modes: entry.modes } : {}),
-			},
-			emit
+			attach
+				? request
+				: {
+						...request,
+						...(entry.system ? { system: entry.system } : {}),
+						...(entry.toolMode ? { toolMode: entry.toolMode } : {}),
+						...(entry.bot ? { modelId: entry.model ?? '' } : {}),
+						...(entry.bot && entry.effort ? { thinkingLevel: entry.effort } : {}),
+						...(entry.modes ? { modes: entry.modes } : {}),
+					},
+			emit,
+			// A turn a bot's chat waits on goes on when the app closes, and the chat with it at the next start.
+			chat ? { attach, ...(chat.tools ? { tools: chat.tools } : {}) } : undefined
 		);
 		// A read-only session never waits on the user, so its turn has a time limit; a coding session has none.
 		const limit = entry.review
 			? setTimeout(() => {
 					if (entry.runId === runId)
-						entry.error = `Stopped at the ${MAX_REVIEW_MINUTES}-minute limit of a read-only session.`;
+						entry.error = phrase('codingReviewLimit', { MAX_REVIEW_MINUTES });
 					this.coder.cancel(runId, OWNER);
 				}, MAX_REVIEW_MINUTES * 60_000)
 			: undefined;
@@ -542,7 +623,7 @@ export class CodingSessions {
 			(error: unknown) => {
 				if (entry.runId !== runId || !this.active(entry)) return;
 				entry.status = 'failed';
-				entry.error = error instanceof Error ? error.message : 'Coding session failed.';
+				entry.error = error instanceof Error ? error.message : phrase('codingSessionFailed');
 			}
 		).finally(() => {
 			clearTimeout(limit);
@@ -603,7 +684,7 @@ export class CodingSessions {
 				...(cost ? { cost } : {}),
 			};
 		}
-		const ask = this.taps.get(entry.id)?.ask;
+		const asked = event.type === 'interaction' ? this.taps.get(entry.id)?.ask?.(event) : undefined;
 		if (event.type === 'command-start') note(`ran ${event.command}`);
 		else if (event.type === 'tool-end' && event.paths?.length) {
 			const files = event.paths.map((file) =>
@@ -611,9 +692,9 @@ export class CodingSessions {
 			);
 			for (const file of files) entry.changedFiles.add(file);
 			note(`changed ${files.join(', ')}`);
-		} else if (event.type === 'interaction' && ask) {
+		} else if (event.type === 'interaction' && asked) {
 			entry.status = 'waiting';
-			void ask(event)
+			void asked
 				.catch((): CoderInteractionResponse => ({ approved: false }))
 				.then((response) => this.coder.respond(event.runId, event.requestId, response, OWNER));
 		} else if (event.type === 'interaction' && event.kind === 'input') {
@@ -633,6 +714,7 @@ export class CodingSessions {
 			this.approvals.set(event.requestId, approval);
 			entry.status = 'waiting';
 			this.onApproval?.(approval);
+			for (const told of this.waits) told();
 		} else if (event.type === 'interaction-resolved') {
 			const approval = this.approvals.get(event.requestId);
 			this.approvals.delete(event.requestId);
@@ -721,7 +803,7 @@ export class CodingSessions {
 
 	private owned(workspaceId: string, id: string): Live {
 		const entry = this.live.get(id);
-		if (!entry || entry.workspaceId !== workspaceId) throw new Error(`Coding session '${id}' not found.`);
+		if (!entry || entry.workspaceId !== workspaceId) throw new Error(phrase('codingSessionMissing', { id }));
 		return entry;
 	}
 
@@ -729,7 +811,7 @@ export class CodingSessions {
 		const folder = realpathSync(raw);
 		const home = realpathSync(homedir());
 		if (folder === path.parse(folder).root || home === folder || home.startsWith(folder + path.sep))
-			throw new Error('Choose a project folder, not your home folder or the disk root.');
+			throw new Error(phrase('codingFolder'));
 		return folder;
 	}
 }
@@ -737,9 +819,9 @@ export class CodingSessions {
 function describe(input: unknown): string {
 	if (input && typeof input === 'object') {
 		const value = input as Record<string, unknown>;
-		const command = value.command ?? value.reason ?? value.path;
-		if (typeof command === 'string') return command;
-		if (Array.isArray(command)) return command.join(' ');
+		const command = value.command ?? value.path;
+		const said = [Array.isArray(command) ? command.join(' ') : command, value.reason].filter((part) => typeof part === 'string');
+		if (said.length) return said.join(' · ');
 	}
 	return JSON.stringify(input ?? {});
 }

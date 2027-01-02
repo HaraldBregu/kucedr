@@ -2,8 +2,8 @@ import type { Message, Tool } from '../types';
 import { isInternalMessage } from './run_internal';
 import { isSkillMessage } from './run_skill_message';
 import { discoveredToolIds } from './run_discovered';
-import { expandRunContext } from '../session/session_expand_run_context';
 import { turnStart } from './run_turn_start';
+import { phrase } from '../../phrase';
 
 export const CONTEXT_BYTES_PER_TOKEN = 3;
 export const MAX_CONTEXT_TOOL_RESULT_TOKENS = 2_048;
@@ -105,7 +105,8 @@ export function fitModelContext(input: ModelContextBudgetInput): ModelContextBud
 			break;
 		if (Array.isArray(message.content)) {
 			message.content = message.content.map((block) => {
-				if (block.type !== 'provider_item') return block;
+				if (block.type !== 'provider_item' || (block.provider === 'google' && index > latestUserIndex))
+					return block;
 				const bytes = Buffer.byteLength(JSON.stringify(block), 'utf8');
 				return bytes / CONTEXT_BYTES_PER_TOKEN > MAX_CONTEXT_TOOL_RESULT_TOKENS
 					? { type: 'text', text: `[provider state omitted: ${bytes} bytes]` }
@@ -134,10 +135,7 @@ export function fitModelContext(input: ModelContextBudgetInput): ModelContextBud
 		});
 	}
 
-	let selectedMessages = expandRunContext(
-		messages.slice(0, latestUserIndex),
-		messages.slice(latestUserIndex)
-	);
+	let selectedMessages = messages.slice(latestUserIndex);
 
 	const minimumSystem = (input.systemPrompt ?? '').slice(0, 1_536);
 	let systemPrompt = input.systemPrompt ?? '';
@@ -152,15 +150,15 @@ export function fitModelContext(input: ModelContextBudgetInput): ModelContextBud
 		) + 32;
 	if (mandatoryTokens > maxTurnInputTokens) {
 		const parts = [
-			...(protectedSystemPrompt ? ['The mode instructions'] : []),
-			...(requiredContextMessages.length > 0 ? ['the loaded skill instructions'] : []),
-			'the workspace context, current user turn, and available tool schemas',
+			...(protectedSystemPrompt ? [phrase('contextMode')] : []),
+			...(requiredContextMessages.length > 0 ? [phrase('contextSkill')] : []),
+			phrase('contextRest'),
 		].join(', ');
 		throw new Error(
 			`${parts.charAt(0).toUpperCase()}${parts.slice(1)} ${
 				input.contextWindow
-					? `need about ${mandatoryTokens} tokens, but this model's context of ${input.contextWindow} tokens leaves ${maxTurnInputTokens} for input. Load the model with a larger context if it runs on this machine, or choose a model with a larger one.`
-					: 'exceed the model context budget.'
+					? phrase('contextTooSmall', { mandatoryTokens, contextWindow: input.contextWindow, maxTurnInputTokens })
+					: phrase('contextExceeded')
 			}`
 		);
 	}
@@ -223,10 +221,7 @@ export function fitModelContext(input: ModelContextBudgetInput): ModelContextBud
 			previousUserIndex -= 1;
 		}
 		previousUserIndex = turnStart(messages, previousUserIndex);
-		const candidateMessages = expandRunContext(
-			messages.slice(0, previousUserIndex),
-			messages.slice(previousUserIndex)
-		);
+		const candidateMessages = messages.slice(previousUserIndex);
 		const candidateTokens =
 			Math.ceil(
 				contextBytes({

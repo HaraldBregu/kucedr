@@ -44,6 +44,7 @@ interface Probe {
 	lacks?: string[];
 	store?: string;
 	lines?: number;
+	chars?: number;
 	once?: string;
 	miss?: true;
 }
@@ -164,8 +165,8 @@ const probes: Record<string, Probe> = {
 		path: 'chat',
 		query: 'Hello',
 		store: crowd(200, (index) => `Durable note number ${index} about an unrelated subject.`),
-		lines: 20,
-			},
+		chars: 6000,
+	},
 };
 
 for (const [name, probe] of Object.entries(probes))
@@ -179,6 +180,13 @@ for (const [name, probe] of Object.entries(probes))
 			expect(result.split('\n').filter((line) => /^[-*] /.test(line)).length).toBeLessThanOrEqual(
 				probe.lines
 			);
+		if (probe.chars)
+			expect(
+				result
+					.split('\n')
+					.filter((line) => /^[-*] /.test(line))
+					.join('').length
+			).toBeLessThanOrEqual(probe.chars);
 		if (probe.once) expect(result.split(probe.once)).toHaveLength(2);
 	});
 

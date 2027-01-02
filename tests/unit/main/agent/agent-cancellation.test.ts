@@ -38,6 +38,11 @@ jest.mock('../../../../src/main/agent/runner/run_stream', () => ({
 	stream: (...args: unknown[]) => mockStream(...args),
 }));
 
+jest.mock('../../../../src/main/settings_store', () => ({
+	...jest.requireActual('../../../../src/main/settings_store'),
+	getResolvedProvider: () => ({ id: 'openai', apiKey: 'key' }),
+}));
+
 import { Agent } from '../../../../src/main/agent/agent';
 import type { RunContext } from '../../../../src/main/agent/context';
 import type { ExecSandbox } from '../../../../src/main/agent/sandbox';
@@ -128,6 +133,8 @@ describe('Agent scoped cancellation', () => {
 			type: 'default',
 			runId: 'ui-run',
 			sessionId: 'ui-session',
+			providerId: 'openai',
+			modelId: 'model',
 			windowId: 11,
 		});
 		const taskResponse = agent.send('task', 'tasks', {

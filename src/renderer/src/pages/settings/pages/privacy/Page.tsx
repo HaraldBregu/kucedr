@@ -1,4 +1,4 @@
-import { ShieldCheck } from 'lucide-react';
+import { ShieldCheck } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import { SettingsPageHeader, SettingsPageShell } from '../../components';
 import { Encryption } from './Encryption';

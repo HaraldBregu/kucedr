@@ -1,10 +1,11 @@
 import { BrowserWindow, dialog, type MessageBoxOptions, type WebContents } from 'electron';
+import { phrase } from '../phrase';
 
 // A native warning the renderer cannot answer for itself; Cancel is the default button.
 export async function confirmDeletion(sender: WebContents, message: string, detail: string): Promise<boolean> {
 	const options: MessageBoxOptions = {
 		type: 'warning',
-		buttons: ['Cancel', 'Delete'],
+		buttons: [phrase('cancel'), phrase('delete')],
 		cancelId: 0,
 		defaultId: 0,
 		noLink: true,

@@ -1,6 +1,7 @@
 import type { RagConfiguration } from '../../../../shared/rag_types';
 import { ragRecipient } from './recipient';
 import { isLocalRagDatabase } from '../../../../shared/rag_database';
+import { phrase } from '../../../phrase';
 
 export function assertRagConsent(
 	configuration: RagConfiguration,
@@ -17,7 +18,7 @@ export function assertRagConsent(
 		consent.recipient !== ragRecipient('embedding', providerId, modelId, indexName, configuration)
 	)
 		throw new Error(
-			'Confirm remote embedding disclosure for document text and search queries in Knowledge settings.'
+			phrase('knowledgeConsentEmbedding')
 		);
 	if (mirror && !isLocalRagDatabase(configuration)) {
 		const accepted = configuration.mirrorConsent;
@@ -27,7 +28,7 @@ export function assertRagConsent(
 			accepted.recipient !== ragRecipient('mirror', providerId, modelId, indexName, configuration)
 		)
 			throw new Error(
-				'Confirm remote vector database plaintext storage and failed-upload cleanup in Knowledge settings.'
+				phrase('knowledgeConsentStorage')
 			);
 	}
 }

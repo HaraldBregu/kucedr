@@ -11,6 +11,7 @@ import { wrapIpcHandler } from './core/error_handler';
 import { WindowChannels } from '../../shared/ipc_channels_definitions';
 import type { LoggerService } from '../shared';
 import type { ContextMenuDescriptor, ContextMenuRole } from '../../shared/window_types';
+import { paneWindows } from '../agent/tools/web/browser/pane';
 import type { AppRegistry } from '../apps/app_registry';
 import { openAppWindows } from '../apps/app_render';
 import { isAppNavigationBarOptions } from '../../shared/navigationbar_validate';
@@ -18,6 +19,8 @@ import { setAppNavigationBar } from '../apps/app_navigationbar_set';
 import { dispatchAppNavigationBarButton } from '../apps/app_navigationbar_click';
 import { getWindowSize, setWindowSize } from '../settings_store';
 import { WINDOW_SIZES, type WindowSize } from '../../shared/window_size';
+import { senderWorkspace } from '../workspaces/sender';
+import { phrase } from '../phrase';
 
 const contextMenuRoles = new Set<ContextMenuRole>([
 	'undo',
@@ -37,9 +40,10 @@ export interface WindowIpcDeps {
 	logger: LoggerService;
 	appRegistry: AppRegistry;
 	openMain?: () => void;
-	showRoute?: (route: string) => void;
+	showRoute?: (route: string, workspaceId?: string) => void;
 	openStart?: () => void;
 	openBots?: () => void;
+	openChannels?: () => void;
 }
 
 /**
@@ -63,7 +67,7 @@ export class WindowIpc implements IpcModule<WindowIpcDeps> {
 	readonly name = 'window';
 
 	register(
-		{ logger, appRegistry, openMain, showRoute, openStart, openBots }: WindowIpcDeps,
+		{ logger, appRegistry, openMain, showRoute, openStart, openBots, openChannels }: WindowIpcDeps,
 		_eventBus: EventBus
 	): void {
 		const trusted = (event: Electron.IpcMainEvent | Electron.IpcMainInvokeEvent): boolean =>
@@ -79,6 +83,10 @@ export class WindowIpc implements IpcModule<WindowIpcDeps> {
 		ipcMain.on(WindowChannels.maximize, (event) => {
 			const win = BrowserWindow.fromWebContents(event.sender);
 			if (win) {
+				if (win.isFullScreen()) {
+					win.setFullScreen(false);
+					return;
+				}
 				if (!win.isMaximizable()) return;
 				if (win.isMaximized()) {
 					win.unmaximize();
@@ -98,7 +106,10 @@ export class WindowIpc implements IpcModule<WindowIpcDeps> {
 		});
 
 		ipcMain.on(WindowChannels.showRoute, (event, route: unknown) => {
-			if (trusted(event) && typeof route === 'string' && /^[\w/-]{1,200}$/.test(route)) showRoute?.(route);
+			if (!trusted(event) || typeof route !== 'string' || !/^[\w/-]{1,200}$/.test(route)) return;
+			// The browser's own window asks for a page of its workspace, which the main window may have left.
+			const browser = [...paneWindows.values()].some((win) => win.webContents === event.sender);
+			showRoute?.(route, browser ? senderWorkspace(event.sender)?.id : undefined);
 		});
 
 		ipcMain.on(WindowChannels.openStart, (event) => {
@@ -107,6 +118,10 @@ export class WindowIpc implements IpcModule<WindowIpcDeps> {
 
 		ipcMain.on(WindowChannels.openBots, (event) => {
 			if (trusted(event)) openBots?.();
+		});
+
+		ipcMain.on(WindowChannels.openChannels, (event) => {
+			if (trusted(event)) openChannels?.();
 		});
 
 		ipcMain.on(WindowChannels.popupMenu, (event) => {
@@ -186,6 +201,8 @@ export class WindowIpc implements IpcModule<WindowIpcDeps> {
 				const { width, height } = WINDOW_SIZES[size];
 				win.setSize(width, height, true);
 				setWindowSize(size);
+				const menuItem = ElectronMenu.getApplicationMenu()?.getMenuItemById(`window-size-${size}`);
+				if (menuItem) menuItem.checked = true;
 			}, 'window:set-size')
 		);
 
@@ -224,7 +241,7 @@ export class WindowIpc implements IpcModule<WindowIpcDeps> {
 							) {
 								throw new Error('Context submenus require a label and items.');
 							}
-							return { label: item.label, submenu: build(item.items) };
+							return { label: item.label.replaceAll('&', '&&'), submenu: build(item.items) };
 						}
 						if (item.type === 'role') {
 							if (!contextMenuRoles.has(item.role)) {
@@ -276,7 +293,7 @@ export class WindowIpc implements IpcModule<WindowIpcDeps> {
 						}
 						return {
 							id: item.id,
-							label: item.label,
+							label: item.label.replaceAll('&', '&&'),
 							accelerator: item.accelerator,
 							enabled: item.enabled ?? true,
 							click: () => {
@@ -303,19 +320,19 @@ export class WindowIpc implements IpcModule<WindowIpcDeps> {
 				const result = win
 					? await dialog.showMessageBox(win, {
 							type: 'warning',
-							title: 'Sign out?',
-							message: 'Are you sure you want to sign out?',
-							detail: 'You can continue using Kucedr on this device after signing out.',
-							buttons: ['Cancel', 'Sign out'],
+							title: phrase('signOut'),
+							message: phrase('signOutSure'),
+							detail: phrase('signOutDetail'),
+							buttons: [phrase('cancel'), phrase('signOutButton')],
 							defaultId: 0,
 							cancelId: 0,
 						})
 					: await dialog.showMessageBox({
 							type: 'warning',
-							title: 'Sign out?',
-							message: 'Are you sure you want to sign out?',
-							detail: 'You can continue using Kucedr on this device after signing out.',
-							buttons: ['Cancel', 'Sign out'],
+							title: phrase('signOut'),
+							message: phrase('signOutSure'),
+							detail: phrase('signOutDetail'),
+							buttons: [phrase('cancel'), phrase('signOutButton')],
 							defaultId: 0,
 							cancelId: 0,
 						});
@@ -327,7 +344,7 @@ export class WindowIpc implements IpcModule<WindowIpcDeps> {
 			WindowChannels.confirmDelete,
 			wrapIpcHandler(async (event, message: string, detail: string) => {
 				if (!trusted(event)) throw new Error('Privileged IPC is unavailable to this renderer.');
-				const options = { type: 'warning' as const, message, detail, buttons: ['Cancel', 'Delete'], defaultId: 0, cancelId: 0 };
+				const options = { type: 'warning' as const, message, detail, buttons: [phrase('cancel'), phrase('delete')], defaultId: 0, cancelId: 0 };
 				const win = BrowserWindow.fromWebContents(event.sender);
 				const result = win ? await dialog.showMessageBox(win, options) : await dialog.showMessageBox(options);
 				return result.response === 1;
@@ -338,8 +355,8 @@ export class WindowIpc implements IpcModule<WindowIpcDeps> {
 			WindowChannels.confirmSwitch,
 			wrapIpcHandler(async (event, message: string, detail: string, confirmLabel?: string) => {
 				if (!trusted(event)) throw new Error('Privileged IPC is unavailable to this renderer.');
-				const label = typeof confirmLabel === 'string' && confirmLabel.trim() ? confirmLabel.slice(0, 40) : 'Switch';
-				const options = { type: 'question' as const, message, detail, buttons: ['Cancel', label], defaultId: 1, cancelId: 0 };
+				const label = typeof confirmLabel === 'string' && confirmLabel.trim() ? confirmLabel.slice(0, 40) : phrase('switch');
+				const options = { type: 'question' as const, message, detail, buttons: [phrase('cancel'), label], defaultId: 1, cancelId: 0 };
 				const win = BrowserWindow.fromWebContents(event.sender);
 				const result = win ? await dialog.showMessageBox(win, options) : await dialog.showMessageBox(options);
 				return result.response === 1;

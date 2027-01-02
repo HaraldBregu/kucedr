@@ -11,6 +11,7 @@ import type { WindowContextManager } from '../window_context';
 import { registerCommandWithEvent, registerQueryWithEvent } from './core/gateway';
 import type { IpcModule } from './core/module';
 import { TrustedRenderer } from './core/trusted';
+import { phrase } from '../phrase';
 
 export interface CloudIpcDeps {
 	cloud: CloudService;
@@ -87,7 +88,7 @@ export class CloudIpc implements IpcModule<CloudIpcDeps> {
 			toolCalls: record.toolCalls,
 			usage: record.usage,
 		}).length;
-		if (size > 10_000_000) throw new Error('Message is too large to synchronize.');
+		if (size > 10_000_000) throw new Error(phrase('messageTooLarge'));
 		return {
 			id: this.uuid(record.id),
 			sessionId: this.uuid(record.sessionId),
@@ -106,7 +107,7 @@ export class CloudIpc implements IpcModule<CloudIpcDeps> {
 	private file(value: unknown): CloudFileUpload {
 		const record = this.record(value);
 		if (!(record.data instanceof ArrayBuffer) || record.data.byteLength > 50 * 1024 * 1024) {
-			throw new Error('Cloud files must be no larger than 50 MiB.');
+			throw new Error(phrase('cloudFileLimit'));
 		}
 		return {
 			id: this.uuid(record.id),

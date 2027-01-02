@@ -1,5 +1,6 @@
 // Pure ESM packages the main tests load for real, compiled to CJS instead of mocked:
-// socks-proxy-agent v10 (with its own agent-base) and what jsdom v31 requires.
+// socks-proxy-agent v10 (with its own agent-base) and what jsdom v31 requires,
+// and marked.
 const esmPackages = [
 	'socks-proxy-agent',
 	'jsdom[\\\\/]node_modules[\\\\/][^\\\\/]+',
@@ -7,9 +8,11 @@ const esmPackages = [
 	'@exodus[\\\\/]bytes',
 	'bcp-47',
 	'bcp-47-match',
+	'character-entities',
 	'is-alphabetical',
 	'is-alphanumerical',
 	'is-decimal',
+	'marked',
 ].join('|');
 
 /**
@@ -90,6 +93,9 @@ module.exports = {
 				// `import.meta.env.*` references (Vite-only syntax unsupported by ts-jest CJS).
 				'^.+[\\\\/]src[\\\\/]renderer[\\\\/].+\\.tsx?$':
 					'<rootDir>/tests/transforms/vite-env-transform.cjs',
+				// @kucedr/icons is a workspace package that ships ESM only.
+				'[\\\\/]packages[\\\\/]icons[\\\\/]dist[\\\\/].+\\.js$': '<rootDir>/tests/transforms/esm-transform.cjs',
+				'[\\\\/]node_modules[\\\\/]use-stick-to-bottom[\\\\/].+\\.js$': '<rootDir>/tests/transforms/esm-transform.cjs',
 				// All other TypeScript files (tests, shared utilities) use vanilla ts-jest.
 				'^.+\\.tsx?$': [
 					'ts-jest',
@@ -99,6 +105,7 @@ module.exports = {
 					},
 				],
 			},
+			transformIgnorePatterns: ['[\\\\/]node_modules[\\\\/](?!use-stick-to-bottom[\\\\/])'],
 			moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx', 'json'],
 			moduleNameMapper: {
 				'^react$': '<rootDir>/node_modules/react',

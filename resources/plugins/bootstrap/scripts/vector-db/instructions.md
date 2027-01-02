@@ -16,7 +16,7 @@ Kucedr posts one message on `process.parentPort`:
 }
 ```
 
-- `upload`: creates the serverless index (AWS us-east-1, cosine) if missing, checks its dimension, metric and location, then upserts records in batches of 64 into the `generation` namespace.
+- `upload`: creates the serverless index (AWS us-east-1, cosine) if missing, checks its dimension, metric and location, then upserts records into the `generation` namespace in batches of at most 64, fewer for large vectors so that a request stays under Pinecone's 2 MB.
 - `discard`: deletes the `generation` namespace.
 - `purge`: deletes `generation`, or every `kucedr-*` namespace when it is omitted. The index itself is never deleted.
 

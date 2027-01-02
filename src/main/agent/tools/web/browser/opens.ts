@@ -1,8 +1,7 @@
 import type { BrowserRoute } from '../../../../../shared/browser';
 import { thirdParty } from '../../../../shield/third_party';
+import { GESTURE_MS } from './limits';
 import { oauth } from './oauth';
-
-const GESTURE_MS = 5000;
 
 export function opens(
 	input: {

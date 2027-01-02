@@ -16,9 +16,25 @@ export type JournalEvent = {
 
 export function transcript(entries: readonly JournalEvent[]): CodingSessionBlock[] {
 	let blocks: CodingSessionBlock[] = [];
+	const places = new Map<string, number>();
+	const place = (block: CodingSessionBlock): void => {
+		places.set(block.id, blocks.length);
+		blocks.push(block);
+	};
+	const replace = <T extends CodingSessionBlock['type']>(
+		type: T,
+		id: string,
+		change: (block: Extract<CodingSessionBlock, { type: T }>) => CodingSessionBlock
+	): void => {
+		const at = places.get(id);
+		const block = at === undefined ? undefined : blocks[at];
+		if (block?.type === type) blocks[at!] = change(block as Extract<CodingSessionBlock, { type: T }>);
+	};
 	for (const { event, timestamp } of entries) {
 		if (event.type === 'seed') {
 			blocks = [...event.blocks];
+			places.clear();
+			blocks.forEach((block, index) => places.set(block.id, index));
 			continue;
 		}
 		if (event.type === 'prompt') {
@@ -47,7 +63,7 @@ export function transcript(entries: readonly JournalEvent[]): CodingSessionBlock
 					timestamp,
 				});
 		} else if (event.type === 'tool-start') {
-			blocks.push({
+			place({
 				id: event.runId + ':' + event.toolCallId,
 				type: 'tool',
 				toolName: event.toolName,
@@ -55,13 +71,9 @@ export function transcript(entries: readonly JournalEvent[]): CodingSessionBlock
 				timestamp,
 			});
 		} else if (event.type === 'tool-end') {
-			blocks = blocks.map((b) =>
-				b.type === 'tool' && b.id === event.runId + ':' + event.toolCallId
-					? { ...b, status: event.isError ? 'failed' : 'succeeded' }
-					: b
-			);
+			replace('tool', event.runId + ':' + event.toolCallId, (b) => ({ ...b, status: event.isError ? 'failed' : 'succeeded' }));
 		} else if (event.type === 'command-start') {
-			blocks.push({
+			place({
 				id: event.runId + ':command:' + (event.commandId ?? 'shell'),
 				type: 'command',
 				command: event.command,
@@ -71,24 +83,16 @@ export function transcript(entries: readonly JournalEvent[]): CodingSessionBlock
 				timestamp,
 			});
 		} else if (event.type === 'command-output') {
-			blocks = blocks.map((b) =>
-				b.type === 'command' && b.id === event.runId + ':command:' + (event.commandId ?? 'shell')
-					? { ...b, output: b.output + event.delta }
-					: b
-			);
+			replace('command', event.runId + ':command:' + (event.commandId ?? 'shell'), (b) => ({ ...b, output: b.output + event.delta }));
 		} else if (event.type === 'command-end') {
-			blocks = blocks.map((b) =>
-				b.type === 'command' && b.id === event.runId + ':command:' + (event.commandId ?? 'shell')
-					? {
-							...b,
-							exitCode: event.exitCode,
-							truncated: event.truncated,
-							status: event.cancelled ? 'cancelled' : event.exitCode === 0 ? 'succeeded' : 'failed',
-						}
-					: b
-			);
+			replace('command', event.runId + ':command:' + (event.commandId ?? 'shell'), (b) => ({
+				...b,
+				exitCode: event.exitCode,
+				truncated: event.truncated,
+				status: event.cancelled ? 'cancelled' : event.exitCode === 0 ? 'succeeded' : 'failed',
+			}));
 		} else if (event.type === 'interaction') {
-			blocks.push({
+			place({
 				id: event.requestId,
 				type: 'interaction',
 				toolName: event.toolName,
@@ -97,11 +101,7 @@ export function transcript(entries: readonly JournalEvent[]): CodingSessionBlock
 				timestamp,
 			});
 		} else if (event.type === 'interaction-resolved') {
-			blocks = blocks.map((b) =>
-				b.type === 'interaction' && b.id === event.requestId
-					? { ...b, status: event.approved ? 'approved' : 'denied' }
-					: b
-			);
+			replace('interaction', event.requestId, (b) => ({ ...b, status: event.approved ? 'approved' : 'denied' }));
 		}
 	}
 	return blocks.map((b) =>

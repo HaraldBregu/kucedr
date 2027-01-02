@@ -18,6 +18,7 @@ const OUTBOUND = new RegExp(
 	[
 		String.raw`(?<!\w)fetch\((?!pathToFileURL\()`,
 		String.raw`publicRequest\(`,
+		String.raw`\b(?:openai|anthropic)Client\(`,
 		String.raw`privacyWebSocket\(`,
 		String.raw`\bnet\.request\(`,
 		String.raw`new (?:WebSocket|EventSource|XMLHttpRequest)\(`,
@@ -31,16 +32,23 @@ const OUTBOUND = new RegExp(
 );
 const TRANSPORT = 'src/main/privacy/transport.ts';
 const INBOUND = 'src/main/tasks/tasks_hook_serve.ts';
+// Also listens, for the commands of the sandbox, and passes on what they ask of a site the user allowed.
+const PROXY = 'src/main/agent/sandbox/proxy.ts';
+// Its fetch serves only the app's own local-resource scheme to the PDF window.
+const LOCAL = 'src/main/export.ts';
 const LISTED: Record<string, string> = {
 	'src/main/models/adapters/': 'chat',
 	'src/main/agent/runner/run_is_transient_model_error.ts': 'chat',
-	// The fetch the model SDK clients are built with; it has no destination of its own.
+	// The model SDK clients and the fetch they are built with; they have no destination of their own.
 	'src/main/shared/sdk_fetch.ts': 'chat',
+	'src/main/shared/anthropic_client.ts': 'chat',
+	'src/main/shared/openai_client.ts': 'chat',
 	'src/main/models/live.ts': 'modelLists',
 	'src/main/models/loaded.ts': 'modelLists',
 	'src/main/ipc/provider.ts': 'modelLists',
 	'src/main/providers/login.ts': 'modelLists',
 	'src/main/agent/tools/model/': 'extensions',
+	[PROXY]: 'extensions',
 	'src/main/case/timestamp.ts': 'caseServices',
 	'src/main/agent/tools/web/browser/': 'browsing',
 	'src/main/agent/tools/web/use_web_browser.ts': 'browsing',
@@ -63,10 +71,8 @@ const LISTED: Record<string, string> = {
 	'src/main/privacy/websocket.ts': 'media',
 	'src/main/search/': 'search',
 	'src/main/coding/': 'coding',
-	// The extension Pi loads in a bot's terminal; it posts only to the app's own loopback hook.
-	'src/main/terminal/pi.ts': 'coding',
-	// The plugin OpenCode loads in a bot's terminal; it posts only to the app's own loopback hook too.
-	'src/main/terminal/opencode.ts': 'coding',
+	// What the extensions of a bot's terminal start with; it posts only to the app's own loopback hook.
+	'src/main/terminal/extension.ts': 'coding',
 };
 
 const read = (file: string): string => readFileSync(path.join(ROOT, file), 'utf8');
@@ -75,10 +81,17 @@ test('every file that makes an outbound call maps to a row of the Privacy destin
 	const files = ['src/main', 'src/preload', 'src/shared', 'src/renderer'].flatMap((directory) =>
 		readdirSync(path.join(ROOT, directory), { recursive: true, encoding: 'utf8' })
 			.map((file) => `${directory}/${file.split(path.sep).join('/')}`)
-			.filter((file) => /\.tsx?$/.test(file) && file !== TRANSPORT && file !== INBOUND && OUTBOUND.test(read(file)))
+			.filter((file) => /\.tsx?$/.test(file) && file !== TRANSPORT && file !== INBOUND && file !== LOCAL && OUTBOUND.test(read(file)))
 	);
 	expect(files.length).toBeGreaterThan(0);
 	expect(files.filter((file) => !Object.keys(LISTED).some((prefix) => file.startsWith(prefix)))).toEqual([]);
+});
+
+test('the PDF export serves only local files and cancels every network request', () => {
+	const source = read(LOCAL);
+	expect(source.match(/fetch\(/g)).toHaveLength(1);
+	expect(source).toContain('session.protocol.handle(LOCAL_RESOURCE_SCHEME, ({ url }) => net.fetch(url))');
+	expect(source).toContain("cancel: url !== PAGE_URL && !url.startsWith('data:') && !url.startsWith(`${LOCAL_RESOURCE_SCHEME}:`)");
 });
 
 test('every mapped row is on the page and has its text in both languages', () => {
@@ -92,8 +105,8 @@ test('every mapped row is on the page and has its text in both languages', () =>
 	expect(missing).toEqual([]);
 });
 
-test('the only listener binds to the loopback address and never to every interface', () => {
-	const source = read(INBOUND);
+test.each([INBOUND, PROXY])('the listener of %s binds to the loopback address and never to every interface', (file) => {
+	const source = read(file);
 	expect(source).toContain("listen(0, '127.0.0.1'");
 	expect(source).not.toMatch(/0\.0\.0\.0|'::'/);
 });

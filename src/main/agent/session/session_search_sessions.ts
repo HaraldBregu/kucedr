@@ -1,6 +1,7 @@
 import { readdir, readFile, stat } from 'node:fs/promises';
 import type { AgentSessionSearchResult } from '../../../shared/agent_types';
 import { DEFAULT_WORKSPACE } from '../../../shared/workspaces_types';
+import { channelSessions } from '../../channels/sessions';
 import { unseal } from '../../vault/unseal';
 import { infoFile } from './session_info_file';
 import { isUuid } from './session_is_uuid';
@@ -16,10 +17,11 @@ export async function searchSessions(
 	const needle = query.trim().toLowerCase();
 	if (!needle) return [];
 	const entries = await readdir(root, { withFileTypes: true }).catch(() => []);
+	const channels = channelSessions();
 	// ponytail: reads and parses every chat on each query (about 30 ms for 88 chats / 11 MB); index with the knowledge store's SQLite once a query passes about 300 ms
 	const results = await Promise.all(
 		entries
-			.filter((entry) => entry.isDirectory() && isUuid(entry.name))
+			.filter((entry) => entry.isDirectory() && isUuid(entry.name) && !channels.has(entry.name))
 			.map(async (entry): Promise<AgentSessionSearchResult | undefined> => {
 				try {
 					const file = messagesFile(root, entry.name);

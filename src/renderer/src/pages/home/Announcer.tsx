@@ -19,7 +19,7 @@ export function Announcer({
 	const tool = reply?.tools.findLast(isToolRunning);
 	let text = '';
 	if (loading) {
-		if (tool) text = toolPartLabel(tool);
+		if (tool) text = toolPartLabel(tool, t);
 		else if (reply?.state === 'awaiting_input') text = t('chat.announce.awaiting', 'Waiting for your answer');
 		else text = t('chat.announce.responding', 'Kucedr is responding');
 	} else if (ran && reply?.state === 'error') {

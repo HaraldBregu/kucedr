@@ -4,6 +4,7 @@ import {
 	Outlet,
 	UNSAFE_LocationContext,
 	createHashRouter,
+	matchPath,
 	useLocation,
 	useNavigate,
 	useNavigationType,
@@ -30,11 +31,16 @@ import {
 } from './contexts/chat-session';
 import { cn } from './lib/utils';
 import HomePage from './pages/home/Page';
+import { useShells } from './pages/home/terminal/context';
+import { TASK_ROUTE } from './pages/tasks/path';
 import StartPage from './pages/start/StartPage';
 import { StartupGate } from './auth/Gate';
 import { OpenRoute } from './OpenRoute';
 import { active } from './spaces/active';
 import { SpacesGate } from './spaces/Gate';
+import { openChat } from './chat/open';
+import { isChatPath } from './chat/path';
+import { useChatRoute } from './chat/route';
 import { APP_EVENTS } from '@/lib/events';
 import { IS_MAC } from '@/lib/platform';
 
@@ -47,6 +53,7 @@ const BrowserBookmarksPage = lazy(() => import('./pages/settings/pages/browser/b
 const BrowserHistoryPage = lazy(() => import('./pages/settings/pages/browser/history/Page'));
 const PrivacyPage = lazy(() => import('./pages/settings/pages/privacy/Page'));
 const UsagePage = lazy(() => import('./pages/settings/pages/usage/Page'));
+const BoardPage = lazy(() => import('./pages/settings/pages/board/Page'));
 const AccountPage = lazy(() => import('./pages/settings/pages/account/Page'));
 const CloudPage = lazy(() => import('./pages/settings/pages/cloud/Page'));
 const TasksPage = lazy(() => import('./pages/settings/pages/tasks/Page'));
@@ -71,7 +78,6 @@ const SkippedPage = lazy(() => import('./pages/settings/pages/knowledge/skipped/
 const PermissionsPage = lazy(() => import('./pages/settings/pages/permissions/Page'));
 const CodingSettingsPage = lazy(() => import('./pages/settings/pages/coding/Page'));
 const CodingDetailPage = lazy(() => import('./pages/settings/pages/coding/Detail'));
-const ComputerSettingsPage = lazy(() => import('./pages/settings/pages/computer/Page'));
 const MessagingSettingsPage = lazy(() => import('./pages/settings/pages/messaging/Page'));
 const ChannelsSettingsPage = lazy(() => import('./pages/settings/pages/channels/Page'));
 const AssistantPage = lazy(() => import('./pages/settings/pages/assistant/Page'));
@@ -173,6 +179,8 @@ function SettingsRouteWrapper({ children }: { readonly children: ReactNode }): R
 	);
 }
 
+let startChecked = false;
+
 function RootRouteComponent(): React.JSX.Element {
 	const location = useLocation();
 	const navigationType = useNavigationType();
@@ -182,7 +190,7 @@ function RootRouteComponent(): React.JSX.Element {
 	const [chatSessionTitleSessionId, setChatSessionTitleSessionId] = useState<string>();
 	const [commandMenuOpen, setCommandMenuOpen] = useState(false);
 
-	const isHome = location.pathname === '/home';
+	const isHome = isChatPath(location.pathname);
 	const isWorkspace = location.pathname === '/workspace';
 	const isSettings = location.pathname.startsWith('/settings');
 	const hasSidebar =
@@ -190,6 +198,8 @@ function RootRouteComponent(): React.JSX.Element {
 		isWorkspace ||
 		isSettings ||
 		location.pathname === '/library' ||
+		location.pathname.startsWith('/tasks') ||
+		location.pathname.startsWith('/channels') ||
 		location.pathname === '/code' ||
 		location.pathname.startsWith('/code/');
 	const [background, setBackground] = useState(location);
@@ -202,7 +212,52 @@ function RootRouteComponent(): React.JSX.Element {
 		setChatSessionTitleSessionId(undefined);
 		persistChatSessionId(sessionId);
 	}, []);
-	const visibleSessionId = isHome ? chatSessionId : null;
+	useChatRoute(page, chatSessionId, (sessionId) => {
+		setChatSessionId(sessionId);
+		if (chatSessionTitleSessionId === sessionId) return;
+		setChatSessionTitle(undefined);
+		setChatSessionTitleSessionId(undefined);
+	});
+	useEffect(() => {
+		openChat.id = chatSessionId;
+		persistChatSessionId(chatSessionId);
+	}, [chatSessionId]);
+	useEffect(() => {
+		if (startChecked) return;
+		startChecked = true;
+		const open = readPersistedChatSessionId();
+		void window.agent
+			.getSessionSnapshot(open)
+			.then(({ channel }) => {
+				if (channel && readPersistedChatSessionId() === open) selectSession(crypto.randomUUID());
+			})
+			.catch(() => undefined);
+	}, [selectSession]);
+	useEffect(() => {
+		// A web link clicked in the app opens in its browser: beside the chat, task, channel or files page, or on the chat page
+		// from the library. Settings and the start pages leave it to the system browser.
+		if (!hasSidebar || isSettings) return;
+		const open = (event: Event): void => {
+			const url = (event as CustomEvent<string>).detail;
+			event.preventDefault();
+			if (location.pathname === '/library') navigate('/home');
+			window.dispatchEvent(new CustomEvent(APP_EVENTS.showBrowser, { detail: url, cancelable: true }));
+		};
+		window.addEventListener(APP_EVENTS.openLink, open);
+		return () => window.removeEventListener(APP_EVENTS.openLink, open);
+	}, [hasSidebar, isSettings, location.pathname, navigate]);
+	const { open: terminalOpen } = useShells();
+	const [channelChat, setChannelChat] = useState<string | null>(null);
+	useEffect(() => {
+		const view = (event: Event): void => setChannelChat((event as CustomEvent<string | null>).detail);
+		window.addEventListener(APP_EVENTS.channelChat, view);
+		return () => window.removeEventListener(APP_EVENTS.channelChat, view);
+	}, []);
+	// A task's page shows the run open in it, else the task itself, which stands for its runs that have no chat.
+	const task = matchPath(TASK_ROUTE, location.pathname)?.params;
+	const taskSettings = matchPath('/settings/tasks/:taskId/detail', location.pathname)?.params;
+	const pageSessionId = isHome ? (terminalOpen ? undefined : chatSessionId) : (task?.sessionId ?? task?.taskId);
+	const visibleSessionId = (isSettings ? taskSettings?.taskId : (channelChat ?? pageSessionId)) ?? null;
 	useEffect(() => {
 		void window.agent.viewSession(visibleSessionId).catch(() => undefined);
 	}, [visibleSessionId]);
@@ -210,11 +265,10 @@ function RootRouteComponent(): React.JSX.Element {
 		() =>
 			window.agent.onOpenSession(({ sessionId, workspaceId }) => {
 				if (workspaceId !== active.id) return;
-				selectSession(sessionId);
-				navigate('/home');
+				navigate('/home', { state: { chat: sessionId } });
 				window.dispatchEvent(new Event(APP_EVENTS.showChat));
 			}),
-		[navigate, selectSession]
+		[navigate]
 	);
 	return (
 		<CommandMenuProvider value={{ open: () => setCommandMenuOpen(true) }}>
@@ -245,11 +299,11 @@ function RootRouteComponent(): React.JSX.Element {
 								<>
 									<UNSAFE_LocationContext.Provider value={{ location: page, navigationType }}>
 										{page.pathname === '/workspace' ? (
-											<RouteWrapper fallback={<WorkspacePageLoadingSkeleton />}>
+											<RouteWrapper key="workspace" fallback={<WorkspacePageLoadingSkeleton />}>
 												<WorkspacePage />
 											</RouteWrapper>
 										) : (
-											<RouteWrapper fallback={<HomePageLoadingSkeleton />}>
+											<RouteWrapper key="home" fallback={<HomePageLoadingSkeleton />}>
 												<HomePage />
 											</RouteWrapper>
 										)}
@@ -262,11 +316,7 @@ function RootRouteComponent(): React.JSX.Element {
 								</PageTransition>
 							)}
 						</div>
-						<CommandMenu
-							key={location.pathname}
-							open={commandMenuOpen}
-							onOpenChange={setCommandMenuOpen}
-						/>
+						<CommandMenu open={commandMenuOpen} onOpenChange={setCommandMenuOpen} />
 					</div>
 				</ChatSessionContext.Provider>
 			</ChatModeContext.Provider>
@@ -313,7 +363,15 @@ const routes: RouteObject[] = [
 				element: <Navigate to="/home" replace />,
 			},
 			{
+				path: 'activity',
+				element: <Navigate to="/home" replace />,
+			},
+			{
 				path: 'home',
+				element: null,
+			},
+			{
+				path: 'bots/:botId/:sessionId',
 				element: null,
 			},
 			{
@@ -322,6 +380,14 @@ const routes: RouteObject[] = [
 			},
 			{
 				path: 'library',
+				element: null,
+			},
+			{
+				path: TASK_ROUTE,
+				element: null,
+			},
+			{
+				path: 'channels/:channelId',
 				element: null,
 			},
 			{
@@ -397,6 +463,14 @@ const routes: RouteObject[] = [
 						element: (
 							<SettingsRouteWrapper>
 								<UsagePage />
+							</SettingsRouteWrapper>
+						),
+					},
+					{
+						path: 'board',
+						element: (
+							<SettingsRouteWrapper>
+								<BoardPage />
 							</SettingsRouteWrapper>
 						),
 					},
@@ -680,14 +754,6 @@ const routes: RouteObject[] = [
 						element: <Navigate to="/settings/agent/permissions" replace />,
 					},
 					{
-						path: 'computer',
-						element: (
-							<SettingsRouteWrapper>
-								<ComputerSettingsPage />
-							</SettingsRouteWrapper>
-						),
-					},
-					{
 						path: 'messaging',
 						element: (
 							<SettingsRouteWrapper>
@@ -967,3 +1033,10 @@ const routes: RouteObject[] = [
 ];
 
 export const router = createHashRouter(routes);
+
+let pathname = router.state.location.pathname;
+router.subscribe(({ location }) => {
+	if (location.pathname === pathname) return;
+	if (pathname.startsWith('/settings')) (document.activeElement as HTMLElement | null)?.blur();
+	pathname = location.pathname;
+});

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
-import { MessageCircleQuestion } from 'lucide-react';
+import { MessageCircleQuestion } from '@kucedr/icons';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -47,9 +47,11 @@ export function UserInputCard({
 	const [submitting, setSubmitting] = useState(false);
 	const [error, setError] = useState('');
 	const resolvedRef = useRef<HTMLDivElement>(null);
+	const answeredRef = useRef(false);
 	const legendRef = useRef<HTMLParagraphElement>(null);
 	useEffect(() => {
-		if (result) resolvedRef.current?.focus();
+		if (result && answeredRef.current) resolvedRef.current?.focus({ preventScroll: true });
+		if (result) answeredRef.current = false;
 	}, [result]);
 	useEffect(() => {
 		if (step > 0) legendRef.current?.focus();
@@ -62,7 +64,7 @@ export function UserInputCard({
 				<CardHeader className="px-4">
 					<div ref={resolvedRef} tabIndex={-1} className="outline-none">
 						<CardTitle className="text-sm">
-							{result.status === 'resolved' ? 'Your choices' : 'Questions interrupted'}
+							{result.status === 'resolved' ? t('chat.questions.choices', 'Your choices') : t('chat.questions.interrupted', 'Questions interrupted')}
 						</CardTitle>
 					</div>
 				</CardHeader>
@@ -73,7 +75,7 @@ export function UserInputCard({
 						<div key={question.id}>
 							<span className="block font-medium">{question.question}</span>
 							<span className="text-muted-foreground">
-								{answer?.answer ?? 'Interrupted before an answer was submitted.'}
+								{answer?.answer ?? t('chat.questions.unanswered', 'Interrupted before an answer was submitted.')}
 							</span>
 						</div>
 						);
@@ -96,13 +98,15 @@ export function UserInputCard({
 	};
 
 	const sendAnswers = async (answers: AgentUserInputAnswer[]): Promise<void> => {
+		answeredRef.current = true;
 		setSubmitting(true);
 		setError('');
 		try {
 			const accepted = await window.agent.respondUserInput(pending, answers);
-			if (!accepted) setError('These questions are no longer active. Stop and retry.');
+			answeredRef.current &&= accepted;
+			if (!accepted) setError(t('chat.questions.expired', 'These questions are no longer active. Stop and retry.'));
 		} catch (cause) {
-			setError(cause instanceof Error ? cause.message : 'Could not submit these answers.');
+			setError(cause instanceof Error ? cause.message : t('chat.questions.failed', 'Could not submit these answers.'));
 		} finally {
 			setSubmitting(false);
 		}
@@ -111,7 +115,7 @@ export function UserInputCard({
 	const submit = async (event: FormEvent): Promise<void> => {
 		event.preventDefault();
 		if (!answerFor(question.id)) {
-			setError('Choose an answer, or complete the Other field.');
+			setError(t('chat.questions.choose', 'Choose an answer, or complete the Other field.'));
 			return;
 		}
 		if (!last) {
@@ -163,14 +167,14 @@ export function UserInputCard({
 	};
 
 	return (
-		<Card size="sm" className="max-w-2xl" role="group" aria-label="Needs your input">
+		<Card size="sm" className="max-w-2xl" role="group" aria-label={t('chat.questions.title', 'Needs your input')}>
 			<CardContent className="space-y-2">
 				<div className="flex items-center gap-1.5 text-xs text-muted-foreground">
 					<MessageCircleQuestion className="size-3.5" />
-					Needs your input
+					{t('chat.questions.title', 'Needs your input')}
 					{many ? (
 						<span className="ml-auto">
-							{step + 1} of {questions.length}
+							{t('chat.questions.position', { step: step + 1, total: questions.length, defaultValue: '{{step}} of {{total}}' })}
 						</span>
 					) : null}
 				</div>
@@ -202,11 +206,11 @@ export function UserInputCard({
 							setSelected((current) => ({ ...current, [question.id]: '__other__' }));
 						}}
 					>
-						Other
+						{t('command.categories.other', 'Other')}
 					</Button>
 					{step > 0 ? (
 						<Button type="button" variant="ghost" size="sm" disabled={submitting} onClick={() => goTo(step - 1)}>
-							Back
+							{t('start.back', 'Back')}
 						</Button>
 					) : null}
 				</div>
@@ -215,7 +219,7 @@ export function UserInputCard({
 						<Input
 							type="text"
 							autoFocus
-							aria-label={`${question.header} other answer`}
+							aria-label={t('chat.questions.otherAnswer', { question: question.header, defaultValue: '{{question}} other answer' })}
 							value={other[question.id] ?? ''}
 							disabled={submitting}
 							onChange={(event) =>
@@ -223,7 +227,7 @@ export function UserInputCard({
 							}
 						/>
 						<Button type="submit" size="sm" disabled={submitting}>
-							{submitting ? 'Submitting…' : last ? 'Continue' : 'Next'}
+							{submitting ? t('chat.questions.submitting', 'Submitting…') : last ? t('start.continue', 'Continue') : t('chat.questions.next', 'Next')}
 						</Button>
 					</form>
 				) : null}

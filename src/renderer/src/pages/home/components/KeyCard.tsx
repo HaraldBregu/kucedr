@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactElement } from 'react';
-import { KeyRound, LoaderCircle } from 'lucide-react';
+import { KeyRound, LoaderCircle } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import type { PublicProvider } from '@shared/provider_types';
 import { Button } from '@/components/ui/button';

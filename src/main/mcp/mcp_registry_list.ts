@@ -6,10 +6,14 @@ import { pluginServerDisabled } from './mcp_plugin_disabled';
 import { installedLocalServer } from './mcp_local_installed';
 import { getInstalledMcpServers } from './mcp_store_state';
 import { envNames } from './mcp_env_names';
+import { disabledPluginServer } from './mcp_disabled_plugin_server';
+import { mcpServerState } from './mcp_server_state';
+import { phrase } from '../phrase';
 
 export function listMcpRegistry(): McpRegistry {
 	const local = listLocalMcpServers(mcpServerRoots());
 	const installed = getInstalledMcpServers();
+	const fromDisabledPlugin = disabledPluginServer();
 	const configured = new Map<string, McpServerInfo>();
 	for (const [id, data] of Object.entries(listConfiguredMcpServers())) {
 		configured.set(id, { id, source: 'configured', data });
@@ -19,14 +23,20 @@ export function listMcpRegistry(): McpRegistry {
 		if (collision) {
 			configured.set(server.id, {
 				...collision,
-				diagnostic: `Local server at ${server.path ?? server.id} is ignored because a configured server uses the same ID.`,
+				diagnostic: phrase('mcpIgnored', { path: server.path ?? server.id }),
 			});
 			continue;
 		}
 		configured.set(server.id, installedLocalServer(pluginServerDisabled(server), installed));
 	}
 	return {
-		servers: [...configured.values()].map(envNames).sort((a, b) => a.id.localeCompare(b.id)),
+		servers: [...configured.values()]
+			.map((server) => {
+				const { tools, error } = mcpServerState(server.id);
+				const off = fromDisabledPlugin({ id: server.id, ...server.data }) ? phrase('mcpPluginOff') : error;
+				return { ...envNames(server), toolCount: tools, diagnostic: server.diagnostic ?? off };
+			})
+			.sort((a, b) => a.id.localeCompare(b.id)),
 		diagnostics: local.diagnostics,
 	};
 }

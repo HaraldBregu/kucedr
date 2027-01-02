@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { CodingAuthEvent } from '@shared/coding_types';
 import { Button } from '@/components/ui/button';
@@ -32,6 +32,7 @@ export function CodingPrompt({
 }): React.JSX.Element {
 	const { t } = useTranslation();
 	const [answer, setAnswer] = useState('');
+	useEffect(() => setAnswer(''), [step]);
 	const submit = (): void => {
 		onAnswer(answer.trim());
 		setAnswer('');

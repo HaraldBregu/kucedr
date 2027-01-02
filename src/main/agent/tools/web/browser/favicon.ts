@@ -3,7 +3,7 @@ import type { Session } from 'electron';
 const MAX_BYTES = 200_000;
 const IMAGE_TYPE = /^image\/[a-z0-9.+-]+$/i;
 
-export async function favicon(browsing: Session, icon: string): Promise<string | undefined> {
+export async function favicon(browsing: Session, icon: string, origin: string): Promise<string | undefined> {
 	if (/^data:/i.test(icon)) {
 		if (
 			Buffer.byteLength(icon) <= (MAX_BYTES * 4) / 3 &&
@@ -12,7 +12,12 @@ export async function favicon(browsing: Session, icon: string): Promise<string |
 			return icon;
 		return undefined;
 	}
-	const response = await browsing.fetch(icon, { signal: AbortSignal.timeout(5_000) });
+	const response = await browsing.fetch(icon, {
+		headers: { origin },
+		credentials: 'same-origin',
+		mode: 'no-cors',
+		signal: AbortSignal.timeout(5_000),
+	});
 	const body = response.body;
 	if (!body) return undefined;
 	const contentType = response.headers.get('content-type')?.split(';')[0].trim();

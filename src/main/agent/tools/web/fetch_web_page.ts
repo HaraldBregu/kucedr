@@ -25,12 +25,13 @@ const ENTITIES = new Map([
 ]);
 
 // ponytail: regex-based HTML-to-text; add a readability lib if extraction quality matters
-function htmlToText(html: string): string {
+function htmlToText(html: string, xml: boolean): string {
 	return stripHidden(
 		html
 			.replace(/<script[\s\S]*?(?:<\/script>|$)/gi, '')
 			.replace(/<style[\s\S]*?(?:<\/style>|$)/gi, '')
-			.replace(/<!--[\s\S]*?(?:-->|$)/g, '')
+			.replace(/<!--[\s\S]*?(?:-->|$)/g, ''),
+		xml
 	)
 		.replace(/<(br|\/p|\/div|\/h[1-6]|\/li|\/tr)[^>]*(?:>|$)/gi, '\n')
 		.replace(/<[^>]+(?:>|$)/g, '')
@@ -114,7 +115,7 @@ export const fetchWebPageTool = tool({
 
 		let text = body;
 		if (/html/i.test(contentType)) {
-			text = htmlToText(body);
+			text = htmlToText(body, /xhtml/i.test(contentType));
 		} else if (contentType.includes('application/json')) {
 			try {
 				text = JSON.stringify(JSON.parse(body), null, 2);

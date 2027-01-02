@@ -4,21 +4,29 @@ import { readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
-import Anthropic from '@anthropic-ai/sdk';
+import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import {
 	deleteSession,
 	query,
+	type McpServerConfig,
 	type ModelUsage,
 	type Query,
 	type SDKResultMessage,
 	type SDKUserMessage,
 } from '@anthropic-ai/claude-agent-sdk';
 import type { CodingFile, CodingModel, CodingUsage } from '../../../shared/coding_types';
-import type { AgentModule, HostIO, SdkAdapter } from '../host/protocol';
-import { sdkFetch } from '../../shared/sdk_fetch';
+import { TOOLS_SERVER } from '../../../shared/hook';
+import type { AgentModule, HostIO, HostRun, HostTools, SdkAdapter } from '../host/protocol';
+import { callTool } from '../host/tools';
+import { anthropicClient } from '../../shared/anthropic_client';
+import { claudeDenies } from '../../shared/claude_denies';
 import { mountSkills } from '../skills/mount';
 import { installed } from './installed';
+import { EXCLUDED, excluded } from './excluded';
 import { hidden } from './hidden';
+import { shown } from './shown';
+import { phrase } from '../../phrase';
 
 // Skill loads the instructions of one of Kucedr's skills; what a skill then runs asks like any command.
 const READ_ONLY = ['Read', 'Grep', 'Glob', 'Skill'];
@@ -44,9 +52,6 @@ const EDITS = ['Edit', 'Write', 'MultiEdit', 'NotebookEdit'];
 
 const executable = (): string => installed('claude');
 
-const ACCOUNT = 'Claude account';
-const API_KEY = 'Anthropic API key';
-
 const config = (home: string): string => path.join(home, 'config');
 
 // Claude's settings and sign-in stay under Kucedr's data. Without an API key Claude uses the account
@@ -68,7 +73,7 @@ const signedIn = async (home: string): Promise<boolean> =>
 	);
 
 // Asks the CLI a question as a run starts it; no model is called.
-const inquire = async <T>(home: string, apiKey: string | undefined, question: (conversation: Query) => Promise<T>): Promise<T> => {
+const inquire = async <T>(home: string, env: NodeJS.ProcessEnv, question: (conversation: Query) => Promise<T>): Promise<T> => {
 	const abortController = new AbortController();
 	const conversation = query({
 		// No message is sent: the stream only keeps the CLI open for the question.
@@ -84,7 +89,7 @@ const inquire = async <T>(home: string, apiKey: string | undefined, question: (c
 			cwd: home,
 			abortController,
 			pathToClaudeCodeExecutable: executable(),
-			env: environment(home, apiKey),
+			env,
 			settingSources: [],
 			skills: [],
 			tools: TOOLS,
@@ -97,17 +102,18 @@ const inquire = async <T>(home: string, apiKey: string | undefined, question: (c
 	}
 };
 
-// Every Claude model the API key can use, or the ones the signed-in Claude account's plan offers.
-const catalog: AgentModule['catalog'] = async (home, apiKey) => {
+// Every Claude model the API key can use, or the ones the signed-in Claude account's plan offers; in a terminal, the ones the user's
+// own Claude Code offers, with their own sign-in.
+const catalog: AgentModule['catalog'] = async (home, apiKey, terminal) => {
 	const models: CodingModel[] = [];
-	if (apiKey) {
-		for await (const model of new Anthropic({ apiKey, fetch: sdkFetch }).models.list())
+	if (apiKey && !terminal) {
+		for await (const model of anthropicClient({ apiKey }).models.list())
 			models.push({ id: model.id, name: model.display_name, reasoning: true, contextWindow: model.max_input_tokens ?? 0 });
 		return { account: 'api_key', models };
 	}
-	if (!(await signedIn(home))) return { models };
+	if (!terminal && !(await signedIn(home))) return { models };
 	// Ultracode needs a model with the xhigh effort, as Claude Code's docs say.
-	for (const model of await inquire(home, undefined, (conversation) => conversation.supportedModels()))
+	for (const model of await inquire(home, terminal ? process.env : environment(home), (conversation) => conversation.supportedModels()))
 		models.push({
 			id: model.value,
 			name: model.displayName,
@@ -116,7 +122,7 @@ const catalog: AgentModule['catalog'] = async (home, apiKey) => {
 			...(model.supportedEffortLevels ? { thinkingLevels: model.supportedEffortLevels } : {}),
 			...(model.supportedEffortLevels?.includes('xhigh') ? { ultra: true } : {}),
 		});
-	return { account: 'oauth', models };
+	return terminal ? { models } : { account: 'oauth', models };
 };
 
 const ask = async (io: HostIO, question: string, options?: string[]): Promise<string> => {
@@ -127,7 +133,7 @@ const ask = async (io: HostIO, question: string, options?: string[]): Promise<st
 		questions: [{ id: 'answer', question, ...(options ? { options } : { secret: true, provider: 'anthropic' }) }],
 	});
 	const answer = response.answers?.answer;
-	if (!response.approved || !answer) throw new Error('Sign-in cancelled.');
+	if (!response.approved || !answer) throw new Error(phrase('agentSignInCancelled'));
 	return answer;
 };
 
@@ -136,10 +142,11 @@ const ask = async (io: HostIO, question: string, options?: string[]): Promise<st
 // what it gets; Kucedr never sees it. The API key goes to Kucedr's credentials.
 // ponytail: no pasted code for a browser on another machine; add it when someone signs in over SSH.
 const login: AgentModule['login'] = async (home, _apiKey, io) => {
-	if ((await ask(io, 'Sign in to Claude with', [ACCOUNT, API_KEY])) === API_KEY)
-		return { configured: true, type: 'api_key', source: 'anthropic', apiKey: await ask(io, 'Paste your Anthropic API key.') };
+	const key = phrase('agentKeyOf', { name: 'Anthropic' });
+	if ((await ask(io, phrase('agentSignInWith', { name: 'Claude' }), [phrase('agentAccount', { name: 'Claude' }), key])) === key)
+		return { configured: true, type: 'api_key', source: 'anthropic', apiKey: await ask(io, phrase('agentPasteKey', { name: 'Anthropic' })) };
 	await cli(home, ['auth', 'login', '--claudeai'], io.signal).catch((error: { stderr?: string }) => {
-		throw new Error(error.stderr?.trim().split('\n').at(-1) || 'Claude sign-in failed.');
+		throw new Error(error.stderr?.trim().split('\n').at(-1) || phrase('agentSignInFailed', { name: 'Claude' }));
 	});
 	return { configured: true, type: 'oauth', source: 'claude.ai' };
 };
@@ -150,12 +157,12 @@ const logout: AgentModule['logout'] = async (home) => {
 
 // The project's CLAUDE.md files, from the folder up to the home folder, read as text: loading them
 // through Claude's project settings would also run the repo's hooks and honor its permission rules.
-const memory = async (cwd: string): Promise<string> => {
+const memory = async (run: HostRun): Promise<string> => {
 	const parts: string[] = [];
 	const home = homedir();
-	for (let folder = cwd; folder !== home && folder !== path.dirname(folder); folder = path.dirname(folder))
+	for (let folder = run.cwd; folder !== home && folder !== path.dirname(folder); folder = path.dirname(folder))
 		for (const file of [path.join(folder, 'CLAUDE.md'), path.join(folder, '.claude', 'CLAUDE.md')]) {
-			const text = (await readFile(file, 'utf8').catch(() => '')).trim();
+			const text = hidden(run, file) ? '' : (await readFile(file, 'utf8').catch(() => '')).trim();
 			if (text) parts.unshift(`Contents of ${file} (project instructions, checked into the codebase):\n\n${text}`);
 		}
 	return parts.join('\n\n');
@@ -192,6 +199,22 @@ const user = (text: string, files: readonly CodingFile[] = []): SDKUserMessage =
 	},
 	parent_tool_use_id: null,
 });
+
+// The app's own tools as a server in this process, which an older Claude Code takes too, as it would not one at an address. They
+// are in the prompt from the start, not behind a tool search.
+const offer = (tools: HostTools): Record<string, McpServerConfig> => {
+	const instance = new McpServer({ name: TOOLS_SERVER, version: '1.0.0' }, { capabilities: { tools: {} } });
+	instance.server.setRequestHandler(ListToolsRequestSchema, () => ({
+		tools: tools.list.map((tool) => ({ ...tool, _meta: { 'anthropic/alwaysLoad': true } })),
+	}));
+	instance.server.setRequestHandler(CallToolRequestSchema, async ({ params }, { signal }) =>
+		callTool(tools, params.name, params.arguments, signal).then(
+			(text) => ({ content: [{ type: 'text' as const, text }] }),
+			(error: Error) => ({ content: [{ type: 'text' as const, text: error.message }], isError: true })
+		)
+	);
+	return { [TOOLS_SERVER]: { type: 'sdk', name: TOOLS_SERVER, instance } };
+};
 
 // The session's running totals, every model Claude used counted in; the cost is its own estimate.
 const spent = ({ modelUsage, total_cost_usd: cost }: SDKResultMessage): CodingUsage => {
@@ -234,7 +257,7 @@ const runClaude: SdkAdapter = async (run, io) => {
 			await new Promise<void>((resolve) => (wake = resolve));
 		}
 	}
-	const append = [await memory(run.cwd), run.system].filter(Boolean).join('\n\n');
+	const append = [await memory(run), run.system].filter(Boolean).join('\n\n');
 	const skills = await mountSkills('claude', run.home, run.skills ?? []);
 	const tools = new Map<string, string>();
 	const paths = new Map<string, string>();
@@ -272,14 +295,22 @@ const runClaude: SdkAdapter = async (run, io) => {
 			// inline in a skill would run on load, before Kucedr could ask, so none does.
 			plugins: [{ type: 'local', path: path.dirname(skills) }],
 			skills: (run.skills ?? []).map((skill) => `${path.basename(path.dirname(skills))}:${skill.name}`),
-			settings: { disableSkillShellExecution: true, ...(run.ultra ? { ultracode: true } : {}) },
+			settings: {
+				disableSkillShellExecution: true,
+				cleanupPeriodDays: 3650,
+				...(run.ultra ? { ultracode: true } : {}),
+				permissions: { deny: claudeDenies(run.excluded ?? [], [...run.hidden, path.join(config(run.home), '.credentials.json')]) },
+			},
 			includePartialMessages: true,
 			permissionMode: run.plan ? 'plan' : 'default',
 			tools: run.readOnly ? READ_ONLY : run.ultra ? [...TOOLS, 'Workflow'] : TOOLS,
-			...(run.modelId ? { model: run.modelId } : {}),
+			...(run.modelId || run.defaultModel ? { model: run.modelId ?? 'default' } : {}),
 			effort: run.thinking === 'off' || run.thinking === 'minimal' ? 'low' : run.thinking,
 			...(run.sessionId ? { resume: run.sessionId } : {}),
+			...(run.tools ? { mcpServers: offer(run.tools) } : {}),
 			canUseTool: async (toolName, input) => {
+				if (toolName.startsWith(`mcp__${TOOLS_SERVER}__`)) return { behavior: 'allow', updatedInput: input };
+				if (excluded(run, input)) return { behavior: 'deny', message: EXCLUDED };
 				if (READ_ONLY.includes(toolName))
 					return hidden(run, input)
 						? { behavior: 'deny', message: 'Kucedr keeps keys and sign-ins there.' }
@@ -314,8 +345,8 @@ const runClaude: SdkAdapter = async (run, io) => {
 					};
 				}
 				if (run.readOnly) return { behavior: 'deny', message: 'This session is read only.' };
-				const command = input.command ?? input.file_path ?? input.path ?? toolName;
-				const approved = await io.approve(toolName, { command: typeof command === 'string' ? command : toolName });
+				if (run.plan && (toolName === 'Bash' || EDITS.includes(toolName))) return { behavior: 'deny', message: 'Plan mode is on: nothing is changed. Put it in your plan.' };
+				const approved = await io.approve(toolName, { command: shown(toolName, input) });
 				return approved ? { behavior: 'allow', updatedInput: input } : { behavior: 'deny', message: 'The user declined this.' };
 			},
 		},
@@ -411,10 +442,10 @@ const runClaude: SdkAdapter = async (run, io) => {
 		}
 	}
 	clearTimeout(grace);
-	if (io.signal.aborted || !result) throw new Error('Claude run cancelled.');
+	if (io.signal.aborted || !result) throw new Error(phrase('harnessCancelled', { name: 'Claude' }));
 	if (result.subtype === 'success' && !result.is_error) return result.result;
 	if (result.subtype === 'success') throw new Error(result.result);
-	throw new Error(result.errors?.join('\n') || `Claude stopped: ${result.subtype}.`);
+	throw new Error(result.errors?.join('\n') || phrase('agentStoppedWith', { name: 'Claude', reason: result.subtype }));
 };
 
 const removeSession: AgentModule['deleteSession'] = async (home, id) => {
@@ -424,7 +455,7 @@ const removeSession: AgentModule['deleteSession'] = async (home, id) => {
 
 // Claude's slash commands.
 const commands: AgentModule['commands'] = async (home, apiKey) =>
-	(await inquire(home, apiKey, (conversation) => conversation.supportedCommands()))
+	(await inquire(home, environment(home, apiKey), (conversation) => conversation.supportedCommands()))
 		.filter(({ name }) => !name.startsWith('_'))
 		.map(({ name, description, argumentHint }) => ({ name, description, ...(argumentHint ? { hint: argumentHint } : {}) }));
 

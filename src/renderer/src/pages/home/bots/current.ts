@@ -17,16 +17,20 @@ export function useStartedBot(sessionId: string): Bot | undefined {
 		let active = true;
 		setBot(undefined);
 		if (started?.sessionId !== sessionId) return;
-		void window.bots
-			.list()
-			.then((list) => {
-				if (active) setBot(list.find((item) => item.id === started.botId));
-			})
-			.catch(() => undefined);
+		const load = (): void =>
+			void window.bots
+				.list()
+				.then((list) => {
+					if (active) setBot(list.find((item) => item.id === started.botId));
+				})
+				.catch(() => undefined);
+		load();
+		const off = window.agent.onSessionsChanged(load);
 		return () => {
 			active = false;
+			off();
 		};
 	}, [started, sessionId]);
 
-	return bot;
+	return started?.sessionId === sessionId ? bot : undefined;
 }

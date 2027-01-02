@@ -2,8 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { invokes } from './invokes';
 import type { LlmProviderEvent } from './llm_types';
 
-const MARKER = /<[｜|]+\s*DSML\s*[｜|]+/;
-const PARTIAL = /<(?:[｜|]+\s*(?:D(?:S(?:M(?:L\s*)?)?)?)?)?$/;
+const MARKER = /<[\uff5c|]+\s*DSML\s*[\uff5c|]+/;
+const PARTIAL = /<(?:[\uff5c|]+\s*(?:D(?:S(?:M(?:L\s*)?)?)?)?)?$/;
 
 export async function* dsml(
 	events: AsyncIterable<LlmProviderEvent>

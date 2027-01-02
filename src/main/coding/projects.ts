@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import type Store from 'electron-store';
@@ -6,6 +6,7 @@ import { openStore } from '../shared/open_store';
 import { userDataLocation } from '../shared/user_data_location';
 import type { CodingProject } from '../../shared/coding_types';
 import { agentLocation } from '../shared/agent_location';
+import { phrase } from '../phrase';
 
 interface StoredCodingProject extends Omit<CodingProject, 'available'> {
 	readonly archived?: boolean;
@@ -15,6 +16,7 @@ export class CodingProjectStore {
 	private readonly store: Store<{ projects: StoredCodingProject[] }>;
 	private readonly workspaceDirectory: string;
 	private readonly projectsDirectory: string;
+	private held?: Map<string, StoredCodingProject>;
 
 	constructor(
 		initialDirectories: readonly string[] = [],
@@ -32,7 +34,9 @@ export class CodingProjectStore {
 		for (const initialDirectory of initialDirectories) this.seed(initialDirectory);
 	}
 
+	// Read from disk once, since only this store writes them.
 	private get projects(): StoredCodingProject[] {
+		if (this.held) return [...this.held.values()];
 		const projects = new Map(this.store.get('projects').map((project) => [project.id, project]));
 		for (const entry of readdirSync(this.projectsDirectory, { withFileTypes: true })) {
 			if (!entry.isDirectory()) continue;
@@ -41,6 +45,7 @@ export class CodingProjectStore {
 			const project = JSON.parse(readFileSync(file, 'utf8')) as StoredCodingProject;
 			if (project.id === entry.name) projects.set(project.id, project);
 		}
+		this.held = projects;
 		return [...projects.values()];
 	}
 
@@ -50,6 +55,21 @@ export class CodingProjectStore {
 		const file = path.join(directory, 'config.json');
 		writeFileSync(file + '.tmp', JSON.stringify(project, null, 2), { mode: 0o600 });
 		renameSync(file + '.tmp', file);
+		this.held?.set(project.id, project);
+	}
+
+	// A run on a copy of the files has a project of its own, which goes once the copy is gone and no session is left in it.
+	private prune(): void {
+		for (const { id, directory } of this.projects) {
+			const sessions = path.join(this.projectsDirectory, id, 'sessions');
+			try {
+				if (this.isAvailable(directory) || !existsSync(sessions) || readdirSync(sessions).length) continue;
+				rmSync(path.dirname(sessions), { recursive: true, force: true });
+				this.held?.delete(id);
+			} catch (error) {
+				console.warn('[coding]', 'An old project could not be deleted.', error);
+			}
+		}
 	}
 
 	list(): CodingProject[] {
@@ -60,7 +80,10 @@ export class CodingProjectStore {
 	}
 
 	get(projectId: string): CodingProject | undefined {
-		return this.list().find((project) => project.id === projectId);
+		const found = this.projects.find((project) => project.id === projectId);
+		if (!found || found.archived) return undefined;
+		const { archived: _archived, ...project } = found;
+		return { ...project, available: this.isAvailable(project.directory) };
 	}
 
 	add(directory: string): CodingProject {
@@ -72,6 +95,7 @@ export class CodingProjectStore {
 			this.save({ ...existing, archived: false, lastOpenedAt: new Date().toISOString() });
 			return this.get(existing.id) as CodingProject;
 		}
+		this.prune();
 		const timestamp = new Date().toISOString();
 		const project: StoredCodingProject = {
 			id: randomUUID(),
@@ -107,7 +131,7 @@ export class CodingProjectStore {
 		if (!path.isAbsolute(directory)) throw new Error('Coding project directory must be absolute.');
 		const absoluteDirectory = path.resolve(directory);
 		if (!existsSync(absoluteDirectory) || !statSync(absoluteDirectory).isDirectory()) {
-			throw new Error('Coding project directory is unavailable.');
+			throw new Error(phrase('codingFolderMissing'));
 		}
 		return realpathSync.native(absoluteDirectory);
 	}

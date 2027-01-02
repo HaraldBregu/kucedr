@@ -1,5 +1,5 @@
 import React from 'react';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router-dom';
 import { BreadcrumbMenu } from './BreadcrumbMenu';
@@ -25,7 +25,7 @@ export function SettingsBreadcrumb(): React.JSX.Element {
 			<BreadcrumbMenu label={t('settings.title')} activePath={sectionPath} options={sections} />
 			{items.map((item, index) => (
 				<React.Fragment key={`${item.label}-${index}`}>
-					<ChevronRight aria-hidden="true" className="mx-0.5 size-3 shrink-0 text-muted-foreground/60" strokeWidth={1.8} />
+					<ChevronRight aria-hidden="true" className="mx-0.5 size-3 shrink-0 text-muted-foreground/60" />
 					{item.path ? (
 						<Link
 							to={item.path}

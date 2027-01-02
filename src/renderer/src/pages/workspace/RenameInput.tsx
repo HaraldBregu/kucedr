@@ -17,6 +17,7 @@ export function WorkspaceRenameInput({
 }: WorkspaceRenameInputProps): React.JSX.Element {
 	const { t } = useTranslation();
 	const [value, setValue] = useState(name);
+	const confirm = (): void => onConfirm(value === name ? name : value.trim());
 	return (
 		<Input
 			autoFocus
@@ -27,7 +28,7 @@ export function WorkspaceRenameInput({
 			onChange={(event) => setValue(event.target.value)}
 			onClick={(event) => event.stopPropagation()}
 			onContextMenu={(event) => event.stopPropagation()}
-			onBlur={() => onConfirm(value.trim())}
+			onBlur={confirm}
 			onKeyDown={(event) => {
 				if (event.key === 'Escape') {
 					event.preventDefault();
@@ -36,7 +37,7 @@ export function WorkspaceRenameInput({
 				} else if (event.key === 'Enter') {
 					event.preventDefault();
 					event.stopPropagation();
-					onConfirm(value.trim());
+					confirm();
 				} else {
 					event.stopPropagation();
 				}

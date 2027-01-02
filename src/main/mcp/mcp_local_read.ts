@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { McpServerInfo } from '../../shared/mcp_types';
 import { parseLocalMcpServer } from './mcp_local_parse';
+import { phrase } from '../phrase';
 
 export function readLocalMcpServer(directory: string): McpServerInfo {
 	const manifestPath = path.join(directory, 'mcp.json');
@@ -11,8 +12,8 @@ export function readLocalMcpServer(directory: string): McpServerInfo {
 	} catch (error) {
 		throw new Error(
 			error instanceof SyntaxError
-				? 'mcp.json is not valid JSON.'
-				: 'Missing readable mcp.json manifest.',
+				? phrase('mcpNotJson')
+				: phrase('mcpUnreadable'),
 			{ cause: error }
 		);
 	}

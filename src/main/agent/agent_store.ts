@@ -1,3 +1,4 @@
+import { BOT_FUNCTIONS } from '../../shared/bot_functions';
 import { z } from 'zod';
 import path from 'node:path';
 import type {
@@ -15,9 +16,13 @@ import type {
 	AgentToolScope,
 } from '../../shared/agent_tools';
 import { isAgentToolConfigurable } from '../../shared/agent_tools';
+import type { ChatHarness } from '../../shared/coding_types';
+import { chatHarness } from '../../shared/harness';
+import type { MemoryRoute } from '../../shared/memory_types';
 import { agentLocation } from '../shared/agent_location';
 import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
 import { currentWorkspace } from '../workspaces/current';
+import { excludedFolders } from '../workspaces/excluded';
 import { resolveWorkspace } from '../workspaces/resolve';
 import { getResolvedProvider } from '../settings_store';
 import { chatOverride } from './override';
@@ -38,12 +43,14 @@ import { withoutDefaultPermissions } from './permissions/without_default_permiss
 import {
 	getAgentProfileDocument,
 	getCompactChatModel,
+	getSubagentChatModel,
 	getAgentProfileModel,
 	getAgentProfileGrant,
 	getAgentProfileTools,
 	getAgentToolDefault,
 	setAgentProfileDocument,
 	setCompactChatModel,
+	setSubagentChatModel,
 	setAgentProfileModel,
 	setAgentProfileTool,
 } from './agent_profiles';
@@ -64,14 +71,15 @@ const RUNTIME_TOOL_KEYS = {
 	search_web: 'search_web',
 	fetch_web_page: 'fetch_web_page',
 	use_web_browser: 'use_web_browser',
-	use_computer: 'use_computer',
 	messages: 'messages',
 	media: 'media',
 	application: 'application',
+	channels: 'channels',
 	knowledge: 'knowledge',
 	profile: 'profile',
 	memory: 'memory',
 	task: 'task',
+	bot: 'bot',
 	skill: 'skill',
 	plugin_tool: 'plugin_tool',
 	ask: 'request_user_input',
@@ -89,28 +97,55 @@ function setChatModel(change: Partial<AgentMediaModelSettings>): void {
 	if (store) store.set('llm', { ...chatModel(), ...change });
 	else setAgentProfileModel('chat', 'textToText', { ...chatModel(), ...change });
 }
+// The coding agent new chats of the main agent start on in place of the model; a workspace with a model of its own has its own.
+export function getHarness(): ChatHarness | undefined {
+	const store = chatOverride();
+	return chatHarness(store?.has('llm') ? store.get('harness') : getAgentProfileDocument('chat').harness);
+}
+export function setHarness(harness?: ChatHarness): void {
+	if (!harness && !getHarness()) return;
+	const store = chatOverride();
+	if (store) {
+		if (!store.has('llm')) store.set('llm', chatModel());
+		if (harness) store.set('harness', harness);
+		else store.delete('harness');
+		return;
+	}
+	const { harness: _harness, ...document } = getAgentProfileDocument('chat');
+	setAgentProfileDocument('chat', harness ? { ...document, harness } : document);
+}
+export function setDefaultModel({ providerId, modelId }: MemoryRoute): void {
+	setHarness();
+	const current = chatModel();
+	if (current.providerId !== providerId || current.modelId !== modelId) setChatModel({ providerId, modelId, options: {} });
+}
 export function isModelOverridden(): boolean {
 	return chatOverride()?.has('llm') === true;
 }
 export function clearModelOverride(): void {
 	chatOverride()?.delete('llm');
+	chatOverride()?.delete('harness');
 }
 export function getProviderId(): string | undefined {
 	return chatModel().providerId || undefined;
 }
 export function setProviderId(providerId: string): void {
-	setChatModel({ providerId });
+	setHarness();
+	setChatModel({ providerId, ...(providerId !== chatModel().providerId ? { options: {} } : {}) });
 }
 export function getModelId(): string | undefined {
 	return chatModel().modelId || undefined;
 }
 export function setModelId(modelId: string): void {
-	setChatModel({ modelId });
+	setHarness();
+	setChatModel({ modelId, ...(modelId !== chatModel().modelId ? { options: {} } : {}) });
 }
 export function getModelOptions(): Record<string, unknown> {
 	return chatModel().options;
 }
 export function setModelOptions(options: Record<string, unknown>): void {
+	// A workspace's first model of its own keeps the coding agent it took from the default.
+	setHarness(getHarness());
 	setChatModel({ options });
 }
 export function getChatbotModel(kind: AgentChatbotModelKind): AgentMediaModelSettings {
@@ -146,6 +181,15 @@ export function getCompactModel(): AgentMediaModelSettings | undefined {
 
 export function setCompactModel(settings: AgentMediaModelSettings): AgentMediaModelSettings {
 	return setCompactChatModel(settings);
+}
+
+export function getSubagentModel(): AgentMediaModelSettings | undefined {
+	const model = getSubagentChatModel();
+	return model.providerId && model.modelId ? model : undefined;
+}
+
+export function setSubagentModel(settings: AgentMediaModelSettings): AgentMediaModelSettings {
+	return setSubagentChatModel(settings);
 }
 
 export function getVoiceModel(kind: AgentVoiceModelKind): AgentMediaModelSettings {
@@ -184,7 +228,7 @@ export function setToolProfileTool(
 	settings: AgentToolConfiguration
 ): AgentToolProfile {
 	if (tool.kind === 'builtin') {
-		if (!(tool.id in RUNTIME_TOOL_KEYS) && !tool.id.startsWith('mdl__'))
+		if (!(tool.id in RUNTIME_TOOL_KEYS) && !tool.id.startsWith('mdl__') && !BOT_FUNCTIONS.includes(tool.id))
 			throw new Error('Unknown built-in tool.');
 		if (!isAgentToolConfigurable(tool) && settings.permission !== 'allow') {
 			throw new Error('Required system tools cannot be disabled.');
@@ -207,7 +251,7 @@ export function getToolConfiguration(
 			principal: profileId,
 			scope,
 			grant: getAgentProfileGrant(profileId, tool),
-			fallback: getAgentToolDefault(tool),
+			fallback: getAgentToolDefault(tool, scope),
 			workspace: currentWorkspace().id,
 		}),
 	};
@@ -222,15 +266,31 @@ export function getPermissions(): PermissionsSchema {
 			workspaceRule,
 			legacyLibraryRule
 		),
-		workspaceRule
+		workspaceRule,
+		excludedFolders(workspace.id)
 	);
 }
 export function setPermissions(permissions: PermissionsSchema): PermissionsSchema {
 	const workspace = currentWorkspace();
-	const stored = withoutDefaultPermissions(normalizePermissionsSchema(permissions).permissions, {
-		root: path.resolve(workspace.files),
-		recursive: true,
-	});
+	const own: PermissionRule = { root: path.resolve(workspace.files), recursive: true };
+	const given = normalizePermissionsSchema(permissions).permissions;
+	const before = normalizePermissionsSchema(storedPermissions(workspace)).permissions;
+	const stored = withoutDefaultPermissions(given, own);
+	for (const kind of ['read', 'write', 'exec'] as const)
+		if ([given, before].every((rules) => rules[kind].allow.some((rule) => rule.root === own.root && rule.recursive)))
+			stored[kind].allow.push(own);
+	const excluded = excludedFolders(workspace.id);
+	for (const kind of ['read', 'write', 'exec'] as const)
+		stored[kind].deny.push(
+			...before[kind].deny.filter(
+				({ root, recursive }) =>
+					recursive && excluded.includes(root) && !stored[kind].deny.some((rule) => rule.recursive && rule.root === root)
+			)
+		);
+	return savePermissions(stored);
+}
+function savePermissions(stored: PermissionsSchema): PermissionsSchema {
+	const workspace = currentWorkspace();
 	if (workspace.id === DEFAULT_WORKSPACE) {
 		const { droppedRules: _droppedRules, ...document } = getAgentProfileDocument('chat');
 		setAgentProfileDocument('chat', { ...document, permissions: stored });
@@ -242,25 +302,19 @@ export function addPermissionRule(
 	bucket: PermissionBucket,
 	rule: PermissionRule
 ): void {
-	const permissions = getPermissions();
 	if (
-		permissions[kind][bucket].some(
+		getPermissions()[kind][bucket].some(
 			(entry) => entry.root === rule.root && entry.recursive === rule.recursive
 		)
 	)
 		return;
 	const workspace = currentWorkspace();
-	storePermissions(
-		workspace,
-		withoutDefaultPermissions(
-			{
-				...permissions,
-				[kind]: { ...permissions[kind], [bucket]: [...permissions[kind][bucket], { ...rule }] },
-			},
-			{ root: path.resolve(workspace.files), recursive: true }
-		)
-	);
+	const { permissions } = normalizePermissionsSchema(storedPermissions(workspace));
+	storePermissions(workspace, {
+		...permissions,
+		[kind]: { ...permissions[kind], [bucket]: [...permissions[kind][bucket], { ...rule }] },
+	});
 }
 export function resetPermissions(): PermissionsSchema {
-	return setPermissions(EMPTY_PERMISSIONS);
+	return savePermissions(EMPTY_PERMISSIONS);
 }

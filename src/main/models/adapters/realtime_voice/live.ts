@@ -16,6 +16,7 @@ import type {
 import { REALTIME_CONNECT_TIMEOUT_MS } from './realtime_voice_types';
 import { realtimeVoiceSocketUrl } from './endpoint';
 import { realtimeVoiceName } from './voice';
+import { phrase } from '../../../phrase';
 
 const TURN_PAUSE_MS = 1_200;
 
@@ -106,7 +107,7 @@ class LiveVoiceConnection implements RealtimeVoiceConnection {
 				void this.stop();
 			};
 			const timer = setTimeout(() => {
-				settle(new Error('Live voice connection timed out.'));
+				settle(new Error(phrase('liveTimedOut')));
 				void this.stop();
 			}, timeoutMs);
 			timer.unref?.();
@@ -148,7 +149,7 @@ class LiveVoiceConnection implements RealtimeVoiceConnection {
 					settle();
 				}
 				if (event.type === 'session.closed') {
-					if (!settled) settle(new Error('Live voice session closed before setup.'));
+					if (!settled) settle(new Error(phrase('liveSessionClosed')));
 					void this.stop();
 					return;
 				}
@@ -157,7 +158,7 @@ class LiveVoiceConnection implements RealtimeVoiceConnection {
 			this.socket.on('error', (error) => {
 				if (this.closed) return;
 				const failure = this.transportError(
-					error instanceof Error ? error : new Error('Live voice connection failed.')
+					error instanceof Error ? error : new Error(phrase('liveFailed'))
 				);
 				if (!settled) {
 					settle(failure);
@@ -169,9 +170,9 @@ class LiveVoiceConnection implements RealtimeVoiceConnection {
 				this.closed = true;
 				const error = stopped
 					? null
-					: realtimeVoiceCloseError(code, reason, 'Live voice connection closed');
+					: realtimeVoiceCloseError(code, reason, phrase('liveClosedWhy'));
 				if (!settled) {
-					settle(error ?? new Error('Live voice connection closed before setup.'));
+					settle(error ?? new Error(phrase('liveClosedEarly')));
 					return;
 				}
 				this.finishInputTurn();
@@ -185,9 +186,9 @@ class LiveVoiceConnection implements RealtimeVoiceConnection {
 	}
 
 	async appendAudio(audio: string): Promise<void> {
-		if (this.closed) throw new Error('Live voice connection is closed.');
+		if (this.closed) throw new Error(phrase('liveClosed'));
 		if (this.socket.bufferedAmount + audio.length > REALTIME_VOICE_MAX_AUDIO_BASE64_LENGTH) {
-			throw new Error('Live voice transport queue is full.');
+			throw new Error(phrase('liveTransportFull'));
 		}
 		this.send({ type: 'session.input_audio.append', audio });
 	}
@@ -369,5 +370,5 @@ function liveError(event: Record<string, unknown>): Error {
 		const message = error.message;
 		if (typeof message === 'string' && message.trim()) return new Error(message);
 	}
-	return new Error('Live voice session failed.');
+	return new Error(phrase('liveSessionFailed'));
 }

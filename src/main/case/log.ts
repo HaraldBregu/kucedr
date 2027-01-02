@@ -1,10 +1,11 @@
 import { createHash } from 'node:crypto';
-import { appendFileSync, existsSync, mkdirSync, readFileSync, truncateSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, statSync, truncateSync } from 'node:fs';
 import path from 'node:path';
 import { sealLine } from '../vault/seal_line';
 import { unsealLine } from '../vault/unseal_line';
 import { workspaceScope } from '../workspaces/scope';
 import type { Workspace } from '../workspaces/types';
+import { phrase } from '../phrase';
 
 export interface CaseEntry {
 	readonly seq: number;
@@ -16,7 +17,7 @@ export interface CaseEntry {
 }
 
 const GENESIS = '0'.repeat(64);
-const heads = new Map<string, { seq: number; hash: string }>();
+const heads = new Map<string, { seq: number; hash: string; size?: number }>();
 
 export const caseLogFile = (workspace: Workspace): string | undefined =>
 	workspace.case ? path.join(workspace.case, 'log.jsonl') : undefined;
@@ -53,19 +54,26 @@ export function checkChain(entries: readonly Record<string, unknown>[]): { ok: b
 export function logCase(kind: string, fields: Record<string, unknown>, workspace = workspaceScope.getStore()): void {
 	const file = workspace && caseLogFile(workspace);
 	if (!file) return;
-	let head = heads.get(file);
-	if (!head) {
-		if (existsSync(file)) {
-			const content = readFileSync(file);
-			const end = content.lastIndexOf(0x0a) + 1;
-			if (end < content.length) truncateSync(file, end);
+	const size = (): number | undefined => statSync(file, { throwIfNoEntry: false })?.size;
+	try {
+		let head = heads.get(file);
+		if (!head || head.size !== size()) {
+			if (existsSync(file)) {
+				const content = readFileSync(file);
+				const end = content.lastIndexOf(0x0a) + 1;
+				if (end < content.length) truncateSync(file, end);
+			}
+			const last = readCaseLog(workspace).at(-1);
+			head = last ? { seq: last.seq, hash: last.hash } : { seq: 0, hash: GENESIS };
 		}
-		const last = workspace ? readCaseLog(workspace).at(-1) : undefined;
-		head = last ? { seq: last.seq, hash: last.hash } : { seq: 0, hash: GENESIS };
+		const body = { seq: head.seq + 1, time: new Date().toISOString(), kind, ...fields, prev: head.hash };
+		const hash = entryHash(body);
+		mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
+		appendFileSync(file, `${sealLine(JSON.stringify({ ...body, hash }))}\n`, { mode: 0o600 });
+		heads.set(file, { seq: body.seq, hash, size: size() });
+	} catch (error) {
+		throw new Error(phrase('caseLogFailed', { value: error instanceof Error ? error.message : String(error) }), {
+			cause: error,
+		});
 	}
-	const body = { seq: head.seq + 1, time: new Date().toISOString(), kind, ...fields, prev: head.hash };
-	const hash = entryHash(body);
-	mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
-	appendFileSync(file, `${sealLine(JSON.stringify({ ...body, hash }))}\n`, { mode: 0o600 });
-	heads.set(file, { seq: body.seq, hash });
 }

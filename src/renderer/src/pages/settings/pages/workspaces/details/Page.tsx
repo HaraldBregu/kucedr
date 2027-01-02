@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
-import { AlertTriangle, Check, Folders } from 'lucide-react';
+import { AlertTriangle, Check, Folders } from '@kucedr/icons';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
@@ -13,8 +13,10 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { BROWSER_ROUTES, type BrowserRoute } from '@shared/browser';
 import { useSpaces } from '@/spaces/context';
+import { Excluded } from '@/spaces/Excluded';
+import { moveDrafts } from '@/spaces/drafts';
 import { DEFAULT_WORKSPACE, WORKSPACE_NAME_MAX, WORKSPACE_SHAPES, type WorkspaceContents, type WorkspaceShape } from '@shared/workspaces_types';
-import type { BundleCheck, CaseInfo } from '@shared/case';
+import type { CaseInfo } from '@shared/case';
 import {
 	SettingsEmptyState,
 	SettingsNotice,
@@ -43,11 +45,12 @@ const WorkspaceDetailsPage: React.FC = () => {
 
 	useEffect(() => setName(workspace?.name ?? ''), [workspace?.name]);
 	useEffect(() => {
-		if (workspace?.sealed) {
-			void window.workspaces.caseInfo(workspaceId).then(setCaseInfo, () => setCaseInfo(undefined));
-			void window.workspaces.caseTimestampService(workspaceId).then(setStampService, () => undefined);
-		} else setCaseInfo(undefined);
+		if (workspace?.sealed) void window.workspaces.caseInfo(workspaceId).then(setCaseInfo, () => setCaseInfo(undefined));
+		else setCaseInfo(undefined);
 	}, [workspaceId, workspace?.sealed, workspaces]);
+	useEffect(() => {
+		if (workspace?.sealed) void window.workspaces.caseTimestampService(workspaceId).then(setStampService, () => undefined);
+	}, [workspaceId, workspace?.sealed]);
 	useEffect(() => {
 		void window.workspaces.contents(workspaceId).then(setContents, () => setContents(undefined));
 	}, [workspaceId, workspaces]);
@@ -61,6 +64,7 @@ const WorkspaceDetailsPage: React.FC = () => {
 	}
 
 	const personal = workspace.id === DEFAULT_WORKSPACE;
+	const excluded = workspace.excluded ?? [];
 	const exportCase = (): void =>
 		void window.workspaces.caseExport(workspace.id).then(
 			(folder) => folder && setCaseNotice({ text: t('settings.workspaces.caseExported', { folder }) }),
@@ -83,9 +87,18 @@ const WorkspaceDetailsPage: React.FC = () => {
 	};
 	const remove = (deleteChats: boolean): void => {
 		setDeleting(false);
-		void attempt(window.workspaces.remove(workspace.id, deleteChats)).then((removed) => {
-			if (removed) void navigate('/settings/workspaces');
-		});
+		void attempt(
+			window.workspaces.contents(workspace.id).then(async ({ chats }) => {
+				// The unsent messages of the chats that move to Personal go first: every window forgets the rest once the workspace is gone.
+				const moved = deleteChats ? [] : chats.map((chat) => chat.id);
+				moveDrafts(moved, workspace.id, DEFAULT_WORKSPACE);
+				const left = await window.workspaces.remove(workspace.id, deleteChats).catch((reason: unknown) => {
+					moveDrafts(moved, DEFAULT_WORKSPACE, workspace.id);
+					throw reason;
+				});
+				navigate('/settings/workspaces', { state: { left } });
+			})
+		);
 	};
 
 	return (
@@ -212,6 +225,21 @@ const WorkspaceDetailsPage: React.FC = () => {
 						)}
 					</SettingsRow>
 				</SettingsPanel>
+				{!personal && (
+					<Excluded
+						folders={excluded}
+						onPick={() =>
+							void attempt(
+								window.workspaces
+									.pickExcluded(workspace.id)
+									.then((picked) => (picked.length ? window.workspaces.setExcluded(workspace.id, [...excluded, ...picked]) : undefined))
+							)
+						}
+						onRemove={(removed) =>
+							void attempt(window.workspaces.setExcluded(workspace.id, excluded.filter((folder) => folder !== removed)))
+						}
+					/>
+				)}
 			</SettingsSection>
 
 			{!personal ? (
@@ -239,40 +267,9 @@ const WorkspaceDetailsPage: React.FC = () => {
 								}
 								actionClassName="w-auto justify-end gap-2"
 								actions={
-									<>
-										<Button
-											type="button"
-											variant="outline"
-											size="sm"
-											onClick={exportCase}
-										>
-											{t('settings.workspaces.caseExport')}
-										</Button>
-										<Button
-											type="button"
-											variant="outline"
-											size="sm"
-											onClick={() =>
-												void window.workspaces.caseCheck().then((result: BundleCheck | null) => {
-													if (!result) return;
-													setCaseNotice({
-														text: result.ok
-															? t('settings.workspaces.caseCheckOk', {
-																	files: result.files,
-																	entries: result.logEntries,
-																	stamped: result.stampedThrough
-																		? t('settings.workspaces.caseCheckStamped', { entry: result.stampedThrough })
-																		: t('settings.workspaces.caseCheckUnstamped'),
-																})
-															: [t('settings.workspaces.caseCheckFailed'), ...result.problems].join(' '),
-														failed: !result.ok,
-													});
-												}, (reason: unknown) => setCaseNotice({ text: String(reason instanceof Error ? reason.message : reason), failed: true }))
-											}
-										>
-											{t('settings.workspaces.caseCheck')}
-										</Button>
-									</>
+									<Button type="button" variant="outline" size="sm" onClick={exportCase}>
+										{t('settings.workspaces.caseExport')}
+									</Button>
 								}
 							/>
 						) : null}

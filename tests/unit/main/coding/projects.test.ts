@@ -1,4 +1,5 @@
-import { existsSync, mkdtempSync, mkdirSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs';
+import type fs from 'node:fs';
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 jest.mock('electron-store', () => {
@@ -79,4 +80,39 @@ it('reads legacy project registrations without migrating them', () => {
 	const store = new CodingProjectStore([], directory);
 	expect(store.list()[0].id).toBe('legacy');
 	expect(existsSync(path.join(directory, 'workspaces', 'legacy', 'config.json'))).toBe(false);
+});
+
+it("forgets the project of a task's copy once the copy and its sessions are gone, and no other", () => {
+	const root = mkdtempSync(path.join(os.tmpdir(), 'kucedr-coding-projects-'));
+	const directory = path.join(root, 'coder');
+	const store = new CodingProjectStore([], directory);
+	const add = (name: string) => {
+		mkdirSync(path.join(root, name));
+		return store.add(path.join(root, name));
+	};
+	const [mine, copy, used] = ['mine', 'copy', 'used'].map(add);
+	writeFileSync(path.join(directory, 'workspaces', used.id, 'sessions', 'one.json'), '{}');
+	for (const name of ['copy', 'used']) rmSync(path.join(root, name), { recursive: true });
+	const next = add('next');
+	const kept = [mine.id, next.id, used.id].sort();
+	expect(store.list().map(({ id }) => id).sort()).toEqual(kept);
+	expect(store.get(copy.id)).toBeUndefined();
+	expect(store.get(used.id)).toMatchObject({ available: false });
+	expect(readdirSync(path.join(directory, 'workspaces')).sort()).toEqual(kept);
+});
+
+it('reads the projects from disk once and knows what it changed since', () => {
+	const root = mkdtempSync(path.join(os.tmpdir(), 'kucedr-coding-projects-'));
+	const directory = path.join(root, 'coder');
+	mkdirSync(path.join(root, 'project'));
+	const { id } = new CodingProjectStore([path.join(root, 'project')], directory).list()[0];
+	const store = new CodingProjectStore([], directory);
+	expect(store.get(id)?.id).toBe(id);
+	const read = jest.spyOn(jest.requireActual<typeof fs>('node:fs'), 'readFileSync');
+	mkdirSync(path.join(root, 'other'));
+	const other = store.add(path.join(root, 'other'));
+	expect(store.list().map((project) => project.id).sort()).toEqual([id, other.id].sort());
+	expect(store.get(other.id)).toEqual(other);
+	expect(read).not.toHaveBeenCalled();
+	read.mockRestore();
 });

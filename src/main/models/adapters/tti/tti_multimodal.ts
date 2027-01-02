@@ -1,6 +1,7 @@
 import { ImageProviderAuthError, ImageProviderRequestError } from './tti_errors';
 import { fetchImageAsBase64, requestJson } from './tti_shared';
 import type { ImageAdapter, ImageProviderSpec } from './tti_types';
+import { phrase } from '../../../phrase';
 
 type MultimodalResponse = {
 	output?: {
@@ -9,7 +10,7 @@ type MultimodalResponse = {
 };
 
 export function createMultimodalImageAdapter(spec: ImageProviderSpec): ImageAdapter {
-	if (!spec.apiKey) throw new ImageProviderAuthError(`${spec.name} API key not configured.`);
+	if (!spec.apiKey) throw new ImageProviderAuthError(phrase('apiKeyMissing', { provider: spec.name }));
 	const baseURL = spec.baseURL;
 
 	return {
@@ -57,7 +58,7 @@ export function createMultimodalImageAdapter(spec: ImageProviderSpec): ImageAdap
 			const image = response.output?.choices?.[0]?.message?.content?.find(
 				(part) => part.image
 			)?.image;
-			if (!image) throw new ImageProviderRequestError(`${spec.name}: response contained no image.`);
+			if (!image) throw new ImageProviderRequestError(phrase('noImage', { name: spec.name }));
 			return fetchImageAsBase64(image, request.signal);
 		},
 	};

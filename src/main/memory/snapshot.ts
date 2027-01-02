@@ -1,4 +1,5 @@
 import type { MemoryMessage, MemoryRoute } from '../../shared/memory_types';
+import { withoutOutside } from './outside';
 
 export function snapshotMarkdown(
 	sessionId: string,
@@ -33,7 +34,7 @@ export function snapshotMarkdown(
 		sections.push(
 			'',
 			`**${message.role === 'user' ? 'User' : 'Assistant'}:**`,
-			...text.split('\n').map((line) => (line ? `> ${line}` : '>'))
+			...withoutOutside(text).split('\n').map((line) => (line ? `> ${line}` : '>'))
 		);
 	}
 	return `${sections.join('\n')}\n`;

@@ -55,7 +55,7 @@ describe('RAG indexing schedule', () => {
 	beforeEach(() => {
 		stopRagSchedule();
 		jest.clearAllMocks();
-		schedule.mockReturnValue({ destroy, getNextRun });
+		schedule.mockReturnValue({ destroy, getNextRun, on: jest.fn() });
 		validate.mockReturnValue(true);
 		subscribeRagConfiguration.mockReturnValue(unsubscribe);
 		getNextRun.mockReturnValue(new Date('2026-10-09T01:00:00.000Z'));
@@ -76,6 +76,7 @@ describe('RAG indexing schedule', () => {
 		await schedule.mock.calls[0][1]();
 		expect(indexRag).toHaveBeenCalledWith(['/documents'], 'knowledge-base', {
 			signal: expect.any(AbortSignal),
+			scheduled: true,
 			progress: expect.any(Function),
 		});
 		expect(logger.info).toHaveBeenCalledWith('RAG', 'Scheduled indexing completed.');

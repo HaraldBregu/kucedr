@@ -97,7 +97,7 @@ describe('app manifest window settings', () => {
 
 	it('writes settings to the app manifest', () => {
 		const saved = writeAppWindowSettings(
-			'notes',
+			{ id: 'notes' },
 			{ width: 480, height: 320, resizable: false },
 			location
 		);
@@ -115,7 +115,7 @@ describe('app manifest window settings', () => {
 	});
 
 	it('removes window settings when reset', () => {
-		writeAppWindowSettings('notes', {}, location);
+		writeAppWindowSettings({ id: 'notes' }, {}, location);
 		const stored = JSON.parse(
 			fs.readFileSync(path.join(location, 'apps', 'notes', 'manifest.json'), 'utf8')
 		);
@@ -136,7 +136,7 @@ describe('app manifest window settings', () => {
 			})
 		);
 
-		writeAppWindowSettings('package-notes', { width: 800 }, location);
+		writeAppWindowSettings({ id: 'package-notes' }, { width: 800 }, location);
 
 		const stored = JSON.parse(fs.readFileSync(path.join(directory, 'manifest.json'), 'utf8'));
 		expect(stored).toMatchObject({
@@ -147,10 +147,10 @@ describe('app manifest window settings', () => {
 	});
 
 	it('rejects invalid updates without replacing the manifest', () => {
-		expect(() => writeAppWindowSettings('notes', { width: 400, minWidth: 500 }, location)).toThrow(
+		expect(() => writeAppWindowSettings({ id: 'notes' }, { width: 400, minWidth: 500 }, location)).toThrow(
 			'Invalid app window settings'
 		);
-		expect(() => writeAppWindowSettings('../outside', {}, location)).toThrow('Invalid app id');
+		expect(() => writeAppWindowSettings({ id: '../outside' }, {}, location)).toThrow('Invalid app id');
 		const stored = JSON.parse(
 			fs.readFileSync(path.join(location, 'apps', 'notes', 'manifest.json'), 'utf8')
 		);

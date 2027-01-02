@@ -44,14 +44,13 @@ jest.mock('../../../../src/main/plugins/plugins_providers', () => ({
 }));
 
 it.each([true, false])('routes GPT-5.4 Mini and Mercury 3 with streaming=%s', async (streaming) => {
-	const responses = jest.fn().mockImplementation(async () => streaming
-		? (async function* () { yield { type: 'response.output_text.delta', delta: 'openai answer' }; })()
-		: { id: 'resp', status: 'completed',
-			output: [{ type: 'message', content: [{ type: 'output_text', text: 'openai answer' }] }],
-			usage: { input_tokens: 1, output_tokens: 1 } });
-	const completions = jest.fn().mockImplementation(async () => streaming
-		? (async function* () { yield { choices: [{ delta: { content: 'mercury answer' }, finish_reason: 'stop' }] }; })()
-		: { choices: [{ message: { content: 'mercury answer' }, finish_reason: 'stop' }], usage: {} });
+	const responses = jest.fn().mockImplementation(async () => (async function* () {
+		yield { type: 'response.output_text.delta', delta: 'openai answer' };
+		yield { type: 'response.completed', response: { id: 'resp', output: [], usage: { input_tokens: 1, output_tokens: 1 } } };
+	})());
+	const completions = jest.fn().mockImplementation(async () => (async function* () {
+		yield { choices: [{ delta: { content: 'mercury answer' }, finish_reason: 'stop' }] };
+	})());
 	const model = new LlmModel({
 		chatClientFactory: () => ({ responses: { create: responses }, chat: { completions: { create: completions } } }) as never,
 	});
@@ -68,10 +67,10 @@ it.each([true, false])('routes GPT-5.4 Mini and Mercury 3 with streaming=%s', as
 	}
 	expect(responses).toHaveBeenCalledTimes(1);
 	expect(responses.mock.calls[0][0]).toEqual(expect.objectContaining({
-		model: 'gpt-5.4-mini', stream: streaming, reasoning: { effort: 'low' },
+		model: 'gpt-5.4-mini', stream: true, reasoning: { effort: 'low' },
 	}));
 	expect(completions).toHaveBeenCalledTimes(1);
 	expect(completions.mock.calls[0][0]).toEqual(expect.objectContaining({
-		model: 'mercury-3', stream: streaming, reasoning_effort: 'low',
+		model: 'mercury-3', stream: true, reasoning_effort: 'low',
 	}));
 });

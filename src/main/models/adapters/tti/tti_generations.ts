@@ -1,6 +1,7 @@
 import { ImageProviderAuthError, ImageProviderRequestError } from './tti_errors';
 import { fetchImageAsBase64, poll, requestJson, IMAGE_POLL_ATTEMPTS, IMAGE_POLL_INTERVAL_MS } from './tti_shared';
 import type { ImageAdapter, ImageProviderSpec } from './tti_types';
+import { phrase } from '../../../phrase';
 
 type Generation = {
 	id?: string;
@@ -10,7 +11,7 @@ type Generation = {
 };
 
 export function createGenerationsImageAdapter(spec: ImageProviderSpec): ImageAdapter {
-	if (!spec.apiKey) throw new ImageProviderAuthError(`${spec.name} API key not configured.`);
+	if (!spec.apiKey) throw new ImageProviderAuthError(phrase('apiKeyMissing', { provider: spec.name }));
 	const baseURL = spec.baseURL;
 	const headers = { Authorization: `Bearer ${spec.apiKey}`, 'Content-Type': 'application/json' };
 
@@ -27,7 +28,7 @@ export function createGenerationsImageAdapter(spec: ImageProviderSpec): ImageAda
 				}
 			);
 			if (!submitted.id) {
-				throw new ImageProviderRequestError(`${spec.name}: generation was not accepted.`);
+				throw new ImageProviderRequestError(phrase('generationRefused', { name: spec.name }));
 			}
 
 			const imageUrl = await poll(spec.name, IMAGE_POLL_ATTEMPTS, IMAGE_POLL_INTERVAL_MS, async () => {
@@ -38,13 +39,13 @@ export function createGenerationsImageAdapter(spec: ImageProviderSpec): ImageAda
 				);
 				if (generation.state === 'completed') {
 					if (!generation.assets?.image) {
-						throw new ImageProviderRequestError(`${spec.name}: result contained no image.`);
+						throw new ImageProviderRequestError(phrase('resultNoImage', { name: spec.name }));
 					}
 					return generation.assets.image;
 				}
 				if (generation.state === 'failed') {
 					throw new ImageProviderRequestError(
-						`${spec.name}: generation failed. ${generation.failure_reason ?? ''}`.trim()
+						phrase('generationFailedWhy', { name: spec.name, message: generation.failure_reason ?? '' }).trim()
 					);
 				}
 				return undefined;

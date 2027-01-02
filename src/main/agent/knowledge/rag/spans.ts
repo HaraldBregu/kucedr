@@ -14,9 +14,10 @@ export function chunkSpans(text: string): RagChunkSpan[] {
 		let end = Math.min(start + 2_000, normalized.length);
 		if (end < normalized.length && /[\uD800-\uDBFF]/.test(normalized[end - 1])) end -= 1;
 		if (end < normalized.length) {
-			const paragraph = normalized.lastIndexOf('\n\n', end);
-			const line = normalized.lastIndexOf('\n', end);
-			const word = normalized.lastIndexOf(' ', end);
+			const near = normalized.slice(start, end + 2);
+			const paragraph = start + near.lastIndexOf('\n\n', end - start);
+			const line = start + near.lastIndexOf('\n', end - start);
+			const word = start + near.lastIndexOf(' ', end - start);
 			const boundary = paragraph > start + 1_000 ? paragraph : Math.max(line, word);
 			if (boundary > start + 200) end = boundary;
 		}

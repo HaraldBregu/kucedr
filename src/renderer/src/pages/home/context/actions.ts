@@ -18,6 +18,7 @@ export type AgentChatAction =
 	| {
 			type: 'resubmit_user_message';
 			messageId: string;
+			userMessageId?: string;
 			content: string;
 			agentMessageId: string;
 			submittedAtMs?: number;
@@ -36,8 +37,9 @@ export type AgentChatAction =
 			receivedAtMs: number;
 			messageRunId?: string;
 	  }
-	| { type: 'complete_active'; response: string; completedAtMs?: number }
+	| { type: 'complete_active'; response: string; completedAtMs?: number; runId?: string }
 	| { type: 'cancel_active'; completedAtMs?: number }
-	| { type: 'error_active'; errorText: string; completedAtMs?: number }
-	| { type: 'restore_history'; history: AgentHistoryMessage[] }
+	| { type: 'error_active'; errorText: string; completedAtMs?: number; unsent?: boolean }
+	| { type: 'mark_unsent'; messageId: string }
+	| { type: 'restore_history'; history: AgentHistoryMessage[]; again?: { readonly running?: string } }
 	| { type: 'reset' };

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type CSSProperties, type ReactElement } from 'react';
-import { PanelRight } from 'lucide-react';
+import { PanelRight } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import type { Bot, BotChats } from '@shared/bot';
 import { BotAvatarView } from '@/components/app/bots/avatar';
@@ -8,7 +8,9 @@ import { useWindowState } from '@/components/app/navigationbar/hooks/useWindowSt
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { ChatModeContext, type ChatMode } from '@/contexts/chat-mode';
+import { useZoom } from '@/hooks/zoom';
 import { cn } from '@/lib/utils';
+import { openChat } from '@/chat/open';
 import { ChatSessionContext } from '@/contexts/chat-session';
 import { Provider } from '@/pages/home/context';
 import { Chat } from './Chat';
@@ -23,25 +25,54 @@ export function Window(): ReactElement {
 	const sessionId = open?.sessionId;
 	const [mode, setMode] = useState<ChatMode>('chat');
 	const { isMaximized } = useWindowState();
+	useZoom();
 	const [details, setDetails] = useState(() => localStorage.getItem('bots-window-details') !== '0');
 	const saved = (bot: Bot): void => setOpen((current) => (current && current.bot.id === bot.id ? { ...current, bot } : current));
-	const select = useCallback((bot: Bot, id: string): void => setOpen({ bot, sessionId: id }), []);
+	const select = useCallback((bot: Bot, id: string): void => {
+		setOpen({ bot, sessionId: id });
+	}, []);
 	const loaded = useCallback(
 		(list: BotChats[]): void =>
 			setOpen((current) => {
 				const fresh = current && list.find((item) => item.bot.id === current.bot.id)?.bot;
-				return current && fresh ? { ...current, bot: fresh } : current;
+				return current && fresh ? { ...current, bot: fresh } : undefined;
 			}),
 		[]
 	);
+	const toggle = (
+		<Tooltip>
+			<TooltipTrigger
+				render={
+					<Button
+						type="button"
+						variant="ghost"
+						size="icon"
+						aria-label={t('bots.togglePanel', 'Toggle bot sidebar')}
+						aria-controls="bot-details"
+						aria-expanded={details}
+						className="size-8 shrink-0 rounded-full max-[999px]:hidden"
+						style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}
+						onClick={() => {
+							setDetails(!details);
+							localStorage.setItem('bots-window-details', details ? '0' : '1');
+						}}
+					>
+						<PanelRight className="size-4" />
+					</Button>
+				}
+			/>
+			<TooltipContent side="bottom">{t('bots.togglePanel', 'Toggle bot sidebar')}</TooltipContent>
+		</Tooltip>
+	);
 
 	useEffect(() => {
+		openChat.id = sessionId;
 		void window.agent.viewSession(sessionId ?? null).catch(() => undefined);
+		if (sessionId) localStorage.setItem('bots-window-chat', sessionId);
 	}, [sessionId]);
 
 	return (
 		<div className="app-translucent-window app-sidebar-window h-screen overflow-clip text-foreground">
-			{/* The whole window is sidebar surface; the chat sits on it as a card. */}
 			<div data-slot="split-pane-sidebar" data-state="expanded" className="flex h-full bg-sidebar text-sidebar-foreground">
 				<aside
 					aria-label={t('bots.title', 'Bots')}
@@ -53,39 +84,15 @@ export function Window(): ReactElement {
 					value={{ sessionId: open?.sessionId ?? '', setSessionId: (id) => setOpen((current) => current && { bot: current.bot, sessionId: id }) }}
 				>
 					<main
-						className={cn(
-							'flex min-w-0 flex-1 flex-col overflow-clip rounded-l-xl border border-sidebar-border/60 bg-background text-foreground',
-							open && details && 'min-[1000px]:rounded-r-xl'
-						)}
+						className="flex min-w-0 flex-1 flex-col overflow-clip border-x border-sidebar-border/60 bg-background text-foreground"
 					>
 						<header data-slot="navigationbar" className={cn('flex h-12 shrink-0 items-center gap-3 border-b border-border/60 pl-4', IS_MAC && 'pr-4')} style={{ WebkitAppRegion: 'drag' } as CSSProperties}>
 							{open && (
 								<>
 									<BotAvatarView avatar={open.bot.avatar} className="size-7 shrink-0" />
 									<h1 className="min-w-0 flex-1 truncate text-sm font-medium">{open.bot.name}</h1>
-									<Tooltip>
-										<TooltipTrigger
-											render={
-												<Button
-													type="button"
-													variant="ghost"
-													size="icon"
-													aria-label={t('bots.togglePanel', 'Toggle bot sidebar')}
-													aria-controls="bot-details"
-													aria-expanded={details}
-													className="size-8 shrink-0 rounded-full max-[999px]:hidden"
-													style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}
-													onClick={() => {
-														setDetails(!details);
-														localStorage.setItem('bots-window-details', details ? '0' : '1');
-													}}
-												>
-													<PanelRight className="size-4" strokeWidth={1.8} />
-												</Button>
-											}
-										/>
-										<TooltipContent side="bottom">{t('bots.togglePanel', 'Toggle bot sidebar')}</TooltipContent>
-									</Tooltip>
+									<div id="terminal-slot" className="contents" />
+									{!details && toggle}
 								</>
 							)}
 							{/* Windows and Linux have no native buttons on a frameless window. */}
@@ -98,13 +105,13 @@ export function Window(): ReactElement {
 						{open && (
 							<ChatModeContext.Provider value={{ mode, setMode }}>
 								<Provider key={open.sessionId}>
-									<Chat bot={open.bot} onSaved={saved} />
+									<Chat bot={open.bot} />
 								</Provider>
 							</ChatModeContext.Provider>
 						)}
 					</main>
 					{open && details && (
-						<Details bot={open.bot} onSaved={saved} />
+						<Details bot={open.bot} onSaved={saved} toolbar={toggle} />
 					)}
 				</ChatSessionContext.Provider>
 			</div>

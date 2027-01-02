@@ -21,6 +21,7 @@ it('adds Linux remediation when command sandbox dependencies are unavailable', a
 		await expect(new ExecSandbox().status()).resolves.toEqual({
 			state: 'unavailable',
 			platform: 'linux',
+			cause: 'missing',
 			message:
 				'bubblewrap is missing\nAsk IT to provide bubblewrap, socat, and ripgrep and permit unprivileged user namespaces. Chat and non-command tools remain available.',
 		});

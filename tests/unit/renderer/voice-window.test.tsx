@@ -1,3 +1,4 @@
+import '@/i18n';
 import { render, screen, waitFor } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { VoicePanel } from '../../../src/renderer/src/pages/home/Voice';

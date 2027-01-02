@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle } from '@kucedr/icons';
 import type { CodingHarnessInfo } from '@shared/coding_types';
 import {
 	SettingsLoadingRows,

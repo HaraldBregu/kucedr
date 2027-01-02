@@ -95,7 +95,7 @@ export default function WindowSettings({ appId }: { readonly appId: string }): R
 			try {
 				const result = await window.apps.setSettings(appId, nextSettings);
 				setSaved(result);
-				setDraft(result);
+				if (Object.keys(nextSettings).length === 0) setDraft(result);
 				setStatus('saved');
 			} catch {
 				setError('saveError');
@@ -149,7 +149,7 @@ export default function WindowSettings({ appId }: { readonly appId: string }): R
 				draft &&
 				error !== 'loadError' && (
 					<div className="grid min-w-0 gap-2">
-						<fieldset disabled={saving}>
+						<fieldset>
 							<SettingsPanel>
 								<SettingsRow
 									title={t('settings.apps.window.values')}
@@ -159,6 +159,7 @@ export default function WindowSettings({ appId }: { readonly appId: string }): R
 									actions={
 										<Select
 											value={customValues ? 'custom' : 'default'}
+											disabled={saving}
 											onValueChange={(value) => {
 												setError('');
 												setStatus('');

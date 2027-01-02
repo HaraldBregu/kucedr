@@ -5,6 +5,8 @@ dist
 dist-check
 resources/bin
 .env
+.env.*
+!.env.example
 .DS_Store
 *.tsbuildinfo
 
@@ -13,6 +15,7 @@ todo/
 
 # Claude worktrees
 .claude/worktrees/
+.claude/settings.local.json
 
 # Supabase CLI state
 supabase/.temp/

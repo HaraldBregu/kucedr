@@ -9,6 +9,9 @@ import { LoggerService } from './shared';
 import { AppRegistry, AppStorage } from './apps/app_index';
 
 import { Agent } from './agent/agent';
+import { announce } from './announce';
+import { BotHarness } from './bots/harness';
+import { EveryChat } from './chats';
 import { ExecSandbox } from './agent/sandbox';
 import { createRealtimeVoiceManager, type RealtimeVoiceManager } from './agent/realtime_voice';
 import { StorageOperations, forkSync, stopSync } from './backup';
@@ -16,24 +19,26 @@ import { readBackupFailure, writeBackupFailure } from './backup/failure';
 import { holdRestoredCode } from './backup/hold';
 import { withStorageLock } from './storage';
 import { preventStorageSuspension } from './storage/storage_suspension';
-import { AgentChannels, AppChannels, StorageChannels } from '../shared/ipc_channels_definitions';
+import { AppChannels, StorageChannels } from '../shared/ipc_channels_definitions';
 import type { StoragePullResult, StoragePushResult } from '../shared/storage_types';
-import { DEFAULT_WORKSPACE } from '../shared/workspaces_types';
 import { Coding, CodingProjectStore, CodingStore } from './coding';
 import { CodingSessions } from './coding/background';
 import { eventListeners, reportRun, reportTask } from './events';
 import { startMessaging } from './messaging/wire';
-import { botStore } from './bots/store';
-import { leaveBots } from './bots/leave';
+import { unmarkBots } from './bots/unmark';
 import type { WorkEvent } from '../shared/event_types';
+import { app } from 'electron';
 import { existsSync } from 'node:fs';
 import { infoFile } from './agent/session/session_info_file';
-import { readWorkspaces } from './workspaces/read';
+import { channelCase } from './channels/case';
+import { presentWorkspace } from './workspaces/present';
 import { resolveWorkspace } from './workspaces/resolve';
 import { withinWorkspace } from './workspaces/within';
 import { EnvironmentManager } from './terminal/environment';
+import { setMcpShellPath } from './mcp/mcp_path';
 import path from 'node:path';
 import { AgentsDaemon } from './daemon/client';
+import { runners } from './tasks/tasks_hook_state';
 import { userDataLocation } from './shared/user_data_location';
 import { botAdopt } from './terminal/adopt';
 import { botLaunch } from './terminal/bot';
@@ -56,6 +61,8 @@ export interface MainServices {
 	eventBus: EventBus;
 	logger: LoggerService;
 	agentService: Agent;
+	botHarness: BotHarness;
+	chats: EveryChat;
 	codingService: Coding;
 	codingSessions: CodingSessions;
 	realtimeVoiceManager: RealtimeVoiceManager;
@@ -82,46 +89,41 @@ export function bootstrapServices(): BootstrapResult {
 	const windowFactory = new WindowFactory(logger, appRegistry);
 	const codingStore = new CodingStore();
 	const environment = new EnvironmentManager(logger);
+	setMcpShellPath(async () => (await environment.get(process.env.SHELL || '/bin/zsh')).PATH);
+	// ponytail: on Windows the bots' programs and turns run in the app and end with it; what they had open goes on at the next start.
+	const agentsFolder = path.join(userDataLocation(), 'agents');
+	const daemon = process.platform === 'win32' ? undefined : new AgentsDaemon(agentsFolder, 'agents-2', workerPath('agents'));
 	const codingService = new Coding({
 		store: codingStore,
 		projects: new CodingProjectStore(),
 		environment: () => environment.get(process.env.SHELL || '/bin/zsh'),
+		// An AppImage's own files, which a turn loads as it goes, are gone once the app closes.
+		...(process.env.APPIMAGE ? {} : { daemon }),
 	});
 	const codingSessions = new CodingSessions(codingService);
-	void codingService.checkSignIns();
 	const agentService = new Agent(new ExecSandbox(), memoryFor, codingSessions);
-	const wake = (sessionId: string, workspaceId: string, report: string): Promise<unknown> => {
+	const botHarness = new BotHarness(agentService, memoryFor, codingSessions);
+	agentService.staff = botHarness;
+	const chats = new EveryChat(agentService, botHarness);
+	const wake = (sessionId: string, workspaceId: string, report?: string): Promise<unknown> => {
 		const run = Promise.resolve().then(() => {
-			const target = readWorkspaces().some((entry) => entry.id === workspaceId)
-				? workspaceId
-				: DEFAULT_WORKSPACE;
-			if (!existsSync(infoFile(resolveWorkspace(target).sessions, sessionId))) return;
-			const sent = withinWorkspace(target, () =>
-				agentService.send('', 'main', {
-					type: 'default',
-					sessionId,
-					internal: report,
-					streamEvent: (event) => eventBus.broadcastToWindows(AgentChannels.response, event),
-				})
-			);
-			eventBus.broadcastToWindows(AgentChannels.runStarted, { sessionId, workspaceId: target });
-			return sent;
+			const target = presentWorkspace(workspaceId);
+			if (!existsSync(infoFile(resolveWorkspace(target).sessions, sessionId))) return '';
+			const chat = channelCase(sessionId, target);
+			return withinWorkspace(target, () => chats.wake(chat, report, announce(eventBus, chat, target)));
 		});
 		return run.catch((error: unknown) =>
 			logger.error('Agent', 'Could not report finished background work', error)
 		);
 	};
 	codingSessions.onSettled = wake;
-	agentService.onBotSettled = wake;
-	agentService.onBotRun = (sessionId, workspaceId) => {
-		eventBus.broadcastToWindows(AgentChannels.runStarted, { sessionId, workspaceId });
-		return (event) => eventBus.broadcastToWindows(AgentChannels.response, event);
-	};
+	botHarness.onSettled = wake;
+	botHarness.onStarted = (sessionId, workspaceId) => announce(eventBus, sessionId, workspaceId);
 	eventListeners.add((event) => eventBus.emit('work:event', event));
 	const busy = (chatId: string, workspaceId: string): boolean =>
-		withinWorkspace(workspaceId, () => agentService.getSessionSnapshot(chatId).activeRun !== undefined);
+		withinWorkspace(presentWorkspace(workspaceId), () => chats.of(chatId).getSessionSnapshot(chatId).activeRun !== undefined);
 	eventBus.on('work:event', ({ payload }) => {
-		reportRun(payload as WorkEvent, busy, wake);
+		reportRun(payload as WorkEvent, busy, wake, (...told) => botHarness.commandEnded(...told));
 		reportTask(payload as WorkEvent, busy, wake);
 	});
 	const windowContextManager = new WindowContextManager(logger, eventBus);
@@ -135,18 +137,21 @@ export function bootstrapServices(): BootstrapResult {
 			? new SupabaseAccountProvider(cloudClient, cloudConfig, authStorage)
 			: undefined;
 	const authService = new AuthService(accountProvider ?? null);
-	setAccountToken(() => authService.getAccessToken());
+	setAccountToken(() => authService.getAccessToken(), authService.restored);
 	authService.onStateChanged(() => eventBus.broadcastToWindows(AppChannels.modelsChanged));
 	// A crash can leave a bot marked as working.
-	botStore().set('bots', botStore().get('bots').map(({ status: _stale, ...bot }) => bot));
-	const stopMessaging = cloudClient ? startMessaging(cloudClient, authService, (message) => agentService.remoteBotMessage(message)) : undefined;
+	unmarkBots();
+	const stopMessaging = cloudClient ? startMessaging(cloudClient, authService, (message) => botHarness.remoteMessage(message)) : undefined;
 	const storageOperations = new StorageOperations(
 		(status) => {
 			eventBus.broadcastToWindows(StorageChannels.operationStatusChanged, status);
 		},
 		{
 			backup: () => forkSync<StoragePushResult>('backup'),
-			restore: () => holdRestoredCode(() => forkSync<StoragePullResult>('restore')),
+			restore: () =>
+				holdRestoredCode((held) => forkSync<StoragePullResult>('restore', held)).finally(() =>
+					eventBus.emit('plugins:restored', {})
+				),
 			stop: stopSync,
 			lock: withStorageLock,
 			preventSuspension: preventStorageSuspension,
@@ -158,25 +163,32 @@ export function bootstrapServices(): BootstrapResult {
 		new ShellDetector(),
 		environment,
 		undefined,
-		botLaunch((session, program) => agentService.terminal(session, program)),
-		// ponytail: Windows keeps bot chats' programs in main, they end with the app.
-		process.platform === 'win32' ? undefined : new AgentsDaemon(path.join(userDataLocation(), 'agents'), workerPath('agents')),
-		botAdopt((session, program) => agentService.terminal(session, program))
+		botLaunch((session, program) => botHarness.terminals.chat(session, program)),
+		daemon,
+		botAdopt((session, program, settings) => botHarness.terminals.chat(session, program, true, settings)),
+		// Up to 1.3.0 the daemon had no version in its name.
+		daemon && new AgentsDaemon(agentsFolder, 'agents')
 	);
-	void terminalManager.adopt();
-	// Work handed to a terminal bot runs in a bot chat's program started here, with no window.
-	agentService.terminals = {
+	terminalManager.printed = (session, data) => botHarness.terminals.printed(session, data);
+	terminalManager.typed = (session, data) => botHarness.terminals.typed(session, data);
+	terminalManager.left = (session) => botHarness.terminals.left(session);
+	// The work of a terminal a bot opened by itself runs in a program started here, with no window.
+	botHarness.terminals.programs = {
 		open: (session, program, cwd) => terminalManager.create(undefined, { id: session, session, program, cwd, cols: 120, rows: 32 }).then(() => undefined),
 		close: (session) => void terminalManager.close(session),
-		watched: (session) => terminalManager.watched(session),
+		watched: (session, viewerId) => terminalManager.watched(session, viewerId),
+		type: (session, data, paste) => terminalManager.type(session, data, paste),
+		screen: (session) => terminalManager.screen(session),
+		// The chats are read with the vault's key, which the app has once it is ready.
+		adopt: (locked) => terminalManager.adopt(app.whenReady(), locked),
+		ready: async () => daemon?.ready((id, body, at) => runners.get(id)?.(body, at) ?? 404),
 	};
 	const cloudService = new CloudService(
 		authService,
 		cloudClient ? new SupabaseCloudRepository(cloudClient) : undefined
 	);
 	eventBus.on('window:closed', (event) => {
-		agentService.cancelWindow((event.payload as { windowId: number }).windowId);
-		codingService.cancelWindow((event.payload as { windowId: number }).windowId);
+		chats.cancelWindow((event.payload as { windowId: number }).windowId);
 		void realtimeVoiceManager.stopWindow((event.payload as { windowId: number }).windowId);
 	});
 
@@ -187,6 +199,8 @@ export function bootstrapServices(): BootstrapResult {
 		eventBus,
 		logger,
 		agentService,
+		botHarness,
+		chats,
 		codingService,
 		codingSessions,
 		realtimeVoiceManager,
@@ -206,30 +220,28 @@ export function bootstrapServices(): BootstrapResult {
 export async function cleanup(services: MainServices): Promise<void> {
 	const {
 		logger,
-		windowContextManager,
 		realtimeVoiceManager,
 		terminalManager,
 		cloudService,
 		authService,
 		agentService,
+		botHarness,
 		codingService,
 		storageOperations,
 	} = services;
 	logger.info('Bootstrap', 'Starting cleanup');
-	const recorderCleanup = Promise.all([microphone.destroy(), camera.destroy(), screen.destroy()]);
-	// The bots' terminal work ends as stopped, not failed by the close of its programs.
-	agentService.stopTerminals();
-	leaveBots();
+	const recorderCleanup = [microphone.destroy(), camera.destroy(), screen.destroy()];
+	// What the bots have open is kept for the next start, before anything here ends it.
+	botHarness.leave();
 	terminalManager.shutdown();
-	await Promise.all([...memories.values()].map((memory) => memory.stop()));
+	await Promise.all([...recorderCleanup, ...[...memories.values()].map((memory) => memory.stop())]);
 	eventListeners.clear();
+	botHarness.cancelAll();
 	agentService.destroy();
 	mcpPool.closeAll();
 	codingService.destroy();
 	await realtimeVoiceManager.stopAll();
-	await windowContextManager.destroyAll();
 	await storageOperations.settle();
-	await recorderCleanup;
 	services.stopMessaging?.();
 	await cloudService.destroy();
 	authService.destroy();

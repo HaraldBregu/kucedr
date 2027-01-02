@@ -35,9 +35,8 @@ export function useTaskModel() {
 			.then((runtime) => {
 				if (!mounted) return;
 				const groups = taskModelGroups();
-				const group = groups.find((item) => item.provider.id === runtime?.providerId) ?? groups[0];
-				const model =
-					group?.models.find((item) => item.id === runtime?.modelId) ?? group?.models[0];
+				const group = groups.find((item) => item.provider.id === runtime?.providerId);
+				const model = group?.models.find((item) => item.id === runtime?.modelId);
 				setProviderId(group?.provider.id ?? '');
 				setModelId(model?.id ?? '');
 				setModelOptions(runtime?.options ?? {});

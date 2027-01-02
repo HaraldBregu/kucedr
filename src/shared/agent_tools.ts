@@ -1,3 +1,5 @@
+import { BOT_FUNCTIONS } from './bot_functions';
+
 export const TOOL_SEARCH_ID = 'tool_search';
 
 export const AGENT_TOOL_PROFILE_IDS = ['chat', 'voice', 'tasks'] as const;
@@ -22,6 +24,7 @@ export interface AgentToolConfiguration {
 	permission: AgentToolPermission;
 	expiresAt?: string;
 	workspace?: string;
+	hash?: string;
 }
 
 export type AgentToolReference =
@@ -55,7 +58,7 @@ export function isAgentToolConfigurable(tool: AgentToolReference): boolean {
 	return tool.kind !== 'builtin' || !REQUIRED_SYSTEM_TOOL_IDS.has(tool.id);
 }
 
-const TASKS_BUILTIN_TOOL_IDS = new Set([
+export const TASKS_BUILTIN_TOOL_IDS = new Set([
 	'read',
 	'write',
 	'edit',
@@ -66,6 +69,7 @@ const TASKS_BUILTIN_TOOL_IDS = new Set([
 	'fetch_web_page',
 	'use_web_browser',
 	'application',
+	'channels',
 	'knowledge',
 	'skill',
 	TOOL_SEARCH_ID,
@@ -73,9 +77,16 @@ const TASKS_BUILTIN_TOOL_IDS = new Set([
 	'subagent',
 ]);
 
-const MODEL_BACKED_TOOL_IDS = new Set([
+// The tools a voice conversation is never given.
+const NO_VOICE_TOOL_IDS = new Set([
 	'media',
 	'knowledge',
+	'bot',
+	...BOT_FUNCTIONS,
+	'subagent',
+	'memory',
+	'skill',
+	'plugin_tool',
 ]);
 
 export function isAgentToolAllowedForProfile(
@@ -84,11 +95,9 @@ export function isAgentToolAllowedForProfile(
 ): boolean {
 	if (tool.kind !== 'builtin') return true;
 	if (profileId === 'tasks') return TASKS_BUILTIN_TOOL_IDS.has(tool.id);
-	if (profileId === 'voice' && (MODEL_BACKED_TOOL_IDS.has(tool.id) || tool.id.startsWith('mdl__')))
+	if (profileId === 'voice' && (NO_VOICE_TOOL_IDS.has(tool.id) || tool.id.startsWith('mdl__')))
 		return false;
 	if (tool.id === 'ask') return profileId === 'chat';
-	// Off in voice: the desktop is controlled from a chat, where each app is approved on screen.
-	if (tool.id === 'use_computer') return profileId === 'chat';
 	return true;
 }
 

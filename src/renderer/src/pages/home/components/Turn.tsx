@@ -14,7 +14,7 @@ export const Turn = memo(function Turn({
 }): ReactElement {
 	const { t } = useTranslation();
 	return (
-		<div data-chat-turn={message.id}>
+		<div data-chat-turn={message.id} data-chat-position={message.position}>
 			{message.compaction && (
 				<details className="mb-4 border-y border-border py-2 text-sm text-muted-foreground">
 					<summary className="cursor-pointer">{t('settings.chatHistory.automaticallySummarized')}</summary>

@@ -1,7 +1,7 @@
-import { File, FileArchive, FileBox, FileBraces, FileChartPie, FileCode, FileCog, FileImage, FileKey, FileLock, FileMusic, FilePenLine, FileSpreadsheet, FileTerminal, FileText, FileType, FileVideo, type LucideIcon } from 'lucide-react';
+import { File, FileArchive, FileBox, FileBraces, FileChartPie, FileCode, FileCog, FileImage, FileKey, FileLock, FileMusic, FilePenLine, FileSpreadsheet, FileTerminal, FileText, FileType, FileVideo, type IconComponent } from '@kucedr/icons';
 import { workspaceFileType } from '@shared/workspace';
 
-const groups: [LucideIcon, string[]][] = [
+const groups: [IconComponent, string[]][] = [
 	[FileBraces, ['json', 'jsonc', 'json5', 'jsonl', 'ndjson', 'geojson']],
 	[FileCode, ['c', 'cc', 'cpp', 'cs', 'css', 'dart', 'go', 'h', 'hpp', 'html', 'java', 'js', 'jsx', 'kt', 'less', 'lua', 'mjs', 'cjs', 'php', 'py', 'rb', 'rs', 'sass', 'scss', 'sql', 'svelte', 'swift', 'ts', 'tsx', 'vue', 'xml']],
 	[FileTerminal, ['sh', 'bash', 'zsh', 'fish', 'ps1', 'bat', 'cmd']],
@@ -17,9 +17,9 @@ const groups: [LucideIcon, string[]][] = [
 
 const byExtension = new Map(groups.flatMap(([icon, extensions]) => extensions.map((extension) => [extension, icon] as const)));
 
-const byKind: Partial<Record<string, LucideIcon>> = { image: FileImage, audio: FileMusic, video: FileVideo, mermaid: FileChartPie, excalidraw: FilePenLine, tldraw: FilePenLine, pdf: FileText };
+const byKind: Partial<Record<string, IconComponent>> = { image: FileImage, audio: FileMusic, video: FileVideo, mermaid: FileChartPie, excalidraw: FilePenLine, tldraw: FilePenLine, pdf: FileText };
 
-export function fileIcon(filePath: string): LucideIcon {
+export function fileIcon(filePath: string): IconComponent {
 	const name = filePath.split(/[\\/]/).pop()?.toLowerCase() ?? '';
 	const extension = name.split('.').pop() ?? '';
 	if (name === '.env' || name.startsWith('.env.')) return FileCog;

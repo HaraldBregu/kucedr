@@ -1,14 +1,16 @@
 {
 	"bots": "Bot",
+	"terminal": "Terminale",
+	"settings": "Impostazioni",
+	"botsFollows": "Finestra dei bot su ogni scrivania",
+	"terminalFollows": "Finestra del terminale su ogni scrivania",
+	"allSettings": "Tutte le impostazioni…",
 	"voice": "Voce",
 	"apps": "App",
-	"tasks": "Attivita",
-	"noTasks": "Nessuna attivita",
+	"tasks": "Attività",
+	"noTasks": "Nessuna attività",
 	"microphone": "Microfono",
 	"microphoneDefault": "Predefinito di sistema",
 	"noApps": "Nessuna app",
-	"computerUse": "Uso del computer",
-	"computerUseActive": "Controllo del computer in corso",
-	"stopComputerUse": "Interrompi uso del computer",
 	"quit": "Esci"
 }

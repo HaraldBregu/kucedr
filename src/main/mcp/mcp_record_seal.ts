@@ -8,6 +8,7 @@ export function sealMcpRecord(record: McpRecord): {
 	volatileSecrets?: McpSecrets;
 } {
 	const stored = { ...record } as Record<string, unknown>;
+	delete stored.hints;
 	const secrets: McpSecrets = {};
 	for (const key of MCP_SECRET_KEYS) {
 		if (stored[key] !== undefined) secrets[key] = stored[key];

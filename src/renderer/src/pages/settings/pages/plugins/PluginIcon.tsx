@@ -1,5 +1,5 @@
 import React from 'react';
-import { Plug } from 'lucide-react';
+import { Plug } from '@kucedr/icons';
 import type { PluginInfo } from '@shared/plugin_types';
 import { cn } from '@/lib/utils';
 import { useIcon } from './icon';

@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import path from 'node:path';
 import { realPath } from '../shared/real_path';
 import { owners } from './owners';
+import { phrase } from '../phrase';
 
 // Each folder with its place in the bucket. A folder seen for the first time gets a place of its own, its name with a
 // random id, so two folders of one name, here or on another computer, never share one. prune: this folder alone owns its place.
@@ -15,7 +16,7 @@ export function assignRoots(folders: readonly string[]): { path: string; prefix:
 		return { path: folder, prefix: root.prefix, prune: !root.shared };
 	});
 	if (new Set(assigned.map((root) => root.prefix)).size !== assigned.length)
-		throw new Error('Selected storage folders must have different names to avoid overwriting each other.');
+		throw new Error(phrase('backupSameNames'));
 	owners.set('roots', roots);
 	return assigned;
 }

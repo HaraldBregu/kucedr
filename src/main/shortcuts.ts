@@ -1,5 +1,5 @@
 import type { BrowserWindow } from 'electron';
-import { AppChannels } from '../shared/ipc_channels_definitions';
+import { AppChannels, TerminalChannels } from '../shared/ipc_channels_definitions';
 import { SHORTCUTS, type ShortcutId } from '../shared/app_types';
 
 interface KeyCombo {
@@ -9,6 +9,9 @@ interface KeyCombo {
 	shift: boolean;
 	alt: boolean;
 }
+
+// The shortcuts a terminal has a use of its own for on macOS: find, split right and split down.
+const TERMINAL_KEYS: ReadonlySet<ShortcutId> = new Set(['commandMenu', 'chatHistory', 'dictate']);
 
 interface ShortcutBinding {
 	id: ShortcutId;
@@ -42,12 +45,16 @@ function parseAccelerator(accelerator: string, isMac: boolean): KeyCombo {
  * `app:shortcut`.
  *
  * Works across application windows without depending on the application menu.
+ *
+ * While a terminal has the focus its own keys come first: on macOS the few combos it uses too, elsewhere all of them, as
+ * Ctrl with a letter belongs to the program in it.
  */
 export class ShortcutManager {
 	private readonly bindings: ShortcutBinding[];
+	private readonly isMac = process.platform === 'darwin';
 
 	constructor() {
-		const isMac = process.platform === 'darwin';
+		const { isMac } = this;
 		this.bindings = SHORTCUTS.filter(
 			(shortcut): shortcut is (typeof SHORTCUTS)[number] & { target: 'renderer'; accelerator: string } =>
 				'target' in shortcut && shortcut.target === 'renderer' && 'accelerator' in shortcut
@@ -55,10 +62,17 @@ export class ShortcutManager {
 	}
 
 	attach(win: BrowserWindow): void {
+		let terminal = false;
+		win.webContents.ipc.on(TerminalChannels.focus, (_event, focused: unknown) => {
+			terminal = focused === true;
+		});
+		win.webContents.on('did-start-navigation', ({ isMainFrame, isSameDocument }) => {
+			if (isMainFrame && !isSameDocument) terminal = false;
+		});
 		win.webContents.on('before-input-event', (event, input) => {
 			if (input.type !== 'keyDown' || input.isAutoRepeat) return;
 			const match = this.findMatch(input);
-			if (!match) return;
+			if (!match || (terminal && (!this.isMac || TERMINAL_KEYS.has(match.id)))) return;
 			event.preventDefault();
 			win.webContents.send(AppChannels.shortcut, match.id);
 		});

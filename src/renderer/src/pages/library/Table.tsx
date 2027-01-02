@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import type { LibraryFile } from '@shared/library_types';
 import { Button } from '@/components/ui/button';

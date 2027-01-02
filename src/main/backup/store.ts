@@ -4,11 +4,14 @@ import { openStore } from '../shared/open_store';
 import type { StorageSyncSettings } from '../../shared/storage_types';
 import { restrictSettingsFile } from '../shared/restrict_settings_file';
 import { storageLocation } from '../storage/local/paths';
+import { isProtectedStoragePath } from '../storage/storage_protected';
 import { normalizeStorageSettings } from './normalize';
+import { usableSettings } from './usable';
 import { pluginScripts } from '../plugins';
 import { storageProviders } from '../storage/providers';
 import { DEFAULT_SYNC_CRON_EXPRESSION } from './types';
 import { isValidJson } from './valid';
+import { phrase } from '../phrase';
 
 const defaults: StorageSyncSettings = {
 	paths: [],
@@ -33,7 +36,7 @@ export function migrateStorageSettings(legacy: unknown): void {
 		if (!legacy || typeof legacy !== 'object' || Array.isArray(legacy)) {
 			throw new Error('Invalid legacy storage settings.');
 		}
-		const migrated = normalizeStorageSettings({ ...defaults, ...(legacy as object) });
+		const migrated = normalizeStorageSettings(unprotected({ ...defaults, ...(legacy as object) }));
 		store.store = migrated;
 		restrictSettingsFile(store.path);
 		const installed = normalizeStorageSettings(JSON.parse(readFileSync(store.path, 'utf8')));
@@ -45,7 +48,21 @@ export function migrateStorageSettings(legacy: unknown): void {
 }
 
 export function getStorageSettings(): StorageSyncSettings {
-	return normalizeStorageSettings(store.store);
+	const saved = unprotected(store.store);
+	try {
+		return normalizeStorageSettings(saved);
+	} catch (error) {
+		console.warn('[Storage] A saved backup setting is not valid; backup runs on no schedule until the settings are saved again.', error);
+		return normalizeStorageSettings({ ...usableSettings(saved, defaults), syncEnabled: false });
+	}
+}
+
+function unprotected(settings: StorageSyncSettings): StorageSyncSettings {
+	if (!Array.isArray(settings.paths)) return settings;
+	return {
+		...settings,
+		paths: settings.paths.filter((entry) => typeof entry === 'string' && !isProtectedStoragePath(entry)),
+	};
 }
 
 export function saveStorageSettings(settings: StorageSyncSettings): StorageSyncSettings {
@@ -54,7 +71,7 @@ export function saveStorageSettings(settings: StorageSyncSettings): StorageSyncS
 		saved.serviceId &&
 		!pluginScripts('STORAGE').some((script) => script.name === saved.serviceId)
 	)
-		throw new Error('The selected storage service was not found.');
+		throw new Error(phrase('backupServiceMissing'));
 	if (saved.providerId || saved.syncEnabled) storageProviders.resolve(saved.providerId);
 	store.store = saved;
 	restrictSettingsFile(store.path);

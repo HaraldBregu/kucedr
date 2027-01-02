@@ -11,7 +11,7 @@ export function categorizeSession(sessionId: string, root: string, category: str
 	try {
 		info = JSON.parse(content) as Record<string, unknown>;
 	} catch {
-		info = {};
+		info = { pinned: true };
 	}
 	const { category: previous, ...rest } = info;
 	if ((previous ?? null) === category) return;

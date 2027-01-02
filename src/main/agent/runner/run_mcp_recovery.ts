@@ -7,6 +7,7 @@ import { mcpAuthorizationStopped } from './mcp_authorization_stopped';
 import { runToolCalls } from './run_tool_calls';
 import { skipToolCalls } from './skip';
 import type { ToolCallSecurityContext } from './run_tool_call';
+import { phrase } from '../../phrase';
 
 interface RecoveryInput {
 	session: SessionState;
@@ -32,7 +33,7 @@ export async function* runMcpRecovery({
 	history,
 }: RecoveryInput): AsyncGenerator<RuntimeEvent, 'cancelled' | 'retried'> {
 	const required = failedCall.result?.authorizationRequired;
-	if (!required) throw new Error('MCP authorization request was lost.');
+	if (!required) throw new Error(phrase('mcpRequestLost'));
 	yield* skipToolCalls(
 		pendingCalls.filter((call) => !call.result),
 		'Waiting for MCP authorization; remaining tools were not run.'

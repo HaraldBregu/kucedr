@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { HardDrive } from 'lucide-react';
+import { HardDrive } from '@kucedr/icons';
 import { Button } from '@/components/ui/button';
 import {
 	Select,

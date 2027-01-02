@@ -28,6 +28,9 @@ export const win: WindowApi = {
 	openBots: (): void => {
 		typedSend(WindowChannels.openBots);
 	},
+	openChannels: (): void => {
+		typedSend(WindowChannels.openChannels);
+	},
 	popupMenu: (): void => {
 		typedSend(WindowChannels.popupMenu);
 	},

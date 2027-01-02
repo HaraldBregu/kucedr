@@ -9,6 +9,10 @@ import type { AccountProvider, AccountSession, AccountSessionEvent, AccountUser 
 import type { CloudConfig } from '../config';
 import { publicAuthError } from '../error';
 import type { AuthStorage } from '../session';
+import { phrase } from '../../phrase';
+
+export const SIGN_OUT_MS = 5_000;
+const RESTORE_MS = 3_000;
 
 export class SupabaseAccountProvider implements AccountProvider {
 	constructor(
@@ -29,6 +33,7 @@ export class SupabaseAccountProvider implements AccountProvider {
 		listener: (event: AccountSessionEvent, session: AccountSession | null) => void
 	): () => void {
 		const subscription = this.client.auth.onAuthStateChange((event, session) => {
+			if (event === 'INITIAL_SESSION') return;
 			listener(this.event(event), session ? this.session(session) : null);
 		}).data.subscription;
 		return () => subscription.unsubscribe();
@@ -40,11 +45,10 @@ export class SupabaseAccountProvider implements AccountProvider {
 			const result = await Promise.race([
 				this.client.auth.getSession(),
 				new Promise<null>((resolve) => {
-					timeout = setTimeout(() => resolve(null), 10_000);
+					timeout = setTimeout(() => resolve(null), RESTORE_MS);
 				}),
 			]);
-			if (!result || result.error || !result.data.session) return null;
-			return this.session(result.data.session);
+			return result?.data.session ? this.session(result.data.session) : this.saved();
 		} finally {
 			if (timeout) clearTimeout(timeout);
 		}
@@ -72,7 +76,7 @@ export class SupabaseAccountProvider implements AccountProvider {
 			url.username ||
 			url.password
 		) {
-			throw new Error('The account service returned an invalid sign-in URL.');
+			throw new Error(phrase('signInUrl'));
 		}
 		return url.toString();
 	}
@@ -114,18 +118,39 @@ export class SupabaseAccountProvider implements AccountProvider {
 	}
 
 	async signOut(): Promise<void> {
-		const { error } = await this.client.auth.signOut({ scope: 'local' });
-		if (error) throw publicAuthError(error);
+		let timeout: ReturnType<typeof setTimeout> | undefined;
+		const result = await Promise.race([
+			this.client.auth.signOut({ scope: 'local' }),
+			new Promise<null>((resolve) => {
+				timeout = setTimeout(() => resolve(null), SIGN_OUT_MS);
+			}),
+		]).finally(() => clearTimeout(timeout));
+		if (!result || result.error) this.storage.clear();
+		if (result?.error) throw publicAuthError(result.error);
 	}
 
 	async exchangeCode(code: string): Promise<AccountSession> {
+		const key = `${this.key}-code-verifier`;
+		const verifier = this.storage.getItem(key);
 		const { data, error } = await this.client.auth.exchangeCodeForSession(code);
-		if (error) throw publicAuthError(error);
+		if (error) {
+			if (verifier !== null && this.storage.getItem(key) === null) this.storage.setItem(key, verifier);
+			throw publicAuthError(error);
+		}
 		return this.session(data.session);
 	}
 
 	destroy(): void {
 		this.client.auth.stopAutoRefresh();
+	}
+
+	private get key(): string {
+		return `sb-${new URL(this.config.url).hostname.split('.')[0]}-auth-token`;
+	}
+
+	private saved(): AccountSession | null {
+		const session = JSON.parse(this.storage.getItem(this.key) ?? 'null') as Session | null;
+		return session ? this.session(session) : null;
 	}
 
 	private event(event: AuthChangeEvent): AccountSessionEvent {

@@ -3,7 +3,7 @@ import { hookAccept } from './tasks_hook_accept';
 import { hookBody } from './tasks_hook_body';
 import { hookLimited } from './tasks_hook_limited';
 import { TERMINAL_HOOK_MAX_BODY } from './tasks_limits';
-import { TERMINAL_HOOK_PREFIX } from '../../shared/hook';
+import { HOOK_PATH, TERMINAL_HOOK_PREFIX } from '../../shared/hook';
 import { hooks, listener, type HookAnswer } from './tasks_hook_state';
 
 export type HookRun = (id: string, body: string) => HookAnswer | Promise<HookAnswer>;
@@ -36,8 +36,11 @@ export function hookHandle(run: HookRun) {
 			listener.port,
 			hooks
 		);
+		// A coding agent's MCP client opens a stream of its own when it can, and goes without one on a 405.
+		if (request.method === 'GET' && request.url?.startsWith(`${HOOK_PATH}${TERMINAL_HOOK_PREFIX}`)) return reply(405);
 		if (!id) return reply(status);
-		// A bot's terminal chat (terminal/bot.ts) posts every turn its program starts and ends, at times with the whole thread.
+		// A bot's terminal chat (terminal/bot.ts) posts every turn its program starts and ends, at times with the whole thread, and a
+		// bot's coding agent every call of a tool of the app's.
 		const terminal = id.startsWith(TERMINAL_HOOK_PREFIX);
 		if (!terminal && hookLimited(id, Date.now())) return reply(429);
 		const type = (request.headers['content-type'] ?? '').split(';')[0]!.trim().toLowerCase();

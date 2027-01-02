@@ -13,6 +13,7 @@ import type {
 	RealtimeVoiceSocket,
 } from './realtime_voice_types';
 import { REALTIME_VOICE_SAMPLE_RATE } from '../../../../shared/realtime_voice';
+import { phrase } from '../../../phrase';
 
 export function createBetaRealtimeVoiceAdapter(
 	provider: RealtimeVoiceProviderSpec,
@@ -23,7 +24,7 @@ export function createBetaRealtimeVoiceAdapter(
 	return {
 		async connect(request, emit, signal) {
 			signal?.throwIfAborted();
-			if (!provider.apiKey) throw new Error(`${provider.name} API key not configured.`);
+			if (!provider.apiKey) throw new Error(phrase('apiKeyMissing', { provider: provider.name }));
 			const url = realtimeVoiceSocketUrl(model, request.options, provider.name);
 			url.searchParams.set('model', request.modelId);
 			const instructions = [

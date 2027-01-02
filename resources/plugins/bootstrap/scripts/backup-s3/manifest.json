@@ -31,7 +31,7 @@
 					"forcePathStyle": { "type": "boolean", "default": false },
 					"accessKeyId": { "type": "string", "title": "Access key ID" },
 					"secretAccessKey": { "type": "string", "title": "Secret access key" },
-					"passphrase": { "type": "string", "title": "Backup passphrase", "description": "Optional. When set, every file is encrypted with a key derived from it before upload, and encrypted objects need it to restore." }
+					"passphrase": { "type": "string", "title": "Backup passphrase", "description": "Optional. When set, every file is encrypted with a key derived from it before upload, encrypted objects need it to restore, and unencrypted objects are not restored." }
 				}
 			},
 			"vaultKey": {
@@ -57,7 +57,17 @@
 			"protectedRoot": {
 				"type": "string",
 				"title": "Protected root",
-				"description": "Kucedr data folder whose settings, providers and storage subfolders are never read or written."
+				"description": "Kucedr data folder whose subfolders with keys, sign-ins, logs and terminal files are never read or written."
+			},
+			"held": {
+				"type": "object",
+				"title": "Held folders",
+				"description": "Restore only. Files that belong in one of these folders of the Kucedr data folder are written under this path instead, because they can run code.",
+				"required": ["path", "folders"],
+				"properties": {
+					"path": { "type": "string", "title": "Holding folder" },
+					"folders": { "type": "array", "title": "Folder names", "items": { "type": "string" } }
+				}
 			},
 			"maxFileMb": {
 				"type": "number",

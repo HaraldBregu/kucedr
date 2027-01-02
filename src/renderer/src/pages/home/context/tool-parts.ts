@@ -1,3 +1,4 @@
+import i18next from 'i18next';
 import type { ToolPart } from '@/components/prompt-kit/tool';
 import { mainCall } from '@shared/main_call';
 import { TOOL_SEARCH_ID } from '@shared/agent_tools';
@@ -11,7 +12,6 @@ export type AgentToolPart = ToolPart & {
 	toolCallId: string;
 	status?: AgentToolCallStatus;
 	outputTokens?: number;
-	startedAtMs?: number;
 	sent?: readonly string[];
 	grant?: 'timed' | 'standing';
 };
@@ -32,9 +32,9 @@ function createAgentToolPart(toolCallId: string, patch: AgentToolPartPatch): Age
 		errorText: patch.errorText,
 		status: patch.status,
 		outputTokens: patch.outputTokens,
-		startedAtMs: patch.startedAtMs,
 		sent: patch.sent,
 		grant: patch.grant,
+		progress: patch.progress,
 	};
 }
 
@@ -57,8 +57,7 @@ export function updateAgentToolPart(
 export function applyAgentResponseEventToTools(
 	tools: readonly AgentToolPart[],
 	event: AgentResponseEvent,
-	outputTokens?: number,
-	receivedAtMs?: number
+	outputTokens?: number
 ): AgentToolPart[] | undefined {
 	switch (event.type) {
 		case 'capability_resolution_start':
@@ -103,13 +102,12 @@ export function applyAgentResponseEventToTools(
 				iteration: event.iteration,
 				input: mainCall(event.toolName, event.input).input,
 				inputText: event.argsText,
-				startedAtMs: receivedAtMs,
 			});
 		case 'tool_call_result': {
 			if (event.toolName === TOOL_SEARCH_ID) return undefined;
 			const isError = event.status !== 'ok';
 			const errorText =
-				event.errorText ?? (isError ? event.outputText || 'Tool call failed.' : undefined);
+				event.errorText ?? (isError ? event.outputText || i18next.t('chat.tool.callFailed', 'Tool call failed.') : undefined);
 
 			return updateAgentToolPart(tools, event.toolCallId, {
 				type: mainCall(event.toolName, {}).name,
@@ -123,6 +121,14 @@ export function applyAgentResponseEventToTools(
 				status: event.status,
 				sent: event.sent,
 				grant: event.grant,
+			});
+		}
+		case 'subagent_progress': {
+			const part = tools.find((tool) => tool.toolCallId === event.toolCallId);
+			if (!part) return undefined;
+			const { status, toolCalls, tool } = event;
+			return updateAgentToolPart(tools, event.toolCallId, {
+				progress: { ...part.progress, [event.taskId]: { status, toolCalls, ...(tool ? { tool } : {}) } },
 			});
 		}
 		default:

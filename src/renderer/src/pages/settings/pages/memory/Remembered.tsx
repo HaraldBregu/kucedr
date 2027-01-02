@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { BrainCircuit, Pencil, Trash2 } from 'lucide-react';
+import { BrainCircuit, Pencil, Trash2 } from '@kucedr/icons';
 import type { MemoryEntry } from '@shared/memory_types';
 import { Button } from '@/components/ui/button';
 import { useChatSession } from '@/contexts/chat-session';

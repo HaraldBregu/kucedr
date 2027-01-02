@@ -1,6 +1,7 @@
 import { realpath, rm, stat, unlink } from 'node:fs/promises';
 import path from 'node:path';
 import { currentWorkspace } from '../workspaces/current';
+import { phrase } from '../phrase';
 
 export async function deleteLibraryEntry(
 	relativePath: string,
@@ -16,13 +17,13 @@ export async function deleteLibraryEntry(
 		lexicalRelative.startsWith(`..${path.sep}`) ||
 		path.isAbsolute(lexicalRelative)
 	) {
-		throw new Error('Library path must stay inside the library.');
+		throw new Error(phrase('libraryPathInside'));
 	}
 
 	const resolvedEntry = await realpath(candidate);
-	if (resolvedEntry !== candidate) throw new Error('Library symlinks cannot be deleted.');
+	if (resolvedEntry !== candidate) throw new Error(phrase('librarySymlinkDelete'));
 	const metadata = await stat(resolvedEntry);
 	if (metadata.isDirectory()) await rm(resolvedEntry, { recursive: true });
 	else if (metadata.isFile()) await unlink(resolvedEntry);
-	else throw new Error('Library path is not a file or folder.');
+	else throw new Error(phrase('libraryNotFileOrFolder'));
 }

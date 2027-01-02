@@ -6,8 +6,9 @@ import type { BrowserTab } from './pane';
 // A pop-up the user opened on the same site or a sign-in provider, in the tab's own profile so the
 // shield, the cookie rules and the network guard apply to it as to the tab. It keeps window.opener.
 export function popup(tab: BrowserTab, options: BrowserWindowConstructorOptions): WebContents {
+	const { webContents, width, height, x, y } = options as BrowserWindowConstructorOptions & { webContents?: WebContents };
 	const window = new BrowserWindow({
-		...options,
+		...{ webContents, width, height, x, y },
 		parent: BrowserWindow.fromWebContents(tab.view.webContents) ?? undefined,
 		autoHideMenuBar: true,
 		webPreferences: {

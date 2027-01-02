@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Trash2 } from 'lucide-react';
+import { Trash2 } from '@kucedr/icons';
 import type { Bot } from '@shared/bot';
 import type { MemoryEntry } from '@shared/memory_types';
 import { Button } from '@/components/ui/button';

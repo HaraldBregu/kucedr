@@ -29,6 +29,7 @@ function setup(initial = '') {
 		lastSuccess: null,
 	};
 	let markdown = initial;
+	let copy = '';
 	const session: SourceSession = {
 		id: CHAT,
 		route: { providerId: 'hosted', modelId: 'model' },
@@ -47,6 +48,10 @@ function setup(initial = '') {
 		read: async () => markdown,
 		write: async (next) => {
 			markdown = next;
+		},
+		readCopy: async () => copy,
+		writeCopy: async (next) => {
+			copy = next;
 		},
 		writeSession: async () => undefined,
 		removeSession: async () => undefined,

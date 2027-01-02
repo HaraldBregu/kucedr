@@ -17,7 +17,7 @@ export type StorageProviderInput = Omit<
 > & {
 	id?: string;
 	secretAccessKey?: string;
-	passphrase?: string;
+	passphrase?: string | null;
 };
 
 /** The most folders a user may select for backup; workspace folders included by the switch do not count. */
@@ -71,6 +71,7 @@ export interface StoragePullResult {
 	downloaded: string[];
 	skipped: string[];
 	failed: StoragePushFailure[];
+	others?: string[];
 }
 
 export type StorageOperation = 'backup' | 'restore';
@@ -88,6 +89,7 @@ export interface StorageOperationStatus {
 	skipped: number;
 	unchanged?: number;
 	failed: number;
+	others?: string[];
 	error?: string;
 	revision: number;
 }

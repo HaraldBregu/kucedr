@@ -96,6 +96,7 @@
 	--animate-panel-down: panel-down 0.2s ease-out;
 	--animate-panel-up: panel-up 0.2s ease-out;
 	--animate-caret: caret 1s steps(1) infinite;
+	--animate-dither: dither 2s linear infinite;
 }
 
 .settings-command-highlight {
@@ -174,6 +175,22 @@
 	border-width: 2px;
 }
 
+/* The terminal's text starts beside the gutter of its commands' dots; the space around it shows the page. */
+.xterm {
+	height: 100%;
+	padding: 8px 0 8px 16px;
+}
+
+.xterm .xterm-viewport.xterm-viewport {
+	background-color: transparent;
+}
+
+/* xterm names the parts of its scrollbar with the names below and those of Tailwind, and fades it itself. */
+.xterm .scrollbar.scrollbar {
+	overflow: visible;
+	visibility: visible;
+}
+
 .scrollbar {
 	overflow: overlay;
 }
@@ -209,6 +226,15 @@
 	border: 4px solid var(--background);
 }
 
+@keyframes dither {
+	from {
+		mask-position: -34.64px 0, 0 0;
+	}
+	to {
+		mask-position: 0 0, 0 0;
+	}
+}
+
 @keyframes text-shimmer {
 	from {
 		background-position: 100% 0;
@@ -240,6 +266,11 @@
 		height: 0;
 		opacity: 0;
 	}
+}
+
+/* Settings > General > Icon stroke */
+.kucedr-icon {
+	stroke-width: var(--icon-stroke, 1);
 }
 
 /* Style native range inputs to match the design system */
@@ -327,12 +358,10 @@ input:focus-visible {
 	box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--app-window-border) 70%, transparent);
 	isolation: isolate;
 	overflow: hidden;
-	-webkit-backdrop-filter: blur(28px) saturate(140%);
-	backdrop-filter: blur(28px) saturate(140%);
 }
 
 .native-window-corners {
-	--app-window-radius: 0px;
+	--app-window-radius: 0px !important;
 }
 
 .app-translucent-window.app-sidebar-window {
@@ -359,19 +388,6 @@ input:focus-visible {
 
 .app-translucent-surface {
 	background-color: var(--app-surface-background);
-	-webkit-backdrop-filter: blur(20px) saturate(135%);
-	backdrop-filter: blur(20px) saturate(135%);
-}
-
-[data-slot='card'],
-[data-slot='dialog-content'],
-[data-slot='sheet-content'],
-[data-slot='dropdown-menu-content'],
-[data-slot='dropdown-menu-sub-content'],
-[data-slot='select-content'],
-[data-sidebar='sidebar'] {
-	-webkit-backdrop-filter: blur(18px) saturate(130%);
-	backdrop-filter: blur(18px) saturate(130%);
 }
 
 [data-slot='card'] {

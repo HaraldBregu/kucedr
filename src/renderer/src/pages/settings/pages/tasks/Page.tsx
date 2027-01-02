@@ -10,11 +10,12 @@ import {
 	ListChecks,
 	Plus,
 	Wrench,
-} from 'lucide-react';
+} from '@kucedr/icons';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Item, ItemContent, ItemTitle } from '@/components/ui/item';
-import { Switch } from '@/components/ui/switch';
+import { describeTriggers } from '@/pages/home/bots/triggers/summary';
+import { taskStarts } from '@/pages/tasks/starts';
 import {
 	SettingsEmptyState,
 	SettingsLoadingRows,
@@ -26,8 +27,8 @@ import {
 	SettingsSection,
 } from '../../components';
 import { ModelProviderConfiguration } from '../../components/model-configuration';
+import { useTaskBots } from './bots';
 import { useTaskModel } from './model';
-import { describeSchedule } from './schedule';
 import { describeSpend } from './spend';
 
 type Task = Awaited<ReturnType<typeof window.tasks.status>>[number];
@@ -39,8 +40,9 @@ const TasksPage: React.FC = () => {
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
 
-	const [togglingTaskId, setTogglingTaskId] = useState<string | null>(null);
 	const taskModel = useTaskModel();
+	const bots = useTaskBots(tasks);
+	const prompts = tasks.map((task) => ({ id: task.id, text: task.prompt }));
 
 	const unread = tasks.flatMap((task) => task.runs ?? []).filter((run) => run.read === false).length;
 	useEffect(() => {
@@ -61,19 +63,6 @@ const TasksPage: React.FC = () => {
 			mounted = false;
 		};
 	}, []);
-
-	const handleTaskEnabledChange = async (taskId: string, enabled: boolean): Promise<void> => {
-		setTogglingTaskId(taskId);
-		setError(null);
-		try {
-			await window.tasks.setEnabled(taskId, enabled);
-			setTasks(await window.tasks.status());
-		} catch (err) {
-			setError(err instanceof Error ? err.message : String(err));
-		} finally {
-			setTogglingTaskId(null);
-		}
-	};
 
 	return (
 		<SettingsPageShell>
@@ -195,12 +184,10 @@ const TasksPage: React.FC = () => {
 											{task.name}
 										</ItemTitle>
 										<div className="ml-auto flex shrink-0 items-center gap-3">
-											{task.disarmed ? (
-												<Badge variant="destructive">{t('settings.cron.ceilings.disarmedBadge')}</Badge>
-											) : (
-												task.lastRun?.error && (
-													<Badge variant="destructive">{t('settings.cron.status.failed')}</Badge>
-												)
+											{task.pending && <Badge variant="outline">{t('settings.cron.status.pending')}</Badge>}
+											{task.disabled && <Badge variant="outline">{t('settings.cron.status.disabled')}</Badge>}
+											{task.lastRun?.error && (
+												<Badge variant="destructive">{t('settings.cron.status.failed')}</Badge>
 											)}
 											{task.held && (
 												<Badge variant="outline">
@@ -212,27 +199,14 @@ const TasksPage: React.FC = () => {
 												</Badge>
 											)}
 											<span className="max-w-[45%] truncate text-right text-xs text-muted-foreground sm:max-w-none">
-												{describeSchedule(task.cronExpression, t)}
+												{describeTriggers(taskStarts(task), bots, t, prompts)}
 											</span>
-											<div
-												onClick={(event) => event.stopPropagation()}
-												onKeyDown={(event) => event.stopPropagation()}
-											>
-												<Switch
-													checked={task.enabled}
-													disabled={togglingTaskId === task.id}
-													aria-label={`${task.enabled ? t('settings.cron.actions.disable') : t('settings.cron.actions.enable')} ${task.name}`}
-													onCheckedChange={(enabled) =>
-														void handleTaskEnabledChange(task.id, enabled)
-													}
-												/>
-											</div>
 										</div>
 									</div>
 									<p className="line-clamp-2 max-w-full text-xs leading-4 text-muted-foreground">
 										{task.description || task.prompt}
 									</p>
-									{(task.toolsAllow ?? []).length === 0 && (
+									{task.toolsAllow?.length === 0 && (
 										<p className="flex items-center gap-1 text-xs leading-4 text-muted-foreground">
 											<AlertTriangle className="size-3 shrink-0" aria-hidden="true" />
 											{t('settings.cron.noTools')}

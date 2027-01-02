@@ -1,4 +1,6 @@
 import { existsSync } from 'node:fs';
+import { rename } from 'node:fs/promises';
+import path from 'node:path';
 import { z } from 'zod';
 import { currentWorkspace } from '../../../workspaces/current';
 import { resolveUserPath } from '../../../shared/user_path';
@@ -40,6 +42,7 @@ export const applyPatchTool = tool({
 		const modified: string[] = [];
 		const deleted: string[] = [];
 		const files = new Map<string, string | null>();
+		const recased = new Map<string, string>();
 		const exists = (target: string): boolean => (files.has(target) ? files.get(target) !== null : existsSync(target));
 
 		for (const hunk of hunks) {
@@ -58,7 +61,9 @@ export const applyPatchTool = tool({
 				const applied = applyUpdateChunks(target, contents, hunk.chunks);
 				if (hunk.movePath) {
 					const moveTarget = authorizeFilePath(hunk.movePath);
+					const renamed = path.join(path.dirname(target), path.basename(hunk.movePath));
 					if (moveTarget !== target) files.set(target, null);
+					else if (renamed.toLowerCase() === target.toLowerCase()) recased.set(target, renamed);
 					files.set(moveTarget, applied);
 					modified.push(moveTarget);
 				} else {
@@ -75,11 +80,14 @@ export const applyPatchTool = tool({
 		for (const [target, contents] of files) {
 			if (contents === null && existsSync(target)) await removeAuthorizedFile(target, signal);
 		}
+		for (const [target, renamed] of recased) {
+			if (renamed !== target && files.get(target) !== null) await rename(target, renamed);
+		}
 
 		return {
 			summary: [
 				...added.map((f) => `A ${f}`),
-				...modified.map((f) => `M ${f}`),
+				...modified.map((f) => `M ${recased.get(f) ?? f}`),
 				...deleted.map((f) => `D ${f}`),
 			].join('\n'),
 		};

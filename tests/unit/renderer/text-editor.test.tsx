@@ -5,8 +5,14 @@ import { TextEditor } from '@/components/text-editor';
 jest.mock('@tiptap/extensions', () => ({
 	Placeholder: { configure: jest.fn(() => ({})) },
 }));
-jest.mock('@tiptap/markdown', () => ({ Markdown: {} }));
-jest.mock('@tiptap/starter-kit', () => ({ __esModule: true, default: {} }));
+jest.mock('@tiptap/markdown', () => ({
+	Markdown: { configure: () => ({}) },
+	MarkdownManager: class {
+		instance = { use: () => undefined };
+	},
+}));
+jest.mock('@/lib/composer', () => ({ composerKit: {} }));
+jest.mock('@/lib/restore', () => ({ restoreText: (_editor: unknown, markdown: string) => markdown }));
 jest.mock('@tiptap/react', () => ({
 	EditorContent: () => null,
 	useEditor: jest.fn(),

@@ -96,7 +96,7 @@ describe('tool search', () => {
 		expect(
 			((await search.tool.run({ query: 'invoices' })) as { selectedToolIds: string[] })
 				.selectedToolIds
-		).toHaveLength(3);
+		).toHaveLength(5);
 		expect(
 			((await search.tool.run({ query: 'invoices', limit: 8 })) as { selectedToolIds: string[] })
 				.selectedToolIds
@@ -105,7 +105,7 @@ describe('tool search', () => {
 			selectedToolIds: string[];
 			limitReached: boolean;
 		};
-		expect(last.selectedToolIds).toHaveLength(5);
+		expect(last.selectedToolIds).toHaveLength(3);
 		expect(last.limitReached).toBe(true);
 		expect(
 			((await search.tool.run({ query: 'invoices' })) as { selectedToolIds: string[] })

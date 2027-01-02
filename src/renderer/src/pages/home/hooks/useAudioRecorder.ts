@@ -1,7 +1,7 @@
+import i18next from 'i18next';
 import { getMicrophoneConstraints } from '@/lib/microphone/constraints';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { MicrophonePermissionSettings } from '@shared/app_types';
-import { CLOCK_INTERVAL_MS } from './audio';
+import { CLOCK_INTERVAL_MS, ensureAppMicrophoneAccess } from './audio';
 
 export type AudioRecorderStatus = 'idle' | 'checking-permission' | 'recording' | 'stopping' | 'error';
 export type AudioRecorderPermissionState =
@@ -76,25 +76,14 @@ async function queryMicrophonePermission(): Promise<AudioRecorderPermissionState
 	}
 }
 
-async function getAppMicrophonePermission(): Promise<MicrophonePermissionSettings | null> {
-	const appApi = (window as Window & { app?: Partial<Window['app']> }).app;
-	if (!appApi?.getMicrophonePermission) return null;
-
-	try {
-		return await appApi.getMicrophonePermission();
-	} catch {
-		return null;
-	}
-}
-
 function recorderErrorMessage(error: unknown): string {
 	if (error instanceof DOMException) {
 		if (error.name === 'NotAllowedError' || error.name === 'SecurityError') {
-			return 'Microphone access is blocked. Allow microphone access and try again.';
+			return i18next.t('voice.errors.blocked', 'Microphone access is blocked. Allow microphone access and try again.');
 		}
 
 		if (error.name === 'NotFoundError' || error.name === 'DevicesNotFoundError') {
-			return 'No microphone was found.';
+			return i18next.t('voice.errors.missing', 'No microphone was found.');
 		}
 	}
 
@@ -102,7 +91,7 @@ function recorderErrorMessage(error: unknown): string {
 		return error.message;
 	}
 
-	return 'Audio recording failed.';
+	return i18next.t('voice.errors.recording', 'Audio recording failed.');
 }
 
 function stopStream(stream: MediaStream | null): void {
@@ -114,7 +103,7 @@ function objectUrlForBlob(blob: Blob): string | undefined {
 	return URL.createObjectURL(blob);
 }
 
-export function useAudioRecorder() {
+export function useAudioRecorder({ onEnded }: { readonly onEnded: () => void }) {
 	const [status, setStatus] = useState<AudioRecorderStatus>('idle');
 	const [permissionState, setPermissionState] =
 		useState<AudioRecorderPermissionState>('unknown');
@@ -124,12 +113,20 @@ export function useAudioRecorder() {
 	const [stream, setStream] = useState<MediaStream | null>(null);
 
 	const recorderRef = useRef<MediaRecorder | null>(null);
+	const startRunRef = useRef(0);
 	const streamRef = useRef<MediaStream | null>(null);
 	const chunksRef = useRef<Blob[]>([]);
 	const startedAtMsRef = useRef(0);
 	const clockRef = useRef<number | null>(null);
 	const discardOnStopRef = useRef(false);
 	const stopResolverRef = useRef<((recording: AudioRecording | null) => void) | null>(null);
+	// The recording of a microphone that went away, until stop takes it.
+	const endedRef = useRef<AudioRecording | null>(null);
+	const onEndedRef = useRef(onEnded);
+
+	useEffect(() => {
+		onEndedRef.current = onEnded;
+	}, [onEnded]);
 
 	const stopClock = useCallback((): void => {
 		if (clockRef.current === null) return;
@@ -171,10 +168,12 @@ export function useAudioRecorder() {
 		if (!canRecordAudio()) {
 			setPermissionState('unsupported');
 			setStatus('error');
-			setErrorMessage('Audio recording is not supported in this environment.');
+			setErrorMessage(i18next.t('voice.errors.recordingUnsupported', 'Audio recording is not supported in this environment.'));
 			return false;
 		}
 
+		const runId = startRunRef.current + 1;
+		startRunRef.current = runId;
 		setStatus('checking-permission');
 		setErrorMessage(null);
 		setElapsedMs(0);
@@ -183,22 +182,10 @@ export function useAudioRecorder() {
 			const nextPermissionState = await queryMicrophonePermission();
 			setPermissionState(nextPermissionState);
 			if (nextPermissionState === 'denied') {
-				throw new Error('Microphone access is blocked. Allow microphone access and try again.');
+				throw new Error(i18next.t('voice.errors.blocked', 'Microphone access is blocked. Allow microphone access and try again.'));
 			}
 
-			const appPermission = await getAppMicrophonePermission();
-			if (appPermission && !appPermission.enabled) {
-				setPermissionState('disabled');
-				throw new Error('Microphone recording is disabled in Settings.');
-			}
-
-			if (
-				appPermission?.systemStatus === 'denied' ||
-				appPermission?.systemStatus === 'restricted'
-			) {
-				setPermissionState('denied');
-				throw new Error('Microphone access is blocked. Allow microphone access and try again.');
-			}
+			await ensureAppMicrophoneAccess();
 
 			const stream = await navigator.mediaDevices.getUserMedia({
 				audio: await getMicrophoneConstraints({
@@ -206,13 +193,18 @@ export function useAudioRecorder() {
 					noiseSuppression: true,
 				}),
 			});
+			if (startRunRef.current !== runId) {
+				stopStream(stream);
+				return true;
+			}
+			streamRef.current = stream;
 			const mimeType = supportedMimeType();
 			const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
 
 			recorderRef.current = recorder;
-			streamRef.current = stream;
 			setStream(stream);
 			chunksRef.current = [];
+			endedRef.current = null;
 			startedAtMsRef.current = Date.now();
 
 			recorder.ondataavailable = (event): void => {
@@ -221,13 +213,19 @@ export function useAudioRecorder() {
 
 			recorder.onerror = (): void => {
 				setStatus('error');
-				setErrorMessage('Audio recording failed.');
+				setErrorMessage(i18next.t('voice.errors.recording', 'Audio recording failed.'));
 			};
 
 			recorder.onstop = (): void => {
+				if (recorderRef.current !== recorder) return;
 				const chunks = chunksRef.current;
 				const shouldDiscard = discardOnStopRef.current;
-				const resolveStop = stopResolverRef.current;
+				const resolveStop =
+					stopResolverRef.current ??
+					((recording: AudioRecording | null): void => {
+						endedRef.current = recording;
+						onEndedRef.current();
+					});
 				const durationMs = Math.max(0, Date.now() - startedAtMsRef.current);
 				const recorderMimeType = recorder.mimeType || mimeType || 'audio/webm';
 
@@ -235,13 +233,13 @@ export function useAudioRecorder() {
 				setStatus('idle');
 
 				if (shouldDiscard || chunks.length === 0) {
-					resolveStop?.(null);
+					resolveStop(null);
 					return;
 				}
 
 				const blob = new Blob(chunks, { type: recorderMimeType });
 				if (blob.size === 0) {
-					resolveStop?.(null);
+					resolveStop(null);
 					return;
 				}
 
@@ -250,7 +248,7 @@ export function useAudioRecorder() {
 					lastModified: Date.now(),
 				});
 
-				resolveStop?.({
+				resolveStop({
 					id: createRecordingId(),
 					file,
 					url: objectUrlForBlob(blob),
@@ -266,6 +264,7 @@ export function useAudioRecorder() {
 			startClock();
 			return true;
 		} catch (error) {
+			if (startRunRef.current !== runId) return true;
 			resetRecorder();
 			setStatus('error');
 			setErrorMessage(recorderErrorMessage(error));
@@ -275,7 +274,9 @@ export function useAudioRecorder() {
 
 	const stop = useCallback(async (): Promise<AudioRecording | null> => {
 		const recorder = recorderRef.current;
-		if (!recorder || recorder.state === 'inactive') return null;
+		const ended = endedRef.current;
+		endedRef.current = null;
+		if (!recorder || recorder.state === 'inactive') return ended;
 
 		setStatus('stopping');
 		stopClock();
@@ -295,6 +296,7 @@ export function useAudioRecorder() {
 	}, [resetRecorder, stopClock]);
 
 	const cancel = useCallback(async (): Promise<void> => {
+		startRunRef.current += 1;
 		const recorder = recorderRef.current;
 		if (!recorder || recorder.state === 'inactive') {
 			resetRecorder();
@@ -320,10 +322,10 @@ export function useAudioRecorder() {
 
 	useEffect(() => {
 		return () => {
+			startRunRef.current += 1;
 			const recorder = recorderRef.current;
 			stopClock();
 			if (recorder && recorder.state !== 'inactive') {
-				recorder.onstop = null;
 				try {
 					recorder.stop();
 				} catch {

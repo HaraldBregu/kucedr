@@ -13,7 +13,10 @@ import {
 	type AgentToolProfile,
 	type AgentToolProfileId,
 	type AgentToolReference,
+	type AgentToolScope,
 } from '../../shared/agent_tools';
+import { getMcpToolCatalog } from '../mcp/mcp_catalog_get';
+import { mcpToolHash } from '../mcp/mcp_catalog_tool_hash';
 import { getMcpToolPermission } from '../mcp/mcp_tool_permission';
 import { deserializeTaskStore, serializeTaskStore } from './agent_profile_tasks_storage';
 import { live } from './permissions/live';
@@ -22,6 +25,7 @@ import { settingsLocation } from '../shared/settings_location';
 type AgentProfileStore = {
 	llm?: AgentMediaModelSettings;
 	compact_llm?: AgentMediaModelSettings;
+	subagent_llm?: AgentMediaModelSettings;
 	tts?: AgentMediaModelSettings;
 	stt?: AgentMediaModelSettings;
 	rtv?: AgentMediaModelSettings;
@@ -42,6 +46,10 @@ const EMPTY_MODEL: AgentMediaModelSettings = { providerId: '', modelId: '', opti
 const DEFAULT_TOOL: AgentToolConfiguration = { permission: 'allow' };
 const DEFAULT_TOOL_SETTINGS: Record<string, AgentToolConfiguration> = {
 	memory: { permission: 'ask' },
+	bot_create: { permission: 'ask' },
+	bot_update: { permission: 'ask' },
+	bot_delete: { permission: 'ask' },
+	bot_task: { permission: 'ask' },
 };
 const settingsDirectory = settingsLocation();
 const SHARED_PROFILE_IDS = new Set<AgentToolProfileId>(['chat', 'voice', 'tasks']);
@@ -86,6 +94,7 @@ const stores = Object.fromEntries(
 function defaults(): AgentProfileStore {
 	return {
 		compact_llm: { ...EMPTY_MODEL },
+		subagent_llm: { ...EMPTY_MODEL },
 		textToText: { ...EMPTY_MODEL },
 		textToSpeech: { ...EMPTY_MODEL },
 		speechToText: { ...EMPTY_MODEL },
@@ -104,10 +113,11 @@ function profileStore(profileId: AgentToolProfileId): Store<Partial<AgentProfile
 
 function normalizeToolConfiguration(value: unknown): AgentToolConfiguration {
 	if (value && typeof value === 'object') {
-		const { permission, expiresAt, workspace } = value as {
+		const { permission, expiresAt, workspace, hash } = value as {
 			permission?: unknown;
 			expiresAt?: unknown;
 			workspace?: unknown;
+			hash?: unknown;
 		};
 		if (permission === 'ask' || permission === 'allow' || permission === 'deny') {
 			return permission === 'allow'
@@ -115,6 +125,7 @@ function normalizeToolConfiguration(value: unknown): AgentToolConfiguration {
 						permission,
 						...(typeof expiresAt === 'string' ? { expiresAt } : {}),
 						...(typeof workspace === 'string' ? { workspace } : {}),
+						...(typeof hash === 'string' ? { hash } : {}),
 					}
 				: { permission };
 		}
@@ -126,6 +137,14 @@ const current = (
 	tools: Record<string, AgentToolConfiguration>
 ): Record<string, AgentToolConfiguration> =>
 	Object.fromEntries(Object.entries(tools).filter(([, settings]) => live(settings)));
+
+const definition = (serverId: string, toolName: string): string | undefined => {
+	const tool = getMcpToolCatalog(serverId)?.find((entry) => entry.name === toolName);
+	return tool && mcpToolHash(tool);
+};
+
+const unchanged = (serverId: string, toolName: string, { hash }: AgentToolConfiguration): boolean =>
+	hash === undefined || hash === definition(serverId, toolName);
 
 const parsed = new Map<AgentToolProfileId, { stamp: string; profile: AgentProfileStore }>();
 
@@ -217,6 +236,7 @@ function write(profileId: AgentToolProfileId, next: AgentProfileStore): void {
 			)
 		: {};
 	profileStore(profileId).store = { ...preserved, ...profile };
+	parsed.clear();
 }
 
 // Runs once the app is ready: the tasks store is sealed, and the system keystore opens only then.
@@ -273,6 +293,25 @@ export function setCompactChatModel(settings: AgentMediaModelSettings): AgentMed
 	return structuredClone(next);
 }
 
+export function getSubagentChatModel(): AgentMediaModelSettings {
+	const model = profileStore('chat').get('subagent_llm');
+	return {
+		...EMPTY_MODEL,
+		...(model ?? {}),
+		options: { ...(model?.options ?? {}) },
+	};
+}
+
+export function setSubagentChatModel(settings: AgentMediaModelSettings): AgentMediaModelSettings {
+	const next = {
+		providerId: settings.providerId.trim(),
+		modelId: settings.modelId.trim(),
+		options: { ...settings.options },
+	};
+	profileStore('chat').set('subagent_llm', next);
+	return structuredClone(next);
+}
+
 export function setAgentProfileModel(
 	profileId: AgentToolProfileId,
 	modelKey: AgentProfileModelKey,
@@ -295,7 +334,14 @@ export function getAgentProfileTools(profileId: AgentToolProfileId): AgentToolPr
 	const profile = read(profileId);
 	return {
 		tools: { ...DEFAULT_TOOL_SETTINGS, ...profile.tools },
-		mcp: structuredClone(profile.mcpTools),
+		mcp: Object.fromEntries(
+			Object.entries(profile.mcpTools).map(([serverId, tools]) => [
+				serverId,
+				Object.fromEntries(
+					Object.entries(tools).filter(([toolName, settings]) => unchanged(serverId, toolName, settings))
+				),
+			])
+		),
 	};
 }
 
@@ -308,13 +354,37 @@ export function setAgentProfileTool(
 	if (tool.kind === 'builtin') {
 		current.tools[tool.id] = { ...settings };
 	} else {
+		const hash = settings.permission === 'allow' ? definition(tool.serverId, tool.toolName) : undefined;
+		// An Allow is given to a known definition; while the server's tools are not listed there is none to give it to.
+		if (settings.permission === 'allow' && !hash) return getAgentProfileTools(profileId);
 		current.mcpTools[tool.serverId] = {
 			...current.mcpTools[tool.serverId],
-			[tool.toolName]: { ...settings },
+			[tool.toolName]: { ...settings, ...(hash ? { hash } : {}) },
 		};
 	}
 	write(profileId, current);
 	return getAgentProfileTools(profileId);
+}
+
+export function limitAgentProfileMcpTools(
+	serverId: string,
+	permission: 'ask' | 'deny',
+	toolName?: string
+): void {
+	const looser = permission === 'deny' ? ['allow', 'ask'] : ['allow'];
+	for (const profileId of AGENT_TOOL_PROFILE_IDS) {
+		const profile = read(profileId);
+		if (!Object.hasOwn(profile.mcpTools, serverId)) continue;
+		const tools = Object.entries(profile.mcpTools[serverId]);
+		const kept = tools.filter(
+			([name, settings]) => (toolName !== undefined && name !== toolName) || !looser.includes(settings.permission)
+		);
+		if (kept.length === tools.length) continue;
+		write(profileId, {
+			...profile,
+			mcpTools: { ...profile.mcpTools, [serverId]: Object.fromEntries(kept) },
+		});
+	}
 }
 
 export function getAgentProfileGrant(
@@ -329,17 +399,20 @@ export function getAgentProfileGrant(
 				? profile.mcpTools[tool.serverId]
 				: {};
 	const key = tool.kind === 'builtin' ? tool.id : tool.toolName;
-	return Object.hasOwn(tools, key) ? tools[key] : undefined;
+	const grant = Object.hasOwn(tools, key) ? tools[key] : undefined;
+	return grant && tool.kind === 'mcp' && !unchanged(tool.serverId, key, grant) ? undefined : grant;
 }
 
-export function getAgentToolDefault(tool: AgentToolReference): AgentToolPermission {
+export function getAgentToolDefault(tool: AgentToolReference, scope?: AgentToolScope): AgentToolPermission {
+	// Memory asks before a change; looking a fact up is only a read.
+	if (tool.kind === 'builtin' && tool.id === 'memory' && scope === 'read') return DEFAULT_TOOL.permission;
 	if (tool.kind === 'builtin')
 		return (
 			DEFAULT_TOOL_SETTINGS[tool.id] ??
 			(tool.id.startsWith('mdl__') ? { permission: 'ask' } : DEFAULT_TOOL)
 		).permission;
 	// A task runs with no one to answer, so "ask" stays ask and resolves to a refusal there.
-	return getMcpToolPermission(tool.serverId, tool.toolName) ?? DEFAULT_TOOL.permission;
+	return getMcpToolPermission(tool.serverId, tool.toolName) ?? 'ask';
 }
 
 export function listAgentProfileGrants(profileId: AgentToolProfileId): AgentToolGrant[] {
@@ -350,10 +423,12 @@ export function listAgentProfileGrants(profileId: AgentToolProfileId): AgentTool
 			settings,
 		})),
 		...Object.entries(profile.mcpTools).flatMap(([serverId, tools]) =>
-			Object.entries(tools).map(([toolName, settings]) => ({
-				tool: { kind: 'mcp' as const, serverId, toolName },
-				settings,
-			}))
+			Object.entries(tools)
+				.filter(([toolName, settings]) => unchanged(serverId, toolName, settings))
+				.map(([toolName, settings]) => ({
+					tool: { kind: 'mcp' as const, serverId, toolName },
+					settings,
+				}))
 		),
 	]
 		.filter(({ tool, settings }) => settings.permission === 'allow' && isAgentToolConfigurable(tool))

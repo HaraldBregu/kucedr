@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactElement } from 'react';
+import { Near } from '@/components/near';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { AppThemeData } from '@shared/app_types';
 import {
@@ -22,6 +23,8 @@ export function PluginScriptFrame({
 	const [result, setResult] = useState<{ html?: string; error?: string }>({});
 	const frame = useRef<HTMLIFrameElement>(null);
 	const [height, setHeight] = useState(script.height);
+	// Each frame is a page of its own, about 10 MB, so it loads when it comes near the view.
+	const [near, setNear] = useState(false);
 	useEffect(() => {
 		const onMessage = (event: MessageEvent): void => {
 			if (event.source !== frame.current?.contentWindow) return;
@@ -48,7 +51,7 @@ export function PluginScriptFrame({
 		};
 	}, []);
 	useEffect(() => {
-		if (!theme) return;
+		if (!theme || !near) return;
 		let active = true;
 		window.scripts
 			.render(script.name, JSON.parse(key), theme.isDark ? 'dark' : 'light')
@@ -61,11 +64,15 @@ export function PluginScriptFrame({
 		return () => {
 			active = false;
 		};
-	}, [script.name, key, theme]);
+	}, [script.name, key, theme, near]);
 
 	if (result.error) return <p className="text-xs text-destructive">{result.error}</p>;
 	if (!result.html)
-		return <Skeleton className="w-full rounded-xl" style={{ height: script.height }} />;
+		return (
+			<Skeleton className={near ? 'w-full rounded-xl' : 'w-full animate-none rounded-xl'} style={{ height: script.height }}>
+				<Near onNear={() => setNear(true)} />
+			</Skeleton>
+		);
 	return (
 		<iframe
 			ref={frame}

@@ -10,9 +10,9 @@ export { createSchedule } from './tasks_create_schedule';
 export { generateHook } from './tasks_hook_generate';
 export { removeHook } from './tasks_hook_remove';
 export { hookPort } from './tasks_hook_port';
+export { readHook } from './tasks_hook_read';
 export { updateSchedule } from './tasks_update_schedule';
-export { pauseSchedule } from './tasks_pause_schedule';
-export { resumeSchedule } from './tasks_resume_schedule';
+export { approveSchedule } from './tasks_approve_schedule';
 export { deleteSchedule } from './tasks_delete_schedule';
 export { getSchedule } from './tasks_get_schedule';
 export { listSchedules } from './tasks_list_schedules';
@@ -23,6 +23,7 @@ export { resolveRuntime } from './tasks_resolve_runtime';
 export { allowance } from './tasks_allowance';
 export { runScheduleNow } from './tasks_run_schedule_now';
 export { isRunning } from './tasks_is_running';
+export { unfinishedTasks } from './tasks_unfinished';
 export { stopRun } from './tasks_stop_run';
 export { markRead } from './tasks_mark_read';
 export { inbox } from './tasks_inbox';
@@ -31,8 +32,6 @@ export { discardProposal } from './tasks_discard';
 export { inspectProposal } from './tasks_inspect';
 export { createSchedule as createTask } from './tasks_create_schedule';
 export { updateSchedule as updateTask } from './tasks_update_schedule';
-export { pauseSchedule as pauseTask } from './tasks_pause_schedule';
-export { resumeSchedule as resumeTask } from './tasks_resume_schedule';
 export { deleteSchedule as deleteTask } from './tasks_delete_schedule';
 export { getSchedule as getTask } from './tasks_get_schedule';
 export { listSchedules as listTasks } from './tasks_list_schedules';
@@ -41,7 +40,6 @@ export { listJobs } from './tasks_list_jobs';
 export { deleteJob } from './tasks_delete_job';
 export { getTaskState, setTaskState } from './tasks_store';
 export { setTaskRunner } from './tasks_module_state';
-export { configureScheduleCapabilities } from './tasks_configure_capabilities';
 export {
 	DEFAULT_TASK_STATE,
 	type TaskRunner,
@@ -60,6 +58,7 @@ export {
 	type TaskFileTrigger,
 	type TaskModel,
 	type TaskScheduleCreateRequest,
+	type TaskTriggers,
 	type TaskScheduledTask,
 	type TaskStatus,
 	type TaskScheduleUpdateRequest,

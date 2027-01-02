@@ -1,12 +1,18 @@
+import { phrase } from '../phrase';
+
 export type AgentRunPriority = 'high' | 'normal' | 'low';
 
 interface SchedulerOptions {
 	priority?: AgentRunPriority;
 	signal?: AbortSignal;
+	coding?: boolean;
+	free?: boolean;
 }
 
 interface QueuedRun<T> {
 	key: string;
+	coding: boolean;
+	free: boolean;
 	priority: AgentRunPriority;
 	sequence: number;
 	signal?: AbortSignal;
@@ -24,21 +30,31 @@ const PRIORITY_ORDER: Record<AgentRunPriority, number> = {
 
 export class AgentRunScheduler {
 	private readonly queue: QueuedRun<unknown>[] = [];
-	private readonly activeKeys = new Set<string>();
-	private active = 0;
+	// What is at work, by key.
+	private readonly active = new Map<string, Pick<QueuedRun<unknown>, 'coding' | 'free' | 'priority'>>();
+	private readonly waits = new Map<string, number>();
+	// Whether a run waits for the user, with no time limit, and so takes no slot; pump starts the next once it does.
+	rests: (key: string) => boolean = () => false;
 	private sequence = 0;
 	private higherPriorityDequeues = 0;
 
-	constructor(private readonly concurrency: number) {}
+	// A coding agent works in a process of its own with no time limit, so its runs have slots of their own: long turns, or requests
+	// nobody has answered yet, hold up no other chat. Those of background tasks take none from the user's chats.
+	constructor(
+		private readonly concurrency: number,
+		private readonly codingConcurrency = concurrency
+	) {}
 
 	run<T>(key: string, task: () => Promise<T>, options: SchedulerOptions = {}): Promise<T> {
 		return new Promise<T>((resolve, reject) => {
 			if (options.signal?.aborted) {
-				reject(options.signal.reason ?? new DOMException('Run cancelled.', 'AbortError'));
+				reject(options.signal.reason ?? new DOMException(phrase('runCancelled'), 'AbortError'));
 				return;
 			}
 			const entry: QueuedRun<T> = {
 				key,
+				coding: options.coding === true,
+				free: options.free === true,
 				priority: options.priority ?? 'normal',
 				sequence: this.sequence++,
 				signal: options.signal,
@@ -51,7 +67,7 @@ export class AgentRunScheduler {
 					const index = this.queue.indexOf(entry as QueuedRun<unknown>);
 					if (index === -1) return;
 					this.queue.splice(index, 1);
-					reject(options.signal?.reason ?? new DOMException('Run cancelled.', 'AbortError'));
+					reject(options.signal?.reason ?? new DOMException(phrase('runCancelled'), 'AbortError'));
 					this.pump();
 				};
 				options.signal.addEventListener('abort', entry.onAbort, { once: true });
@@ -61,31 +77,56 @@ export class AgentRunScheduler {
 		});
 	}
 
-	private pump(): void {
-		while (this.active < this.concurrency) {
+	// A run gives its slot up while it waits for an answer, or for several at once: asking for one and giving it each take one.
+	waiting<T>(key: string, answer: Promise<T>): Promise<T> {
+		this.waits.set(key, (this.waits.get(key) ?? 0) + 1);
+		this.pump();
+		return answer.finally(() => {
+			const left = this.waits.get(key)! - 1;
+			if (left > 0) this.waits.set(key, left);
+			else this.waits.delete(key);
+		});
+	}
+
+	pump(): void {
+		for (;;) {
 			const entry = this.next();
 			if (!entry) return;
 			const index = this.queue.indexOf(entry);
 			this.queue.splice(index, 1);
 			if (entry.onAbort) entry.signal?.removeEventListener('abort', entry.onAbort);
-			this.active += 1;
-			this.activeKeys.add(entry.key);
+			this.active.set(entry.key, entry);
 			void Promise.resolve()
 				.then(entry.task)
 				.then(entry.resolve, entry.reject)
 				.finally(() => {
-					this.active -= 1;
-					this.activeKeys.delete(entry.key);
+					this.active.delete(entry.key);
 					this.pump();
 				});
 		}
 	}
 
+	private full({ coding, free, priority }: QueuedRun<unknown>): boolean {
+		if (free) return false;
+		const taken = [...this.active].filter(
+			([key, other]) =>
+				!other.free &&
+				other.coding === coding &&
+				!this.waits.has(key) &&
+				!this.rests(key) &&
+				!(coding && priority === 'high' && other.priority === 'low')
+		);
+		const extra = priority === 'high' && taken.some(([, other]) => other.priority === 'low') ? 1 : 0;
+		return taken.length >= (coding ? this.codingConcurrency : this.concurrency) + extra;
+	}
+
 	private next(): QueuedRun<unknown> | undefined {
-		const eligible = this.queue.filter(
+		const ready = this.queue;
+		const eligible = ready.filter(
 			(entry, index) =>
-				!this.activeKeys.has(entry.key) &&
-				!this.queue.slice(0, index).some((candidate) => candidate.key === entry.key)
+				!this.active.has(entry.key) &&
+				!this.full(entry) &&
+				!ready.slice(0, index).some((candidate) => candidate.key === entry.key)
 		);
 		if (eligible.length === 0) return undefined;
 

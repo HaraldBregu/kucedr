@@ -94,6 +94,10 @@ function createCaptureHost(
 			if (capture.discard || capture.stopRequested) {
 				stopStream(capture);
 				captures.delete(id);
+				if (!capture.discard)
+					await api
+						.complete({ id, error: 'Recording stopped before capture began.' })
+						.catch(() => undefined);
 				return;
 			}
 			const mimeType = supportedMimeType(
@@ -203,11 +207,14 @@ export function initRecorderCapture(): () => void {
 		),
 		createCaptureHost(
 			window.recorder.camera,
-			async () =>
-				navigator.mediaDevices.getUserMedia({
-					audio: await getMicrophoneConstraints(),
-					video: true,
-				}),
+			async () => {
+				const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+				const sound = await getMicrophoneConstraints()
+					.then((audio) => navigator.mediaDevices.getUserMedia({ audio }))
+					.catch(() => null);
+				sound?.getAudioTracks().forEach((track) => stream.addTrack(track));
+				return stream;
+			},
 			'video'
 		),
 		createCaptureHost(

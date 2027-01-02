@@ -4,6 +4,8 @@ import { hasCreatedFile, hasToolPermission } from '../context';
 import { isBroadTarget } from './broad';
 import { isConfigTarget } from './config_target';
 import { isCredentialTarget } from './credential_target';
+import { isRedirected } from './redirected';
+import { protectedRoots } from './protected';
 import { isProtectedTarget } from './protected_target';
 import { ruleMatches } from './rule_matches';
 import { isSkillTarget } from './skill_target';
@@ -33,6 +35,7 @@ export function resolvePermission({
 				kind,
 				target: resolved,
 				folder: kind === 'exec' || access.folders ? resolved : path.dirname(resolved),
+				own: access.managed === true && kind !== 'read',
 			};
 		})
 	);
@@ -42,31 +45,32 @@ export function resolvePermission({
 		grants: [],
 		persistable: false,
 	};
+	const roots = entries.some(({ own }) => !own) ? protectedRoots() : undefined;
 	if (
 		setting === 'deny' ||
 		entries.some(
-			({ kind, target }) =>
-				(!access.managed && isProtectedTarget(target, kind === 'read' ? 'read' : 'write')) ||
-				(kind === 'exec' ? KINDS : access.exec ? [kind, 'exec' as const] : [kind]).some((ruleKind) =>
+			({ kind, target, own }) =>
+				(!own && isProtectedTarget(target, kind === 'read' ? 'read' : 'write', roots)) ||
+				(kind === 'exec' || access.host ? KINDS : access.exec ? [kind, 'exec' as const] : [kind]).some((ruleKind) =>
 					permissions[ruleKind].deny.some((rule) => ruleMatches(rule, target))
 				)
 		)
 	)
 		return denied;
+	const writable = permissions.exec.allow.map((rule) => rule.root);
 	const grants: PermissionGrant[] = [
 		...new Map(
 			entries
 				.filter(
-					({ kind, target }) =>
-						!access.managed &&
-						!permissions[kind].allow.some((rule) => ruleMatches(rule, target)) &&
+					({ kind, target, own }) =>
+						!own &&
+						!permissions[kind].allow.some((rule) => !isRedirected(rule.root, writable) && ruleMatches(rule, target)) &&
 						!(
 							kind === 'read' &&
-							(interactive ||
-								isSkillTarget(target) ||
-								hasToolPermission(context, path.dirname(target)))
+							(isSkillTarget(target, writable) ||
+								(!access.folders && hasToolPermission(context, path.dirname(target))))
 						) &&
-						!(kind === 'write' && hasCreatedFile(context, target))
+						!(kind === 'write' && hasCreatedFile(context, target) && !isSkillTarget(target, writable))
 				)
 				.map(({ kind, folder }) => [`${kind}:${folder}`, { kind, root: folder }] as const)
 		).values(),
@@ -101,10 +105,10 @@ export function resolvePermission({
 			? 'sensitive_operation'
 			: access.host
 				? 'host_execution'
-				: grants.length > 0
-					? 'outside_trusted_location'
-					: credentials.length > 0
-						? 'credential_file'
+				: credentials.length > 0
+					? 'credential_file'
+					: grants.length > 0
+						? 'outside_trusted_location'
 						: hosts.length > 0
 							? 'network_access'
 							: 'sensitive_operation',

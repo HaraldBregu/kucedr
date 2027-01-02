@@ -6,6 +6,7 @@ import type {
 	RealtimeVoiceSocket,
 } from './realtime_voice_types';
 import { REALTIME_CONNECT_TIMEOUT_MS } from './realtime_voice_types';
+import { phrase } from '../../../phrase';
 
 const OPENAI_URL = 'https://api.openai.com/v1';
 
@@ -27,7 +28,7 @@ export async function createAccountRealtimeSocket(
 		});
 		const result = (await response.json().catch(() => ({}))) as { error?: string; value?: string };
 		if (!response.ok)
-			throw new Error(result.error ?? `${provider.name} refused ${model.name} (HTTP ${response.status}).`);
+			throw new Error(result.error ?? phrase('accountRefused', { name: provider.name, name2: model.name, status: response.status }));
 		return result;
 	};
 	const { value } = await post(
@@ -35,7 +36,7 @@ export async function createAccountRealtimeSocket(
 		{},
 		AbortSignal.timeout(REALTIME_CONNECT_TIMEOUT_MS)
 	);
-	if (!value) throw new Error(`${provider.name} returned no key for ${model.name}.`);
+	if (!value) throw new Error(phrase('accountNoKey', { name: provider.name, name2: model.name }));
 	const socket = createRealtimeSocket({ ...provider, apiKey: value }, { ...model, url: OPENAI_URL });
 	socket.on('event', (event) => {
 		if (event.type !== 'response.done' || !event.response?.usage) return;

@@ -1,6 +1,7 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { BrainCircuit } from 'lucide-react';
+import { BrainCircuit } from '@kucedr/icons';
 import type { MemoryConfig } from '@shared/memory_types';
 import { Switch } from '@/components/ui/switch';
 import {
@@ -29,6 +30,7 @@ export default function MemoryPage(): React.JSX.Element {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const { config, setConfig, error, groups } = useMemoryConfig();
+	const [purges, setPurges] = useState(0);
 	return (
 		<SettingsPageShell>
 			<SettingsPageHeader
@@ -113,10 +115,10 @@ export default function MemoryPage(): React.JSX.Element {
 							}
 						/>
 					</SettingsPanel>
-					<Remembered />
+					<Remembered key={purges} />
 					<Bots />
 					<SettingsSection title={t('settings.dataControls.title')}>
-						<DataControls kinds={['memory']} />
+						<DataControls kinds={['memory']} onPurged={() => setPurges((count) => count + 1)} />
 					</SettingsSection>
 				</fieldset>
 			)}

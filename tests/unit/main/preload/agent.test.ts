@@ -1,9 +1,10 @@
 const invoke = jest.fn();
 const on = jest.fn();
 const removeListener = jest.fn();
+const sendSync = jest.fn();
 
 jest.mock('electron', () => ({
-	ipcRenderer: { invoke, on, removeListener },
+	ipcRenderer: { invoke, on, removeListener, sendSync },
 }));
 
 import { agent } from '../../../../src/preload/agent';
@@ -115,9 +116,37 @@ it('opens a specific session folder through the dedicated agent channel', async 
 });
 
 it('reveals a Workspace entry through its dedicated channel', async () => {
-	await agent.revealWorkspaceEntry(' Notes/plan.md ');
+	await agent.revealWorkspaceEntry('Notes/plan.md');
 	expect(invoke).toHaveBeenCalledWith(AgentChannels.revealWorkspaceEntry, 'Notes/plan.md');
-	expect(() => agent.revealWorkspaceEntry(' ')).toThrow('Invalid workspace entry path.');
+	expect(() => agent.revealWorkspaceEntry('')).toThrow('Invalid workspace entry path.');
+});
+
+it('names a Workspace entry to the last space of its name', async () => {
+	const name = ' plan.md ';
+	const calls: [() => Promise<unknown>, string, ...unknown[]][] = [
+		[() => agent.readWorkspaceFile(name), AgentChannels.readWorkspaceFile, name, undefined],
+		[() => agent.readPromptFile(name), AgentChannels.readPromptFile, name],
+		[() => agent.readWorkspaceAsset(name), AgentChannels.readWorkspaceAsset, name],
+		[() => agent.writeWorkspaceFile(name, 'x'), AgentChannels.writeWorkspaceFile, name, 'x', undefined],
+		[() => agent.writeWorkspaceMarkdown(name, 'x'), AgentChannels.writeWorkspaceMarkdown, name, 'x'],
+		[() => agent.importWorkspaceAsset(name, 'a.png', new Uint8Array()), AgentChannels.importWorkspaceAsset, name, 'a.png', new Uint8Array()],
+		[() => agent.cleanWorkspaceAssets(name), AgentChannels.cleanWorkspaceAssets, name],
+		[() => agent.createWorkspaceFile(name, 'a.md'), AgentChannels.createWorkspaceFile, name, 'a.md'],
+		[() => agent.createWorkspaceDirectory(name, 'a'), AgentChannels.createWorkspaceDirectory, name, 'a'],
+		[() => agent.duplicateWorkspaceFile(name), AgentChannels.duplicateWorkspaceFile, name],
+		[() => agent.archiveWorkspaceEntry(name, 'compress'), AgentChannels.archiveWorkspaceEntry, name, 'compress'],
+		[() => agent.importWorkspaceEntries(name, ['/a']), AgentChannels.importWorkspaceEntries, name, ['/a']],
+		[() => agent.transferWorkspaceEntry(name, 'shop', 'move'), AgentChannels.transferWorkspaceEntry, name, 'shop', 'move', undefined],
+		[() => agent.moveWorkspaceEntry(name, name), AgentChannels.moveWorkspaceEntry, name, name],
+		[() => agent.renameWorkspaceEntry(name, 'b.md'), AgentChannels.renameWorkspaceEntry, name, 'b.md'],
+		[() => agent.revealWorkspaceEntry(name), AgentChannels.revealWorkspaceEntry, name],
+		[() => agent.deleteWorkspaceFile(name), AgentChannels.deleteWorkspaceFile, name],
+		[() => agent.deleteWorkspaceDirectory(name), AgentChannels.deleteWorkspaceDirectory, name],
+	];
+	for (const [ask, ...told] of calls) {
+		await ask();
+		expect(invoke).toHaveBeenLastCalledWith(...told);
+	}
 });
 
 it('validates and forwards a compact-session request', async () => {
@@ -136,4 +165,27 @@ it('queries and cancels background Knowledge indexing through typed channels', a
 it('forwards instant reasoning effort to the main process', async () => {
 	await agent.send('Hello', { runId: 'instant-run', effort: 'instant' });
 	expect(invoke).toHaveBeenCalledWith(AgentChannels.send, 'Hello', expect.objectContaining({ effort: 'instant' }));
+});
+
+it('keeps the indentation of the first of several lines of a message, and nothing else around it', async () => {
+	await agent.followUp('run', { id: 'f', text: ' \n\tif (open)\n\t\tclose();\n\n' });
+	await agent.followUp('run', { id: 'g', text: '  go on ' });
+	await agent.editUserMessage('chat', 0, '\n    first\n    second\n');
+	await agent.editUserMessage('chat', 0, '\n  /plan\nthe week ');
+	expect(invoke.mock.calls).toEqual([
+		[AgentChannels.followUp, 'run', { id: 'f', text: '\tif (open)\n\t\tclose();' }],
+		[AgentChannels.followUp, 'run', { id: 'g', text: 'go on' }],
+		[AgentChannels.editUserMessage, 'chat', 0, '    first\n    second'],
+		[AgentChannels.editUserMessage, 'chat', 0, '/plan\nthe week'],
+	]);
+	expect(() => agent.followUp('run', { id: 'f', text: ' \n ' })).toThrow('Invalid follow-up.');
+	expect(() => agent.editUserMessage('chat', 0, ' \n ')).toThrow('Invalid user message content.');
+});
+
+it('waits for the last words of a page that closes to be saved, and takes only a clear yes for saved', () => {
+	sendSync.mockReturnValueOnce(true).mockReturnValueOnce(undefined);
+	expect(agent.leaveWorkspaceFile(' a.md', 'new', 'old', 'shop')).toBe(true);
+	expect(agent.leaveWorkspaceFile('a.md', 'new', 'old')).toBe(false);
+	expect(sendSync.mock.calls[0]).toEqual([AgentChannels.leaveWorkspaceFile, ' a.md', 'new', 'old', 'shop']);
+	expect(invoke).not.toHaveBeenCalled();
 });

@@ -34,6 +34,7 @@ import type {
 	MicrophoneSystemPermissionStatus,
 	CameraPermissionSettings,
 	CameraSystemPermissionStatus,
+	ScreenCapturePermissionSettings,
 	SystemPreferencePaneId,
 	AppLanguage,
 	AppTheme,
@@ -47,6 +48,7 @@ import type {
 } from '../../shared/app_types';
 import { workspaceFileType } from '../../shared/workspace';
 import { wrapIpcHandler, wrapSimpleHandler } from './core/error_handler';
+import { FOLLOWING_WINDOWS, type FollowingWindow } from '../../shared/follows';
 import { setKeepAwake as applyKeepAwake } from '../keep_awake';
 import { exportDocument } from '../export';
 import { autoUpdater, availableUpdateVersion } from '../updater';
@@ -55,10 +57,13 @@ import {
 	setTrayEnabled as setStoredTrayEnabled,
 	getKeepAwake as getStoredKeepAwake,
 	setKeepAwake as setStoredKeepAwake,
+	getFollows,
 	getSoundFeedbackEnabled as getStoredSoundFeedbackEnabled,
 	setSoundFeedbackEnabled as setStoredSoundFeedbackEnabled,
 	getNotificationsEnabled as getStoredNotificationsEnabled,
 	setNotificationsEnabled as setStoredNotificationsEnabled,
+	getChatFullWidth as getStoredChatFullWidth,
+	setChatFullWidth as setStoredChatFullWidth,
 	getChatOutline as getStoredChatOutline,
 	setChatOutline as setStoredChatOutline,
 	getKeepLess,
@@ -71,6 +76,8 @@ import {
 	setChatTextSize as setStoredChatTextSize,
 	getFont,
 	setFont,
+	getIconStroke,
+	setIconStroke,
 	getZoomFactor as getStoredZoomFactor,
 	setZoomFactor as setStoredZoomFactor,
 	getWorkspaceWideContent as getStoredWorkspaceWideContent,
@@ -90,7 +97,7 @@ import {
 	getLaunchState as getStoredLaunchState,
 } from '../settings_store';
 import { getWorkspaceImageModel, setWorkspaceImageModel, getWorkspaceModel, setWorkspaceModel, getWorkspaceVoiceModel, setWorkspaceVoiceModel, getWorkspaceModelOptions, setWorkspaceModelOption } from '../editor/store';
-import { AppChannels } from '../../shared/ipc_channels_definitions';
+import { AgentChannels, AppChannels } from '../../shared/ipc_channels_definitions';
 import {
 	loadMcps,
 	loadModels,
@@ -112,16 +119,20 @@ import type { ExecSandbox } from '../agent/sandbox';
 import type { WindowContextManager } from '../window_context';
 import { getPrivacy, requireUnrestrictedNetwork, setPrivacy } from '../privacy/state';
 import { restart } from '../privacy/restart';
+import { askForNotifications } from '../notifications/ask';
+import { askForLocalNetwork } from '../network';
 import { getVault, setVault } from '../vault/state';
 import { getLock, lock, setLock, unlock } from '../lock/state';
 import { getSites, setSites } from '../agent/sandbox/sites';
 import { hidden } from '../mask/hidden';
+import { leaks } from '../shield/leaks';
 import { getMask, setMask } from '../mask/settings';
 import { remoteImage } from '../remote_image';
 import { checkHelloAvailability, unlockWithHello } from '../lock/hello';
 import { unlockWithTouchId } from '../lock/touch';
 import { resetLock } from '../lock/reset';
 import { TrustedRenderer } from './core/trusted';
+import { phrase } from '../phrase';
 
 export interface AppIpcDeps {
 	logger: LoggerService;
@@ -131,26 +142,30 @@ export interface AppIpcDeps {
 	windows: WindowContextManager;
 }
 
-const SYSTEM_PREFERENCE_PANES: Record<SystemPreferencePaneId, string> = {
-	Accessibility: 'x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility',
-	ScreenCapture: 'x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture',
-	Camera: 'x-apple.systempreferences:com.apple.preference.security?Privacy_Camera',
-	Microphone: 'x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone',
+const SYSTEM_PREFERENCE_PANES: Partial<
+	Record<NodeJS.Platform, Partial<Record<SystemPreferencePaneId, string>>>
+> = {
+	darwin: {
+		ScreenCapture: 'x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture',
+		Camera: 'x-apple.systempreferences:com.apple.preference.security?Privacy_Camera',
+		Microphone: 'x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone',
+		Notifications: 'x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=com.kucedr.kucedr',
+		FilesAndFolders: 'x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders',
+		LocalNetwork: 'x-apple.systempreferences:com.apple.preference.security?Privacy_LocalNetwork',
+	},
+	win32: {
+		Camera: 'ms-settings:privacy-webcam',
+		Microphone: 'ms-settings:privacy-microphone',
+	},
 };
 
-let devScreenCaptureWarmup: Promise<void> | undefined;
-
-function warmUpDevScreenCapture(): Promise<void> {
-	if (devScreenCaptureWarmup) return devScreenCaptureWarmup;
-	devScreenCaptureWarmup = Promise.race([
+async function askForScreenCapture(): Promise<void> {
+	await Promise.race([
 		desktopCapturer
 			.getSources({ types: ['screen'], thumbnailSize: { width: 1, height: 1 } })
-			.then(() => undefined),
+			.catch(() => undefined),
 		new Promise<void>((resolve) => setTimeout(resolve, 1500)),
-	])
-		.then(() => undefined)
-		.catch(() => undefined);
-	return devScreenCaptureWarmup;
+	]);
 }
 
 const lightContrastColors: AppThemeColors = {
@@ -191,7 +206,7 @@ function getThemeData(): AppThemeData {
 }
 
 function getMicrophoneSystemStatus(): MicrophoneSystemPermissionStatus {
-	if (process.platform !== 'darwin') return 'unknown';
+	if (process.platform === 'linux') return 'unknown';
 
 	try {
 		return systemPreferences.getMediaAccessStatus('microphone');
@@ -214,7 +229,7 @@ function microphoneSettings(): MicrophonePermissionSettings {
 }
 
 function getCameraSystemStatus(): CameraSystemPermissionStatus {
-	if (process.platform !== 'darwin') return 'unknown';
+	if (process.platform === 'linux') return 'unknown';
 	try {
 		return systemPreferences.getMediaAccessStatus('camera');
 	} catch {
@@ -232,6 +247,13 @@ function cameraSettings(): CameraPermissionSettings {
 		enabled: true,
 		systemStatus,
 		canRequest: canRequestCameraAccess(systemStatus),
+	};
+}
+
+function screenCaptureSettings(): ScreenCapturePermissionSettings {
+	return {
+		systemStatus:
+			process.platform === 'darwin' ? systemPreferences.getMediaAccessStatus('screen') : 'unknown',
 	};
 }
 
@@ -259,7 +281,7 @@ async function uploadProvider(
 
 	const manifest = readProviderFile(source, 'manifest.json');
 	if (manifest === undefined) {
-		throw new Error('Selected folder is not a provider (missing manifest.json).');
+		throw new Error(phrase('providerFolder'));
 	}
 	const errors = validateProviderManifest(manifest);
 	if (errors.length > 0) {
@@ -286,7 +308,11 @@ async function saveImageAs(imagePath: string, window: BrowserWindow | null): Pro
 		? await dialog.showSaveDialog(window, options)
 		: await dialog.showSaveDialog(options);
 	if (result.canceled || !result.filePath) return;
-	await copyFile(imagePath, result.filePath);
+	try {
+		await copyFile(imagePath, result.filePath);
+	} catch (error) {
+		dialog.showErrorBox(app.getName(), error instanceof Error ? error.message : String(error));
+	}
 }
 
 function validatedAgentImagePath(requestedPath: string): string {
@@ -311,24 +337,26 @@ function validatedAgentImagePath(requestedPath: string): string {
 function showImageContextMenu(event: IpcMainInvokeEvent, requestedPath: string): void {
 	const imagePath = validatedAgentImagePath(requestedPath);
 	const window = BrowserWindow.fromWebContents(event.sender);
+	const image = nativeImage.createFromPath(imagePath);
 	const menu = Menu.buildFromTemplate([
-		{ label: 'Open', click: () => void shell.openPath(imagePath) },
-		{ label: 'Open File Location', click: () => shell.showItemInFolder(imagePath) },
+		{ label: phrase('open'), click: () => void shell.openPath(imagePath) },
+		{ label: phrase('openLocation'), click: () => shell.showItemInFolder(imagePath) },
 		{ type: 'separator' },
 		{
-			label: 'Copy Image',
+			label: phrase('copyImage'),
+			enabled: !image.isEmpty(),
 			click: () =>
 				void clipboard.write([
 					new ClipboardItem({
-						'image/png': new Blob([new Uint8Array(nativeImage.createFromPath(imagePath).toPNG())], {
+						'image/png': new Blob([new Uint8Array(image.toPNG())], {
 							type: 'image/png',
 						}),
 					}),
 				]),
 		},
-		{ label: 'Copy Path', click: () => clipboard.writeText(imagePath) },
+		{ label: phrase('copyPath'), click: () => clipboard.writeText(imagePath) },
 		{ type: 'separator' },
-		{ label: 'Save As…', click: () => void saveImageAs(imagePath, window) },
+		{ label: phrase('saveAs'), click: () => void saveImageAs(imagePath, window) },
 	]);
 	menu.popup(window ? { window } : {});
 }
@@ -357,12 +385,12 @@ function showAudioContextMenu(event: IpcMainInvokeEvent, requestedPath: string):
 	const audioPath = validatedAudioPath(requestedPath);
 	const window = BrowserWindow.fromWebContents(event.sender);
 	const menu = Menu.buildFromTemplate([
-		{ label: 'Open', click: () => void shell.openPath(audioPath) },
-		{ label: 'Open File Location', click: () => shell.showItemInFolder(audioPath) },
+		{ label: phrase('open'), click: () => void shell.openPath(audioPath) },
+		{ label: phrase('openLocation'), click: () => shell.showItemInFolder(audioPath) },
 		{ type: 'separator' },
-		{ label: 'Copy Path', click: () => clipboard.writeText(audioPath) },
+		{ label: phrase('copyPath'), click: () => clipboard.writeText(audioPath) },
 		{ type: 'separator' },
-		{ label: 'Save As…', click: () => void saveImageAs(audioPath, window) },
+		{ label: phrase('saveAs'), click: () => void saveImageAs(audioPath, window) },
 	]);
 	menu.popup(window ? { window } : {});
 }
@@ -386,12 +414,12 @@ function showVideoContextMenu(event: IpcMainInvokeEvent, requestedPath: string):
 	const videoPath = validatedVideoPath(requestedPath);
 	const window = BrowserWindow.fromWebContents(event.sender);
 	const menu = Menu.buildFromTemplate([
-		{ label: 'Open', click: () => void shell.openPath(videoPath) },
-		{ label: 'Open File Location', click: () => shell.showItemInFolder(videoPath) },
+		{ label: phrase('open'), click: () => void shell.openPath(videoPath) },
+		{ label: phrase('openLocation'), click: () => shell.showItemInFolder(videoPath) },
 		{ type: 'separator' },
-		{ label: 'Copy Path', click: () => clipboard.writeText(videoPath) },
+		{ label: phrase('copyPath'), click: () => clipboard.writeText(videoPath) },
 		{ type: 'separator' },
-		{ label: 'Save As…', click: () => void saveImageAs(videoPath, window) },
+		{ label: phrase('saveAs'), click: () => void saveImageAs(videoPath, window) },
 	]);
 	menu.popup(window ? { window } : {});
 }
@@ -430,6 +458,7 @@ export class AppIpc implements IpcModule {
 			emitThemeChangeEvent();
 		}, AppChannels.setSidebarTranslucency));
 		eventBus.on('plugins:changed', emitThemeChangeEvent);
+		eventBus.on('theme:changed', emitThemeChangeEvent);
 		ipcMain.handle(AppChannels.themes, wrapTrustedHandler(() => listThemes(), AppChannels.themes));
 		ipcMain.handle(
 			AppChannels.getSelectedTheme,
@@ -443,7 +472,7 @@ export class AppIpc implements IpcModule {
 					!listThemes().some(
 						(item) => item.enabled && item.plugin.id === selection.pluginId && item.id === selection.themeId
 					)
-				) throw new Error('Theme is unavailable.');
+				) throw new Error(phrase('themeUnavailable'));
 				setStoredSelectedTheme(selection);
 				emitThemeChangeEvent();
 			}, AppChannels.setSelectedTheme)
@@ -472,8 +501,8 @@ export class AppIpc implements IpcModule {
 			AppChannels.installUpdate,
 			wrapTrustedHandler(async () => {
 				requireUnrestrictedNetwork();
-				// ponytail: unsigned mac builds can't self-install; sign + notarize to drop this branch
-				if (process.platform === 'darwin') {
+				// ponytail: unsigned mac and Windows builds can't self-install; sign them to drop this branch
+				if (process.platform !== 'linux') {
 					await shell.openExternal(
 						`${__APP_HOMEPAGE__}/releases/tag/v${availableUpdateVersion}`
 					);
@@ -539,6 +568,7 @@ export class AppIpc implements IpcModule {
 			wrapTrustedHandler(async (url: string) => {
 				const target = externalUrl(url);
 				if (!target) throw new Error('Invalid external URL.');
+				if (leaks(target)) throw new Error('The address carries a stored key.');
 				await openExternal(target);
 			}, AppChannels.openExternalUrl)
 		);
@@ -556,6 +586,8 @@ export class AppIpc implements IpcModule {
 			wrapTrustedHandler((enabled: boolean) => {
 				setStoredTrayEnabled(enabled);
 				eventBus.emit('tray:set-enabled', { enabled });
+				const menuItem = Menu.getApplicationMenu()?.getMenuItemById('menu-bar');
+				if (menuItem) menuItem.checked = enabled;
 				eventBus.broadcast(AppChannels.trayEnabledChanged, enabled);
 			}, AppChannels.setTrayEnabled)
 		);
@@ -579,6 +611,8 @@ export class AppIpc implements IpcModule {
 			wrapTrustedHandler((enabled: boolean) => {
 				applyKeepAwake(enabled);
 				setStoredKeepAwake(enabled);
+				const menuItem = Menu.getApplicationMenu()?.getMenuItemById('keep-awake');
+				if (menuItem) menuItem.checked = enabled;
 				eventBus.broadcast(AppChannels.keepAwakeChanged, enabled);
 			}, AppChannels.setKeepAwake)
 		);
@@ -588,6 +622,18 @@ export class AppIpc implements IpcModule {
 			wrapSimpleHandler(() => {
 				return getStoredKeepAwake();
 			}, AppChannels.getKeepAwake)
+		);
+
+		ipcMain.handle(
+			AppChannels.setFollows,
+			wrapTrustedHandler((window: FollowingWindow, enabled: boolean) => {
+				if (FOLLOWING_WINDOWS.includes(window) && typeof enabled === 'boolean') eventBus.emit('window:follows', { window, enabled });
+			}, AppChannels.setFollows)
+		);
+
+		ipcMain.handle(
+			AppChannels.getFollows,
+			wrapSimpleHandler((window: FollowingWindow) => FOLLOWING_WINDOWS.includes(window) && getFollows(window), AppChannels.getFollows)
 		);
 
 		ipcMain.handle(AppChannels.getLock, wrapTrustedHandler(getLock, AppChannels.getLock));
@@ -651,6 +697,7 @@ export class AppIpc implements IpcModule {
 			AppChannels.setNotificationsEnabled,
 			wrapTrustedHandler((enabled: boolean) => {
 				setStoredNotificationsEnabled(enabled);
+				if (enabled && process.platform === 'darwin') askForNotifications();
 			}, AppChannels.setNotificationsEnabled)
 		);
 
@@ -670,9 +717,27 @@ export class AppIpc implements IpcModule {
 		);
 
 		ipcMain.handle(
+			AppChannels.setChatFullWidth,
+			wrapTrustedHandler((enabled: boolean) => {
+				setStoredChatFullWidth(enabled);
+				const menuItem = Menu.getApplicationMenu()?.getMenuItemById('chat-full-width');
+				if (menuItem) menuItem.checked = enabled;
+				eventBus.broadcast(AppChannels.chatFullWidthChanged, enabled);
+			}, AppChannels.setChatFullWidth)
+		);
+
+		ipcMain.handle(
+			AppChannels.getChatFullWidth,
+			wrapSimpleHandler(() => {
+				return getStoredChatFullWidth();
+			}, AppChannels.getChatFullWidth)
+		);
+
+		ipcMain.handle(
 			AppChannels.setChatOutline,
 			wrapTrustedHandler((enabled: boolean) => {
 				setStoredChatOutline(enabled);
+				eventBus.broadcast(AppChannels.chatOutlineChanged, enabled);
 			}, AppChannels.setChatOutline)
 		);
 
@@ -688,6 +753,8 @@ export class AppIpc implements IpcModule {
 			wrapTrustedHandler(async (sessionId: string, enabled: boolean) => {
 				if (!isUuid(sessionId) || typeof enabled !== 'boolean') throw new Error('Invalid anonymous mode setting.');
 				setAnonymous(sessionId, currentWorkspace().sessions, enabled);
+				// What may answer in the chat changes with it, so the windows read that again.
+				eventBus.broadcastToWindows(AgentChannels.sessionsChanged);
 				if (enabled) await memoryFor(currentWorkspace()).remove(sessionId);
 			}, AppChannels.setAnonymousMode)
 		);
@@ -741,6 +808,16 @@ export class AppIpc implements IpcModule {
 		);
 
 		ipcMain.handle(AppChannels.getFont, wrapSimpleHandler(getFont, AppChannels.getFont));
+
+		ipcMain.handle(
+			AppChannels.setIconStroke,
+			wrapTrustedHandler((stroke: number) => {
+				setIconStroke(stroke);
+				eventBus.broadcast(AppChannels.iconStrokeChanged, stroke);
+			}, AppChannels.setIconStroke)
+		);
+
+		ipcMain.handle(AppChannels.getIconStroke, wrapSimpleHandler(getIconStroke, AppChannels.getIconStroke));
 
 		ipcMain.handle(
 			AppChannels.setZoomFactor,
@@ -814,6 +891,8 @@ export class AppIpc implements IpcModule {
 			wrapTrustedHandler((theme: AppTheme) => {
 				setStoredTheme(theme);
 				nativeTheme.themeSource = theme;
+				const menuItem = Menu.getApplicationMenu()?.getMenuItemById(`theme-${theme}`);
+				if (menuItem) menuItem.checked = true;
 				emitThemeChangeEvent();
 			}, AppChannels.setTheme)
 		);
@@ -851,6 +930,7 @@ export class AppIpc implements IpcModule {
 			AppChannels.setMicrophoneInputId,
 			wrapTrustedHandler((inputId: string) => {
 				setStoredMicrophoneInputId(inputId);
+				eventBus.emit('microphone:changed', { inputId });
 			}, AppChannels.setMicrophoneInputId)
 		);
 
@@ -859,13 +939,6 @@ export class AppIpc implements IpcModule {
 			wrapSimpleHandler(() => {
 				return microphoneSettings();
 			}, AppChannels.getMicrophonePermission)
-		);
-
-		ipcMain.handle(
-			AppChannels.setMicrophoneEnabled,
-			wrapSimpleHandler((_enabled: boolean) => {
-				return microphoneSettings();
-			}, AppChannels.setMicrophoneEnabled)
 		);
 
 		ipcMain.handle(
@@ -881,7 +954,7 @@ export class AppIpc implements IpcModule {
 		ipcMain.handle(
 			AppChannels.openSystemPreference,
 			wrapTrustedHandler(async (pane: SystemPreferencePaneId) => {
-				const url = SYSTEM_PREFERENCE_PANES[pane];
+				const url = SYSTEM_PREFERENCE_PANES[process.platform]?.[pane];
 				if (!url) {
 					throw new Error(`Unknown system preference pane: ${pane}`);
 				}
@@ -894,13 +967,6 @@ export class AppIpc implements IpcModule {
 			wrapSimpleHandler(() => {
 				return cameraSettings();
 			}, AppChannels.getCameraPermission)
-		);
-
-		ipcMain.handle(
-			AppChannels.setCameraEnabled,
-			wrapSimpleHandler((_enabled: boolean) => {
-				return cameraSettings();
-			}, AppChannels.setCameraEnabled)
 		);
 
 		ipcMain.handle(
@@ -958,40 +1024,28 @@ export class AppIpc implements IpcModule {
 		ipcMain.handle(
 			AppChannels.getScreenCapturePermission,
 			wrapSimpleHandler(() => {
-				if (process.platform !== 'darwin') {
-					return { systemStatus: 'unknown', requiresRelaunch: false };
-				}
-				try {
-					const systemStatus = systemPreferences.getMediaAccessStatus('screen');
-					return {
-						systemStatus,
-						requiresRelaunch: systemStatus === 'granted',
-					};
-				} catch {
-					return { systemStatus: 'unknown', requiresRelaunch: false };
-				}
+				return screenCaptureSettings();
 			}, AppChannels.getScreenCapturePermission)
 		);
 
 		ipcMain.handle(
 			AppChannels.requestScreenCapturePermission,
 			wrapTrustedHandler(async () => {
-				if (process.platform === 'darwin' && !app.isPackaged) {
-					let status = systemPreferences.getMediaAccessStatus('screen');
-					if (status !== 'granted') {
-						await warmUpDevScreenCapture();
-						status = systemPreferences.getMediaAccessStatus('screen');
-					}
-					return { systemStatus: status, requiresRelaunch: status === 'granted' };
+				if (process.platform === 'darwin' && screenCaptureSettings().systemStatus !== 'granted') {
+					await askForScreenCapture();
 				}
-				if (process.platform !== 'darwin') {
-					return { systemStatus: 'unknown', requiresRelaunch: false };
-				}
-				return {
-					systemStatus: systemPreferences.getMediaAccessStatus('screen'),
-					requiresRelaunch: false,
-				};
+				return screenCaptureSettings();
 			}, AppChannels.requestScreenCapturePermission)
+		);
+
+		ipcMain.handle(
+			AppChannels.requestNotificationPermission,
+			wrapTrustedHandler(askForNotifications, AppChannels.requestNotificationPermission)
+		);
+
+		ipcMain.handle(
+			AppChannels.requestLocalNetworkPermission,
+			wrapTrustedHandler(askForLocalNetwork, AppChannels.requestLocalNetworkPermission)
 		);
 
 		logger.info('AppIpc', `Registered ${this.name} module`);

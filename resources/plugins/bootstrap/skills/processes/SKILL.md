@@ -15,7 +15,7 @@ Run things that do not finish on their own, keep an eye on them, and leave nothi
 - `bash` with `background: true` returns at once with a session id. Use it for servers and watchers.
 - Without it, `bash` waits `yieldMs` (default 10 s) and then backgrounds the command if it is still running, returning its id. Use a short `yieldMs` when you want the first lines of output before deciding.
 - Add `timeout` (seconds) to anything that should not outlive the task.
-- Use `pty: true` for programs that refuse to run without a terminal: interactive installers, REPLs, TUIs, some coding CLIs.
+- Use `pty: true` for programs that refuse to run without a terminal or that you must type into: interactive installers, REPLs, TUIs, some coding CLIs.
 - Pick a free port and pass it explicitly (`PORT=5174 npm run dev`) rather than guessing which one the tool chose.
 
 ## Wait until it is ready
@@ -27,13 +27,13 @@ Run things that do not finish on their own, keep an eye on them, and leave nothi
 ## Work with it
 
 - `log` with `offset` and `lines` pages through output; read only the new part.
-- `write` sends text to stdin; `submit` sends it with Enter; `paste` sends a block.
-- `send-keys` sends named keys: `Ctrl+C`, `Enter`, `Up`, or an escape sequence.
+- `send-keys` types into a session started with `pty: true`: `literal` sends text as it is, `bytes` sends a key (`Enter`, `Up`, `Ctrl+C`) or an escape sequence. To answer a prompt, send the text, then `Enter`.
+- A session started without `pty` takes no input; only `Ctrl+C` reaches it.
 - After you change code, check the watcher's log for the rebuild result instead of restarting.
 
 ## Stop and clean up
 
-- `process` `kill` (SIGTERM by default; pass `signal: "SIGKILL"` only if it ignores SIGTERM), then `remove` the finished session.
+- `process` `kill` (SIGTERM by default; pass `signal: "SIGKILL"` only if it ignores SIGTERM).
 - `process` `list` before you finish: stop everything you started unless the user asked to keep it running, and say which sessions are still up and on which ports.
 - Never kill processes you did not start without asking; use `list` to tell them apart.
 

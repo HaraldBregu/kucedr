@@ -16,14 +16,18 @@ export function BrowserImportOffer({
 		<Dialog open onOpenChange={(open) => !open && onDismiss()}>
 			<DialogContent className="sm:max-w-lg">
 				<DialogTitle>{t('settings.browser.importOfferTitle')}</DialogTitle>
-				<DialogDescription>{t('settings.browser.importOfferDescription')}</DialogDescription>
+				<DialogDescription>
+					{t(`settings.browser.${sources.some((source) => source.closed) ? 'importOfferClosed' : 'importOfferDescription'}`)}
+				</DialogDescription>
 				<ul className="max-h-56 space-y-2 overflow-y-auto">
 					{sources.map((source) => (
 						<li key={source.id} className="rounded-md border px-3 py-2">
 							<p className="text-sm font-medium">{[source.app, source.profile].filter(Boolean).join(' — ')}</p>
-							<p className="text-xs text-muted-foreground">
-								{source.kinds.map((kind) => t(`settings.browser.${kind}`)).join(', ')}
-							</p>
+							{source.closed ? null : (
+								<p className="text-xs text-muted-foreground">
+									{source.kinds.map((kind) => t(`settings.browser.${kind}`)).join(', ')}
+								</p>
+							)}
 						</li>
 					))}
 				</ul>

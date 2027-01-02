@@ -6,35 +6,34 @@ Starting points for the bots of a team. Copy a role's settings, then fit the nam
 
 ## How to use this file
 
-- `toolsOff` starts from the default `["search_web", "fetch_web_page", "use_web_browser", "use_computer", "knowledge"]`. The table lists the whole list to send.
-- `tools` holds media and application functions, which are off unless listed.
+- `tools` is everything the bot has. The starting list is `["read", "write", "edit", "patch", "bash", "process", "subagent", "bot"]`. The table gives the whole list to send.
 - Tool ids in descriptions are the bot's: `web_browser_open`, `edit_replace`, `bot_send`, never `use_web_browser` or `bot`.
 - Every description is in the second person, under 300 words, and opens with who the bot is and what it is for: other bots read its first 300 characters to decide what to ask it.
 - `<team>` is the team's workspace folder; each stage writes into its own subfolder.
 
 ## Settings by role
 
-| Role | `detail` | `image` | `color` | Runs on | `toolsOff` | `tools` | Usual trigger |
-|---|---|---|---|---|---|---|---|
-| Researcher | Researcher | `researcher` | `#2f8fd8` | model | `["use_web_browser", "use_computer", "knowledge", "bash", "process"]` | | schedule |
-| Writer | Writer | `storyteller` | `#d8572f` | model | `["search_web", "fetch_web_page", "use_web_browser", "use_computer", "knowledge", "bash", "process"]` | | event on the researcher |
-| Reviewer | Reviewer | `thinker` | `#5a6b7d` | model | `["search_web", "fetch_web_page", "use_web_browser", "use_computer", "knowledge", "bash", "process", "edit", "patch"]` | | event on the maker |
-| Developer | Developer | `developer` | `#7a3fd1` | coding agent: `{ "id": "claude", "toolMode": "coding" }` and `folder` | | | asked |
-| Tester | Tester | `lamplighter` | `#c9a227` | model, same `folder` as the developer | `["search_web", "fetch_web_page", "use_computer", "knowledge", "edit", "patch"]` | | event on the developer |
-| Designer | Designer | `artist` | `#d8572f` | model | `["search_web", "fetch_web_page", "use_web_browser", "use_computer", "knowledge", "bash", "process"]` | `["create_image"]` | asked, or files |
-| Analyst | Analyst | `astronomer` | `#1f9e89` | model | the default | `["script_list", "script_load", "script_run"]` | schedule, or files |
-| Secretary | Secretary | `secretary` | `#3f7fd1` | model, with the user's mail or calendar MCP tools in `mcp` | the default; take `knowledge` out of it when it searches the user's documents | | schedule |
-| Promoter | Marketing | `promoter` | `#e0457b` | model | `["use_web_browser", "use_computer", "knowledge", "bash", "process"]` | `["create_image"]` when it makes visuals | schedule, or event on the writer |
-| Watcher | Monitor | `gardener` | `#3d9a4a` | model | `["search_web", "use_web_browser", "use_computer", "knowledge", "bash", "process"]` | | schedule |
-| Browser operator | Operator | `navigator` | `#2f8fd8` | model, with `toolsAsk` `["web_browser_click", "web_browser_fill", "web_browser_type", "web_browser_press"]` | `["search_web", "use_computer", "knowledge", "bash", "process"]` | | asked |
-| Lead | Coordinator | `architect` | `#7a3fd1` | model | `["search_web", "fetch_web_page", "use_web_browser", "use_computer", "knowledge", "bash", "process"]` | | schedule, or webhook |
+| Role | `detail` | `image` | `color` | Settings beside the model | `tools` | Usual trigger |
+|---|---|---|---|---|---|---|
+| Researcher | Researcher | `researcher` | `#2f8fd8` | | `["read", "write", "edit", "patch", "subagent", "bot", "search_web", "fetch_web_page"]` | schedule |
+| Writer | Writer | `storyteller` | `#d8572f` | | `["read", "write", "edit", "patch", "subagent", "bot"]` | event on the researcher |
+| Reviewer | Reviewer | `thinker` | `#5a6b7d` | | `["read", "write", "subagent", "bot"]` | event on the maker |
+| Developer | Developer | `developer` | `#7a3fd1` | `folder`; code tasks sent with `harness` `{ "id": "claude", "toolMode": "coding" }` | the starting list, without `bot` in a build team | asked |
+| Tester | Tester | `lamplighter` | `#c9a227` | same `folder` as the developer | `["read", "write", "bash", "process", "subagent", "bot", "use_web_browser"]` | event on the developer |
+| Designer | Designer | `artist` | `#d8572f` | | `["read", "write", "edit", "patch", "subagent", "bot", "create_image"]` | asked, or files |
+| Analyst | Analyst | `astronomer` | `#1f9e89` | | `["read", "write", "edit", "patch", "bash", "process", "subagent", "bot", "script_list", "script_load", "script_run"]` | schedule, or files |
+| Secretary | Secretary | `secretary` | `#3f7fd1` | the user's mail or calendar MCP tools in `mcp` | the starting list; add `knowledge` when it searches the user's documents | schedule |
+| Promoter | Marketing | `promoter` | `#e0457b` | | `["read", "write", "edit", "patch", "subagent", "bot", "search_web", "fetch_web_page"]`, with `create_image` when it makes visuals | schedule, or event on the writer |
+| Watcher | Monitor | `gardener` | `#3d9a4a` | | `["read", "write", "edit", "patch", "subagent", "bot", "fetch_web_page"]` | schedule |
+| Browser operator | Operator | `navigator` | `#2f8fd8` | `toolsAsk` `["web_browser_click", "web_browser_fill", "web_browser_type", "web_browser_press"]` | `["read", "write", "edit", "patch", "subagent", "bot", "fetch_web_page", "use_web_browser"]` | asked |
+| Lead | Coordinator | `architect` | `#7a3fd1` | | `["read", "write", "edit", "patch", "subagent", "bot"]` | schedule, or webhook |
 
 Notes:
 
-- **Helpers of a lead** add `"bot"` to `toolsOff`, so they cannot start more bots.
-- **Developer** on a coding agent leaves out `toolsOff`, `tools`, `skills` and `model`. Use `codex`, `cline`, `pi` or `opencode` when the user prefers them; a wrong id is refused with the signed-in ones. Add `"terminal": true` only when the user wants the agent's own program.
-- **Tester** keeps `use_web_browser` to click through the running app and `bash` to start it and run tests; with `edit` and `patch` off it reports and never fixes.
-- **Watcher** keeps `fetch_web_page` for known pages, and needs no search.
+- **Helpers of a lead** leave `"bot"` out of `tools`, so they cannot start more bots.
+- **Developer** has no coding agent of its own: pass `harness` in each code task you send it. Use `codex`, `cline`, `pi` or `opencode` when the user prefers them; the user must have signed in to it under Settings → Coding. Without one, send without `harness`: the bot's model then writes the code with its own tools. The user can also start the agent's own program in a terminal from the bot's chat list.
+- **Tester** has `use_web_browser` to click through the running app and `bash` to start it and run tests; without `edit` and `patch` it reports and never fixes.
+- **Watcher** has `fetch_web_page` for known pages, and needs no search.
 - **Browser operator** asks the user before each click or entry in a chat with them; in background tasks `toolsAsk` tools run without asking, so give it a background task only for read-only browsing.
 - **Secretary** sends and accepts nothing by itself: the `mcp` list holds only reading and drafting tools unless the user asks.
 

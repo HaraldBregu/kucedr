@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { FileImageIcon } from 'lucide-react';
+import { FileImageIcon } from '@kucedr/icons';
 
 export function Preview({
 	file,

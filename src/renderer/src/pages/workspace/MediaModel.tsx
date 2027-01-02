@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ModelProviderSelect } from '@/components/model-provider-select';
 import { providerIdsFor, providerModels } from '@/lib/providers';
 
 const KINDS = {
-	image: { capability: 'text-to-image', label: 'Change image model', get: () => window.app.getWorkspaceImageModel(), set: (model: { providerId: string; modelId: string }) => window.app.setWorkspaceImageModel(model) },
-	voice: { capability: 'text-to-speech', label: 'Change voice model', get: () => window.app.getWorkspaceVoiceModel(), set: (model: { providerId: string; modelId: string }) => window.app.setWorkspaceVoiceModel(model) },
+	image: { capability: 'text-to-image', label: 'workspaceEditor.changeImageModel', get: () => window.app.getWorkspaceImageModel(), set: (model: { providerId: string; modelId: string }) => window.app.setWorkspaceImageModel(model) },
+	voice: { capability: 'text-to-speech', label: 'workspaceEditor.changeVoiceModel', get: () => window.app.getWorkspaceVoiceModel(), set: (model: { providerId: string; modelId: string }) => window.app.setWorkspaceVoiceModel(model) },
 } as const;
 
 export function MediaModel({ kind, onSelectionChange }: { readonly kind: keyof typeof KINDS; readonly onSelectionChange?: (selection: { providerId: string; modelId: string }) => void }): React.JSX.Element {
+	const { t } = useTranslation();
 	const { capability, label, get, set } = KINDS[kind];
 	const [selection, setSelection] = useState({ providerId: '', modelId: '' });
 	const [saving, setSaving] = useState(false);
@@ -29,7 +31,7 @@ export function MediaModel({ kind, onSelectionChange }: { readonly kind: keyof t
 			setSaving(true);
 			setError(false);
 			void set({ providerId, modelId }).then(() => setSelection({ providerId, modelId })).catch(() => setError(true)).finally(() => setSaving(false));
-		}} disabled={saving || groups.length === 0} inline compactPopover showFieldLabel={false} buttonClassName="h-9 min-w-0 max-w-48 rounded-full px-2 text-sm text-foreground shadow-none hover:text-foreground" labels={{ label }} />
-		{error ? <span role="alert" className="text-xs text-destructive">Model unavailable</span> : null}
+		}} disabled={saving || groups.length === 0} inline compactPopover showFieldLabel={false} buttonClassName="h-9 min-w-0 max-w-48 rounded-full px-2 text-sm text-foreground shadow-none hover:text-foreground" labels={{ label: t(label) }} />
+		{error ? <span role="alert" className="text-xs text-destructive">{t('composer.modelUnavailable', 'Model unavailable')}</span> : null}
 	</div>;
 }

@@ -10,9 +10,10 @@ class ProviderError extends Error {}
 
 jest.mock('../../../../src/main/models', () => ({
 	loadProviders: () => [],
-	findModel: (providerId: string, _type: string, modelId: string) => ({
-		id: modelId, provider: { id: providerId, baseUrl: '' }, url: 'https://example.test',
-	}),
+	findModel: (providerId: string, _type: string, modelId: string) =>
+		providerModels(providerId).some((model: { id: string }) => model.id === modelId)
+			? { id: modelId, provider: { id: providerId, baseUrl: '' }, url: 'https://example.test' }
+			: undefined,
 	providerModels,
 	supportsCapability: () => true,
 }));
@@ -101,18 +102,23 @@ it('passes agent video defaults and request overrides to video generation', asyn
 	);
 });
 
-it('replaces a stale video model selection with the current catalog default', async () => {
+it('names a chosen or asked video model that is gone instead of paying for another one', async () => {
 	getModelId.mockReturnValue('gen4_turbo');
 	providerModels.mockReturnValue([{ id: 'gen4.5' }]);
 
+	await expect(createVideo({ prompt: 'sunrise' })).rejects.toThrow('gen4_turbo');
+	await expect(createVideo({ prompt: 'sunrise', modelId: 'gen3' })).rejects.toThrow('gen3');
+
+	expect(generateVideo).not.toHaveBeenCalled();
+});
+
+it('makes a video with the first model of another provider than the chosen one, or when none was chosen', async () => {
+	await createVideo({ prompt: 'sunrise', providerId: 'other-provider' });
+	getModelId.mockReturnValue(undefined);
 	await createVideo({ prompt: 'sunrise' });
 
-	expect(generateVideo).toHaveBeenCalledWith(
-		expect.objectContaining({
-			model: expect.objectContaining({
-				id: 'gen4.5',
-				provider: expect.objectContaining({ id: 'video-provider' }),
-			}),
-		})
-	);
+	expect(generateVideo.mock.calls.map(([{ model }]) => [model.provider.id, model.id])).toEqual([
+		['other-provider', 'other-model'],
+		['video-provider', 'video-model'],
+	]);
 });

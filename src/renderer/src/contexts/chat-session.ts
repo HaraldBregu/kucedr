@@ -7,10 +7,14 @@ const CHAT_SESSION_STORAGE_KEY = 'chat-session-id';
 
 export function readPersistedChatSessionId(): string {
 	try {
-		return localStorage.getItem(scoped(CHAT_SESSION_STORAGE_KEY)) ?? DEFAULT_CHAT_SESSION_ID;
+		const stored = localStorage.getItem(scoped(CHAT_SESSION_STORAGE_KEY));
+		if (stored) return stored;
 	} catch {
-		return DEFAULT_CHAT_SESSION_ID;
+		/* empty */
 	}
+	const id = crypto.randomUUID();
+	persistChatSessionId(id);
+	return id;
 }
 
 export function persistChatSessionId(sessionId: string): void {

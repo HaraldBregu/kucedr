@@ -5,6 +5,7 @@ import { loadTranslations } from '../i18n';
 import { getLanguage } from '../settings_store';
 import { helloAvailable, verifiedNow } from './hello';
 import { checkPassphrase, getLock } from './state';
+import { phrase } from '../phrase';
 
 // One check covers what the user does in the next minute, as other password managers do.
 const GRACE_MS = 60_000;
@@ -31,15 +32,15 @@ export async function verifyUser(passphrase?: string): Promise<void> {
 	if (userVerified()) return;
 	const check = userCheck();
 	if (check === 'none')
-		throw new Error('Turn on the app lock in Settings → Privacy to show, copy or export saved passwords.');
+		throw new Error(phrase('lockForPasswords'));
 	const { lock } = loadTranslations(getLanguage(), 'main') as unknown as { lock: { passwordsReason: string } };
 	if (check === 'primary') unlockPrimary(passphrase ?? '');
 	else if (check === 'passphrase') checkPassphrase(passphrase ?? '');
 	else if (check === 'hello' && !(await verifiedNow(lock.passwordsReason)))
-		throw new Error('Windows Hello did not confirm it is you.');
+		throw new Error(phrase('helloRefused'));
 	else if (check === 'touchId') {
 		await systemPreferences.promptTouchID(lock.passwordsReason).catch(() => {
-			throw new Error('Touch ID did not confirm it is you.');
+			throw new Error(phrase('touchIdRefused'));
 		});
 		if (primaryState().set) unlockWithTouch();
 	}

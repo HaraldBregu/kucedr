@@ -35,13 +35,9 @@ it.each([
 ] as const)(
 	'routes Inception text generation through the OpenAI SDK with streaming=%s and effort=%s',
 	async (streaming, effort) => {
-		const create = jest.fn().mockImplementation(async () =>
-			streaming
-				? (async function* () {
-						yield { choices: [{ delta: { content: 'answer' }, finish_reason: 'stop' }] };
-					})()
-				: { choices: [{ message: { content: 'answer' }, finish_reason: 'stop' }], usage: {} }
-		);
+		const create = jest.fn().mockImplementation(async () => (async function* () {
+			yield { choices: [{ delta: { content: 'answer' }, finish_reason: 'stop' }] };
+		})());
 		const factory = jest.fn(() => ({ chat: { completions: { create } } }) as never);
 		const model = new LlmModel({ chatClientFactory: factory });
 		const events = [];
@@ -66,7 +62,7 @@ it.each([
 				temperature: 0.7,
 				max_completion_tokens: 123,
 				reasoning_effort: effort,
-				stream: streaming,
+				stream: true,
 			})
 		);
 		expect(events).toContainEqual({ type: 'model_call_delta', delta: 'answer' });

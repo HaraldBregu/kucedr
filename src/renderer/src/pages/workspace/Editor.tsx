@@ -1,3 +1,4 @@
+import i18next from 'i18next';
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
 import {
 	defaultKeymap,
@@ -251,7 +252,10 @@ export const CodeMirrorEditor = forwardRef<CodeMirrorEditorHandle, CodeMirrorEdi
 				find(query, direction) {
 					const view = viewRef.current;
 					if (!view || !query) return;
-					view.dispatch({ effects: setSearchQuery.of(new SearchQuery({ search: query })) });
+					view.dispatch({
+						effects: setSearchQuery.of(new SearchQuery({ search: query, literal: true })),
+						selection: getSearchQuery(view.state).search === query ? undefined : { anchor: view.state.selection.main.from },
+					});
 					if (direction === 'next') findNext(view);
 					else findPrevious(view);
 					view.dispatch({
@@ -261,7 +265,7 @@ export const CodeMirrorEditor = forwardRef<CodeMirrorEditorHandle, CodeMirrorEdi
 				replace(query, replacement, all) {
 					const view = viewRef.current;
 					if (!view || !query) return;
-					view.dispatch({ effects: setSearchQuery.of(new SearchQuery({ search: query, replace: replacement })) });
+					view.dispatch({ effects: setSearchQuery.of(new SearchQuery({ search: query, replace: replacement, literal: true })) });
 					if (all) replaceAll(view);
 					else replaceNext(view);
 				},
@@ -363,13 +367,13 @@ export const CodeMirrorEditor = forwardRef<CodeMirrorEditorHandle, CodeMirrorEdi
 								searchMatches,
 							]
 						: [EditorView.lineWrapping, noteEditorTheme, searchHighlight, searchMatches]),
-					placeholder(code ? '' : 'Start writing...'),
+					placeholder(code ? '' : i18next.t('workspaceEditor.startWriting', 'Start writing...')),
 					editabilityRef.current.of([
 						EditorState.readOnly.of(initialReadOnlyRef.current),
 						EditorView.editable.of(!initialReadOnlyRef.current),
 					]),
 					EditorView.contentAttributes.of({
-						'aria-label': code ? 'Code editor' : 'Note content',
+						'aria-label': code ? i18next.t('workspaceEditor.codeEditor', 'Code editor') : i18next.t('workspaceEditor.noteContent', 'Note content'),
 						'aria-multiline': 'true',
 						autocapitalize: code ? 'off' : 'sentences',
 						spellcheck: code ? 'false' : 'true',
@@ -466,24 +470,24 @@ export const CodeMirrorEditor = forwardRef<CodeMirrorEditorHandle, CodeMirrorEdi
 					void window.win.showContextMenu(
 						readOnly
 							? [
-									{ type: 'role', role: 'copy' },
-									{ type: 'role', role: 'selectAll' },
+									{ type: 'role', role: 'copy', label: i18next.t('common.copy', 'Copy') },
+									{ type: 'role', role: 'selectAll', label: i18next.t('common.selectAll', 'Select All') },
 								]
 							: [
-									{ type: 'role', role: 'undo' },
-									{ type: 'role', role: 'redo' },
+									{ type: 'role', role: 'undo', label: i18next.t('common.undo', 'Undo') },
+									{ type: 'role', role: 'redo', label: i18next.t('common.redo', 'Redo') },
 									{ type: 'separator' },
-									{ type: 'role', role: 'cut' },
-									{ type: 'role', role: 'copy' },
-									{ type: 'role', role: 'paste' },
-									{ type: 'role', role: 'pasteAndMatchStyle' },
-									{ type: 'role', role: 'delete' },
+									{ type: 'role', role: 'cut', label: i18next.t('common.cut', 'Cut') },
+									{ type: 'role', role: 'copy', label: i18next.t('common.copy', 'Copy') },
+									{ type: 'role', role: 'paste', label: i18next.t('common.paste', 'Paste') },
+									{ type: 'role', role: 'pasteAndMatchStyle', label: i18next.t('common.pasteAndMatchStyle', 'Paste and Match Style') },
+									{ type: 'role', role: 'delete', label: i18next.t('common.delete', 'Delete') },
 									{ type: 'separator' },
-									{ type: 'role', role: 'selectAll' },
+									{ type: 'role', role: 'selectAll', label: i18next.t('common.selectAll', 'Select All') },
 									{ type: 'separator' },
 									{
 										id: 'save',
-										label: 'Save',
+										label: i18next.t('common.save', 'Save'),
 										accelerator: 'CommandOrControl+S',
 										enabled: canSave,
 									},

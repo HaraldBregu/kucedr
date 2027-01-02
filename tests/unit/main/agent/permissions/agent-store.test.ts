@@ -46,10 +46,13 @@ import { getAgentProfileDocument } from '../../../../../src/main/agent/agent_pro
 import { setAgentProfileTool } from '../../../../../src/main/agent/agent_profiles';
 import { resolvePermission } from '../../../../../src/main/agent/permissions/resolve_permission';
 import { resolveWorkspace } from '../../../../../src/main/workspaces/resolve';
+import os from 'node:os';
+import path from 'node:path';
 
 const AGENT_DIRECTORY = resolveWorkspace('default').files;
 const workspaceRule = { root: AGENT_DIRECTORY, recursive: true };
 const rule = (root: string, recursive = true) => ({ root, recursive });
+const stored = (root: string, recursive = true) => rule(path.resolve(os.homedir(), root), recursive);
 
 beforeEach(() => {
 	resetPermissions();
@@ -96,12 +99,13 @@ describe('agent store permissions', () => {
 
 	it('normalizes rules and keeps the default workspace grant', () => {
 		const saved = setPermissions({
-			read: { allow: [rule(' /repo '), rule('/repo')], deny: [] },
-			write: { allow: [], deny: [rule('/blocked')] },
+			read: { allow: [rule('/repo/'), rule('/repo')], deny: [] },
+			write: { allow: [], deny: [rule('/blocked ')] },
 			exec: { allow: [], deny: [] },
 		});
-		expect(saved.read.allow).toEqual([workspaceRule, rule('/repo')]);
+		expect(saved.read.allow).toEqual([workspaceRule, stored('/repo')]);
 		expect(saved.write.allow).toEqual([workspaceRule]);
+		expect(saved.write.deny).toEqual([stored('/blocked ')]);
 		expect(saved.exec.allow).toEqual([workspaceRule]);
 	});
 
@@ -113,7 +117,7 @@ describe('agent store permissions', () => {
 		});
 
 		expect(getAgentProfileDocument('chat')).toMatchObject({
-			permissions: { read: { allow: [rule('/shared')], deny: [] } },
+			permissions: { read: { allow: [stored('/shared')], deny: [] } },
 		});
 		expect(getAgentProfileDocument('voice')).not.toHaveProperty('permissions');
 	});
@@ -187,9 +191,10 @@ describe('agent store permissions', () => {
 			write: { allow: [], deny: [blocked] },
 			exec: { allow: [], deny: [blocked] },
 		});
-		expect(saved.read.deny).toEqual([blocked]);
-		expect(saved.write.deny).toEqual([blocked]);
-		expect(saved.exec.deny).toEqual([blocked]);
+		const kept = stored(blocked.root);
+		expect(saved.read.deny).toEqual([kept]);
+		expect(saved.write.deny).toEqual([kept]);
+		expect(saved.exec.deny).toEqual([kept]);
 	});
 
 	it('preserves an execute ancestor grant and its explicit blocked child', () => {
@@ -199,14 +204,14 @@ describe('agent store permissions', () => {
 			exec: { allow: [rule('/shared')], deny: [rule('/shared/private')] },
 		});
 		expect(saved.exec).toEqual({
-			allow: [workspaceRule, rule('/shared')],
-			deny: [rule('/shared/private')],
+			allow: [workspaceRule, stored('/shared')],
+			deny: [stored('/shared/private')],
 		});
 	});
 
 	it('adds a rule without changing other buckets', () => {
 		addPermissionRule('exec', 'allow', rule('/repo'));
-		expect(getPermissions().exec.allow).toEqual([workspaceRule, rule('/repo')]);
+		expect(getPermissions().exec.allow).toEqual([workspaceRule, stored('/repo')]);
 		expect(getPermissions().read.allow).toEqual([workspaceRule]);
 	});
 

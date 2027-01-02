@@ -2,6 +2,7 @@ import { EventEmitter } from 'node:events';
 import { acceptedProxy } from '../browser/proxy';
 import type { VpnState, VpnStatus } from '../../shared/vpn';
 import { onVpnProvider, vpnProvider } from './registry';
+import { phrase } from '../phrase';
 
 export const vpnChanged = new EventEmitter();
 vpnChanged.setMaxListeners(0);
@@ -23,7 +24,7 @@ onVpnProvider(attach);
 export function vpnState(): VpnState {
 	const state = vpnProvider()?.state() ?? { status: 'disconnected' };
 	if (state.status === 'connected' && !acceptedProxy(state.proxy))
-		return { status: 'error', location: state.location, reason: 'The VPN provider gave an unusable proxy address.' };
+		return { status: 'error', location: state.location, reason: phrase('vpnAddress') };
 	return state;
 }
 

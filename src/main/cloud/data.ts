@@ -9,6 +9,7 @@ import type {
 } from '../../shared/cloud_types';
 import type { AccountSession } from './account';
 import type { CloudRepository } from './repository';
+import { phrase } from '../phrase';
 
 interface CloudAuthPort {
 	getAccessToken(): string | null;
@@ -107,13 +108,13 @@ export class CloudService {
 	}
 
 	private remote(): CloudRepository {
-		if (!this.repository) throw new Error('Cloud synchronization is unavailable in this build.');
+		if (!this.repository) throw new Error(phrase('cloudNoSync'));
 		return this.repository;
 	}
 
 	private requireUserId(): string {
 		const userId = this.auth.getSignedInUserId();
-		if (!userId) throw new Error('Sign in to use cloud synchronization.');
+		if (!userId) throw new Error(phrase('cloudSignIn'));
 		return userId;
 	}
 }

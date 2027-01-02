@@ -21,7 +21,7 @@ export const CORE_SPLITS: readonly BotSplit[] = [
 		label: 'Poll process',
 		editor: 'Waits briefly for new output from a running command and returns its status.',
 		description:
-			'Wait up to timeout milliseconds (default 5000, max 540000) for new output or exit of a bash session, then return its status with the last 40000 characters of stdout and stderr. A quiet, successful finish shows as exited with exitCode 0. For a finished earlier run it returns the tail of its saved log.',
+			'Wait up to timeout milliseconds (default 5000, max 540000) for new output or exit of a bash session, then return its status with the output since the last poll (stdout and stderr as one stream, at most its last 2000 lines or 50 KB). A quiet, successful finish shows as exited with exitCode 0. For a finished earlier run it returns the tail of its saved log.',
 	},
 	{
 		id: 'process_log',
@@ -32,18 +32,7 @@ export const CORE_SPLITS: readonly BotSplit[] = [
 		label: 'Read process log',
 		editor: 'Reads a page of a command\'s output by line.',
 		description:
-			'Return a page of a bash session\'s stdout and stderr by line: offset is the 0-based first line (default 0), lines the page size (default 200). The result includes nextOffset and hasMore for pagination. Also works on finished earlier runs.',
-	},
-	{
-		id: 'process_write',
-		of: 'process',
-		fixed: { action: 'write' },
-		fields: ['sessionId', 'text'],
-		required: ['sessionId', 'text'],
-		label: 'Write to process',
-		editor: 'Sends text to a running command\'s input.',
-		description:
-			'Write text to a running bash session\'s stdin as-is, with no newline added. Fails if the session has exited or has no stdin.',
+			'Return a page of a bash session\'s output by line: offset is the 0-based first line (default 0), lines the page size (default 200). The result includes nextOffset and hasMore for pagination. Also works on finished earlier runs.',
 	},
 	{
 		id: 'process_send_keys',
@@ -57,28 +46,6 @@ export const CORE_SPLITS: readonly BotSplit[] = [
 			'Send keys to a running bash session\'s stdin. bytes takes a named key (Enter, Return, Tab, Escape, Backspace, Ctrl+C, Ctrl+D, Ctrl+Z, Ctrl+L, Up, Down, Right, Left) or \\xNN escape sequences. literal is written verbatim. Pass one of them; bytes wins when both are given.',
 	},
 	{
-		id: 'process_submit',
-		of: 'process',
-		fixed: { action: 'submit' },
-		fields: ['sessionId'],
-		required: ['sessionId'],
-		label: 'Submit to process',
-		editor: 'Presses Enter in a running command.',
-		description:
-			'Write a newline to a running bash session\'s stdin, as pressing Enter would. Fails if the session has exited.',
-	},
-	{
-		id: 'process_paste',
-		of: 'process',
-		fixed: { action: 'paste' },
-		fields: ['sessionId', 'text'],
-		required: ['sessionId', 'text'],
-		label: 'Paste into process',
-		editor: 'Pastes text into a running command\'s input.',
-		description:
-			'Paste text into a running bash session\'s stdin as-is, with no newline added. Fails if the session has exited or has no stdin.',
-	},
-	{
 		id: 'process_kill',
 		of: 'process',
 		fixed: { action: 'kill' },
@@ -90,37 +57,15 @@ export const CORE_SPLITS: readonly BotSplit[] = [
 			'Terminate a bash session\'s process tree with signal, a signal name such as SIGINT or SIGKILL (default SIGTERM). The session stays listed so its output can still be read.',
 	},
 	{
-		id: 'process_clear',
-		of: 'process',
-		fixed: { action: 'clear' },
-		fields: ['sessionId'],
-		required: ['sessionId'],
-		label: 'Clear process output',
-		editor: 'Empties a command\'s buffered output.',
-		description:
-			'Clear the buffered stdout and stderr of a bash session so later polls show only new output. The process itself keeps running.',
-	},
-	{
-		id: 'process_remove',
-		of: 'process',
-		fixed: { action: 'remove' },
-		fields: ['sessionId'],
-		required: ['sessionId'],
-		label: 'Remove process',
-		editor: 'Stops a command if it is still running and forgets it.',
-		description:
-			'Remove a bash session from the list, terminating its process tree first if it is still running.',
-	},
-	{
 		id: 'edit_replace',
 		of: 'edit',
 		fixed: { action: 'replace' },
-		fields: ['path', 'oldText', 'newText'],
-		required: ['path', 'oldText', 'newText'],
+		fields: ['path', 'oldText', 'newText', 'edits'],
+		required: ['path'],
 		label: 'Edit file',
-		editor: 'Replaces one exact piece of text in a file.',
+		editor: 'Replaces exact pieces of text in a file.',
 		description:
-			'Change one UTF-8 text file by replacing one exact match of oldText with newText. oldText must appear exactly once, so include enough surrounding text. CRLF line endings are kept.',
+			'Change one UTF-8 text file by replacing exact text. Pass edits, one or more replacements made in one call, or oldText and newText for a single one. Every oldText is matched against the file as it is before the call and must appear exactly once, so include enough surrounding text; replacements must not overlap, so merge changes to nearby lines into one. CRLF line endings are kept.',
 	},
 	{
 		id: 'edit_undo',
@@ -143,6 +88,17 @@ export const CORE_SPLITS: readonly BotSplit[] = [
 		editor: 'Reapplies the last undone file change.',
 		description:
 			'Reapply the most recently undone write, edit or patch of this session and return the restored paths. Refuses when a file changed since.',
+	},
+	{
+		id: 'memory_search',
+		of: 'memory',
+		fixed: { action: 'search' },
+		fields: ['query'],
+		required: ['query'],
+		label: 'Search memory',
+		editor: 'Looks up saved facts.',
+		description:
+			'Look up the saved facts and chat summaries that share words with query, each with the day it was saved. Use it whenever the memory in your system prompt may lack or predate what you need.',
 	},
 	{
 		id: 'memory_remember',

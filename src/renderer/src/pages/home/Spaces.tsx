@@ -1,5 +1,5 @@
 import { useState, type ReactElement } from 'react';
-import { AppWindow, Check, ChevronsUpDown, FolderPlus, Pencil } from 'lucide-react';
+import { AppWindow, Check, ChevronsUpDown, FolderPlus, Pencil } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import {
 	DropdownMenu,
@@ -14,14 +14,16 @@ import {
 import { SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { cn } from '@/lib/utils';
 import { useSpaces } from '@/spaces/context';
+import { Create } from '@/spaces/Create';
 import { DEFAULT_WORKSPACE } from '@shared/workspaces_types';
 import { Space } from './Space';
 import { SpaceEdit } from './SpaceEdit';
 
-export function Spaces({ className }: { readonly className?: string } = {}): ReactElement | null {
+export function Spaces(): ReactElement | null {
 	const { t } = useTranslation();
 	const { current, workspaces, select } = useSpaces();
 	const [editing, setEditing] = useState(false);
+	const [creating, setCreating] = useState<string>();
 	const [error, setError] = useState('');
 	const shown = workspaces.find((workspace) => workspace.id === current);
 	if (!shown) return null;
@@ -39,11 +41,11 @@ export function Spaces({ className }: { readonly className?: string } = {}): Rea
 						type="button"
 						size="lg"
 						tooltip={shown.id === DEFAULT_WORKSPACE ? t('spaces.personal') : shown.name}
-						className={cn('h-9 px-2.5 py-1.5 text-sm group-data-[collapsible=icon]:justify-center data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground', className)}
+						className="h-9 px-2.5 py-1.5 text-sm group-data-[collapsible=icon]:justify-center data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
 						aria-label={t('spaces.switch')}
 					>
 						<Space workspace={shown} large showAvatarLabel={false} />
-						<ChevronsUpDown className="size-4 shrink-0 text-muted-foreground group-data-[collapsible=icon]:hidden" />
+						<ChevronsUpDown className="size-4.5 shrink-0 text-muted-foreground group-data-[collapsible=icon]:hidden" />
 					</SidebarMenuButton>
 				</DropdownMenuTrigger>
 				<DropdownMenuContent
@@ -65,13 +67,7 @@ export function Spaces({ className }: { readonly className?: string } = {}): Rea
 					))}
 					<DropdownMenuSeparator />
 					<DropdownMenuItem
-						onSelect={() =>
-							attempt(
-								window.workspaces
-									.create()
-									.then((created) => (created ? select(created.id) : undefined))
-							)
-						}
+						onSelect={() => attempt(window.workspaces.pick().then((folder) => setCreating(folder ?? undefined)))}
 					>
 						<FolderPlus />
 						{t('spaces.create')}
@@ -106,6 +102,15 @@ export function Spaces({ className }: { readonly className?: string } = {}): Rea
 				</p>
 			)}
 			{editing && <SpaceEdit workspace={shown} onClose={() => setEditing(false)} />}
+			{creating && (
+				<Create
+					folder={creating}
+					onClose={(created) => {
+						setCreating(undefined);
+						if (created) attempt(select(created.id));
+					}}
+				/>
+			)}
 		</SidebarMenuItem>
 	);
 }

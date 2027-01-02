@@ -162,13 +162,36 @@ it('rejects the insecure Linux basic_text backend', () => {
 });
 
 it('preserves encrypted records when decryption fails', () => {
-	providers.save(input);
-	const encrypted = persistence.get('storage');
+	const saved = providers.save(input);
+	const [encrypted] = persistence.get('storage');
 	encryption.decryptString.mockImplementation(() => {
 		throw new Error('Keychain failure');
 	});
-	expect(() => providers.save(input)).toThrow('Saved storage providers could not be opened');
-	expect(persistence.get('storage')).toBe(encrypted);
+	expect(providers.list()).toEqual([{ ...saved, hasSecretAccessKey: false, secretHint: undefined }]);
+	expect(() => providers.resolve(saved.id)).toThrow();
+	expect(() =>
+		providers.save({ ...input, id: saved.id, name: 'Changed', secretAccessKey: undefined })
+	).toThrow('required');
+	expect(persistence.get('storage')).toEqual([encrypted]);
+	providers.save({ ...input, name: 'Second' });
+	expect(persistence.get('storage')).toEqual([encrypted, expect.objectContaining({ name: 'Second' })]);
+});
+
+it('keeps the backup passphrase through an edit, drops it only when asked to, and never because it cannot be read', () => {
+	const { id } = providers.save({ ...input, passphrase: 'open sesame' });
+	const change = (fields: object): void => void providers.save({ ...input, id, passphrase: undefined, ...fields });
+	expect(() => change({ passphrase: 'short' })).toThrow();
+	change({ name: 'Renamed' });
+	expect(providers.resolve(id).passphrase).toBe('open sesame');
+
+	encryption.decryptString.mockImplementationOnce(() => {
+		throw new Error('Keychain failure');
+	});
+	expect(() => change({ name: 'Moved' })).toThrow();
+	expect(providers.resolve(id)).toMatchObject({ name: 'Renamed', passphrase: 'open sesame' });
+
+	change({ passphrase: null });
+	expect(providers.resolve(id).passphrase).toBeUndefined();
 });
 
 it('does not overwrite records if encrypting an edit fails', () => {

@@ -1,8 +1,8 @@
 import type { Bot } from '../../shared/bot';
 import { infoFile } from '../agent/session/session_info_file';
+import { pendingBots } from '../agent/session/session_pending_bots';
 import { readSealed } from '../vault/read';
 import { listBots } from './list';
-import { pendingBots } from './pending';
 
 // The bot a chat belongs to, from the start marker or the chat's info.json.
 export function sessionBot(sessionsPath: string, sessionId: string): Bot | undefined {

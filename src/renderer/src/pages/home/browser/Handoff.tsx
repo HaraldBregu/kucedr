@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ExternalLink } from 'lucide-react';
+import { ExternalLink } from '@kucedr/icons';
 import type { BrowserPaneTab } from '../../../../../shared/browser';
 import { Button } from '@/components/ui/button';
 

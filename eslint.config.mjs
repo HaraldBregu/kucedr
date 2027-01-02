@@ -12,8 +12,10 @@ export default tseslint.config(
 			'**/out',
 			'**/scripts/*.cjs',
 			'**/*.cjs',
+			'.claude/worktrees/**',
 			'project/**',
 			'resources/plugins/**',
+			'packages/icons/*.js',
 		],
 	},
 	tseslint.configs.recommended,
@@ -46,6 +48,28 @@ export default tseslint.config(
 			'@typescript-eslint/no-unsafe-function-type': 'warn',
 			'@typescript-eslint/no-require-imports': 'warn',
 			'react-refresh/only-export-components': 'warn',
+		},
+	},
+	{
+		files: ['packages/icons/**/*.js'],
+		rules: { '@typescript-eslint/explicit-function-return-type': 'off' },
+	},
+	{
+		files: ['src/main/agent/**'],
+		rules: {
+			'no-restricted-imports': [
+				'error',
+				{ patterns: [{ group: ['**/bots/**'], message: 'The bots have a harness of their own; the main agent reaches them through Staff.' }] },
+			],
+		},
+	},
+	{
+		files: ['src/main/bots/**'],
+		rules: {
+			'no-restricted-imports': [
+				'error',
+				{ patterns: [{ group: ['**/agent/agent'], message: 'The bots run on their own harness, not on the main agent.' }] },
+			],
 		},
 	}
 );

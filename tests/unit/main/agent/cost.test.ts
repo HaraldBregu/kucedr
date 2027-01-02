@@ -8,6 +8,7 @@ import { totals } from '../../../../src/main/agent/session/totals';
 import { price } from '../../../../src/main/models/adapters/llm/price';
 import { tokens } from '../../../../src/main/models/adapters/llm/tokens';
 import type { LlmUsage } from '../../../../src/main/models/adapters/llm/llm_types';
+import type { AgentUsageEvent } from '../../../../src/shared/agent_types';
 import type { ModelPricing } from '../../../../src/shared/model_types';
 
 const id = '528530b2-a683-4439-a035-598a61dcbe60';
@@ -155,6 +156,28 @@ it('splits a month total across a price change', async () => {
 	]);
 	expect(byDay.reduce((sum, day) => sum + (day.costMicros ?? 0), 0)).toBe(2 * 45_000 + 2 * 30_000);
 	expect(price(usage, { ...changed, earlier: undefined }, false, new Date(days[0]))).not.toHaveProperty('costMicros');
+});
+
+it('adds up a month with hundreds of thousands of model calls, and does not freeze the app for it', () => {
+	const event = {
+		ts: '2026-12-10T12:00:00.000Z',
+		sessionId: id,
+		runId: 'run',
+		providerId: 'example',
+		modelId: 'known',
+		inputTokens: 10,
+		outputTokens: 1,
+		cachedTokens: 0,
+		cacheWriteTokens: 0,
+		reasoningTokens: 0,
+		costMicros: 2,
+		currency: 'USD',
+		reportedBy: 'computed',
+	} as AgentUsageEvent;
+	const started = Date.now();
+	const [month] = totals([...Array<AgentUsageEvent>(200_000).fill(event), { ...event, reportedBy: 'provider' }], 'month');
+	expect(month).toMatchObject({ key: '2026-12', calls: 200_001, inputTokens: 2_000_010, costMicros: 400_002, precision: 'computed' });
+	expect(Date.now() - started).toBeLessThan(5_000);
 });
 
 it('keeps a gateway-reported cost and explains a difference from the computed figure', () => {

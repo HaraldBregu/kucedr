@@ -2,9 +2,10 @@ import { createAudioFile } from './stt_audio';
 import { SttProviderAuthError, SttProviderRequestError } from './stt_errors';
 import type { SttAdapter, SttProviderSpec } from './stt_types';
 import { inputDefault } from '../tts/defaults';
+import { phrase } from '../../../phrase';
 
 export function createFormSttAdapter(provider: SttProviderSpec): SttAdapter {
-	if (!provider.apiKey) throw new SttProviderAuthError(`${provider.name} API key not configured.`);
+	if (!provider.apiKey) throw new SttProviderAuthError(phrase('apiKeyMissing', { provider: provider.name }));
 	return {
 		async transcribe(request) {
 			const form = new FormData();

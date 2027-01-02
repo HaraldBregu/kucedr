@@ -1,47 +1,52 @@
 import { useEffect, useState, type ReactElement } from 'react';
-import { GitBranch, ListChecks, RotateCcw, Target, Workflow, Zap, type LucideIcon } from 'lucide-react';
+import { GitBranch, ListChecks, RotateCcw, ShieldOff, Target, Workflow, Zap, type IconComponent } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
-import type { Bot } from '@shared/bot';
-import { CODING_THINKING_LEVELS, type CodingHarnessInfo, type CodingModel, type CodingThinkingLevel } from '@shared/coding_types';
-import { ModelProviderSelect } from '@/components/model-provider-select';
+import type { ChatHarness, CodingHarnessInfo, CodingModel, CodingToolMode } from '@shared/coding_types';
 import { PromptInputAction } from '@/components/ui/prompt-input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Toggle } from '@/components/ui/toggle';
-
-type Harness = NonNullable<Bot['harness']>;
+import { keepUnsent } from '@/pages/home/bots/keep';
 
 const GOAL = '/goal ';
 const RETRIES = [1, 3, 6, 10, 20];
 
-// What a bot that runs on a coding agent offers under its prompt: the agent's model and effort, and its plan, goal, fast and
-// ultra modes where the agent and its model have them. Each change is saved on the bot and applies from its next turn; the goal
-// is the message itself, sent as the agent's /goal command.
-export function Controls({
-	bot,
-	harness,
-	onSaved,
-	input,
-	onInput,
-}: {
-	readonly bot: Bot;
-	readonly harness: Harness;
-	readonly onSaved: (bot: Bot) => void;
-	readonly input: string;
-	readonly onInput: (value: string) => void;
-}): ReactElement {
+// What a chat of a bot that runs on a coding agent offers under its prompt, beside the list that picks the agent and its model:
+// whether it changes files and runs commands without asking, and the agent's plan, goal, fast and ultra modes where the agent and
+// its model have them. Each change is kept by the chat and applies from its next turn; the goal is the message itself, sent as the
+// agent's /goal command. Nothing in a chat a model answers in.
+export function Controls({ sessionId, input, onInput }: { readonly sessionId: string; readonly input: string; readonly onInput: (value: string) => void }): ReactElement | null {
 	const { t } = useTranslation();
+	const [harness, setHarness] = useState<ChatHarness>();
 	const [info, setInfo] = useState<CodingHarnessInfo>();
 	const [models, setModels] = useState<CodingModel[]>([]);
-	// The model and effort set in Settings > Coding, which a bot without its own runs at.
-	const [fallback, setFallback] = useState<{ modelId: string; thinkingLevel?: CodingThinkingLevel }>({ modelId: '' });
+	// The model and permissions set in Settings > Coding, which a chat without its own runs at.
+	const [fallback, setFallback] = useState<{ modelId: string; toolMode?: CodingToolMode }>({ modelId: '' });
 	const [error, setError] = useState('');
+	const id = harness?.id;
 
 	useEffect(() => {
 		let active = true;
-		void Promise.all([window.coding.listHarnesses(), window.coding.listModels(harness.id), window.coding.getSettings(harness.id)])
+		const load = (): void =>
+			void window.agent
+				.getSessionModel(sessionId)
+				.then((model) => active && setHarness(model?.harness))
+				.catch(() => undefined);
+		setHarness(undefined);
+		load();
+		const off = window.agent.onSessionsChanged(load);
+		return () => {
+			active = false;
+			off();
+		};
+	}, [sessionId]);
+
+	useEffect(() => {
+		if (!id) return;
+		let active = true;
+		void Promise.all([window.coding.listHarnesses(), window.coding.listModels(id), window.coding.getSettings(id)])
 			.then(([list, catalog, settings]) => {
 				if (!active) return;
-				setInfo(list.find((item) => item.id === harness.id));
+				setInfo(list.find((item) => item.id === id));
 				setModels([...new Map(catalog.providers.flatMap((provider) => provider.models).map((model) => [model.id, model])).values()]);
 				setFallback(settings);
 			})
@@ -49,30 +54,32 @@ export function Controls({
 		return () => {
 			active = false;
 		};
-	}, [harness.id]);
+	}, [id]);
 
-	const modelOf = (id: string): CodingModel | undefined => models.find((model) => model.id === (id || fallback.modelId));
-	const levelsOf = (id: string): Exclude<CodingThinkingLevel, 'off'>[] =>
-		(modelOf(id)?.thinkingLevels ?? CODING_THINKING_LEVELS).filter((level): level is Exclude<CodingThinkingLevel, 'off'> => level !== 'off');
-	const model = modelOf(harness.modelId ?? '');
-	const levels = levelsOf(harness.modelId ?? '');
-	const fallbackLevel = levels.find((level) => level === fallback.thinkingLevel);
+	if (!harness || info?.id !== harness.id) return null;
+	const model = models.find((item) => item.id === (harness.modelId || fallback.modelId));
 
-	const save = (next: Harness): void => {
-		const { id, createdAt: _createdAt, workspace: _workspace, status: _status, runs: _runs, ...rest } = bot;
+	const save = (next: ChatHarness): void => {
 		setError('');
-		void window.bots
-			.update(id, { ...rest, harness: next })
-			.then(onSaved)
-			.catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)));
+		setHarness(next);
+		keepUnsent(sessionId, { harness: next });
+		void window.agent.setSessionModel(sessionId, { harness: next }).catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)));
 	};
 
 	const goal = input.startsWith(GOAL);
-	const toggles: { key: string; on: boolean; icon: LucideIcon; label: string; tip: string; change: (on: boolean) => void }[] = [
-		...(info?.features?.includes('plan')
+	const toggles: { key: string; on: boolean; icon: IconComponent; label: string; tip: string; change: (on: boolean) => void }[] = [
+		{
+			key: 'auto',
+			on: (harness.toolMode ?? fallback.toolMode) === 'auto',
+			icon: ShieldOff,
+			label: t('bots.auto', 'Auto'),
+			tip: t('bots.autoTip', 'Change files and run commands without asking'),
+			change: (on: boolean) => save({ ...harness, toolMode: on ? 'auto' : 'coding' }),
+		},
+		...(info.features?.includes('plan')
 			? [{ key: 'plan', on: Boolean(harness.plan), icon: ListChecks, label: t('bots.plan', 'Plan'), tip: t('bots.planTip', 'Plan first and change nothing'), change: (on: boolean) => save({ ...harness, plan: on }) }]
 			: []),
-		...(info?.features?.includes('goal')
+		...(info.features?.includes('goal')
 			? [
 					{
 						key: 'goal',
@@ -87,7 +94,7 @@ export function Controls({
 		...(model?.fast
 			? [{ key: 'fast', on: Boolean(harness.fast), icon: Zap, label: t('bots.fast', 'Fast'), tip: t('bots.fastTip', 'Faster answers at a higher price'), change: (on: boolean) => save({ ...harness, fast: on }) }]
 			: []),
-		...(info?.features?.includes('worktree')
+		...(info.features?.includes('worktree')
 			? [
 					{
 						key: 'worktree',
@@ -105,7 +112,7 @@ export function Controls({
 						key: 'ultra',
 						on: Boolean(harness.ultra),
 						icon: Workflow,
-						label: info?.ultraName ?? t('bots.ultra', 'Ultra'),
+						label: info.ultraName ?? t('bots.ultra', 'Ultra'),
 						tip: t('bots.ultraTip', 'Split big work over many agents of its own'),
 						change: (on: boolean) => save({ ...harness, ultra: on }),
 					},
@@ -134,7 +141,7 @@ export function Controls({
 					</Toggle>
 				</PromptInputAction>
 			))}
-			{info?.features?.includes('retries') && (
+			{info.features?.includes('retries') && (
 				<Select
 					value={String(harness.retries ?? 'default')}
 					onValueChange={(value) => value && save({ ...harness, retries: value === 'default' ? undefined : Number(value) })}
@@ -157,42 +164,6 @@ export function Controls({
 					</SelectContent>
 				</Select>
 			)}
-			<ModelProviderSelect
-				idPrefix="bot-chat"
-				providerGroups={[
-					{
-						id: harness.id,
-						name: info?.name ?? harness.id,
-						icon: info?.icon,
-						iconDark: info?.iconDark,
-						// The empty model is the one set in Settings > Coding.
-						models: [{ id: '', name: t('bots.harnessModel', 'Default') }, ...models.map(({ id, name }) => ({ id, name }))],
-					},
-				]}
-				providerId={harness.id}
-				modelId={harness.modelId ?? ''}
-				onChange={(_providerId, modelId) => {
-					const next = modelOf(modelId);
-					// A mode or effort stays only if the new model has it.
-					save({
-						...harness,
-						modelId,
-						effort: levelsOf(modelId).find((level) => level === harness.effort),
-						fast: harness.fast && next?.fast,
-						ultra: harness.ultra && next?.ultra,
-					});
-				}}
-				disabled={!info}
-				inline
-				compactPopover
-				effortLevels={levels}
-				effort={levels.find((level) => level === harness.effort)}
-				defaultEffort={fallbackLevel}
-				onEffortChange={(next) => save({ ...harness, effort: next as CodingThinkingLevel | undefined })}
-				showFieldLabel={false}
-				buttonClassName="h-7 max-w-48 min-w-0 rounded-md px-2 text-xs text-foreground shadow-none hover:text-foreground dark:hover:bg-accent"
-				labels={{ label: t('bots.harness', 'Harness') }}
-			/>
 		</div>
 	);
 }

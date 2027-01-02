@@ -7,6 +7,7 @@ import { appsRoot } from './app_root';
 import { debugAppPaths } from './app_debug_paths';
 import type { App } from './app_types';
 import { pluginApps } from './app_plugins';
+import { readAppWindow } from './app_window_read';
 
 export function listApps(appLocation?: string): App[] {
 	const root = appsRoot(appLocation);
@@ -79,7 +80,8 @@ export function listApps(appLocation?: string): App[] {
 				image && existsSync(image) && statSync(image).isFile()
 					? `${APP_RESOURCE_SCHEME}://${id}/${manifest.metadata.image}`
 					: undefined;
-			apps.push({ id, ...manifest, plugin, ...(imageUrl && { imageUrl }) });
+			const window = readAppWindow(id);
+			apps.push({ id, ...manifest, ...(window && { window }), plugin, ...(imageUrl && { imageUrl }) });
 		}
 	}
 	return apps.sort((left, right) => left.id.localeCompare(right.id));

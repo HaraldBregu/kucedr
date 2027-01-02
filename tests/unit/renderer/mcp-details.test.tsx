@@ -150,6 +150,7 @@ describe('MCP details', () => {
 		const url = screen.getByLabelText('Server URL');
 		await user.clear(url);
 		await user.type(url, 'https://new.test');
+		await user.tab();
 		await waitFor(() =>
 			expect(mcpApi.upsert).toHaveBeenCalledWith(
 				'remote',
@@ -267,4 +268,39 @@ it('shows saved OAuth credentials as authenticated without exposing them', async
 
 	expect(await screen.findByText('Authenticated')).toBeInTheDocument();
 	expect(screen.queryByRole('button', { name: 'Connect with OAuth' })).not.toBeInTheDocument();
+});
+
+it('keeps the sign-in made on the page with the next change, and lists the tools it gave', async () => {
+	server = { id: 'docs', source: 'configured', data: { type: 'http', name: 'Docs', url: 'https://docs.example/mcp' } };
+	mcpApi.oauthStart.mockImplementation(async () => {
+		server = { ...server, data: { ...server.data, client_id: 'registered' } as McpData };
+		mcpApi.oauthStatus.mockResolvedValue(true);
+		mcpApi.catalog.mockResolvedValue({ tools: ['search'], toolDetails: [{ name: 'search', description: 'Search documents.' }] });
+	});
+	renderDetails('docs');
+	await userEvent.click(await screen.findByRole('button', { name: 'Connect with OAuth' }));
+	expect(await screen.findByText('Authenticated')).toBeInTheDocument();
+	expect(await screen.findByText('Search documents.')).toBeInTheDocument();
+	mcpApi.upsert.mockClear();
+	fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Papers' } });
+	await waitFor(() => expect(mcpApi.upsert).toHaveBeenCalledWith('docs', expect.objectContaining({ name: 'Papers', client_id: 'registered' })));
+	expect(screen.getByText('Authenticated')).toBeInTheDocument();
+});
+
+it('asks for a new sign-in once a changed address dropped the saved one', async () => {
+	server = { id: 'docs', source: 'configured', data: { type: 'http', name: 'Docs', url: 'https://docs.example/mcp' } };
+	mcpApi.oauthStatus.mockResolvedValue(true);
+	mcpApi.upsert.mockImplementation(async (_id: string, data: McpData) => {
+		server = { ...server, data };
+		mcpApi.oauthStatus.mockResolvedValue(false);
+		return {};
+	});
+	renderDetails('docs');
+	expect(await screen.findByText('Authenticated')).toBeInTheDocument();
+	const address = screen.getByLabelText('Server URL');
+	fireEvent.change(address, { target: { value: 'https://new.example/mcp' } });
+	expect(screen.getByText('Authenticated')).toBeInTheDocument();
+	fireEvent.blur(address);
+	expect(await screen.findByRole('button', { name: 'Connect with OAuth' })).toBeEnabled();
+	expect(screen.queryByText('Authenticated')).not.toBeInTheDocument();
 });

@@ -1,4 +1,6 @@
 import { fingerprint } from '../../../../../src/main/memory/fingerprint';
+import { parseMemories } from '../../../../../src/main/memory/parse';
+import { retireMemories } from '../../../../../src/main/memory/retire';
 import { Memory } from '../../../../../src/main/memory/service';
 import type { MemoryDependencies, MemoryState, SourceSession } from '../../../../../src/main/memory/types';
 
@@ -8,6 +10,7 @@ function setup(initialized = true) {
   initialized, checkpoints: {}, suppressed: [], lastSuccess: null,
  };
  let markdown = '# Memory\n\nManual notes remain here.\n';
+ let copy = '';
  const route = { providerId: 'provider', modelId: 'model' };
  const sessions: SourceSession[] = [{ id: 'chat', route, messages: [{ fingerprint: 'first', role: 'user', text: 'I prefer concise answers.' }] }];
 	const infer = jest.fn(async () => '{"add":[],"remove":[]}');
@@ -18,6 +21,7 @@ function setup(initialized = true) {
  const dependencies: MemoryDependencies = {
   store: { load: () => structuredClone(state), save: (next) => { state = structuredClone(next); } },
 		sources: jest.fn(async (id?: string) => structuredClone(sessions).filter((session) => !id || session.id === id)), exists, read: async () => markdown, write,
+		readCopy: async () => copy, writeCopy: async (next) => { copy = next; },
 		writeSession, removeSession, infer,
   local: jest.fn(() => false),
   validate: jest.fn(),
@@ -301,6 +305,56 @@ it('serializes manual edits and forgets IDs or matching content while retaining 
  await expect(h.memory.forget(records[0].id)).resolves.toEqual({ removed: 0, facts: [] });
 });
 
+describe('a record that replaced others', () => {
+	const id = (fact: string): string => parseMemories(`- ${fact}`)[0].id;
+	const store = retireMemories(
+		'## Facts\n- Lives in Rome.\n- Lives in Milan.\n- Lives in Turin.\n- Has a cat.\n- Has a dog.\n## Plans\n- Visits Rome in May.\n',
+		new Map([
+			[id('Lives in Rome.'), `superseded:${id('Lives in Milan.')}`],
+			[id('Lives in Milan.'), `superseded:${id('Lives in Turin.')}`],
+			[id('Has a cat.'), `superseded:${id('Has a dog.')}`],
+			[id('Visits Rome in May.'), `superseded:${id('Lives in Turin.')}`],
+		])
+	);
+	const start = async () => {
+		const h = setup();
+		h.setMarkdown(store);
+		await h.dependencies.writeCopy(store);
+		return h;
+	};
+	const facts = (markdown: string): string[] => parseMemories(markdown).map((entry) => entry.fact);
+	const others = ['Has a cat.', 'Has a dog.', 'Visits Rome in May.'];
+
+	it('takes them with it when it is deleted, also from the copy, but nothing of another section', async () => {
+		const h = await start();
+		await expect(h.memory.forget(id('Lives in Turin.'))).resolves.toEqual({ removed: 1, facts: ['Lives in Turin.'] });
+		expect(facts(h.markdown())).toEqual(others);
+		expect(facts(await h.dependencies.readCopy())).toEqual(others);
+	});
+
+	it('still does after it was edited', async () => {
+		const h = await start();
+		await h.memory.update(id('Lives in Turin.'), 'Lives in Genoa.');
+		expect(facts(h.markdown())).toEqual(['Lives in Rome.', 'Lives in Milan.', 'Lives in Genoa.', ...others]);
+		await h.memory.forget('Genoa');
+		expect(facts(h.markdown())).toEqual(others);
+	});
+
+	it('does when the memory model removes it', async () => {
+		const h = await start();
+		h.infer.mockResolvedValueOnce(JSON.stringify({ add: [], remove: [id('Lives in Turin.')] }));
+		await h.memory.refresh();
+		expect(facts(h.markdown())).toEqual(others);
+		expect(facts(await h.dependencies.readCopy())).toEqual(others);
+	});
+
+	it('leaves the rest when only an older one is deleted', async () => {
+		const h = await start();
+		await h.memory.forget(id('Lives in Rome.'));
+		expect(facts(h.markdown())).toEqual(['Lives in Milan.', 'Lives in Turin.', ...others]);
+	});
+});
+
 it('leaves processing checkpoints intact when a manual edit cannot be written', async () => {
  const h = setup();
  h.write.mockRejectedValueOnce(new Error('disk full'));
@@ -477,4 +531,71 @@ it('merges concurrent configuration patches instead of losing either update', as
  const h = setup();
  await Promise.all([h.memory.configure({ enabled: false }), h.memory.configure({ memoryType: 'facts' })]);
  expect(h.memory.getConfig()).toMatchObject({ enabled: false, memoryType: 'facts' });
+});
+
+it('learns only from what is said after memory is turned on', async () => {
+	const h = setup();
+	await h.memory.configure({ enabled: false });
+	await h.memory.configure({ enabled: true });
+	await h.memory.refresh();
+	expect(h.infer).not.toHaveBeenCalled();
+	h.sessions[0].messages.push({ fingerprint: 'second', role: 'user', text: 'I use Rust.' });
+	await h.memory.refresh();
+	expect(h.infer).toHaveBeenCalledTimes(1);
+	expect(h.infer.mock.calls[0][2]).toContain('I use Rust.');
+	expect(h.infer.mock.calls[0][2]).not.toContain('I prefer concise answers.');
+	expect(h.state().withheld).toEqual({ chat: ['first'] });
+});
+
+it('sends nothing said with a local model to a memory model in the cloud', async () => {
+	const h = setup();
+	(h.dependencies.local as jest.Mock).mockImplementation((provider: string) => provider === 'ollama');
+	h.sessions[0].route = { providerId: 'ollama', modelId: 'small' };
+	await h.memory.start();
+	await h.memory.capture('chat', [{ role: 'user', content: 'I prefer concise answers.' }], h.sessions[0].route, true);
+	await h.memory.refresh();
+	expect(h.infer).not.toHaveBeenCalled();
+	h.sessions[0].route = { providerId: 'provider', modelId: 'model' };
+	h.sessions[0].messages.push({ fingerprint: 'second', role: 'user', text: 'I use Rust.' });
+	await h.memory.refresh();
+	expect(h.infer).toHaveBeenCalledTimes(1);
+	expect(h.infer.mock.calls[0][2]).not.toContain('I prefer concise answers.');
+	await h.memory.stop();
+});
+
+it('takes in nothing of a chat it was told to disregard', async () => {
+	const h = setup();
+	const messages = [{ role: 'user', content: 'The case is about Rossi.' }];
+	await h.memory.disregard([{ id: 'CHAT', messages }]);
+	h.sessions[0].messages = [{ fingerprint: h.state().checkpoints.chat[0], role: 'user', text: 'The case is about Rossi.' }];
+	await h.memory.refresh();
+	expect(h.infer).not.toHaveBeenCalled();
+});
+
+it('gives chats neither memory nor search while the user has it switched off there', async () => {
+	const h = setup();
+	h.setMarkdown('## Facts\n- Uses Rust.\n');
+	await expect(h.memory.search('rust')).resolves.toBe('- Uses Rust.');
+	await h.memory.configure({ includeInPrompt: false });
+	await expect(h.memory.context('rust')).resolves.toBe('');
+	await expect(h.memory.search('rust')).rejects.toThrow('switched off');
+});
+
+it('forgets the log of a deleted chat and keeps the facts learned in it', async () => {
+	const h = setup();
+	h.setMarkdown('## Facts\n- Uses Rust. <!-- kucedr:source:chat -->\n- Session on 2026-12-01: chose Rust. <!-- kucedr:source:chat -->\n- Session on 2026-12-02: chose Go. <!-- kucedr:source:other -->\n');
+	await h.memory.remove('CHAT');
+	expect(h.markdown()).toContain('Uses Rust.');
+	expect(h.markdown()).not.toContain('chose Rust');
+	expect(h.markdown()).toContain('chose Go');
+});
+
+it('retires what is past when the app starts and stops recalling it', async () => {
+	const h = setup();
+	h.setMarkdown('## Plans\n- Trip to Porto on 2026-01-10.\n- Trip to Porto on 2999-01-10.\n');
+	await h.memory.start();
+	expect(h.markdown()).toMatch(/2026-01-10\. <!-- kucedr:retired:\S+ --> <!-- kucedr:reason:expired -->/);
+	expect(await h.memory.search('porto trip')).toBe('- Trip to Porto on 2999-01-10.');
+	expect((await h.memory.list())[0]).toMatchObject({ reason: 'expired' });
+	await h.memory.stop();
 });

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { MemoryConfig } from '../../shared/memory_types';
 import { findModel } from '../models';
 import { validateOption } from './options';
+import { phrase } from '../phrase';
 
 const schema = z
 	.object({
@@ -18,10 +19,10 @@ export function validateConfiguration(config: MemoryConfig): void {
 	schema.parse(config);
 	if (!config.providerId && !config.modelId && !Object.keys(config.modelOptions).length) return;
 	const model = findModel(config.providerId, 'llm', config.modelId);
-	if (!model) throw new Error('Select a supported memory model.');
+	if (!model) throw new Error(phrase('memoryModel'));
 	for (const [key, value] of Object.entries(config.modelOptions)) {
 		const input = model.metadata?.inputs[key];
 		if (!input || !validateOption(value, input))
-			throw new Error(`Unsupported memory model option: ${key}`);
+			throw new Error(phrase('memoryOption', { key }));
 	}
 }

@@ -34,6 +34,7 @@ describe('catalog context resolution', () => {
 			.spyOn(catalog, 'loadProviders')
 			.mockReturnValue([{ id: 'live', modelsUrl: 'https://models.example/v1/models' }] as never);
 		const fetcher = jest.spyOn(globalThis, 'fetch').mockResolvedValue({
+			ok: true,
 			json: async () => ({ data: [{ id: 'big', context_length: 1_000_000 }, { id: 'plain' }] }),
 		} as never);
 		await expect(resolveContextWindow({ id: 'live', apiKey: 'key' }, 'big')).resolves.toBe(

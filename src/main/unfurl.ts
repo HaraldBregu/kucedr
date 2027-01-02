@@ -2,23 +2,9 @@ import type { UrlMetadata } from '../shared/app_types';
 import { responseText } from './body';
 import { metadata } from './metadata';
 import { publicRequest } from './request';
-import { refuse } from './shield/refuse';
-import { leaks } from './shield/leaks';
-import { hidden } from './mask/hidden';
+import { check } from './shield/check';
 import { currentWorkspace } from './workspaces/current';
 import { workspaceRoute } from './workspaces/route';
-
-function check(url: URL): void {
-	refuse(url);
-	let address = url.href;
-	try {
-		address = decodeURIComponent(address);
-	} catch {
-		// ponytail: an address that does not decode is checked as written.
-	}
-	if (leaks(url.href) || hidden(address).length > 0)
-		throw new Error('The address carries a stored key or a value hidden from the model.');
-}
 
 export async function unfurlUrl(value: string): Promise<UrlMetadata> {
 	const route = workspaceRoute(currentWorkspace().id);

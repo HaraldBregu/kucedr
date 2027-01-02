@@ -9,7 +9,7 @@ import {
 	type PermissionMode,
 	type ToolAccess,
 } from '../permissions';
-import { approvedExecRoots } from '../permissions/approved_exec_roots';
+import { approvedGrants } from '../permissions/approved';
 import { inputFingerprint } from '../permissions/input_fingerprint';
 import { recordUse } from '../permissions/record';
 import { capabilityScope } from '../permissions/scope';
@@ -19,6 +19,7 @@ import { limitToolOutput } from './run_limit_output';
 import { untrusted } from './untrusted';
 import { ImageOutput } from '../tools/image_output';
 import type { ChildOutcome } from '../tools/core/subagents';
+import { named } from '../tools/mcp/named';
 import type { KeyedMutex } from '../mutex';
 import type { AgentUserInputQuestion } from '../../../shared/agent_types';
 import { waitForUserInput } from '../user_input/user_input_pending';
@@ -32,9 +33,11 @@ import { authorizedPaths } from '../permissions/access';
 import type { ExecutionBudget } from '../execution/budget';
 import { captureAccess } from '../permissions/capture_access';
 import { getSites, listed, setSites } from '../sandbox/sites';
+import { makeParents } from '../sandbox/parents';
 import { getToolConfiguration, setToolProfileTool } from '../agent_store';
 import { getAgentProfileGrant, getAgentToolDefault, setAgentProfileTool } from '../agent_profiles';
 import { inUse } from '../permissions/inuse';
+import { needsApproval } from '../permissions/approval';
 import { pluginTool } from '../permissions/plugin';
 import { approveCapabilities } from '../../plugins/plugins_capabilities';
 import {
@@ -53,6 +56,7 @@ import { outbound } from '../../shield/outbound';
 import { emit, emitLimited } from '../../events';
 import type { CodingSessions } from '../../coding/background';
 import { mainCall } from '../../../shared/main_call';
+import { phrase } from '../../phrase';
 
 export interface ToolCallSecurityContext {
 	runId: string;
@@ -63,9 +67,12 @@ export interface ToolCallSecurityContext {
 	child?: boolean;
 	// One of the user's own bots: a tool set to ask runs unasked; a call that asks for what it touches does not.
 	fullAccess?: boolean;
-	// Set on every bot run: the tools that ask the user first; without a window to ask in, they are refused.
-	botAsk?: readonly string[];
-	// A chat that came from a channel: its tools were selected for it, so a call that would ask runs; what is refused stays refused.
+	// Set on every bot run: the tools that ask the user first; without a chat to ask in, they are refused.
+	askFirst?: readonly string[];
+	// A chat with the user: any window that shows it can answer, also when none started the run.
+	answerable?: boolean;
+	// A chat that came from a channel: nobody there can approve anything, so a call that would ask runs. What is refused for
+	// everyone stays refused.
 	granted?: boolean;
 	coding?: Pick<CodingSessions, 'holder'>;
 }
@@ -89,6 +96,7 @@ export async function* runToolCall(
 	let parseError: unknown;
 	let access: ReturnType<typeof captureAccess> = [];
 	let toolAccess: ToolAccess = {};
+	const answerable = security.windowId !== undefined || security.answerable === true;
 	const scope: ExecutionScope = {
 		...(security.scope ?? {
 			ownerId: `run:${security.runId}`,
@@ -97,7 +105,7 @@ export async function* runToolCall(
 			runId: security.runId,
 		}),
 		...(security.toolProfile ? { profile: security.toolProfile } : {}),
-		interactive: security.windowId !== undefined,
+		interactive: answerable,
 	};
 	const actor = `${scope.source === 'interactive' ? 'chat' : scope.source}/${scope.sessionId}`;
 	const declaredAccess = (): ToolAccess =>
@@ -174,7 +182,12 @@ export async function* runToolCall(
 							question: `Authorize ${checked.serverName ?? checked.serverId}?`,
 							options: [
 								{ label: 'Authorize', description: 'Continue the run after OAuth succeeds.' },
-								{ label: 'Cancel', description: 'End the run without authorization.' },
+								{
+									label: 'Cancel',
+									description: canonicalInput.force
+										? 'End the run without authorization.'
+										: 'Continue the run without this server.',
+								},
 							],
 						},
 					];
@@ -257,7 +270,11 @@ export async function* runToolCall(
 		output = budgetError;
 		isError = true;
 	} else if (toolCall.name === 'ask' || screenSelection) {
-		if (security.windowId === undefined) {
+		if (screenSelection && security.toolProfile === 'voice') {
+			output =
+				'Error: nothing can be picked on screen in a voice conversation. Ask the user aloud which of these sources to record, then call record_start with its id as sourceId.';
+			isError = true;
+		} else if (!answerable) {
 			output = screenSelection
 				? 'Error: screen source selection is only available in an interactive chat run.'
 				: 'Error: structured user input is only available in an interactive run.';
@@ -268,7 +285,7 @@ export async function* runToolCall(
 						{
 							id: 'screen-source',
 							header: 'Screen',
-							question: 'Choose the display or window to record.',
+							question: phrase('screenQuestion'),
 							options: (
 								canonicalInput.sources as Array<{ id: string; name: string; type: string }>
 							).map((source) => ({
@@ -319,10 +336,8 @@ export async function* runToolCall(
 			isError = !answers;
 		}
 	} else {
-		// In the run's scope, so a rule that depends on the chat (computer use) sees which one it is.
-		const declared = executionScope.run(scope, () =>
-			typeof tool.capability === 'function' ? tool.capability(canonicalInput) : tool.capability
-		);
+		const declared =
+			typeof tool.capability === 'function' ? tool.capability(canonicalInput) : tool.capability;
 		const plugged = tool.policy?.kind === 'mcp' ? pluginTool(tool.policy.serverId) : undefined;
 		const capability =
 			declared && plugged
@@ -336,15 +351,19 @@ export async function* runToolCall(
 			!['hover', 'wait', 'scroll'].includes(String(canonicalInput.kind));
 		// A command cannot be checked path by path, so one run where a coding session is writing always asks.
 		const sharedShell = tool.id === 'bash' && Boolean(holder(accessTargets));
-		const hardApproval = capability?.approval === true || spokenPageAction || sharedShell;
 		usedScope = capabilityScope(capability);
-		const toolReference = tool.policy ?? { kind: 'builtin' as const, id: tool.id };
-		const configured = plugged?.changed
-			? 'ask'
-			: getToolConfiguration(security.toolProfile ?? 'chat', toolReference, usedScope).permission;
-		const botAsks = security.botAsk?.includes(tool.id) === true;
+		const wholeTool = tool.policy ?? { kind: 'builtin' as const, id: tool.id };
+		// Each function of the bot tool has a permission of its own; the one of the whole tool still counts when it is stricter.
+		const botFunction = wholeTool.kind === 'builtin' && main.name === 'bot';
+		const toolReference = botFunction ? { kind: 'builtin' as const, id: `bot_${String(main.input.action)}` } : wholeTool;
+		const own = getToolConfiguration(security.toolProfile ?? 'chat', toolReference, usedScope).permission;
+		const whole = botFunction ? getToolConfiguration(security.toolProfile ?? 'chat', wholeTool, usedScope).permission : 'allow';
+		const configured = plugged?.changed ? 'ask' : whole === 'allow' || own === 'deny' ? own : whole;
+		const lifted = capability?.liftable === true && configured === 'allow';
+		const hardApproval = (needsApproval(tool, capability) && !lifted) || spokenPageAction || sharedShell;
+		const asksFirst = named(security.askFirst ?? [], tool);
 		const checkPermission = (
-			setting = security.granted && configured !== 'deny' ? 'allow' : botAsks && configured === 'allow' ? 'ask' : configured
+			setting = security.granted && configured !== 'deny' ? 'allow' : asksFirst && configured === 'allow' ? 'ask' : configured
 		): ReturnType<typeof resolvePermission> =>
 			resolvePermission({
 				access: declaredAccess(),
@@ -358,8 +377,8 @@ export async function* runToolCall(
 			});
 		let resolution = checkPermission();
 		if (!capability) resolution = { ...resolution, mode: 'deny', persistable: false };
-		const mcpPolicy = tool.policy?.kind === 'mcp' && !hardApproval ? tool.policy : undefined;
-		const persistable = resolution.persistable || Boolean(mcpPolicy) || Boolean(plugged?.changed);
+		const mcpPolicy = tool.policy?.kind === 'mcp' && !hardApproval && !asksFirst ? tool.policy : undefined;
+		const lasting = main.name === 'bot' && (toolAccess.exec?.length ?? 0) > 0;
 		const spoken =
 			security.toolProfile === 'voice' &&
 			usedScope === 'write' &&
@@ -368,27 +387,30 @@ export async function* runToolCall(
 		// One of the user's own bots runs a call that asks only because its tool is set to ask, the call itself being allowed: in the
 		// background, where nobody can answer, and in a chat for a tool not on its own ask-first list. A call that asks for what it
 		// touches (a key file, a place outside the trusted folders, the host, a new site, an approval, a plugin's new rights) still
-		// asks in a chat and is refused in the background. A chat that came from a channel asks for nothing: its tools were selected for it.
+		// asks in a chat and is refused in the background. A chat that came from a channel runs every call that would ask.
 		const unasked = (mode: PermissionMode): PermissionMode =>
 			mode === 'ask' &&
-			!plugged?.changed &&
 			(security.granted ||
-				(security.fullAccess &&
-					(!botAsks || security.windowId === undefined) &&
+				(!plugged?.changed &&
+					security.fullAccess &&
+					(!asksFirst || !answerable) &&
 					checkPermission('allow').mode === 'allow'))
 				? 'allow'
 				: mode;
 		let permission = unasked(resolution.mode);
-		const nobodyToAsk = security.botAsk !== undefined && security.windowId === undefined && permission === 'ask';
+		const nobodyToAsk = security.askFirst !== undefined && !answerable && permission === 'ask';
 		if (nobodyToAsk) permission = 'deny';
 
 		const timed =
 			permission === 'ask' &&
 			!hardApproval &&
-			!botAsks &&
+			!asksFirst &&
 			!plugged?.changed &&
 			isAgentToolConfigurable(toolReference) &&
 			checkPermission('allow').mode === 'allow';
+		// A bot function that asks only because of its setting can be allowed for good from the prompt.
+		const liftable = botFunction && !lasting && !plugged?.changed && whole === 'allow' && (capability?.liftable === true || timed);
+		const persistable = resolution.persistable || Boolean(mcpPolicy) || Boolean(plugged?.changed) || lasting || liftable;
 
 		if (permission === 'ask') {
 			const releasePrompt = await resources
@@ -398,17 +420,19 @@ export async function* runToolCall(
 				const approvalId = crypto.randomUUID();
 				const fingerprint = inputFingerprint(canonicalInput);
 				const expiresAtMs = Date.now() + 120_000;
-				const allowOnce = !(
-					process.platform === 'win32' &&
-					resolution.grants.some((grant) => grant.kind === 'exec') &&
-					resolution.reason === 'outside_trusted_location'
-				);
+				const allowOnce =
+					!lasting &&
+					!(
+						process.platform === 'win32' &&
+						resolution.grants.some((grant) => grant.kind === 'exec' || (main.name === 'bash' && grant.kind === 'read')) &&
+						resolution.reason === 'outside_trusted_location'
+					);
 				yield {
 					type: 'tool_permission_request',
 					approvalId,
 					toolCallId: toolCall.id,
 					toolName: toolCall.name,
-					input: redactApprovalInput(canonicalInput, toolCall.name),
+					input: redactApprovalInput({ ...canonicalInput, ...capability?.asks }, toolCall.name),
 					mode: 'ask',
 					targets: plugged?.changed ? [plugged.changed] : resolution.approvalTargets,
 					reason: plugged?.changed
@@ -434,6 +458,8 @@ export async function* runToolCall(
 					},
 					signal
 				).finally(() => emit('agent.state', actor, { state: 'thinking' }));
+				// A run that ends while it waits, such as on a quit, has no answer: it is not the user's refusal.
+				signal?.throwIfAborted();
 				const effectiveDecision =
 					(decision === 'approve' && !allowOnce) ||
 					(decision === 'approve_always' && !persistable) ||
@@ -447,6 +473,8 @@ export async function* runToolCall(
 						expiresAt: new Date(Date.now() + 60 * 60_000).toISOString(),
 						workspace: currentWorkspace().id,
 					});
+				if (effectiveDecision === 'approve_always' && liftable)
+					setAgentProfileTool(security.toolProfile ?? 'chat', toolReference, { permission: 'allow' });
 				if (effectiveDecision === 'approve_always' && plugged?.changed)
 					approveCapabilities(plugged.pluginId, plugged.declared);
 				if (effectiveDecision === 'approve_always' && mcpPolicy) {
@@ -456,13 +484,18 @@ export async function* runToolCall(
 						permission: 'allow',
 					});
 				}
-				if (effectiveDecision === 'approve_always' && resolution.persistable) {
+				const swapped =
+					effectiveDecision === 'approve_always' &&
+					resolution.persistable &&
+					resolution.grants.some((grant) => realPath(grant.root) !== grant.root);
+				if (effectiveDecision === 'approve_always' && resolution.persistable && !swapped) {
 					for (const grant of resolution.grants) {
 						addPermissionRule(grant.kind, 'allow', { root: grant.root, recursive: true });
 					}
+					await makeParents(resolution.grants.filter((grant) => grant.kind === 'exec').map((grant) => grant.root));
 					if (resolution.hosts?.length) setSites({ ...getSites(), hosts: [...getSites().hosts, ...resolution.hosts] });
 				}
-				permission = effectiveDecision === 'reject' ? 'deny' : 'allow';
+				permission = effectiveDecision === 'reject' || swapped ? 'deny' : 'allow';
 			} finally {
 				releasePrompt?.();
 			}
@@ -481,7 +514,7 @@ export async function* runToolCall(
 			emitLimited('tool.denied', actor, { tool: tool.id });
 			output = nobodyToAsk
 				? `Error: '${toolCall.name}' needs the user's approval and nobody can give it in this task. Go on without it, or report back that it is needed.`
-				: `Error: permission denied for '${toolCall.name}'`;
+				: `Error: permission denied for '${toolCall.name}'. Do not reach the same place or result another way; tell the user what was not done.`;
 			isError = true;
 		} else if (exhausted()) {
 			output = budgetError;
@@ -499,13 +532,15 @@ export async function* runToolCall(
 				await runPluginHooks('PRE_TOOL_USE', {
 					agent: security.toolProfile ?? 'chat',
 					runId: security.runId,
+					sessionId: scope.sessionId,
 					toolCallId: toolCall.id,
 					toolName: toolCall.name,
 					tool: hookedTool,
 					input: canonicalInput,
 				});
+				// A process call only watches or signals a command that already runs, so it holds no folder while it waits.
 				const release = resources
-					? await resources.acquire(accessTargets, signal)
+					? await resources.acquire(main.name === 'process' ? [] : accessTargets, signal)
 					: () => undefined;
 				const timeoutController = new AbortController();
 				let timeoutTimer: ReturnType<typeof setTimeout> | undefined;
@@ -541,13 +576,10 @@ export async function* runToolCall(
 					const run = (): Promise<unknown> =>
 						executionScope.run(scope, () =>
 							authorizedPaths.run(access, () =>
-								Promise.resolve(tool.run(canonicalInput, toolSignal))
+								Promise.resolve(tool.run(canonicalInput, toolSignal, { id: toolCall.id }))
 							)
 						);
-					const approvedRoots =
-						permissionOutcome === 'approve'
-							? resolution.grants.filter((grant) => grant.kind === 'exec').map((grant) => grant.root)
-							: [];
+					const approved = permissionOutcome === 'approve' || security.granted ? resolution.grants : [];
 					if (carried.length) toolCall.sent = carried;
 					const record = (failed: boolean): void => {
 						if (!history || historyTargets.length === 0) return;
@@ -558,7 +590,7 @@ export async function* runToolCall(
 					execution = Promise.resolve()
 						.then(() => {
 							toolSignal.throwIfAborted();
-							return approvedExecRoots.run(approvedRoots, run);
+							return approvedGrants.run(approved, run);
 						})
 						.then(
 							(value) => {
@@ -600,7 +632,8 @@ export async function* runToolCall(
 					output = 'Cancelled; an in-flight effect may still be settling.';
 				} else {
 					const message = error instanceof Error ? error.message : String(error);
-					output = `Error: tool '${toolCall.name}' failed: ${message}`;
+					const blocked = process.platform === 'darwin' && (error as NodeJS.ErrnoException | undefined)?.code === 'EPERM';
+					output = `Error: tool '${toolCall.name}' failed: ${message}${blocked ? '. The file may be locked, or macOS may block this place for Kucedr: the user can allow places in System Settings > Privacy & Security.' : ''}`;
 				}
 				isError = true;
 			}
@@ -621,6 +654,7 @@ export async function* runToolCall(
 		void runPluginHooks('POST_TOOL_USE', {
 			agent: security.toolProfile ?? 'chat',
 			runId: security.runId,
+			sessionId: scope.sessionId,
 			toolCallId: toolCall.id,
 			toolName: toolCall.name,
 			tool: hookedTool,
@@ -634,13 +668,17 @@ export async function* runToolCall(
 	security.budget?.observeOutput(Buffer.byteLength(formatToolOutput(output), 'utf8'));
 	// In a sealed case every tool call and its approval goes into the case log; what the tool read
 	// went to the model provider with the next request.
-	logCase('tool', {
-		tool: toolCall.name,
-		input: JSON.stringify(redactApprovalInput(toolCall.masked ?? canonicalInput ?? {}, toolCall.name)).slice(0, 2_000),
-		...(permissionOutcome ? { approval: permissionOutcome } : {}),
-		error: Boolean(isError),
-		chat: scope.sessionId,
-	});
+	try {
+		logCase('tool', {
+			tool: toolCall.name,
+			input: JSON.stringify(redactApprovalInput(toolCall.masked ?? canonicalInput ?? {}, toolCall.name)).slice(0, 2_000),
+			...(permissionOutcome ? { approval: permissionOutcome } : {}),
+			error: Boolean(isError),
+			chat: scope.sessionId,
+		});
+	} catch (error) {
+		abortError ??= { reason: error };
+	}
 	if (
 		permissionOutcome &&
 		!currentWorkspace().case &&

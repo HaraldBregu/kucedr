@@ -1,26 +1,37 @@
 import type { BrowserPaneCommand } from '../../../../../shared/browser';
-import { library } from '../../../../browser/library';
-import { loadTranslations } from '../../../../i18n';
-import { isPrivacyEnabled } from '../../../../privacy/state';
-import { getLanguage } from '../../../../settings_store';
-import { onion } from '../../../../shield/onion';
+import { isLocked } from '../../../../lock/state';
+import { trail } from '../../../../browser/trail';
+import { currentWorkspace } from '../../../../workspaces/current';
+import { workspaceRoute } from '../../../../workspaces/route';
 import { closeTab } from './close';
 import { createTab } from './create';
 import { dismissed } from './dismissed';
+import { showEntries } from './entries';
 import { findTab } from './find';
 import { handoff } from './handoff';
-import { workspaceTabs } from './local';
+import { inspect } from './inspect';
 import { pane, paneEvents } from './pane';
+import { place } from './place';
+import { remember } from './remember';
+import { reopen } from './reopen';
+import { savePage } from './save';
+import { strip } from './strip';
+import { target } from './target';
+import { zoom } from './zoom';
+import { phrase } from '../../../../phrase';
 
 export async function command(request: BrowserPaneCommand): Promise<void> {
+	if (isLocked()) return;
 	const tab = request.targetId === undefined ? undefined : findTab(request.targetId);
 	if (request.command === 'new') {
+		if (request.url) target(request.url, request.route ?? workspaceRoute(currentWorkspace().id));
 		const created = createTab(tab?.chat ?? request.chat, undefined, request.route);
 		paneEvents.emit('change');
 		if (request.url) await command({ targetId: created.id, command: 'navigate', url: request.url });
 		return;
 	}
-	if (!tab) throw new Error('This tab is closed.');
+	if (request.command === 'reopen') return reopen();
+	if (!tab) throw new Error(phrase('tabClosed'));
 	const contents = tab.view.webContents;
 	switch (request.command) {
 		case 'back':
@@ -35,24 +46,15 @@ export async function command(request: BrowserPaneCommand): Promise<void> {
 			await tab.ready;
 			contents.reload();
 			break;
+		case 'hardReload':
+			await tab.ready;
+			contents.reloadIgnoringCache();
+			break;
 		case 'stop':
 			contents.stop();
 			break;
 		case 'navigate': {
-			const text = request.url?.trim() ?? '';
-			const local = /^(localhost|127\.0\.0\.1|\[::1\])([:/]|$)/i.test(text);
-			const address = /^https?:\/\//i.test(text) || local || /^[^\s.]+(\.[^\s.]+)+(\/\S*)?$/.test(text);
-			const url = !address
-				? library().search.replace('%s', encodeURIComponent(text))
-				: /^https?:\/\//i.test(text)
-					? text
-					: `${local ? 'http' : 'https'}://${text}`;
-			if (!text || !URL.canParse(url)) throw new Error('Enter a web address or search words.');
-			if ((tab.route === 'direct' || tab.route === 'private') && !isPrivacyEnabled() && onion(new URL(url).hostname))
-				throw new Error(
-					(loadTranslations(getLanguage(), 'main') as unknown as { browserPane: Record<string, string> }).browserPane
-						.onionOutsideTor
-				);
+			const url = target(request.url ?? '', tab.route);
 			await tab.ready;
 			void contents.loadURL(url).catch(() => undefined);
 			break;
@@ -60,15 +62,56 @@ export async function command(request: BrowserPaneCommand): Promise<void> {
 		case 'focus':
 			tab.order = ++pane.order;
 			break;
-		case 'move': {
-			const strip = workspaceTabs().sort((a, b) => a.position - b.position).filter((item) => item !== tab);
-			strip.splice(Math.min(request.index ?? strip.length, strip.length), 0, tab);
-			strip.forEach((item, at) => (item.position = at));
+		case 'move':
+			place(tab, request.index ?? Infinity);
 			tab.order = ++pane.order;
 			break;
-		}
 		case 'close':
+			remember(tab);
 			closeTab(tab);
+			break;
+		case 'duplicate': {
+			const copy = createTab(tab.chat, undefined, tab.route, tab.partition);
+			copy.pending = trail(tab);
+			place(copy, strip().indexOf(tab) + 1);
+			break;
+		}
+		case 'pin':
+			tab.pinned = !tab.pinned;
+			break;
+		case 'mute':
+			contents.setAudioMuted(!contents.isAudioMuted());
+			break;
+		case 'zoomIn':
+			zoom(tab, 'in');
+			break;
+		case 'zoomOut':
+			zoom(tab, 'out');
+			break;
+		case 'zoomReset':
+			zoom(tab, 'reset');
+			break;
+		case 'find':
+			if (request.text) {
+				contents.findInPage(request.text, { forward: !request.back, findNext: request.text !== tab.searched });
+				tab.searched = request.text;
+			} else {
+				contents.stopFindInPage('keepSelection');
+				tab.searched = undefined;
+				tab.found = undefined;
+			}
+			break;
+		case 'print':
+			contents.print();
+			break;
+		case 'save':
+			await savePage(tab);
+			break;
+		case 'inspect':
+			inspect(tab);
+			break;
+		case 'entries':
+			showEntries(tab, request.back === true);
 			break;
 		case 'handoff':
 			await handoff(tab);

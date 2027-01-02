@@ -37,7 +37,6 @@ jest.mock('../../../../../src/main/settings_store', () => ({
 	getModelId: jest.fn(() => 'test-model'),
 	getResolvedProvider: jest.fn(() => ({ id: 'test-provider', apiKey: 'key' })),
 	getProvider: jest.fn(),
-	getComputerUse: jest.fn(() => false),
 	getAgentMessaging: jest.fn(() => false),
 }));
 
@@ -61,12 +60,14 @@ jest.mock('../../../../../src/main/agent/skills', () => ({
 import { stream } from '../../../../../src/main/agent/runner/run_stream';
 import type { ExecSandbox } from '../../../../../src/main/agent/sandbox';
 import { createSessionState } from '../../../../../src/main/agent/session';
+import { parseMessages } from '../../../../../src/main/agent/session/session_parse_messages';
 import type { Message, Tool } from '../../../../../src/main/agent/types';
 import { jsonTool } from '../../../../../src/main/agent/tools/tool';
 import { ExecutionBudget } from '../../../../../src/main/agent/execution/budget';
 import * as authorizeModule from '../../../../../src/main/agent/runner/mcp_authorization_check';
 import * as mcpModule from '../../../../../src/main/mcp';
 import { updateProfile } from '../../../../../src/main/profile';
+import { getResolvedProvider } from '../../../../../src/main/settings_store';
 import { buildWorkspace } from '../../../../../src/main/workspaces/build';
 
 const sandbox = {} as ExecSandbox;
@@ -273,10 +274,10 @@ describe('run stream system prompt', () => {
 			events.push(event);
 		expect(events).not.toContainEqual(expect.objectContaining({ type: 'run_error' }));
 		expect(runModelTurnMock).toHaveBeenCalled();
-		expect(JSON.stringify(session.messages)).toContain(
-			'The user asked for the \\"missing\\" skill, but it could not be loaded'
-		);
-		expect(JSON.stringify(session.messages)).toContain('Available skills: writer.');
+		const notes = runModelTurnMock.mock.calls[0][9] as string;
+		expect(notes).toContain('The user asked for the "missing" skill, but it could not be loaded');
+		expect(notes).toContain('Available skills: writer.');
+		expect(JSON.stringify(session.messages)).not.toContain('could not be loaded');
 	});
 
 	it('restores a skill pinned by an earlier run and ignores its legacy history copy', async () => {
@@ -287,15 +288,17 @@ describe('run stream system prompt', () => {
 		});
 		inspectSkillMock.mockResolvedValue(activatedSkill);
 		const session = createSessionState();
-		session.messages = [
-			{ role: 'user', content: 'Draft this' },
-			{
-				role: 'user',
-				content: [{ type: 'text', internal: true, kind: 'skill', text: 'OLD COPY' }],
-			},
-			{ role: 'assistant', content: 'draft', skillIds: ['writer'] },
-			{ role: 'user', content: 'Make it shorter' },
-		];
+		session.messages = parseMessages(
+			JSON.stringify([
+				{ role: 'user', content: 'Draft this' },
+				{
+					role: 'user',
+					content: [{ type: 'text', internal: true, kind: 'skill', text: 'OLD COPY' }],
+				},
+				{ role: 'assistant', content: 'draft', skillIds: ['writer'] },
+				{ role: 'user', content: 'Make it shorter' },
+			])
+		)!;
 		const events = [];
 		for await (const event of stream(
 			{ location: '/workspace', workspace: buildWorkspace('default', '/', '/workspace') },
@@ -409,7 +412,7 @@ describe('run stream system prompt', () => {
 		const previousRoot = process.env.KUCEDR_E2E_DATA_ROOT;
 		process.env.KUCEDR_E2E_DATA_ROOT = root;
 		try {
-			const memory = `# Memory\n${Array.from({ length: 500 }, (_, index) => `- Memory ${index}`).join('\n')}\n`;
+			const memory = `# Memory\n${Array.from({ length: 600 }, (_, index) => `- Memory ${index}`).join('\n')}\n`;
 			const read = jest.fn(async () => memory);
 			await updateProfile('IDENTITY.md', '# Identity');
 			await updateProfile('SOUL.md', '# Soul');
@@ -429,6 +432,7 @@ describe('run stream system prompt', () => {
 					message: 'Current request',
 					model: 'test-model',
 					type: 'default',
+					approvalWindowId: 1,
 					agentId: 'main',
 					contextMode: 'workspace',
 				},
@@ -454,6 +458,7 @@ describe('run stream system prompt', () => {
 						}),
 					],
 					memory: { read, getConfig: () => ({ includeInPrompt: true }) } as never,
+					parts: { profile: ['IDENTITY.md', 'SOUL.md', 'USER.md'] },
 				}
 			))
 				void event;
@@ -464,14 +469,13 @@ describe('run stream system prompt', () => {
 			) => void;
 			onContextAccepted(systemPrompt);
 			const messages = runModelTurnMock.mock.calls[0][4] as Message[];
-			const runContext = (messages[0].content as Array<{ text: string }>)[0].text;
 			expect(systemPrompt).toContain('# Profile');
 			expect(systemPrompt).toContain('### IDENTITY');
 			expect(systemPrompt).toContain('### SOUL');
 			expect(systemPrompt).toContain('### USER\n- **Name:** Alice');
-			expect(runContext).toContain('## Memory\nUse memory as durable background context');
+			expect(systemPrompt).toContain('\n## Memory\nUse memory as durable background context');
 			expect(systemPrompt).not.toContain('### MEMORY.md');
-			expect(systemPrompt).not.toContain('# Memory\n');
+			expect(systemPrompt).not.toContain('\n# Memory\n');
 			expect(systemPrompt).not.toContain('## Tools available in this runtime');
 			expect(systemPrompt).not.toContain('## Tools');
 			expect(systemPrompt).not.toContain('`alpha`');
@@ -487,12 +491,10 @@ describe('run stream system prompt', () => {
 			expect(
 				await fs.stat(path.join(session.sessionsPath, session.folderName, 'run.jsonl'))
 			).toBeDefined();
-			expect(memory.length).toBeGreaterThan(4_000);
-			expect(runContext).toContain('- Memory 19');
-			expect(runContext).not.toContain('- Memory 20');
+			expect(systemPrompt).toContain('- Memory 508\n');
+			expect(systemPrompt).not.toContain('- Memory 509');
 			expect(read).toHaveBeenCalledTimes(1);
-			expect(JSON.stringify(messages)).not.toContain('"kind":"skill"');
-			expect(messages[1]).toEqual({ role: 'user', content: 'Current request' });
+			expect(messages).toEqual([{ role: 'user', content: 'Current request' }]);
 		} finally {
 			if (previousRoot === undefined) delete process.env.KUCEDR_E2E_DATA_ROOT;
 			else process.env.KUCEDR_E2E_DATA_ROOT = previousRoot;
@@ -500,7 +502,7 @@ describe('run stream system prompt', () => {
 		}
 	});
 
-	it('exposes profile update tools directly after onboarding', async () => {
+	it('starts with the core tools and names the profile tool as one to load', async () => {
 		const root = await fs.mkdtemp(path.join(os.tmpdir(), 'kucedr-run-profile-tools-'));
 		const previousRoot = process.env.KUCEDR_E2E_DATA_ROOT;
 		process.env.KUCEDR_E2E_DATA_ROOT = root;
@@ -534,10 +536,11 @@ describe('run stream system prompt', () => {
 					'write',
 					'edit',
 					'patch',
-					'profile',
 					'tool_search',
 				])
 			);
+			expect(tools.map((tool) => tool.id)).not.toContain('profile');
+			expect(runModelTurnMock.mock.calls[0][3]).toMatch(/## Tools to load\n.*`profile`/);
 		} finally {
 			if (previousRoot === undefined) delete process.env.KUCEDR_E2E_DATA_ROOT;
 			else process.env.KUCEDR_E2E_DATA_ROOT = previousRoot;
@@ -546,7 +549,7 @@ describe('run stream system prompt', () => {
 	});
 
 	it.each(['minimal', 'workspace'] as const)(
-		'preserves durable memory and recalls relevant summaries in %s main chat context',
+		'puts durable memory in the system prompt and leaves summaries out in %s main chat context',
 		async (contextMode) => {
 			const root = await fs.mkdtemp(path.join(os.tmpdir(), 'kucedr-main-memory-'));
 			await fs.writeFile(path.join(root, 'IDENTITY.md'), '# Identity');
@@ -555,7 +558,7 @@ describe('run stream system prompt', () => {
 			const session = createSessionState();
 			session.category = 'main';
 			session.messages = [{ role: 'user', content: 'Current correction' }];
-			const memory = `# Memory\n${Array.from({ length: 500 }, (_, index) => `- Memory ${index}`).join('\n')}\n`;
+			const memory = `# Memory\n${Array.from({ length: 600 }, (_, index) => `- Memory ${index}`).join('\n')}\n`;
 			const read = jest.fn(
 				async () => memory + '## Summaries\n- Discussed the correction.\n- Chose lavender.'
 			);
@@ -576,11 +579,14 @@ describe('run stream system prompt', () => {
 			))
 				void event;
 			expect(read).toHaveBeenCalledTimes(1);
-			const messages = JSON.stringify(runModelTurnMock.mock.calls[0][4]);
-			expect(messages).toContain('- Memory 19');
-			expect(messages).not.toContain('- Memory 20');
-			expect(messages).toContain('- Discussed the correction.');
-			expect(messages).not.toContain('lavender');
+			const systemPrompt = runModelTurnMock.mock.calls[0][3];
+			expect(systemPrompt).toContain('- Memory 508\n');
+			expect(systemPrompt).not.toContain('- Memory 509');
+			expect(systemPrompt).not.toContain('Discussed the correction');
+			expect(systemPrompt).not.toContain('lavender');
+			expect(runModelTurnMock.mock.calls[0][4]).toEqual([
+				{ role: 'user', content: 'Current correction' },
+			]);
 			expect(runModelTurnMock.mock.calls[0][10]).toEqual([]);
 			await fs.rm(root, { recursive: true, force: true });
 		}
@@ -814,6 +820,34 @@ describe('run stream system prompt', () => {
 		});
 		expect(childCall?.[7]).toEqual({ temperature: 0.2 });
 		expect(childCall?.[9]).toBe('');
+	});
+
+	it.each([
+		['http://127.0.0.1:11434', 'https://api.example', 'test-model'],
+		['http://127.0.0.1:11434', 'http://localhost:1234', 'cheap-model'],
+		['https://api.example', 'https://other.example', 'cheap-model'],
+	])('gives the subagents of a chat on %s, with one picked on %s, the model %s', async (own, picked, used) => {
+		const provider = jest.mocked(getResolvedProvider);
+		provider.mockImplementation((id) => ({ id: id!, name: id!, apiKey: 'key', baseURL: id === 'other' ? picked : own }) as never);
+		runModelTurnMock.mockImplementation(async function* (input: { agentId: string }) {
+			yield* [];
+			const turns = runModelTurnMock.mock.calls.filter((call) => call[0].agentId === 'main').length;
+			const [name, args] = turns === 1 ? ['tool_search', { query: 'subagent' }] : ['subagent', { tasks: [{ id: 'inspect', task: 'inspect' }] }];
+			return { content: 'done', model: 'test-model', toolCalls: input.agentId === 'main' && turns < 3 ? [{ id: name, name, args }] : [] };
+		});
+		try {
+			for await (const event of stream(
+				{ location: '/workspace', workspace: buildWorkspace('default', '/', '/workspace') },
+				createSessionState(),
+				{ task: 'chat', message: 'delegate', providerId: 'own', model: 'test-model', type: 'default', agentId: 'main', contextMode: 'minimal' },
+				new AbortController().signal,
+				{ sandbox, parts: { subagentModel: () => ({ providerId: 'other', modelId: 'cheap-model', options: {} }) } }
+			))
+				void event;
+			expect(runModelTurnMock.mock.calls.filter((call) => call[0].agentId === 'subagent').map((call) => call[2])).toEqual([used]);
+		} finally {
+			provider.mockImplementation(() => ({ id: 'test-provider', apiKey: 'key' }) as never);
+		}
 	});
 
 	it('allows one final synthesis turn after a delegation exhausts its work budget', async () => {
@@ -1078,7 +1112,7 @@ describe('run stream system prompt', () => {
 		expect(runModelTurnMock).toHaveBeenCalledTimes(2);
 	});
 
-	it('preloads task-management tools for an explicit scheduled-task update', async () => {
+	it('names the task tool as one to load for a scheduled-task update', async () => {
 		const tools = ['read', 'write', 'task'].map((id) =>
 			jsonTool({
 				id,
@@ -1109,7 +1143,8 @@ describe('run stream system prompt', () => {
 
 		expect(
 			(runModelTurnMock.mock.calls[0][5] as Array<{ id: string }>).map((tool) => tool.id)
-		).toEqual(['read', 'write', 'task', 'tool_search']);
+		).toEqual(['read', 'write', 'tool_search']);
+		expect(runModelTurnMock.mock.calls[0][3]).toMatch(/## Tools to load\n.*`task`/);
 	});
 
 	it('activates a searched native tool for the next turn', async () => {
@@ -1245,6 +1280,7 @@ describe('run stream system prompt', () => {
 				message: 'Find customer invoices',
 				model: 'test-model',
 				type: 'default',
+				approvalWindowId: 1,
 				agentId: 'main',
 				contextMode: 'minimal',
 			},
@@ -1269,7 +1305,7 @@ describe('run stream system prompt', () => {
 		expect(execute).not.toHaveBeenCalled();
 	});
 
-	it('preloads a named MCP server next to the required tools and keeps the rest discoverable', async () => {
+	it('lists a named MCP server and keeps its tools and the rest discoverable', async () => {
 		const health = jsonTool({
 			id: 'get_health',
 			category: 'bootstrap',
@@ -1326,8 +1362,8 @@ describe('run stream system prompt', () => {
 		const firstTurn = (runModelTurnMock.mock.calls[0][5] as Array<{ id: string }>).map(
 			(tool) => tool.id
 		);
-		expect(firstTurn).toEqual(expect.arrayContaining(['read', 'mcp__gmail__search_threads']));
-		expect(firstTurn).not.toContain('get_health');
+		expect(firstTurn).toEqual(['read', 'tool_search']);
+		expect(runModelTurnMock.mock.calls[0][3]).toContain('`mcp__gmail__*`');
 		expect(
 			(runModelTurnMock.mock.calls[1][5] as Array<{ id: string }>).map((tool) => tool.id)
 		).toContain('get_health');

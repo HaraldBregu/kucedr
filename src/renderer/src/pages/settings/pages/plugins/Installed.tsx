@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { LoaderCircle, MoreHorizontal, Power, PowerOff, Tag, Trash2, User } from 'lucide-react';
+import { LoaderCircle, MoreHorizontal, Power, PowerOff, Tag, Trash2, User } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import type { PluginInfo } from '@shared/plugin_types';
 import { Badge } from '@/components/ui/badge';

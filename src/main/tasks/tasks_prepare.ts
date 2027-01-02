@@ -2,10 +2,10 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { walk } from './tasks_walk';
 
-export async function prepare(source: string, dir: string): Promise<string> {
+export async function prepare(source: string, dir: string, excluded: readonly string[] = []): Promise<string> {
 	const work = path.join(dir, 'work');
 	try {
-		const files = await walk(source);
+		const files = await walk(source, excluded);
 		await fs.mkdir(work, { recursive: true });
 		for (const [relative, stats] of files) {
 			const target = path.join(work, relative);

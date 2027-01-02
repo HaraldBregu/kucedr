@@ -1,9 +1,12 @@
+import type { ModelReasoningEffort } from '../../shared/agent_types';
+import type { BotTrigger } from '../../shared/bot';
+import type { ChatHarness } from '../../shared/coding_types';
+
 export interface TaskJobInfo {
 	readonly id: string;
 	readonly name: string;
 	readonly description?: string;
 	readonly expression: string;
-	readonly enabled: boolean;
 	readonly createdAt: string;
 	readonly updatedAt: string;
 }
@@ -21,10 +24,21 @@ export interface TaskSchedule {
 	name: string;
 	description?: string;
 	cronExpression?: string;
-	enabled: boolean;
+	/** Waits for the user's approval before it runs: set when the agent creates the task or changes what it does or may use. */
+	pending?: true;
+	/** Switched off by the user: it starts neither by itself nor by hand until switched on again. */
+	disabled?: true;
 	prompt: string;
 	toolsAllow?: string[];
+	/** Skills the task may load, by name; left out, every skill when its tools have the skill tool. */
+	skills?: string[];
+	/** MCP tools the task may use, each as mcp__<server id>__<tool name>; left out, none when toolsAllow is set. */
+	mcp?: string[];
+	/** Absolute path of the folder the task works in, in place of the workspace files. */
+	folder?: string;
 	model?: TaskModel;
+	/** The coding agent the task runs on in place of a model. */
+	harness?: ChatHarness;
 	/** Chat the agent created this task from; a finished run reports back into it. */
 	originChatId?: string;
 	sessionIds: string[];
@@ -40,9 +54,15 @@ export interface TaskSchedule {
 	propose?: boolean;
 	/** Run once at start when a scheduled time passed while the app was closed. */
 	catchUp?: boolean;
+	/** When its times last changed; one before that is not made up. Left out, updatedAt. */
+	since?: string;
 	fileTrigger?: TaskFileTrigger;
 	/** Run on a loopback webhook; the token is sealed with the OS keystore. */
 	webhook?: { token: string };
+	trigger?: TaskStart;
+	/** Further triggers of a kind its own field above holds already; any one of them all starts the task. */
+	also?: TaskFurther[];
+	effort?: ModelReasoningEffort;
 	createdAt: string;
 	updatedAt: string;
 }
@@ -92,6 +112,8 @@ export interface TaskProposal {
 	truncated?: boolean;
 	/** Hash of the file list and the proposed contents. An approval names the one it reviewed. */
 	digest?: string;
+	/** The folder the run worked on a copy of; left out, the workspace files. */
+	folder?: string;
 	applied?: number;
 	skipped?: number;
 }
@@ -116,7 +138,15 @@ export interface TaskQueueRequest {
 	clearDead?: boolean;
 }
 
-export type TaskTrigger = 'schedule' | 'manual' | 'files' | 'webhook';
+export type TaskStart = Extract<BotTrigger, { kind: 'start' | 'page' | 'event' | 'task' | 'device' }>;
+
+/** A trigger beside the first of its kind; a task has one webhook at most. */
+export type TaskFurther = Exclude<BotTrigger, { kind: 'webhook' }>;
+
+/** Everything that starts a task, one trigger or a list; null or an empty list is nothing. */
+export type TaskTriggers = BotTrigger | readonly BotTrigger[] | null;
+
+export type TaskTrigger = 'schedule' | 'manual' | 'files' | 'webhook' | TaskStart['kind'];
 
 export interface TaskCeilings {
 	runTokens?: number;
@@ -127,6 +157,7 @@ export interface TaskUsage {
 	tokens: number;
 	costMicros: number;
 	unknownCalls: number;
+	credits?: number;
 }
 
 export type TaskSpend = TaskUsage & { month: string };
@@ -142,14 +173,18 @@ export interface TaskRunResult {
 	usage?: TaskUsage;
 }
 
-export type TaskReport = TaskRun & { taskId: string; name: string; report: string };
+export interface TaskLink {
+	url: string;
+	title?: string;
+}
+
+export type TaskReport = TaskRun & { taskId: string; name: string; report: string; links: TaskLink[] };
 
 export type TaskStatus = TaskSchedule & {
 	spend: TaskSpend;
 	running: boolean;
 	nextRun?: string;
 	held?: TaskHold;
-	disarmed: boolean;
 };
 
 export type TaskScheduleCreateRequest = Omit<
@@ -157,7 +192,7 @@ export type TaskScheduleCreateRequest = Omit<
 	| 'id'
 	| 'createdAt'
 	| 'updatedAt'
-	| 'enabled'
+	| 'since'
 	| 'sessionIds'
 	| 'lastRun'
 	| 'runs'
@@ -166,9 +201,11 @@ export type TaskScheduleCreateRequest = Omit<
 	| 'failures'
 	| 'queue'
 	| 'webhook'
+	| 'trigger'
+	| 'also'
 > & {
-	enabled?: boolean;
 	queue?: TaskQueueRequest;
+	trigger?: TaskTriggers;
 };
 
 export type TaskScheduleUpdateRequest = Partial<
@@ -177,21 +214,33 @@ export type TaskScheduleUpdateRequest = Partial<
 		| 'id'
 		| 'createdAt'
 		| 'updatedAt'
+		| 'since'
 		| 'lastRun'
 		| 'runs'
 		| 'workspaceId'
 		| 'spend'
 		| 'failures'
 		| 'model'
+		| 'harness'
 		| 'originChatId'
 		| 'queue'
 		| 'fileTrigger'
 		| 'webhook'
+		| 'trigger'
+		| 'also'
+		| 'effort'
+		| 'folder'
+		| 'disabled'
 	>
 > & {
+	disabled?: boolean;
 	model?: TaskModel | null;
+	harness?: ChatHarness | null;
+	folder?: string | null;
 	queue?: TaskQueueRequest | null;
 	fileTrigger?: TaskFileTrigger | null;
+	trigger?: TaskTriggers;
+	effort?: ModelReasoningEffort | null;
 };
 
 export interface TaskRuntime {
@@ -213,8 +262,6 @@ export const DEFAULT_TASK_STATE: PersistedTaskState = { schedules: [] };
 export type TaskFunctionId =
 	| 'create_schedule'
 	| 'update_schedule'
-	| 'pause_schedule'
-	| 'resume_schedule'
 	| 'delete_schedule'
 	| 'get_schedule'
 	| 'list_schedules'
@@ -223,8 +270,6 @@ export type TaskFunctionId =
 export interface TaskFunctionInput {
 	create_schedule: { request: TaskScheduleCreateRequest };
 	update_schedule: { scheduleId: string; request: TaskScheduleUpdateRequest };
-	pause_schedule: { scheduleId: string };
-	resume_schedule: { scheduleId: string };
 	delete_schedule: { scheduleId: string };
 	get_schedule: { scheduleId: string };
 	list_schedules: Record<string, never>;
@@ -234,8 +279,6 @@ export interface TaskFunctionInput {
 export interface TaskFunctionResult {
 	create_schedule: TaskSchedule;
 	update_schedule: TaskSchedule;
-	pause_schedule: void;
-	resume_schedule: void;
 	delete_schedule: void;
 	get_schedule: TaskSchedule;
 	list_schedules: TaskSchedule[];

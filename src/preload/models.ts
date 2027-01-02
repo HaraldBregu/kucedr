@@ -289,7 +289,7 @@ export const models: ModelsApi = {
 	},
 	voice: {
 		synthesize: (request) => {
-			return typedInvokeUnwrap(SpeechChannels.synthesize, normalizeSpeechSynthesisRequest(request));
+			return typedInvokeUnwrap(SpeechChannels.synthesize, request);
 		},
 		createVoice: (request) => {
 			return typedInvokeUnwrap(SpeechChannels.createVoice, normalizeSpeechSynthesisRequest(request));

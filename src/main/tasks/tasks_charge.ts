@@ -12,5 +12,6 @@ export function charge(
 		tokens: current.tokens + (usage?.tokens ?? 0),
 		costMicros: current.costMicros + (usage?.costMicros ?? 0),
 		unknownCalls: current.unknownCalls + (usage ? usage.unknownCalls : 1),
+		credits: (current.credits ?? 0) + (usage?.credits ?? 0),
 	};
 }

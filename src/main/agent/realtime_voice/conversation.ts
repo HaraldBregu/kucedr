@@ -1,5 +1,6 @@
 import {
 	addAssistantMessage,
+	appendRun,
 	addToolResults,
 	createSessionState,
 	init,
@@ -12,7 +13,9 @@ import { randomUUID } from 'node:crypto';
 import type { Config, Message, ToolCall } from '../types';
 import type { RealtimeVoiceHistoryMessage } from '../../models/adapters/realtime_voice';
 import { realtimeVoiceHistory } from './history';
+import { isAnonymous } from '../session/session_is_anonymous';
 import { loadMessagesBySessionId } from '../session/session_load_messages_by_session_id';
+import { pendingAnonymous } from '../session/session_pending_anonymous';
 import type { MemoryRoute, MemoryService } from '../../../shared/memory_types';
 
 export interface RealtimeVoiceConversation {
@@ -25,6 +28,7 @@ export interface RealtimeVoiceConversation {
 	addAssistantTranscript(transcript: string): void;
 	addToolCall(toolCall: ToolCall): void;
 	addToolResult(toolCall: ToolCall): void;
+	addUsage(providerId: string, model: string, usage: Record<string, unknown>): void;
 }
 
 interface PendingUserTurn {
@@ -47,19 +51,25 @@ export function realtimeVoiceConversationFactory(
 	return (chatSessionId, modelId) => {
 		const state = createSessionState();
 		const voiceSessionId = randomUUID();
+		const anonymous = isAnonymous(config.workspace.sessions, chatSessionId);
+		if (anonymous) pendingAnonymous.add(voiceSessionId);
 		const pendingUserTurns = new Map<string, PendingUserTurn>();
 		const finalizedUserTurns = new Map<string, Message>();
 		init(
 			state,
 			config,
-			{ task: 'voice', message: '', sessionId: voiceSessionId, model: modelId },
+			{ task: 'voice', message: '', sessionId: voiceSessionId, model: modelId, deferPersist: true },
 			'voice',
 			coordinator
 		);
-		const contextMessages = loadMessagesBySessionId(chatSessionId, config.workspace.sessions);
+		// Nothing is written until something is said, and then in the messages themselves, not as pending ones.
+		state.pendingMessages = undefined;
+		if (state.lease) state.messages = state.lease.messages;
+		const contextMessages = loadMessagesBySessionId(chatSessionId, config.workspace.sessions, false);
 		const toolCalls = new Map<string, ToolCall>();
 		const completedToolCalls = new Set<string>();
 		const capture = () => {
+			if (anonymous) return;
 			void memory?.capture(voiceSessionId, state.messages, route).catch(() => undefined);
 		};
 		for (const message of state.messages) {
@@ -120,6 +130,8 @@ export function realtimeVoiceConversationFactory(
 					if (pending.index >= turn.index) pending.index += 1;
 				}
 			},
+			addUsage: (providerId, model, usage) =>
+				appendRun(state, { type: 'model_call_end', purpose: 'voice', providerId, model, usage }),
 			addAssistantTranscript: (transcript) => {
 				addAssistantMessage(state, transcript, []);
 				capture();

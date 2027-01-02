@@ -1,6 +1,7 @@
 import { ImageProviderAuthError, ImageProviderRequestError } from './tti_errors';
 import { requestJson } from './tti_shared';
 import type { ImageAdapter, ImageProviderSpec } from './tti_types';
+import { phrase } from '../../../phrase';
 
 type GenerateContentResponse = {
 	candidates?: Array<{
@@ -11,7 +12,7 @@ type GenerateContentResponse = {
 };
 
 export function createContentImageAdapter(spec: ImageProviderSpec): ImageAdapter {
-	if (!spec.apiKey) throw new ImageProviderAuthError(`${spec.name} API key not configured.`);
+	if (!spec.apiKey) throw new ImageProviderAuthError(phrase('apiKeyMissing', { provider: spec.name }));
 	const baseURL = spec.baseURL;
 
 	return {
@@ -52,7 +53,7 @@ export function createContentImageAdapter(spec: ImageProviderSpec): ImageAdapter
 				(part) => part.inlineData?.data
 			)?.inlineData;
 			if (!inlineData?.data) {
-				throw new ImageProviderRequestError(`${spec.name}: response contained no image.`);
+				throw new ImageProviderRequestError(phrase('noImage', { name: spec.name }));
 			}
 			return { base64: inlineData.data, mimeType: inlineData.mimeType ?? 'image/png' };
 		},

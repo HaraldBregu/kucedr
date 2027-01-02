@@ -124,6 +124,16 @@ it('edits a user message inline', async () => {
 	await waitFor(() => expect(screen.queryByRole('form', { name: 'Edit message' })).toBeNull());
 });
 
+it('keeps the indentation of the first line when a message with several lines is edited', async () => {
+	const onEdit = jest.fn().mockResolvedValue(true);
+	render(<UserMessage content="Old" onEdit={onEdit} />);
+	fireEvent.click(screen.getByRole('button', { name: 'Edit message' }));
+	fireEvent.change(screen.getByRole('textbox', { name: 'Edit message text' }), { target: { value: '\n    if (open)\n        close();\n\n' } });
+	fireEvent.click(screen.getByRole('button', { name: 'Submit edit' }));
+	await waitFor(() => expect(screen.queryByRole('form', { name: 'Edit message' })).toBeNull());
+	expect(onEdit.mock.calls).toEqual([['    if (open)\n        close();']]);
+});
+
 it('cancels an inline edit without saving', () => {
 	const onEdit = jest.fn().mockResolvedValue(true);
 	render(<UserMessage content="Original message" onEdit={onEdit} />);

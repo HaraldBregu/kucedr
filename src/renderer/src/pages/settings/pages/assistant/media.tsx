@@ -1,6 +1,6 @@
 import React, { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { LucideIcon } from 'lucide-react';
+import type { IconComponent } from '@kucedr/icons';
 import { ModelOptions } from '@/components/model-options';
 import { modelsFor, providerIdsFor, providerModels, providers } from '@/lib/providers';
 import { updateModelOptions } from '@/lib/options';
@@ -44,7 +44,7 @@ interface AgentMediaModelConfigurationProps {
 	readonly inlineAdvanced?: boolean;
 	readonly showOptions?: boolean;
 	readonly padded?: boolean;
-	readonly icon?: LucideIcon;
+	readonly icon?: IconComponent;
 	readonly action?: ReactNode;
 	readonly onOpen?: () => void;
 }
@@ -175,7 +175,7 @@ export function AgentMediaModelConfiguration({
 		}));
 		try {
 			if (capability === 'speech-to-text' && api.saveSelection) {
-				if (!(await api.saveSelection(providerId, modelId))) throw new Error('Unable to save model');
+				if (!(await api.saveSelection(providerId, modelId))) throw new Error(t('settings.modelServices.saveModelError', 'Unable to save model'));
 			} else {
 				await api.setProviderId(providerId);
 				await api.setModelId(modelId);

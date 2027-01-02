@@ -10,6 +10,7 @@ import type {
 	CodingModes,
 	CodingThinkingLevel,
 } from '../../../shared/coding_types';
+import type { Phrases } from '../../phrase';
 import type { HarnessEvent } from '../harness/types';
 
 export interface HostModel {
@@ -27,6 +28,21 @@ export interface HostSkill {
 	readonly folder: string;
 }
 
+// A tool of the app's as a coding agent is told of it.
+export interface ToolShape {
+	readonly name: string;
+	readonly description: string;
+	readonly inputSchema: { readonly type: 'object'; readonly [key: string]: unknown };
+}
+
+// The app's own tools for the bot an agent works as, such as the one that sends another bot a message: what they are, and where the
+// app answers a call of one, in MCP, under a token.
+export interface HostTools {
+	readonly url: string;
+	readonly token: string;
+	readonly list: readonly ToolShape[];
+}
+
 export interface HostRun extends CodingModes {
 	readonly type: 'run';
 	readonly entry: string;
@@ -39,14 +55,19 @@ export interface HostRun extends CodingModes {
 	readonly fullAccess: boolean;
 	readonly thinking: CodingThinkingLevel;
 	readonly modelId?: string;
+	readonly defaultModel?: boolean;
 	readonly model?: HostModel;
 	readonly apiKey?: string;
 	readonly skills?: readonly HostSkill[];
 	/** Added to the agent's own system prompt, each agent in the place it has for that. */
 	readonly system?: string;
+	/** The app's own tools, which run without asking, as the app has its own rules for them. */
+	readonly tools?: HostTools;
 	readonly env: Record<string, string>;
 	/** Folders and files with Kucedr's keys and sign-ins, which the agent's read tools may not open. */
 	readonly hidden: readonly string[];
+	/** Folders the workspace excludes, which the agent neither reads nor changes. */
+	readonly excluded?: readonly string[];
 }
 
 // Everything but a turn: install check, models and account, sign-in and out, and session cleanup.
@@ -58,9 +79,11 @@ export interface HostCall {
 	readonly apiKey?: string;
 	readonly sessionId?: string;
 	readonly account?: string;
+	readonly terminal?: boolean;
 }
 
 export type ToHost =
+	| { readonly type: 'phrases'; readonly texts: Phrases }
 	| HostRun
 	| HostCall
 	| { readonly type: 'approval'; readonly requestId: string; readonly response: CoderInteractionResponse }
@@ -75,6 +98,16 @@ export type FromHost =
 	| { readonly type: 'steered'; readonly id: string; readonly taken: boolean }
 	| { readonly type: 'done'; readonly output: unknown }
 	| { readonly type: 'error'; readonly message: string };
+
+// The process an agent runs in, a utility process of the app or one of the agents daemon (daemon/agents.ts), which goes on when
+// the app closes; exit: it went without a word.
+export type FromChild = FromHost | { readonly type: 'exit'; readonly code: number | null };
+export interface HostChild {
+	listen(heard: (message: FromChild) => void): void;
+	post(message: ToHost): void;
+	/** Ends it with every process it started. */
+	end(): Promise<void> | void;
+}
 
 // What an SDK adapter gets from the host: events out, approvals, questions and steering in.
 export interface HostIO {
@@ -105,11 +138,12 @@ export interface AgentCatalog {
 
 // What an agent plugin's entry exports by default. `check` confirms the agent is installed and
 // signed in; agents with their own models and accounts export `catalog`, `login` and `logout`.
-// `logout` with an account signs out of that one provider only.
+// `logout` with an account signs out of that one provider only, and `catalog` with terminal, which only Claude heeds, tells what the
+// user's own Claude Code offers with their own sign-in.
 export interface AgentModule {
 	readonly run: SdkAdapter;
 	readonly check?: (home: string) => Promise<void>;
-	readonly catalog?: (home: string, apiKey?: string) => Promise<AgentCatalog>;
+	readonly catalog?: (home: string, apiKey?: string, terminal?: boolean) => Promise<AgentCatalog>;
 	/** The agent's own slash commands, for agents that take them as a message. */
 	readonly commands?: (home: string, apiKey?: string) => Promise<CodingCommand[]>;
 	readonly login?: (home: string, apiKey: string | undefined, io: HostIO) => Promise<AgentLogin>;

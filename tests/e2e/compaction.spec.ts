@@ -15,19 +15,12 @@ test('automatic compaction preserves history and sends the summary to the model'
 		let body = '';
 		for await (const chunk of request) body += chunk.toString();
 		requests.push(body);
-		const payload = JSON.parse(body) as { stream: boolean };
-		if (!payload.stream) {
-			response.setHeader('content-type', 'application/json');
-			response.end(JSON.stringify({
-				choices: [{ message: { content: summary }, finish_reason: 'stop' }],
-			}));
-			return;
-		}
-		const followUp = body.includes('Follow up after reload.');
-		replies.push(body);
+		const payload = JSON.parse(body) as { tools?: unknown[] };
+		const reply = !payload.tools ? summary : body.includes('Follow up after reload.') ? 'Follow-up reply.' : 'Compacted chat reply.';
+		if (payload.tools) replies.push(body);
 		response.setHeader('content-type', 'text/event-stream');
 		for (const chunk of [
-			{ choices: [{ index: 0, delta: { role: 'assistant', content: followUp ? 'Follow-up reply.' : 'Compacted chat reply.' }, finish_reason: null }] },
+			{ choices: [{ index: 0, delta: { role: 'assistant', content: reply }, finish_reason: null }] },
 			{ choices: [{ index: 0, delta: {}, finish_reason: 'stop' }] },
 		]) response.write('data: ' + JSON.stringify(chunk) + '\n\n');
 		response.end('data: [DONE]\n\n');

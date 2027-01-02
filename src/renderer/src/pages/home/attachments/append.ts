@@ -4,10 +4,11 @@ import type { PromptAttachment } from './types';
 
 export function appendDraftAttachments(
 	sessionId: string,
-	attachments: readonly PromptAttachment[]
+	attachments: readonly PromptAttachment[],
+	workspace?: string
 ): void {
 	saveDraftAttachments(sessionId, [
-		...readDraftAttachments(sessionId).map(
+		...readDraftAttachments(sessionId, workspace).map(
 			(entry): PromptAttachment => ({
 				id: entry.path,
 				kind: 'file',
@@ -16,5 +17,5 @@ export function appendDraftAttachments(
 			})
 		),
 		...attachments,
-	]);
+	], workspace);
 }

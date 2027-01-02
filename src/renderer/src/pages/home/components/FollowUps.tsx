@@ -1,4 +1,4 @@
-import { Clock, X } from 'lucide-react';
+import { Clock, X } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import type { AgentFollowUp } from '@shared/agent_types';
 import { Badge } from '@/components/ui/badge';

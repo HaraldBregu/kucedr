@@ -3,7 +3,7 @@ import type { Message } from '../types';
 import { TOOL_SEARCH_ID } from '../../../shared/agent_tools';
 import { toHistoryContentBlocks } from './session_to_history_content_blocks';
 import { toTextContent } from './session_to_text_content';
-import { unwrap } from './unwrap';
+import { unwrap } from '../../../shared/unwrap';
 
 export function toHistoryMessages(message: Message): AgentHistoryMessage[] {
 	if (message.role === 'system') return [];
@@ -43,7 +43,6 @@ export function toHistoryMessages(message: Message): AgentHistoryMessage[] {
 				toolUseId: toolCall.id,
 				isError,
 				status: isError ? 'error' : 'ok',
-				output,
 			});
 		}
 		return messages;
@@ -51,6 +50,7 @@ export function toHistoryMessages(message: Message): AgentHistoryMessage[] {
 
 	return [
 		{
+			...(message.id ? { id: message.id } : {}),
 			role: 'user',
 			content,
 			...(message.compaction ? { compaction: message.compaction } : {}),

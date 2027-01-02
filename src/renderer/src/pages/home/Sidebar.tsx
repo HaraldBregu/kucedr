@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Briefcase, Check, ChevronRight, FolderPlus, LayoutPanelLeft, Library, ListFilter, MoreVertical, Pin, PinOff, Plus } from 'lucide-react';
+import { Briefcase, ChevronRight, LayoutPanelLeft, Library, ListChecks, MoreVertical, Pin, PinOff, Plus, SquareTerminal } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import { SPLIT_ITEM_ACTIVE_CLASS, SPLIT_ITEM_CLASS } from '@/components/app/base/page';
 import { AppSidebarFooter } from '@/components/app/SidebarFooter';
@@ -9,7 +9,6 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { useConfirmation } from '@/components/ui/confirmation';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import {
@@ -26,20 +25,30 @@ import type { AgentSessionSummary } from '@/lib/compat';
 import { html } from '@/lib/html';
 import { cn } from '@/lib/utils';
 import { playSound } from '@/lib/sounds/play';
-import { CHAT_TITLE_MAX, type AgentSessionSearchResult } from '@shared/agent_types';
+import { CHAT_TITLE_MAX, type ChatCategories } from '@shared/agent_types';
 import { DEFAULT_WORKSPACE } from '@shared/workspaces_types';
 import type { OpenExtension } from './components/ExtensionPage';
 import { scoped } from '@/spaces/scoped';
 import { useSpaces } from '@/spaces/context';
-import { ChatFinder } from './Finder';
+import { moveDrafts } from '@/spaces/drafts';
+import { listChats } from './chats';
 import { Spaces } from './Spaces';
 import { Bots } from './bots/Bots';
+import { Rows } from './Rows';
 import { ChatIcon } from './bots/Kind';
+import { forgetDraft } from './draft/forget';
 import { stored } from './stored';
 import { transcript } from './transcript';
+import { useFreshChat } from '@/chat/fresh';
+import { openChat } from '@/chat/open';
+import { isChatPath } from '@/chat/path';
 import { APP_EVENTS } from '@/lib/events';
+import { taskPath } from '@/pages/tasks/path';
+import { choose } from './browser/choose';
+import { useShells } from './terminal/context';
 
 const SESSION_MIME = 'application/x-chat-session';
+const syncedCategories = new Map<string, string | null>();
 
 interface ChatCategory {
 	readonly id: string;
@@ -55,8 +64,10 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 	const { t } = useTranslation();
 	const { confirm, dialog } = useConfirmation();
 	const navigate = useNavigate();
-	const libraryOpen = useLocation().pathname === '/library';
+	const { pathname } = useLocation();
+	const libraryOpen = pathname === '/library';
 	const { sessionId, setSessionId, setSessionTitle } = useChatSession();
+	const freshChat = useFreshChat();
 	const [sessions, setSessions] = useState<AgentSessionSummary[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState(false);
@@ -71,14 +82,15 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 	const [assignments, setAssignments] = useState<Record<string, string>>({});
 	const [collapsed, setCollapsed] = useState<string[]>([]);
 	const [categoriesLoaded, setCategoriesLoaded] = useState(false);
-	const [hidden, setHidden] = useState<string[]>(() => stored('chat-hidden-groups', []));
+	const savedCategories = useRef<string>(undefined);
 	const [editingCategoryId, setEditingCategoryId] = useState<string>();
 	const [dropTarget, setDropTarget] = useState<string>();
-	const [search, setSearch] = useState('');
-	const [undo, setUndo] = useState<{ action: 'archive' | 'delete'; ids: string[] }>();
+	const [undo, setUndo] = useState<{ action: 'archive' | 'delete'; ids: string[]; workspace?: string }>();
 	const undone = useRef(false);
 	const [deleted, setDeleted] = useState<string[]>([]);
-	const { current: currentWorkspace, workspaces } = useSpaces();
+	const { current: currentWorkspace, workspaces, select: selectWorkspace } = useSpaces();
+	const shells = useShells();
+	const terminalShown = shells.open && isChatPath(pathname);
 	const otherWorkspaces = workspaces.filter((workspace) => workspace.id !== currentWorkspace && !workspace.missing);
 	const workspaceItems = otherWorkspaces.map((workspace) => ({
 		id: `workspace:${workspace.id}`,
@@ -88,6 +100,12 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 		}),
 	}));
 
+	const showCategories = useCallback(({ categories, assignments, collapsed }: ChatCategories): void => {
+		savedCategories.current = JSON.stringify({ categories, assignments, collapsed });
+		setCategories(categories);
+		setAssignments(assignments);
+		setCollapsed(collapsed);
+	}, []);
 	useEffect(() => {
 		let active = true;
 		void window.agent
@@ -107,35 +125,36 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 			})
 			.then((saved) => {
 				if (!active) return;
-				setCategories(saved.categories);
-				setAssignments(saved.assignments);
-				setCollapsed(saved.collapsed);
+				showCategories(saved);
 				setCategoriesLoaded(true);
 			})
 			.catch(() => undefined);
 		return () => {
 			active = false;
 		};
-	}, []);
+	}, [showCategories]);
 	useEffect(() => {
-		if (categoriesLoaded) void window.agent.setCategories({ categories, assignments, collapsed }).catch(() => undefined);
+		if (!categoriesLoaded) return;
+		const next = JSON.stringify({ categories, assignments, collapsed });
+		if (next === savedCategories.current) return;
+		savedCategories.current = next;
+		void window.agent.setCategories({ categories, assignments, collapsed }).catch(() => undefined);
 	}, [categoriesLoaded, categories, assignments, collapsed]);
-	useEffect(() => localStorage.setItem(scoped('chat-hidden-groups'), JSON.stringify(hidden)), [hidden]);
-	const syncedCategories = useRef<Record<string, string | null>>({});
 	useEffect(() => {
+		if (!categoriesLoaded) return;
 		for (const session of sessions) {
+			if (session.workspace) continue;
 			const name = categories.find((category) => category.id === assignments[session.id])?.name ?? null;
-			if (syncedCategories.current[session.id] === name) continue;
-			syncedCategories.current[session.id] = name;
-			void window.agent.categorizeSession(session.id, name).catch(() => delete syncedCategories.current[session.id]);
+			if (syncedCategories.get(session.id) === name) continue;
+			syncedCategories.set(session.id, name);
+			void window.agent.categorizeSession(session.id, name).catch(() => syncedCategories.delete(session.id));
 		}
-	}, [sessions, categories, assignments]);
+	}, [categoriesLoaded, sessions, categories, assignments]);
 
 	useEffect(() => {
 		let active = true;
 		const load = (): void => {
-			void window.agent
-				.listSessions()
+			void listChats()
 				.then((nextSessions) => {
 					if (!active) return;
 					setError(false);
@@ -147,6 +166,16 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 					setError(true);
 					setLoading(false);
 				});
+			const known = savedCategories.current;
+			if (known === undefined) return;
+			void window.agent
+				.getCategories()
+				.then((saved) => {
+					if (!active || !saved || savedCategories.current !== known) return;
+					const { categories, assignments, collapsed } = saved;
+					if (JSON.stringify({ categories, assignments, collapsed }) !== known) showCategories(saved);
+				})
+				.catch(() => undefined);
 		};
 		load();
 		const offSessionsChanged = window.agent.onSessionsChanged(load);
@@ -155,13 +184,12 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 			active = false;
 			offSessionsChanged();
 		};
-	}, [refreshKey, sessionId]);
+	}, [refreshKey, sessionId, showCategories]);
 
 	const retrySessions = (): void => {
 		setLoading(true);
 		setError(false);
-		void window.agent
-			.listSessions()
+		void listChats()
 			.then((nextSessions) => {
 				setSessions(nextSessions);
 				setLoading(false);
@@ -178,7 +206,10 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 		undone.current = false;
 		const finish = (): void => {
 			if (undo.action !== 'delete' || undone.current) return;
-			void Promise.all(undo.ids.map((id) => window.agent.deleteSession(id))).catch(() => {
+			for (const id of undo.ids) forgetDraft(id, undo.workspace);
+			void Promise.all(
+				undo.ids.map((id) => window.agent.deleteSession(id).then(() => forgetDraft(id, undo.workspace)))
+			).catch(() => {
 				setDeleted((current) => current.filter((id) => !undo.ids.includes(id)));
 				setActionError(deleteError);
 			});
@@ -199,12 +230,13 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 		setDeleted((current) => current.filter((id) => !undo.ids.includes(id)));
 		if (undo.action === 'archive')
 			void Promise.all(undo.ids.map((id) => window.agent.archiveSession(id, false)))
-				.then(() => window.agent.listSessions())
+				.then(listChats)
 				.then(setSessions)
 				.catch(() => setActionError(t('settings.chatHistory.errors.archive')));
 	};
 
-	const activeSessions = sessions.filter((session) => !session.archived && !deleted.includes(session.id));
+	const visibleSessions = sessions.filter((session) => !session.archived && !deleted.includes(session.id));
+	const activeSessions = visibleSessions.filter((session) => !session.channel && session.category !== 'task');
 	const currentSessionId = sessionId === DEFAULT_CHAT_SESSION_ID ? activeSessions[0]?.id : sessionId;
 	const clearSelection = (): void => {
 		setSelectedIds(new Set());
@@ -234,8 +266,8 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 		setActionError('');
 		clearSelection();
 		setDeleted((current) => [...current, ...ids]);
-		setUndo({ action: 'delete', ids });
-		if (currentSessionId && ids.includes(currentSessionId)) setSessionId(crypto.randomUUID());
+		setUndo({ action: 'delete', ids, workspace: currentWorkspace });
+		if (currentSessionId && ids.includes(currentSessionId)) freshChat();
 	};
 
 	const archiveSessions = (targets: AgentSessionSummary[]): void => {
@@ -245,7 +277,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 		void Promise.all(targets.map((item) => window.agent.archiveSession(item.id, true)))
 			.then(() => {
 				setSessions((current) => current.filter((item) => !ids.has(item.id)));
-				if (currentSessionId && ids.has(currentSessionId)) setSessionId(crypto.randomUUID());
+				if (openChat.id && ids.has(openChat.id)) freshChat();
 				setUndo({ action: 'archive', ids: [...ids] });
 			})
 			.catch(() => setActionError(t('settings.chatHistory.errors.archive')));
@@ -287,19 +319,21 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 	};
 
 	const moveToWorkspace = async (ids: string[], workspaceId: string, category?: ChatCategory): Promise<void> => {
-		if (!ids.length) return;
-		const workspace = workspaces.find((item) => item.id === workspaceId);
-		const name = workspaceId === DEFAULT_WORKSPACE ? t('spaces.personal') : (workspace?.name ?? workspaceId);
-		const confirmed = await window.win.confirmSwitch(
-			t('spaces.confirmMoveTitle', { count: ids.length, name }),
-			t('spaces.confirmMoveDetail'),
-			t('spaces.confirmMove')
-		);
-		if (!confirmed) return;
+		if (!ids.length && !category) return;
+		if (ids.length) {
+			const workspace = workspaces.find((item) => item.id === workspaceId);
+			const name = workspaceId === DEFAULT_WORKSPACE ? t('spaces.personal') : (workspace?.name ?? workspaceId);
+			const confirmed = await window.win.confirmSwitch(
+				t('spaces.confirmMoveTitle', { count: ids.length, name }),
+				t('spaces.confirmMoveDetail'),
+				t('spaces.confirmMove')
+			);
+			if (!confirmed) return;
+		}
 		const moved = new Set(ids);
 		setActionError('');
 		clearSelection();
-		void Promise.all(ids.map((id) => window.agent.moveSession(id, workspaceId)))
+		void Promise.all(ids.map((id) => window.agent.moveSession(id, workspaceId).then(() => moveDrafts([id], currentWorkspace, workspaceId))))
 			.then(async () => {
 				if (category) {
 					const target = (await window.agent.getCategories(workspaceId)) ?? {
@@ -320,7 +354,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 					setAssignments((current) => Object.fromEntries(Object.entries(current).filter(([id]) => !moved.has(id))));
 				}
 				setSessions((current) => current.filter((item) => !moved.has(item.id)));
-				if (currentSessionId && moved.has(currentSessionId)) setSessionId(crypto.randomUUID());
+				if (openChat.id && moved.has(openChat.id)) freshChat();
 			})
 			.catch(() => setActionError(t('spaces.errors.move', 'The chat could not be moved.')));
 	};
@@ -351,13 +385,14 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 		window.dispatchEvent(new Event(APP_EVENTS.focusChatInput));
 	};
 
-	const openResult = (result: AgentSessionSearchResult): void => {
-		clearSelection();
-		setSessionId(result.id);
-		setSessionTitle?.(result.title.trim() || t('settings.chatHistory.untitled'), result.id);
-		navigate('/home');
-		window.dispatchEvent(new Event(APP_EVENTS.showChat));
-		window.dispatchEvent(new CustomEvent(APP_EVENTS.searchChat, { detail: { query: search.trim(), position: result.position } }));
+	// A chat of another workspace opens there, so what is written in it runs in its own workspace.
+	const openElsewhere = async (id: string, workspaceId: string): Promise<void> => {
+		const workspace = workspaces.find((item) => item.id === workspaceId);
+		const name = workspaceId === DEFAULT_WORKSPACE ? t('spaces.personal') : (workspace?.name ?? workspaceId);
+		if (!(await window.win.confirmSwitch(t('activity.switchTitle', { name }), t('activity.switchDetail')))) return;
+		localStorage.setItem(scoped('chat-session-id', workspaceId), id);
+		navigate('/home', { state: { workspace: workspaceId } });
+		void selectWorkspace(workspaceId);
 	};
 
 	const pinnedSessions = activeSessions.filter((session) => session.pinned);
@@ -439,10 +474,11 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 							onContextMenu={(event: React.MouseEvent) => {
 								event.preventDefault();
 								const list = options.sessions ?? [];
-								const picked = activeSessions.filter((session) => selectedIds.has(session.id));
+								const picked = visibleSessions.filter((session) => selectedIds.has(session.id));
 								void window.win
 									.showContextMenu([
 										{ id: 'new-chat', label: t('navigationBar.newChat', 'New chat') },
+										{ id: 'new-category', label: t('settings.chatHistory.newCategory', 'New category') },
 										...(category ? [{ id: 'rename', label: t('common.rename', 'Rename') }] : []),
 										{ type: 'separator' as const },
 										{ id: 'select-all', label: t('bots.selectAll', 'Select all'), enabled: list.length > 0 },
@@ -471,6 +507,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 												category
 											);
 										if (action === 'new-chat') startChat(category?.id);
+										if (action === 'new-category') createCategory([]);
 										if (category && action === 'rename') setEditingCategoryId(category.id);
 										if (category && action === 'delete') deleteCategory(category.id);
 										if (action === 'select-all') setSelectedIds(new Set(list.map((session) => session.id)));
@@ -523,6 +560,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 			return false;
 		};
 		const openMenu = (): void => {
+			if (session.workspace) return;
 			const targets = selectionTargets(session);
 			if (!isSelected) clearSelection();
 			const isBulk = targets.length > 1;
@@ -543,45 +581,49 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 						: [
 								{ id: 'rename', label: t('common.rename', 'Rename') },
 								{ id: 'clear', label: t('settings.chatHistory.clear') },
-								{ id: 'compact', label: t('settings.chatHistory.compact') },
+								...(session.harness ? [] : [{ id: 'compact', label: t('settings.chatHistory.compact') }]),
 								{ id: 'open-location', label: t('navigationBar.openLocation', 'Open location') },
 								{ id: 'export:md', label: t('settings.chatHistory.exportMarkdown'), enabled: !session.runStatus },
 								{ id: 'export:html', label: t('settings.chatHistory.exportHtml'), enabled: !session.runStatus },
 								{ id: 'export:pdf', label: t('settings.chatHistory.exportPdf'), enabled: !session.runStatus },
 							]),
-					{ id: 'pin', label: allPinned ? t('common.unpin', 'Unpin') : t('common.pin', 'Pin') },
-					{ type: 'separator' as const },
-					...(moveCategories.length > 1
-						? [
-								{
-									type: 'submenu' as const,
-									label: t('settings.chatHistory.moveToCategory', 'Move to category'),
-									items: moveCategories.map((category) => ({ id: `move:${category.id}`, label: category.name })),
-								},
-							]
-						: moveCategories.map((category) => ({
-								id: `move:${category.id}`,
-								label: t('settings.chatHistory.moveTo', { name: category.name, defaultValue: 'Move to {{name}}' }),
-							}))),
-					...(targets.some((item) => categoryIds.has(assignments[item.id]))
-						? [{ id: 'uncategorize', label: t('settings.chatHistory.removeFromCategory', 'Remove from category') }]
-						: []),
-					{ id: 'new-category', label: t('settings.chatHistory.moveToNewCategory', 'Move to new category') },
-					...(otherWorkspaces.length > 1
-						? [
+					...(targets.some((item) => item.channel)
+						? []
+						: [
+								{ id: 'pin', label: allPinned ? t('common.unpin', 'Unpin') : t('common.pin', 'Pin') },
 								{ type: 'separator' as const },
-								{
-									type: 'submenu' as const,
-									label: t('spaces.moveToWorkspace', 'Move to workspace'),
-									items: otherWorkspaces.map((workspace) => ({
-										id: `workspace:${workspace.id}`,
-										label: workspace.id === DEFAULT_WORKSPACE ? t('spaces.personal') : workspace.name,
-									})),
-								},
-							]
-						: workspaceItems.length
-							? [{ type: 'separator' as const }, ...workspaceItems]
-							: []),
+								...(moveCategories.length > 1
+									? [
+											{
+												type: 'submenu' as const,
+												label: t('settings.chatHistory.moveToCategory', 'Move to category'),
+												items: moveCategories.map((category) => ({ id: `move:${category.id}`, label: category.name })),
+											},
+										]
+									: moveCategories.map((category) => ({
+											id: `move:${category.id}`,
+											label: t('settings.chatHistory.moveTo', { name: category.name, defaultValue: 'Move to {{name}}' }),
+										}))),
+								...(targets.some((item) => categoryIds.has(assignments[item.id]))
+									? [{ id: 'uncategorize', label: t('settings.chatHistory.removeFromCategory', 'Remove from category') }]
+									: []),
+								{ id: 'new-category', label: t('settings.chatHistory.moveToNewCategory', 'Move to new category') },
+								...(otherWorkspaces.length > 1
+									? [
+											{ type: 'separator' as const },
+											{
+												type: 'submenu' as const,
+												label: t('spaces.moveToWorkspace', 'Move to workspace'),
+												items: otherWorkspaces.map((workspace) => ({
+													id: `workspace:${workspace.id}`,
+													label: workspace.id === DEFAULT_WORKSPACE ? t('spaces.personal') : workspace.name,
+												})),
+											},
+										]
+									: workspaceItems.length
+										? [{ type: 'separator' as const }, ...workspaceItems]
+										: []),
+							]),
 					{ type: 'separator' as const },
 					{ id: 'archive', label: t('settings.chatHistory.archive') },
 					{ id: 'delete', label: t('common.delete', 'Delete') },
@@ -658,7 +700,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 										if (isActive) setSessionTitle?.(nextTitle, session.id);
 									}).catch(() => setActionError(t('settings.chatHistory.errors.rename')));
 						}}
-						aria-label={`Rename ${title}`}
+						aria-label={t('settings.chatHistory.renameTitle', { title, defaultValue: 'Rename {{title}}' })}
 						className="h-8 min-w-0 flex-1 border-0 bg-transparent shadow-none outline-none ring-0 focus-visible:border-0 focus-visible:ring-0 dark:bg-transparent"
 					/>
 				) : (
@@ -668,23 +710,28 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 						aria-current={isActive ? 'page' : undefined}
 						className={cn(
 							SPLIT_ITEM_CLASS,
-							'h-7 min-w-0 flex-1 text-sidebar-foreground/70 group-hover/item:bg-sidebar-accent',
-							isActive && 'font-medium text-sidebar-foreground',
+							'min-w-0 flex-1 px-3.5 text-sidebar-foreground/70 group-hover/item:bg-sidebar-accent [&_svg]:size-3.5',
+							session.channel ? 'h-auto py-1' : 'h-7',
+							isActive && isChatPath(pathname) && !openExtension && !terminalShown && SPLIT_ITEM_ACTIVE_CLASS,
 							isSelected && 'bg-sidebar-accent text-sidebar-accent-foreground ring-1 ring-inset ring-sidebar-ring'
 						)}
 						aria-pressed={isSelected ? true : undefined}
 						data-run-status={session.runStatus}
-						draggable
+						draggable={!session.channel}
 						onDragStart={(event) => {
 							event.dataTransfer.setData(SESSION_MIME, selectionTargets(session).map((item) => item.id).join('\n'));
 							event.dataTransfer.effectAllowed = 'move';
 						}}
 						onDragEnd={() => setDropTarget(undefined)}
 						onClick={(event) => {
-							if (select(event)) return;
+							if (session.workspace && !session.channel) {
+								void openElsewhere(session.id, session.workspace);
+								return;
+							}
+							if (!session.workspace && select(event)) return;
 							setSessionId(session.id);
 							setSessionTitle?.(title, session.id);
-							navigate('/home');
+							navigate('/home', { replace: isActive && isChatPath(pathname) });
 							window.dispatchEvent(new Event(APP_EVENTS.showChat));
 						}}
 						onKeyDown={(event) => {
@@ -693,7 +740,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 								openMenu();
 								return;
 							}
-							if (event.key !== 'Delete' && event.key !== 'Backspace') return;
+							if (session.workspace || (event.key !== 'Delete' && event.key !== 'Backspace')) return;
 							event.preventDefault();
 							deleteSessions(selectionTargets(session));
 						}}
@@ -702,8 +749,9 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 							openMenu();
 						}}
 					>
-						<ChatIcon chat={session} program={session.program} />
-					{session.runStatus || isCompacting ? (
+						{!session.channel && <ChatIcon chat={session} program={session.program} />}
+						<div className="flex min-w-0 flex-col">
+						{session.runStatus || isCompacting ? (
 							<TextShimmer
 								duration={2}
 								className="truncate"
@@ -716,27 +764,33 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 						) : (
 							<span className="truncate">{title}</span>
 						)}
+							{session.channel && <span className="text-xs text-muted-foreground">{session.account ?? session.channel}</span>}
+						</div>
 					</button>
 				)}
-				{editingSessionId !== session.id && (
+				{editingSessionId !== session.id && !session.workspace && (
 					<div className="absolute right-1 flex bg-sidebar-accent opacity-0 group-hover/item:opacity-100 focus-within:opacity-100 before:pointer-events-none before:absolute before:inset-y-0 before:right-full before:w-6 before:bg-linear-to-l before:from-sidebar-accent before:to-transparent">
-						<Button
-							type="button"
-							variant="ghost"
-							size="icon-xs"
-							aria-label={session.pinned ? t('common.unpin', 'Unpin') : t('common.pin', 'Pin')}
-							onClick={() => togglePin([session])}
-						>
-							{session.pinned ? <PinOff /> : <Pin />}
-						</Button>
+						{!session.channel && (
+							<Button
+								type="button"
+								variant="ghost"
+								size="icon-xs"
+								aria-label={session.pinned ? t('common.unpin', 'Unpin') : t('common.pin', 'Pin')}
+								title={session.pinned ? t('common.unpin', 'Unpin') : t('common.pin', 'Pin')}
+								onClick={() => togglePin([session])}
+							>
+								{session.pinned ? <PinOff className="size-3.5" /> : <Pin className="size-3.5" />}
+							</Button>
+						)}
 						<Button
 							type="button"
 							variant="ghost"
 							size="icon-xs"
 							aria-label={t('common.more', 'More')}
+							title={t('common.more', 'More')}
 							onClick={openMenu}
 						>
-							<MoreVertical />
+							<MoreVertical className="size-3.5" />
 						</Button>
 					</div>
 				)}
@@ -744,42 +798,13 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 		);
 	};
 
+	const tasksOpen = pathname === '/tasks' || pathname.startsWith('/tasks/');
 	return (
 		<div data-slot="home-sidebar" className="flex h-full min-h-0 flex-col">
 			{dialog}
-			<header className={cn('flex shrink-0 flex-col px-2 pb-2', search.trim() && 'min-h-0 flex-1')}>
+			<header className="flex shrink-0 flex-col px-2 pb-2">
 				<SidebarMenu className="gap-1">
 					<Spaces />
-					<SidebarMenuItem className="relative group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:gap-1">
-						<SidebarMenuButton
-							type="button"
-							size="lg"
-							tooltip={t('navigationBar.newChat', 'New Chat')}
-							className="h-9 py-1.5 pl-2.5 pr-10 text-sm group-data-[collapsible=icon]:justify-center"
-							aria-label={t('navigationBar.newChat', 'New chat')}
-							onClick={() => startChat()}
-						>
-							<Avatar className="size-5.5 shrink-0 rounded-full">
-								<AvatarFallback className="rounded-full bg-sidebar-accent text-sidebar-accent-foreground">
-									<Plus className="size-3.5" />
-								</AvatarFallback>
-							</Avatar>
-							<span className="truncate group-data-[collapsible=icon]:hidden">{t('navigationBar.newChat', 'New Chat')}</span>
-						</SidebarMenuButton>
-						<Button
-							type="button"
-							variant="ghost"
-							size="icon-sm"
-							className="absolute inset-y-0 right-1 my-auto text-muted-foreground group-data-[collapsible=icon]:static group-data-[collapsible=icon]:size-8"
-							aria-label={t('settings.workspace.title', 'Workspace')}
-							onClick={() => {
-								playSound('navigate');
-								navigate('/workspace');
-							}}
-						>
-							<Briefcase className="size-4" />
-						</Button>
-					</SidebarMenuItem>
 					<SidebarMenuItem>
 						<SidebarMenuButton
 							type="button"
@@ -794,11 +819,100 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 						>
 							<Avatar className="size-5.5 shrink-0 rounded-full">
 								<AvatarFallback className="rounded-full bg-transparent">
-									<Library className="size-3.5" />
+									<Library className="size-4.5" />
 								</AvatarFallback>
 							</Avatar>
 							<span className="truncate group-data-[collapsible=icon]:hidden">{t('library.title')}</span>
 						</SidebarMenuButton>
+					</SidebarMenuItem>
+					<SidebarMenuItem>
+						<SidebarMenuButton
+							type="button"
+							size="lg"
+							tooltip={t('navigationBar.backgroundTasks', 'Background tasks')}
+							className={cn('h-9 py-1.5 pl-2.5 text-sm group-data-[collapsible=icon]:justify-center', tasksOpen && SPLIT_ITEM_ACTIVE_CLASS)}
+							aria-current={tasksOpen ? 'page' : undefined}
+							onClick={() => {
+								playSound('navigate');
+								navigate(taskPath());
+							}}
+							onKeyDown={(event: React.KeyboardEvent) => {
+								if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
+									event.preventDefault();
+									event.currentTarget.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true }));
+								}
+							}}
+							onContextMenu={(event) => {
+								event.preventDefault();
+								void window.tasks
+									.status()
+									.then((tasks) => {
+										const running = tasks.filter((task) => task.running);
+										return choose([
+											{
+												label: t('settings.cron.stopAll', 'Stop all running tasks'),
+												enabled: running.length > 0,
+												run: () => void Promise.all(running.map((task) => window.tasks.stop(task.id))).catch(() => undefined),
+											},
+										]);
+									})
+									.catch(() => undefined);
+							}}
+						>
+							<Avatar className="size-5.5 shrink-0 rounded-full">
+								<AvatarFallback className="rounded-full bg-transparent">
+									<ListChecks className="size-4.5" />
+								</AvatarFallback>
+							</Avatar>
+							<span className="truncate group-data-[collapsible=icon]:hidden">{t('navigationBar.backgroundTasks', 'Background tasks')}</span>
+						</SidebarMenuButton>
+					</SidebarMenuItem>
+					<SidebarMenuItem className="relative group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:gap-1">
+						<SidebarMenuButton
+							type="button"
+							size="lg"
+							tooltip={t('navigationBar.newChat', 'New Chat')}
+							className="h-9 py-1.5 pl-2.5 pr-18 text-sm group-data-[collapsible=icon]:justify-center"
+							aria-label={t('navigationBar.newChat', 'New chat')}
+							onClick={() => startChat()}
+						>
+							<Avatar className="size-5.5 shrink-0 rounded-full">
+								<AvatarFallback className="rounded-full bg-sidebar-accent text-sidebar-accent-foreground">
+									<Plus className="size-4.5" />
+								</AvatarFallback>
+							</Avatar>
+							<span className="truncate group-data-[collapsible=icon]:hidden">{t('navigationBar.newChat', 'New Chat')}</span>
+						</SidebarMenuButton>
+						<Button
+							type="button"
+							variant="ghost"
+							size="icon-sm"
+							className={cn(
+								'absolute inset-y-0 right-9 my-auto text-muted-foreground group-data-[collapsible=icon]:static group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground dark:hover:bg-sidebar-accent',
+								terminalShown && !openExtension && SPLIT_ITEM_ACTIVE_CLASS
+							)}
+							aria-label={t('terminal.title', 'Terminal')}
+							aria-current={terminalShown && !openExtension ? 'page' : undefined}
+							onClick={() => {
+								playSound('navigate');
+								shells.show();
+							}}
+						>
+							<SquareTerminal className="size-4.5" />
+						</Button>
+						<Button
+							type="button"
+							variant="ghost"
+							size="icon-sm"
+							className="absolute inset-y-0 right-1 my-auto text-muted-foreground group-data-[collapsible=icon]:static group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground dark:hover:bg-sidebar-accent"
+							aria-label={t('settings.workspace.title', 'Workspace')}
+							onClick={() => {
+								playSound('navigate');
+								navigate('/workspace');
+							}}
+						>
+							<Briefcase className="size-4.5" />
+						</Button>
 					</SidebarMenuItem>
 					{openExtension && (
 						<SidebarMenuItem>
@@ -809,83 +923,33 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 								aria-current="page"
 							>
 								{openExtension.icon ? (
-									<img src={openExtension.icon} alt="" className="size-4 shrink-0 object-contain" />
+									<img src={openExtension.icon} alt="" className="size-4.5 shrink-0 object-contain" />
 								) : (
-									<LayoutPanelLeft className="size-4 shrink-0" />
+									<LayoutPanelLeft className="size-4.5 shrink-0" />
 								)}
 								<span className="truncate">{openExtension.title}</span>
 							</SidebarMenuButton>
 						</SidebarMenuItem>
 					)}
 				</SidebarMenu>
-				<div className="contents group-data-[collapsible=icon]:hidden">
-				<ChatFinder
-					query={search}
-					onQueryChange={setSearch}
-					onOpen={openResult}
-					actions={
-						<>
-							<DropdownMenu>
-								<DropdownMenuTrigger asChild>
-									<Button type="button" variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label={t('settings.chatHistory.filter', 'Filter')}>
-										<ListFilter className="size-4" />
-									</Button>
-								</DropdownMenuTrigger>
-								<DropdownMenuContent align="end" className="w-44">
-									<DropdownMenuLabel className="text-xs text-muted-foreground">{t('settings.chatHistory.show', 'Show')}</DropdownMenuLabel>
-									{[
-										['pinned', t('settings.chatHistory.pinned', 'Pinned')],
-										['categories', t('settings.chatHistory.categories', 'Categories')],
-										['history', t('settings.chatHistory.history', 'Chat history')],
-									].map(([key, label]) => (
-										<DropdownMenuItem
-											key={key}
-											onSelect={(event) => {
-												event.preventDefault();
-												setHidden((current) => (current.includes(key) ? current.filter((item) => item !== key) : [...current, key]));
-											}}
-										>
-											<span className="flex-1">{label}</span>
-											{!hidden.includes(key) && <Check />}
-										</DropdownMenuItem>
-									))}
-								</DropdownMenuContent>
-							</DropdownMenu>
-							<Button
-								type="button"
-								variant="ghost"
-								size="icon-sm"
-								className="text-muted-foreground"
-								aria-label={t('settings.chatHistory.newCategory', 'New category')}
-								onClick={() => {
-									setHidden((current) => current.filter((item) => item !== 'categories'));
-									createCategory([]);
-								}}
-							>
-								<FolderPlus className="size-4" />
-							</Button>
-						</>
-					}
-				/>
-				</div>
 			</header>
 			<section
-				className={cn('no-scrollbar min-h-0 flex-1 overflow-y-auto p-2 pt-3 group-data-[collapsible=icon]:invisible group-data-[collapsible=icon]:overflow-hidden', search.trim() && 'hidden')}
+				className="no-scrollbar min-h-0 flex-1 overflow-y-auto p-2 pt-3 group-data-[collapsible=icon]:invisible group-data-[collapsible=icon]:overflow-hidden"
 				aria-busy={loading}
 				onKeyDown={(event) => {
 					if (event.key === 'Escape') clearSelection();
 				}}
 			>
-				{pinnedSessions.length > 0 && !hidden.includes('pinned') &&
+				{pinnedSessions.length > 0 &&
 					renderGroup(
 						'pinned',
 						t('settings.chatHistory.pinned', 'Pinned'),
 						<nav aria-label={t('settings.chatHistory.pinned', 'Pinned')}>
-							<ul className="flex min-w-0 flex-col gap-1">{pinnedSessions.map(renderSession)}</ul>
+							<Rows items={pinnedSessions} row={renderSession} />
 						</nav>,
 						{ sessions: pinnedSessions }
 					)}
-				{!hidden.includes('categories') && categories.map((category) => {
+				{categories.map((category) => {
 					const categorySessions = activeSessions.filter((session) => !session.pinned && assignments[session.id] === category.id);
 					return renderGroup(
 						category.id,
@@ -896,13 +960,13 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 									{t('settings.chatHistory.emptyCategory', 'Drag chats here')}
 								</p>
 							) : (
-								<ul className="flex min-w-0 flex-col gap-1">{categorySessions.map(renderSession)}</ul>
+								<Rows items={categorySessions} row={renderSession} />
 							)}
 						</nav>,
 						{ drop: category.id, sessions: categorySessions }
 					);
 				})}
-				{!hidden.includes('history') && renderGroup(
+				{renderGroup(
 					'history',
 					t('settings.chatHistory.history', 'Chat history'),
 					<>
@@ -930,16 +994,14 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 					</p>
 				) : (
 					<nav aria-label={t('settings.chatHistory.title')}>
-						<ul className="flex min-w-0 flex-col gap-1">
-							{recentSessions.map(renderSession)}
-						</ul>
+						<Rows items={recentSessions} row={renderSession} />
 					</nav>
 				)}
 					</>,
 					{ drop: null, sessions: recentSessions }
 				)}
 			</section>
-			<div className={cn('shrink-0 p-2', search.trim() && 'hidden')}>
+			<div className="shrink-0 p-2">
 				<Bots />
 			</div>
 			<Dialog open={!!pendingAction} onOpenChange={(open) => { if (!open) setPendingAction(undefined); }}>

@@ -17,4 +17,6 @@ Set it up in **Settings → Scripts → Pre-model log**. The fields come from `s
 
 The script runs only once `enabled` is on and `directory` is saved. Kucedr sends the saved values to the script as `settings` in each event.
 
+Nothing is logged from sealed cases and anonymous chats.
+
 Logs are never rotated or deleted.

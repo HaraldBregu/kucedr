@@ -50,7 +50,7 @@ Write the checks before the first run, so the results cannot bend them. A good c
 
 ## Run
 
-For each case, start two subagents in one `subagent` call (it takes up to three):
+For each case, make two `subagent` calls with one task each. Tasks that share a call get read-only tools, so they could save no file and run no command:
 
 - **With the skill.** The prompt names the skill folder and the task:
 
@@ -69,7 +69,7 @@ Get `<workspace>` with `pwd` and `<skills>` with `echo ~/.kucedr/skills` in `bas
 Limits of a subagent run:
 
 - It has no `ask`, `skill`, `subagent` or `bot`. Give it the answers a step would ask for in the prompt, and test the asking part in a real chat.
-- It returns at most about 12,000 characters of text: have it save results to files, and read them with `read`.
+- It returns at most about 12,000 characters of text, less when one call has more than three tasks: have it save results to files, and read them with `read`.
 - It uses the agent's tool ids. A skill written only for bots is tested in the bot's chat instead (see Bots).
 
 ## Grade

@@ -1,5 +1,6 @@
 import { currentWorkspace } from '../workspaces/current';
 import { library, type Library } from './library';
+import { phrase } from '../phrase';
 
 // Folders are paths such as "Work/Projects"; a bookmark with no folder sits at the top.
 const inside = (folder: string | undefined, path: string): boolean =>
@@ -7,7 +8,7 @@ const inside = (folder: string | undefined, path: string): boolean =>
 
 export function folderName(name: string): string {
 	const clean = name.replace(/\//g, '-').trim();
-	if (!clean) throw new Error('Enter a folder name.');
+	if (!clean) throw new Error(phrase('bookmarkFolderName'));
 	return clean.slice(0, 200);
 }
 
@@ -66,7 +67,7 @@ export function moveBookmarks(urls: readonly string[], folder: string): void {
 export function addFolder(parent: string, name: string): string {
 	const path = parent ? `${parent}/${folderName(name)}` : folderName(name);
 	const current = library();
-	if (bookmarkFolders(current).includes(path)) throw new Error('A folder with that name is already there.');
+	if (bookmarkFolders(current).includes(path)) throw new Error(phrase('bookmarkFolderExists'));
 	library({ ...current, folders: [...(current.folders ?? []), path] });
 	return path;
 }
@@ -76,7 +77,7 @@ export function renameFolder(path: string, name: string): void {
 	const next = parent ? `${parent}/${folderName(name)}` : folderName(name);
 	if (next === path) return;
 	const current = library();
-	if (bookmarkFolders(current).includes(next)) throw new Error('A folder with that name is already there.');
+	if (bookmarkFolders(current).includes(next)) throw new Error(phrase('bookmarkFolderExists'));
 	const rename = (folder: string): string => (inside(folder, path) ? next + folder.slice(path.length) : folder);
 	library({
 		...current,

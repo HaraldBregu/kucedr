@@ -12,5 +12,7 @@ export const auth: AuthApi = {
 	updatePassword: (password) => typedInvokeUnwrap(AuthChannels.updatePassword, password),
 	signOut: () => typedInvokeUnwrap(AuthChannels.signOut),
 	usage: () => typedInvokeUnwrap(AuthChannels.usage),
+	credits: () => typedInvokeUnwrap(AuthChannels.credits),
+	buyCredits: (pack) => typedInvokeUnwrap(AuthChannels.buyCredits, pack),
 	onStateChanged: (callback) => typedOn(AuthChannels.stateChanged, callback),
 };

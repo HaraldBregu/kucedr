@@ -2,7 +2,7 @@
 
 Complete `bot` calls to model new ones on. Copy the shape, not the content.
 
-Sections: 1. A researcher with web tools and a morning task · 2. A developer on Claude Code, in a terminal · 3. A designer with image tools, a skill and a watched folder · 4. Changing a bot's tasks · 5. A bot that waits for another
+Sections: 1. A researcher with web tools and a morning task · 2. A developer on Claude Code · 3. A designer with image tools, a skill and a watched folder · 4. Changing a bot's tasks · 5. A bot that waits for another
 
 ## 1. A researcher with web tools and a morning task
 
@@ -17,7 +17,7 @@ Sections: 1. A researcher with web tools and a morning task · 2. A developer on
       "image": "researcher",
       "color": "#2f8fd8",
       "shadow": "soft",
-      "toolsOff": ["use_web_browser", "use_computer", "knowledge", "bash", "process"],
+      "tools": ["read", "write", "edit", "patch", "subagent", "bot", "search_web", "fetch_web_page"],
       "tasks": [
         {
           "text": "Make today's digest as your description says and save it. If nothing new appeared, save a file with one line saying so. Do not send it anywhere.",
@@ -29,9 +29,9 @@ Sections: 1. A researcher with web tools and a morning task · 2. A developer on
 }
 ```
 
-Why: `search_web` and `fetch_web_page` are taken out of the default list because the job needs them; `bash` and `process` are added because it never runs commands; the task text stands on its own.
+Why: `search_web` and `fetch_web_page` are added to the starting list because the job needs them; `bash` and `process` are left out because it never runs commands; the task text stands on its own.
 
-## 2. A developer on Claude Code, in a terminal
+## 2. A developer that works on Claude Code
 
 ```json
 {
@@ -43,14 +43,20 @@ Why: `search_web` and `fetch_web_page` are taken out of the default list because
       "description": "You are Forge, the developer of the user's website in this folder. You fix bugs and build small features the user describes.\n\n## Rules\n\n- Run the tests with npm test before saying a change is done, because the user deploys straight from main.\n- Never push; the user reviews and pushes.",
       "image": "developer",
       "color": "#7a3fd1",
-      "harness": { "id": "claude", "toolMode": "coding", "terminal": true },
+      "tools": ["read", "write", "edit", "patch", "bash", "process", "subagent", "bot"],
       "folder": "/Users/jane/Projects/website"
     }
   ]
 }
 ```
 
-Why: on a coding agent, `toolsOff`, `tools`, `skills` and `model` are left out; `toolMode` `coding` keeps the user asked before changes; the `folder` exists and belongs to no other workspace.
+Then hand it work on the agent the user named:
+
+```json
+{ "action": "send", "name": "Forge", "text": "The contact form on /contact sends no email since the last release. Find the cause, fix it and run npm test. End your reply with the files you changed.", "harness": { "id": "claude", "toolMode": "coding" } }
+```
+
+Why: the bot itself names no coding agent, so it has `tools` like every bot and its model answers a plain question; `harness` in the `send` puts this task on Claude, and `toolMode` `coding` keeps the user asked before changes; the `folder` exists and belongs to no other workspace.
 
 ## 3. A designer with image tools, a skill and a watched folder
 
@@ -65,8 +71,7 @@ Why: on a coding agent, `toolsOff`, `tools`, `skills` and `model` are left out; 
       "image": "artist",
       "color": "#d8572f",
       "shadow": "glow",
-      "toolsOff": ["search_web", "fetch_web_page", "use_web_browser", "use_computer", "knowledge", "bash", "process"],
-      "tools": ["create_image"],
+      "tools": ["read", "write", "edit", "patch", "subagent", "bot", "create_image"],
       "skills": ["brand-voice"],
       "tasks": [
         {
@@ -79,7 +84,7 @@ Why: on a coding agent, `toolsOff`, `tools`, `skills` and `model` are left out; 
 }
 ```
 
-Why: image generation is turned on through `tools`, not `toolsOff`; the long brand rules live in a skill, loaded with the bot's `skill_load`; the `files` trigger names a folder that exists in the workspace files.
+Why: `create_image` is the one media function it needs, so `tools` has that id and not `media`; the long brand rules live in a skill, loaded with the bot's `skill_load`; the `files` trigger names a folder that exists in the workspace files.
 
 ## 4. Changing a bot's tasks
 
@@ -102,7 +107,11 @@ Why: image generation is turned on through `tools`, not `toolsOff`; the long bra
 }
 ```
 
-Why: the task that stays keeps its `id`, the new one has none, and the list is sent whole.
+Why: the task that stays keeps its `id`, the new one has none, and the list is sent whole, so the app asks once for both changes. For the new time alone, action `task` is shorter:
+
+```json
+{ "action": "task", "name": "Scout", "task": { "id": "a1b2", "trigger": { "kind": "schedule", "cron": "0 7 * * 1-5" } } }
+```
 
 ## 5. A bot that waits for another
 
@@ -110,4 +119,10 @@ Why: the task that stays keeps its `id`, the new one has none, and the list is s
 { "text": "Scout just finished. Read the digest it saved today and post the top item as a draft in drafts/linkedin.md. If the digest says nothing new, do nothing.", "trigger": { "kind": "event", "bot": "Scout", "outcome": "done" } }
 ```
 
-Why: Scout must exist before this task is saved. When both bots are new, create them first, then add this task with `update`.
+Why: Scout must exist before this task is saved. When both bots are new, create them first, then add this task with action `task`.
+
+A task can also wait for a command in one of a bot's terminals, here every run of the tests there:
+
+```json
+{ "text": "Forge just ran the tests. If they failed, read the end of the output you got, find the cause in the files and tell Forge with bot_send what to change. If they passed, do nothing.", "trigger": { "kind": "event", "bot": "Forge", "outcome": "command", "command": "npm test" } }
+```

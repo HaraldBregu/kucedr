@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { X } from 'lucide-react';
+import { X } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import type { CommandSites } from '@shared/sites';
 import { Button } from '@/components/ui/button';

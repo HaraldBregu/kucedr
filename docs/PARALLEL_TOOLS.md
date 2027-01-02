@@ -2,7 +2,9 @@
 
 > **Status:** analysis, 2026-11-14. The question was whether the agent should run tool calls in parallel, with the goal of a faster response. This answers it with measured data rather than assumptions. No code was changed.
 >
-> **Update, 2026-12-03:** round 5 of [AGENT_TURN.md](AGENT_TURN.md) found 32 of 106 tool turns (30%) with two to six calls (2026-11-18), against 9% below, so the saving in §2a is a floor. Roadmap item 2.15 built the cheapest safe version of §2a: consecutive read-only calls run at the same time, except `ask`, `subagent`, `load_skill` and `tool_search`, and approval prompts in one run come one at a time ([Performance](roadmap/PERFORMANCE.md), 2.15; not run in the app).
+> **Update, 2026-12-03:** round 5 of [AGENT_TURN.md](AGENT_TURN.md) found 32 of 106 tool turns (30%) with two to six calls (2026-11-18), against 9% below, so the saving in §2a is a floor. Roadmap item 2.15 built the cheapest safe version of §2a: consecutive read-only calls run at the same time, except `ask`, `subagent`, `load_skill` (`skill` since 2026-12-10) and `tool_search`, and approval prompts in one run come one at a time ([Performance](roadmap/PERFORMANCE.md), 2.15; not run in the app).
+>
+> **Update, 2026-12-31:** the numbers below are as measured on 2026-11-14, and the Answer keeps its advice of that day, which the note of 2026-12-03 above overtook. Since then `subagent` takes up to nine tasks, not 2–3, the `tool_search` default limit is 5 again, `create_image` and `create_video` are the one `media` tool, and the sentence that asks the model to request calls together is in `system/system_add_base_prompt.ts`. The living guides are [AGENT.md](AGENT.md) and [TOOLS.md](TOOLS.md).
 
 ## Answer
 
@@ -14,11 +16,11 @@
 
 Measured from `~/.kucedr/sessions/*/run.jsonl`: all 388 runs and 2,172 model calls, read-only.
 
-| | All history (5.04 h) | Since 2026-11-12 (37 runs) |
-|---|---|---|
-| Model calls | **85%** | **78%**, of which 56% is waiting for the first token |
-| Tool execution (excluding approvals; `ask` included in the history column) | 10% | 18% |
-| Median turn | 4–13 s (by day) | 1.5–2 s, with a 60–71% prompt-cache hit rate |
+|                                                                            | All history (5.04 h) | Since 2026-11-12 (37 runs)                           |
+| -------------------------------------------------------------------------- | -------------------- | ---------------------------------------------------- |
+| Model calls                                                                | **85%**              | **78%**, of which 56% is waiting for the first token |
+| Tool execution (excluding approvals; `ask` included in the history column) | 10%                  | 18%                                                  |
+| Median turn                                                                | 4–13 s (by day)      | 1.5–2 s, with a 60–71% prompt-cache hit rate         |
 
 Most tools are fast. Median times: `bash` 92 ms, `read` 4 ms, `fetch_web_page` 18 ms, `use_web_browser` 12 ms, `search_web` 1.1 s. Only `create_image`/`create_video` (5–28 s), subagents and `ask` (user think time) take long. Those are rare, or can't be parallelized.
 
@@ -33,6 +35,7 @@ Today `runToolCalls` (`runner/run_tool_calls.ts:18`) runs them one by one.
 - The best single batches saved about 2 s each: two `search_web` calls, or 14 contact searches.
 
 What it would take to do it safely:
+
 - **Approvals:** two permission prompts can't be shown at once. Calls that need approval or `ask` must stay serial.
 - **Writes:** writes to overlapping paths have to serialize. The resource mutex already does this per path, but `bash` roots and file writes don't share keys.
 - **Event order:** the UI and the session history expect `tool_call_start`/`end` per call. Interleaved events need buffering, or the renderer has to accept interleaving.

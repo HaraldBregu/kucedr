@@ -9,7 +9,7 @@ import { readTool } from '../../../../../src/main/agent/tools/core/read';
 import { applyPatchTool } from '../../../../../src/main/agent/tools/core/patch';
 
 let directory: string;
-beforeEach(() => { directory = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'agent-file-access-'))); });
+beforeEach(() => { directory = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'agent-file-access-'))); });
 afterEach(() => fs.rmSync(directory, { recursive: true, force: true }));
 
 it('rejects filesystem execution without a captured grant', async () => {
@@ -42,6 +42,27 @@ it('creates an approved missing file exclusively and reads its contents', async 
 	const target = path.join(directory, 'new.txt');
 	await authorizedPaths.run(captureAccess([target]), () => writeAuthorizedFile(target, 'new'));
 	await expect(authorizedPaths.run(captureAccess([target]), () => readTool.run({ path: target }))).resolves.toBe('new');
+	expect(fs.readdirSync(directory)).toEqual(['new.txt']);
+});
+
+it('keeps the rights of a file it changes', async () => {
+	const target = path.join(directory, 'run.sh');
+	fs.writeFileSync(target, 'old');
+	fs.chmodSync(target, 0o750);
+	await authorizedPaths.run(captureAccess([target]), () => writeAuthorizedFile(target, 'new'));
+	expect(fs.statSync(target).mode & 0o777).toBe(0o750);
+});
+
+it('keeps what someone saved while the new content was being written', async () => {
+	const target = path.join(directory, 'existing');
+	fs.writeFileSync(target, 'before');
+	const { signal } = new AbortController();
+	signal.throwIfAborted = () => {
+		if (fs.readdirSync(directory).length > 1) fs.writeFileSync(target, 'saved by the user');
+	};
+	await expect(authorizedPaths.run(captureAccess([target]), () => writeAuthorizedFile(target, 'replace', signal))).rejects.toThrow('changed after authorization');
+	expect(fs.readFileSync(target, 'utf8')).toBe('saved by the user');
+	expect(fs.readdirSync(directory)).toEqual(['existing']);
 });
 
 it('includes every executable patch header in permission targets', () => {

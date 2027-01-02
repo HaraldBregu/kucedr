@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronDown, ChevronRight, Folder, Pencil, Star, Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronRight, Folder, Pencil, Star, Trash2 } from '@kucedr/icons';
 import type { BrowserPlace } from '@shared/browser_import';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -91,6 +91,7 @@ export default function BrowserBookmarksPage(): React.JSX.Element {
 				event.dataTransfer.setData('application/x-kucedr-bookmark', item.url);
 				event.dataTransfer.effectAllowed = 'move';
 			}}
+			{...drop(item.folder ?? '')}
 		>
 		<SettingsRow
 			title={
@@ -296,7 +297,8 @@ export default function BrowserBookmarksPage(): React.JSX.Element {
 					</Button>
 				</div>
 			) : null}
-			<SettingsPanel {...drop('')}>
+			<div {...drop('')}>
+			<SettingsPanel>
 				{bookmarks !== null && matches.length === 0 && (needle || folders.length === 0) ? (
 					<SettingsEmptyState
 						icon={Star}
@@ -305,6 +307,7 @@ export default function BrowserBookmarksPage(): React.JSX.Element {
 				) : null}
 				{needle ? matches.map((item) => bookmarkRow(item, 0)) : tree('')}
 			</SettingsPanel>
+			</div>
 			<EditDialog
 				title={t(editing?.url ? 'settings.browser.bookmarksPage.edit' : 'settings.browser.bookmarksPage.add')}
 				fields={[

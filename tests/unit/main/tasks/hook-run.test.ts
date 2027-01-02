@@ -14,6 +14,7 @@ jest.mock('../../../../src/main/workspaces/current', () => ({
 	currentWorkspace: () => ({ id: 'default' }),
 }));
 
+import { generateHook } from '../../../../src/main/tasks/tasks_hook_generate';
 import { closeHooks } from '../../../../src/main/tasks/tasks_hook_close';
 import { hookDigest } from '../../../../src/main/tasks/tasks_hook_digest';
 import { hookRun } from '../../../../src/main/tasks/tasks_hook_run';
@@ -29,7 +30,6 @@ function schedule(overrides: Partial<TaskSchedule> = {}): TaskSchedule {
 	return {
 		id: 's1',
 		name: 'Hooked',
-		enabled: true,
 		prompt: 'check',
 		sessionIds: [],
 		createdAt: '2026-12-01T00:00:00.000Z',
@@ -38,7 +38,7 @@ function schedule(overrides: Partial<TaskSchedule> = {}): TaskSchedule {
 	};
 }
 
-async function send(): Promise<{ status: number; retryAfter?: string; body: string }> {
+async function send(token = 'secret'): Promise<{ status: number; retryAfter?: string; body: string }> {
 	const port = await serveHooks(hookRun);
 	return new Promise((resolve, reject) => {
 		const request = http.request(
@@ -47,7 +47,7 @@ async function send(): Promise<{ status: number; retryAfter?: string; body: stri
 				port,
 				method: 'POST',
 				path: '/hook/s1',
-				headers: { host: `127.0.0.1:${port}`, authorization: 'Bearer secret', 'content-type': 'text/plain' },
+				headers: { host: `127.0.0.1:${port}`, authorization: `Bearer ${token}`, 'content-type': 'text/plain' },
 			},
 			(response) => {
 				let body = '';
@@ -136,4 +136,28 @@ it('answers 409 and starts nothing when the queue of the task is empty', async (
 	expect(running.size).toBe(0);
 	expect(runner).not.toHaveBeenCalled();
 	expect(state.schedules[0].lastRun).toBeUndefined();
+});
+
+it('starts nothing for a task that is deleted while the address still answers', async () => {
+	state = { schedules: [] };
+	expect((await send()).status).toBe(404);
+	expect(runner).not.toHaveBeenCalled();
+});
+
+it('takes only the newest token after the address was made again', async () => {
+	const { token: old } = await generateHook('s1');
+	const { token } = await generateHook('s1');
+	expect(token).not.toBe(old);
+	expect((await send(old)).status).toBe(401);
+	expect(runner).not.toHaveBeenCalled();
+	expect((await send(token)).status).toBe(202);
+	await settled();
+	expect(runner).toHaveBeenCalledTimes(1);
+});
+
+it('opens no address for a task that waits for approval', async () => {
+	closeHooks();
+	state = { schedules: [schedule({ pending: true })] };
+	expect(await generateHook('s1')).toEqual({ token: expect.any(String) });
+	expect(hooks.size).toBe(0);
 });

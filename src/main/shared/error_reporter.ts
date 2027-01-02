@@ -117,8 +117,8 @@ export function setupEventLogging(logger: LoggerService): void {
 			logger.debug('WebContents', `Page loaded: Window ID ${window.id}`);
 		});
 
-		window.webContents.on('did-fail-load', (_event, errorCode, errorDescription, validatedURL) => {
-			logger.error('WebContents', `Page failed to load: ${validatedURL}`, {
+		window.webContents.on('did-fail-load', (_event, errorCode, errorDescription) => {
+			logger.error('WebContents', 'Page failed to load', {
 				windowId: window.id,
 				errorCode,
 				errorDescription,
@@ -157,12 +157,8 @@ export function setupEventLogging(logger: LoggerService): void {
 		});
 	});
 
-	app.on('certificate-error', (_event, _webContents, url, error, certificate) => {
-		logger.error('App', 'Certificate error', {
-			url,
-			error,
-			issuer: certificate.issuerName,
-		});
+	app.on('certificate-error', (_event, _webContents, _url, error) => {
+		logger.error('App', 'Certificate error', { error });
 	});
 
 	app.on('web-contents-created', (_event, webContents) => {

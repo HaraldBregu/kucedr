@@ -1,4 +1,4 @@
-import { chromium, type BrowserContext, type Page } from 'playwright-core';
+import type { BrowserContext, Frame, Page, Request } from 'playwright-core';
 import { z } from 'zod';
 import { BROWSER_ROUTES } from '../../../../shared/browser';
 import { dangerous } from '../../../shield/dangerous';
@@ -9,14 +9,18 @@ import { strip } from '../../../shield/strip';
 import { verdict, type ShieldRequest } from '../../../shield/verdict';
 import { webrtc } from '../../../shield/webrtc';
 import { publicUrl } from '../../../public';
+import { matchLogins } from '../../../browser/passwords';
 import { currentWorkspace } from '../../../workspaces/current';
+import { workspaceRoute } from '../../../workspaces/route';
 import { requireUnrestrictedNetwork } from '../../../privacy/state';
+import { builtinCapability, type ToolCapability } from '../../execution/capability';
 import { executionScope } from '../../execution/scope';
 import { mediaAccess } from '../../permissions/media_access';
 import { tool } from '../tool';
 import { runBrowserPageOperation } from './browser_abort';
 import { observe } from './browser/observe';
 import { saveCapture, type CaptureKind } from './browser/record';
+import { bail } from './browser/bail';
 import { run } from './browser/run';
 import { secret } from './browser/secret';
 import { browserSession, browserSessions, type BrowserSession } from './browser/session';
@@ -75,6 +79,15 @@ const DISABLED_FEATURES = [
 	'msEdgeUpdateLaunchServicesPreferredVersion',
 	'AutofillServerCommunication',
 ];
+
+function needed(input: Record<string, unknown>): ToolCapability | undefined {
+	const known = builtinCapability('use_web_browser', input);
+	if (!known || input.action !== 'sign_in' || !URL.canParse(String(input.url))) return known;
+	const url = new URL(String(input.url)).origin;
+	const login = input.username ? undefined : matchLogins(url)[0];
+	return { ...known, asks: { url, ...(login ? { username: login.username } : {}) } };
+}
+
 const pageOwners = new WeakMap<Page, string>();
 
 function trackPage(page: Page, session: BrowserSession = browserSession()): string {
@@ -95,20 +108,17 @@ function trackPage(page: Page, session: BrowserSession = browserSession()): stri
 		page.on('request', (request) => {
 			if (request.redirectedFrom() && dangerous(new URL(request.url()).hostname)) void page.close().catch(() => undefined);
 		});
-	page.on('request', (request) => {
-		if (!request.redirectedFrom() || !request.isNavigationRequest()) return;
-		void shielded(
-			{
-				url: request.url(),
-				method: request.method(),
-				resourceType: request.frame().parentFrame() ? request.resourceType() : 'mainFrame',
-			},
-			page.url()
-		)
-			.then((allowed) => (allowed ? undefined : page.close()))
-			.catch(() => undefined);
-	});
 	return id;
+}
+
+// The first page of a new tab is asked for before Playwright has the frame it opens in.
+function frameOf(request: Request): Frame | undefined {
+	try {
+		return request.frame();
+	} catch (error) {
+		if (!request.isNavigationRequest()) throw error;
+		return undefined;
+	}
 }
 
 async function ensureStarted(signal?: AbortSignal): Promise<BrowserContext> {
@@ -118,7 +128,7 @@ async function ensureStarted(signal?: AbortSignal): Promise<BrowserContext> {
 	if (session.closed) throw new Error('Browser run has ended.');
 	if (session.context) return session.context;
 	if (!session.starting) {
-		session.starting = chromium.launchPersistentContext('', {
+		session.starting = import('playwright-core').then(({ chromium }) => chromium.launchPersistentContext('', {
 			channel: 'chrome',
 			headless: true,
 			viewport: null,
@@ -128,8 +138,9 @@ async function ensureStarted(signal?: AbortSignal): Promise<BrowserContext> {
 				`--host-resolver-rules=${process.platform === 'win32' ? ONION_RULES : `${ONION_RULES}, ${sinkhole()}`}`,
 				`--webrtc-ip-handling-policy=${webrtc(false)}`,
 				`--disable-features=${DISABLED_FEATURES.join(',')}`,
+				'--disable-blink-features=WebBluetooth,Serial',
 			],
-		}).then(async (launched) => {
+		})).then(async (launched) => {
 			if (session.closed || signal?.aborted) {
 				await launched.close();
 				signal?.throwIfAborted();
@@ -141,17 +152,18 @@ async function ensureStarted(signal?: AbortSignal): Promise<BrowserContext> {
 				let navigation = false;
 				let allowed: boolean;
 				try {
-					navigation =
-						request.isNavigationRequest() && request.method() === 'GET' && !request.frame().parentFrame();
+					const frame = request.serviceWorker() ? undefined : frameOf(request);
+					const opening = !frame && request.isNavigationRequest();
+					navigation = request.isNavigationRequest() && request.method() === 'GET' && !frame?.parentFrame();
 					const body = request.postDataBuffer();
 					allowed = await shielded(
 						{
 							url: request.url(),
 							method: request.method(),
-							resourceType: navigation ? 'mainFrame' : request.resourceType(),
+							resourceType: opening ? 'popup' : navigation ? 'mainFrame' : request.resourceType(),
 							uploadData: body ? [{ bytes: body }] : undefined,
 						},
-						request.serviceWorker() ? undefined : request.frame().page().url()
+						opening ? request.headers().referer : frame?.page().url()
 					);
 				} catch {
 					allowed = false;
@@ -165,6 +177,21 @@ async function ensureStarted(signal?: AbortSignal): Promise<BrowserContext> {
 							: route.continue()
 				).catch(() => undefined);
 			});
+			// Playwright does not see the first load of some tabs, such as one opened by a middle click, nor stops a redirect: Chrome
+			// itself holds every page load until its address is checked.
+			const loads = await launched.browser()!.newBrowserCDPSession();
+			loads.on('Fetch.requestPaused', ({ requestId, request }) => {
+				const uploadData = request.postDataEntries?.map(({ bytes }) => ({ bytes: Buffer.from(bytes ?? '', 'base64') }));
+				void shielded({ url: request.url, method: request.method, resourceType: 'mainFrame', uploadData }, undefined)
+					.catch(() => false)
+					.then((allowed) =>
+						allowed
+							? loads.send('Fetch.continueRequest', { requestId })
+							: loads.send('Fetch.failRequest', { requestId, errorReason: 'BlockedByClient' })
+					)
+					.catch(() => undefined);
+			});
+			await loads.send('Fetch.enable', { patterns: [{ urlPattern: '*', resourceType: 'Document' }] });
 			await launched.routeWebSocket(/.*/, async (socket) => {
 				const allowed = await shielded(
 					{ url: socket.url(), method: 'GET', resourceType: 'webSocket' },
@@ -180,6 +207,24 @@ async function ensureStarted(signal?: AbortSignal): Promise<BrowserContext> {
 					const owner = opener && pageOwners.get(opener);
 					if (owner) pageOwners.set(page, owner);
 				}, () => undefined);
+			});
+			launched.on('request', (request) => {
+				if (!request.redirectedFrom() || !request.isNavigationRequest()) return;
+				const frame = frameOf(request);
+				void shielded(
+					{
+						url: request.url(),
+						method: request.method(),
+						resourceType: frame?.parentFrame() ? request.resourceType() : 'mainFrame',
+					},
+					frame?.page().url()
+				)
+					.then(async (allowed) => {
+						if (allowed) return;
+						while (!frameOf(request)) await launched.waitForEvent('page', { timeout: 0 });
+						await request.frame().page().close();
+					})
+					.catch(() => undefined);
 			});
 			launched.on('close', () => {
 				session.context = null;
@@ -320,7 +365,10 @@ async function runAct(params: {
 		case 'drag':
 			if (!params.startRef || !params.endRef)
 				throw new Error('act "drag" requires startRef and endRef.');
-			await locator(params.startRef).dragTo(locator(params.endRef), { timeout });
+			await locator(params.startRef).dragTo(locator(params.endRef), { timeout }).catch(async (error: unknown) => {
+				await page.mouse.move(-1, -1).then(() => page.mouse.up()).catch(() => undefined);
+				throw error;
+			});
 			return 'dragged';
 		case 'select': {
 			if (!params.values?.length) throw new Error('act "select" requires values.');
@@ -372,19 +420,19 @@ export const useWebBrowserTool = tool({
 	category: 'web',
 	name: 'Use web browser',
 	description:
-		"Drive the browser pane beside the chat for interactive web tasks: sign-ins, clicks, forms, scrolling, screenshots, PDFs, full-page archives (MHTML) and pages that need JavaScript. Heavier than fetch_web_page, so prefer that for plain reading. Flow: snapshot for element refs, act on refs, snapshot again; refs change after navigation or the user's input. Without a targetId, actions go to the tab this reply last used, else the tab on screen (\"this page\"), else this chat's last tab. screenshot, pdf and archive return a SHA-256 and a record file saved beside them; cite captures by path. On a sign-in page, sign_in fills a saved login after the user approves, without showing you the password; then submit with act. Close only tabs you opened.",
+		"Drive the browser pane beside the chat for interactive web tasks: sign-ins, clicks, forms, scrolling, screenshots, PDFs, full-page archives (MHTML) and pages that need JavaScript. Heavier than fetch_web_page, so prefer that for plain reading. Flow: snapshot for element refs, act on refs, snapshot again; refs change after navigation or the user's input. Without a targetId, actions go to the tab this reply last used, else the tab on screen (\"this page\"), else this chat's last tab. screenshot, pdf and archive return a SHA-256 and a record file saved beside them; cite captures by path. On a sign-in page, sign_in with that page's url fills a saved login after the user approves, without showing you the password; then submit with act. Close only tabs you opened.",
 	inputSchema: z.object({
 		action: z.enum(ACTIONS).describe('Browser command to run.'),
 		targetId: z
 			.string()
 			.optional()
 			.describe('Tab id from "tabs" output, which marks the tab on screen ("shown") and this chat\'s tabs ("mine").'),
-		url: z.string().optional().describe('URL for open/navigate.'),
+		url: z.string().optional().describe('URL for open/navigate; sign_in: address of the sign-in page the tab shows, which the user sees with the request.'),
 		route: z
 			.enum(BROWSER_ROUTES)
 			.optional()
 			.describe(
-				'open: how the tab connects: "direct" (with logins), "private" (nothing kept), "proxy", "vpn" (the connected VPN), or "tor" (.onion; asks approval). Default: the workspace\'s setting, else direct; background runs are always direct. Page text still reaches the model provider.'
+				'open: how the tab connects: "direct" (with logins), "private" (nothing kept), "proxy", "vpn" (the connected VPN), or "tor" (.onion; asks approval). Default: the workspace\'s setting, else direct. Background runs can only connect directly, so where that setting is proxy, vpn or tor they need route "direct", which the user must have agreed to. Page text still reaches the model provider.'
 			),
 		back: z.boolean().optional().describe('navigate: go back in history instead of to a url.'),
 		forward: z.boolean().optional().describe('navigate: go forward in history.'),
@@ -424,13 +472,23 @@ export const useWebBrowserTool = tool({
 			.optional()
 			.describe('sign_in: which saved login to use when the site has several. Default: the first.'),
 	}),
+	capability: needed,
 	access: ({ action, directory }) =>
 		action === 'snapshot' || action === 'screenshot' || action === 'pdf' || action === 'archive' ? mediaAccess(directory) : {},
 	execute: async (params, signal) => {
 		signal?.throwIfAborted();
-		if (!browserSessions.getStore()) return observe(() => run(params, signal));
+		if (!browserSessions.getStore()) return observe(() => bail((watch) => run(params, signal, watch), signal));
 		if (params.route && params.route !== 'direct')
 			throw new Error('Private, Tor and proxy tabs are only available in the browser pane, not in background runs.');
+		const route = workspaceRoute(currentWorkspace().id);
+		if (
+			!params.route &&
+			(params.action === 'open' || params.action === 'start') &&
+			(route === 'tor' || route === 'proxy' || route === 'vpn')
+		)
+			throw new Error(
+				`This workspace opens pages over its ${route === 'tor' ? 'Tor' : route === 'vpn' ? 'VPN' : 'proxy'} connection, which only the browser pane in the app does. Tell the user, and open it with route "direct" only after they agreed to that.`
+			);
 		const session = browserSession();
 		if (session.closed) throw new Error('Browser run has ended.');
 		switch (params.action) {

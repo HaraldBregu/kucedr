@@ -10,6 +10,7 @@
 		"protocol": "chat-completions",
 		"costUsdPath": "usage.cost",
 		"gateway": true,
+		"dsml": true,
 		"contextWindow": 1048576,
 		"effort": {
 			"path": "reasoning.effort",

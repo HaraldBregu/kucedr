@@ -13,6 +13,7 @@ import {
 	KNOWLEDGE_MAX_FILES,
 } from '../limits';
 import type { RagSegment, RagSource } from './types';
+import { phrase } from '../../../phrase';
 
 export async function* collectRagSources(
 	sources: readonly string[],
@@ -27,7 +28,7 @@ export async function* collectRagSources(
 		signal?.throwIfAborted();
 		const source = knowledgeRoot(selected);
 		if (!(await stat(source)).isDirectory())
-			throw new Error('The selected source is not a folder: ' + source);
+			throw new Error(phrase('knowledgeNotFolder', { source }));
 		for (const file of await listKnowledgeFiles(source, signal, budget, skipped))
 			listed.push({ source, sourceIndex, file });
 	}
@@ -86,6 +87,7 @@ export async function* collectRagSources(
 		else
 			skipped.push({
 				path: path.join(path.basename(listed[done].source), listed[done].file),
+				source: listed[done].source,
 				reason: loaded,
 			});
 	}

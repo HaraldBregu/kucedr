@@ -1,15 +1,14 @@
-import { promptMemory } from '../../memory/prompt';
-import { scrubRunContext } from '../session/session_scrub_run_context';
 import type { MemoryService } from '../../../shared/memory_types';
+import { accountRestored } from '../../cloud/token';
+import { localProvider } from '../../memory/local';
 import { getResolvedProvider } from '../../settings_store';
+import type { AgentSubagentUpdate } from '../../../shared/agent_types';
 import { isAnonymous } from '../session/session_is_anonymous';
 import { getModelId, getModelOptions, getProviderId, getRunBudget, getToolConfiguration } from '../agent_store';
 import { getAgentProfileModel } from '../agent_profiles';
 import {
 	addAssistantMessage,
 	addToolResults,
-	addRunContext,
-	addInternalMessage,
 	isExhausted,
 	recordTurn,
 	tryAppendRun,
@@ -20,17 +19,16 @@ import {
 } from '../session';
 import { rememberSkill } from '../context';
 import {
+	addMemoryPrompt,
 	buildProfileContext,
 	buildRunContext,
 	buildSystemPrompt,
-	IDENTITY_FILE,
-	SOUL_FILE,
-	USER_FILE,
 } from '../system';
-import { userTexts } from './run_user_texts';
 import { deliverFollowUps } from './run_follow_ups';
+import { heldMemory, type HeldMemory } from './run_held_memory';
+import { newerMemory } from './run_newer_memory';
 import { discoveredToolIds } from './run_discovered';
-import { loadMcpTools } from '../tools/mcp/loader';
+import { loadMcpTools, type SilentMcpServer } from '../tools/mcp/loader';
 import { testMcpServer } from '../../mcp';
 import { skillTool } from '../tools/skills/skill';
 import { subagentTool } from '../tools/core/subagents';
@@ -49,6 +47,9 @@ import { projectHistory } from '../compaction/projection';
 import { runToolCalls } from './run_tool_calls';
 import { runMcpRecovery } from './run_mcp_recovery';
 import { mcpAuthorizationStopped } from './mcp_authorization_stopped';
+import { movedWorkspace } from './moved';
+import { modelUnavailable } from './unavailable';
+import { unbound } from './unbound';
 import { filterProfileTools, filterTools } from './run_tools';
 import { isAgentToolAllowedForProfile } from '../../../shared/agent_tools';
 import { pinnedSkillIds } from './run_skill_ids';
@@ -59,56 +60,68 @@ import type { KeyedMutex } from '../mutex';
 import type { ExecSandbox } from '../sandbox';
 import { builtinTools } from './run_builtin_tools';
 import { knowledgeCard } from '../knowledge/rag/card';
-import { warmRag } from '../knowledge/rag/warm';
-import { projectPromptAttachments, resolvePromptInputCapabilities } from '../attachments';
+import { projectMcpImages, projectPromptAttachments, resolvePromptInputCapabilities } from '../attachments';
 import { createBackgroundBrowser } from '../tools/web/browser/background';
-import { ChatRunBudget, RunBudgetStopped } from '../execution/chat_budget';
-import { ExecutionBudget, ModelCallRefused } from '../execution/budget';
+import { ChatRunBudget } from '../execution/chat_budget';
+import { ExecutionBudget } from '../execution/budget';
 import { skipToolCalls } from './skip';
 import { startsBackgroundRecorder } from './recorder';
 import { createToolSearch, TOOL_SEARCH_ID, type ToolSearch } from './run_discovery';
 import { MAX_TOOL_CALLS, MAX_TOOL_OUTPUT_BYTES } from './run_tool_limits';
 import { memoryTool } from '../tools/memory/memory';
-import { pluginTool } from '../tools/plugins/plugin';
-import type { BotJobs } from '../tools/bots/delegate';
-import { botTool } from '../tools/bots/bot';
-import { callerTool } from '../tools/bots/caller';
-import { setupTool } from '../tools/bots/setup';
 import type { CodingSessions } from '../../coding/background';
-import { digest } from '../../events/digest';
 import { resolveMcpServerHint } from './run_mcp_hint';
+import { findModel } from '../../models';
 import { resolveContextWindow } from '../../models/context';
-import { requestedTaskTools } from './run_task_request';
 import { isInternalMessage } from './run_internal';
-import { isSkillMessage } from './run_skill_message';
+import { systemMessageInput } from './run_system_message';
 import { withSkillContext } from './run_skill_context';
-import { buildBotPrompt } from '../system/system_build_bot_prompt';
+import { addToolsPrompt } from '../system/system_add_tools_prompt';
+import { serversPrompt } from '../system/servers';
+import { waitingPrompt } from '../system/waiting';
 import { requestTools } from './run_request_tools';
-import { harness } from './harness';
 import { metadata } from '../../models/adapters/llm/metadata';
-import { LlmProviderAuthError } from '../../models/adapters/llm/llm_types';
-import { botToolset } from '../../bots/tools/tools';
 import { mainCall } from '../../../shared/main_call';
+import type { RunParts } from './parts';
+import { settle } from './settle';
+import { phrase } from '../../phrase';
 
 export interface StreamOptions {
 	tools?: Tool[];
 	memory?: MemoryService;
 	coding?: CodingSessions;
-	bots?: { jobs: BotJobs; chain: string[] };
+	parts?: RunParts;
 	instructions?: string;
 	streaming?: boolean;
 	resources?: KeyedMutex;
 	providerLimiter?: KeyedLimiter;
 	subagentLimiter?: KeyedLimiter;
 	alive?: () => void;
+	// Where subagents of the run are, for whoever shows it.
+	progress?: (update: AgentSubagentUpdate) => void;
 	budget?: ExecutionBudget;
 	modelOptions?: Record<string, unknown>;
 	sandbox?: ExecSandbox;
 	progressiveDiscovery?: boolean;
 	compactionFailed?: Set<string>;
+	// The memory each chat was given, by chat id.
+	heldMemory?: Map<string, HeldMemory>;
 }
 
 const MAX_PAID_TOOL_CALLS = 3;
+const CORE_TOOL_IDS = new Set([
+	'read',
+	'write',
+	'edit',
+	'patch',
+	'bash',
+	'process',
+	'search_web',
+	'fetch_web_page',
+	'subagent',
+	'skill',
+	'ask',
+]);
 const PERSONAL_TOOL_IDS = new Set(['profile', 'memory']);
 export async function* stream(
 	config: Config,
@@ -117,68 +130,11 @@ export async function* stream(
 	signal: AbortSignal,
 	options: StreamOptions = {}
 ): AsyncGenerator<RuntimeEvent> {
-	let terminal = false;
 	const browser = input.type === 'background' ? createBackgroundBrowser() : undefined;
 	try {
-		for await (const event of input.botHarness
-			? harness(session, input, signal, options.coding, options.memory, options.bots?.jobs.permit)
-			: loop(config, session, input, signal, options, browser?.tool)) {
-			tryAppendRun(session, event);
-			yield event;
-			if (event.type === 'run_finished') terminal = true;
-		}
-	} catch (error) {
-		if (error instanceof ModelCallRefused) {
-			const content = 'Execution budget exhausted; the model was not called again.';
-			session.finalText = content;
-			const events: RuntimeEvent[] = [
-				{ type: 'model_call_delta', delta: content },
-				{ type: 'assistant_message', content, toolCalls: [] },
-			];
-			for (const event of events) {
-				tryAppendRun(session, event);
-				yield event;
-			}
-			addAssistantMessage(session, content, [], [], undefined, input.runId);
-		}
-		if (error instanceof RunBudgetStopped || error instanceof ModelCallRefused) {
-			session.stopReason = 'budget_exhausted';
-			const event = { type: 'run_finished', result: toResult(session, 'success') } as const;
-			tryAppendRun(session, event);
-			yield event;
-			return;
-		}
-		const errorEvent = {
-			type: 'run_error',
-			message: error instanceof Error ? error.message : String(error),
-			...(error instanceof LlmProviderAuthError && error.provider ? { keyProvider: error.provider } : {}),
-		} as const;
-		tryAppendRun(session, errorEvent);
-		yield errorEvent;
-		if (!terminal) {
-			session.stopReason = signal.aborted
-				? signal.reason instanceof DOMException && signal.reason.name === 'TimeoutError'
-					? 'timeout'
-					: 'cancelled'
-				: 'error';
-			const event = { type: 'run_finished', result: toResult(session, 'success') } as const;
-			tryAppendRun(session, event);
-			yield event;
-		}
-		if (!signal.aborted) throw error;
-		return;
+		yield* settle(session, input, signal, loop(config, session, input, signal, options, browser?.tool));
 	} finally {
 		await browser?.close();
-	}
-	if (!terminal) {
-		session.stopReason = signal.aborted
-			? signal.reason instanceof DOMException && signal.reason.name === 'TimeoutError'
-				? 'timeout'
-				: 'cancelled'
-			: 'error';
-		const event = { type: 'run_finished', result: toResult(session, 'success') } as const;
-		tryAppendRun(session, event);
-		yield event;
 	}
 }
 
@@ -191,7 +147,9 @@ async function* loop(
 	backgroundBrowser?: Tool
 ): AsyncGenerator<RuntimeEvent> {
 	const selectedModel = getAgentProfileModel(input.toolProfile ?? 'chat', 'textToText');
-	const provider = getResolvedProvider(input.providerId ?? selectedModel.providerId);
+	const providerId = input.providerId ?? selectedModel.providerId;
+	if (getResolvedProvider(providerId)?.authentication === 'account') await accountRestored();
+	const provider = getResolvedProvider(providerId);
 	const modelId = input.model ?? selectedModel.modelId;
 	const storedModel =
 		(input.toolProfile ?? 'chat') === 'chat'
@@ -222,12 +180,11 @@ async function* loop(
 			);
 	};
 	const toolProfile = input.toolProfile ?? 'chat';
-	const ask = input.type !== 'background';
-	let mcpServerHint: string | undefined;
+	const ask = input.type !== 'background' && (input.approvalWindowId !== undefined || options.parts?.security?.answerable === true);
 	const anonymous = session.category === 'main' && isAnonymous(session.sessionsPath, session.id);
-	const bot = input.botPrompt !== undefined;
+	const parts = options.parts ?? {};
 	const filterRuntimeTools = (candidates: Tool[]): Tool[] =>
-		filterProfileTools(candidates, toolProfile, input.approvalWindowId !== undefined || (bot && !input.botRemote) || input.granted === true).filter((tool) =>
+		filterProfileTools(candidates, toolProfile, input.approvalWindowId !== undefined || parts.unattended === true).filter((tool) =>
 			isAgentToolAllowedForProfile(toolProfile, tool.policy ?? { kind: 'builtin', id: tool.id })
 		);
 	const toolIdEnabled = (id: string): boolean =>
@@ -235,33 +192,21 @@ async function* loop(
 		!input.toolsDeny?.includes(id) &&
 		getToolConfiguration(toolProfile, { kind: 'builtin', id }).permission !== 'deny' &&
 		isAgentToolAllowedForProfile(toolProfile, { kind: 'builtin', id });
-	const chatTexts = [input.message, ...userTexts(session.messages)];
 	const pinnedSkills = options.tools ? [] : pinnedSkillIds(session.messages);
-	const taskToolIds = [...new Set(chatTexts.flatMap(requestedTaskTools))];
-	const mcpServerHints = (servers: Array<{ serverId: string; serverName: string }>): Set<string> =>
-		new Set(chatTexts.flatMap((text) => resolveMcpServerHint(text, servers) ?? []));
-	let preloadedMcpServers = new Set<string>();
 	const skillLoadingEnabled = toolIdEnabled('skill');
 	const searchEnabled = toolIdEnabled(TOOL_SEARCH_ID);
 	const fullSnapshot = skillLoadingEnabled
 		? createSkillRegistrySnapshot(OWN_SKILL_HARNESS)
 		: { skills: [], invalid: [], diagnostics: [] };
-	const skillSnapshot = input.botSkills
-		? { ...fullSnapshot, skills: fullSnapshot.skills.filter((skill) => input.botSkills!.includes(skill.name)) }
+	const skillSnapshot = parts.skills
+		? { ...fullSnapshot, skills: fullSnapshot.skills.filter((skill) => parts.skills!.includes(skill.name)) }
 		: fullSnapshot;
 
-	if (!provider || !modelId) {
-		const providerId = input.providerId ?? selectedModel.providerId;
-		throw new Error(
-			providerId && modelId
-				? `The model provider "${providerId}" is not installed or has no API key. Choose another model.`
-				: 'Agent requires a configured provider and model.'
-		);
-	}
+	if (!provider || !modelId) throw modelUnavailable(input.providerId ?? selectedModel.providerId, modelId);
 	const promptCapabilities =
 		input.promptCapabilities ?? resolvePromptInputCapabilities(provider.id, modelId);
 
-	if (!options.tools && !options.sandbox) throw new Error('Agent command sandbox is unavailable.');
+	if (!options.tools && !options.sandbox) throw new Error(phrase('sandboxMissing'));
 	const contextMode = anonymous ? 'minimal' : input.contextMode;
 
 	let tools: Tool[] = options.tools
@@ -269,19 +214,12 @@ async function* loop(
 		: builtinTools(options.sandbox!, { ask, history: session.runContext.fileHistory, trace: recordCall });
 	if (backgroundBrowser)
 		tools = tools.map((tool) => (tool.id === backgroundBrowser.id ? backgroundBrowser : tool));
+	const own = options.tools ? [] : (parts.own?.(toolIdEnabled) ?? []);
 	if (!options.tools) {
-		if (session.category === 'main' && options.memory && !anonymous && !input.botRemote)
+		if (session.category === 'main' && options.memory && !anonymous)
 			tools.push(memoryTool(options.memory, session.id));
-		if (session.category === 'main' && !bot) tools.push(pluginTool);
-		if (session.category === 'main' && options.bots && toolIdEnabled('bot') && !input.botRemote)
-			tools.push(botTool(options.bots.jobs, options.bots.chain, options.coding));
-		if (session.category === 'main' && options.bots && options.bots.chain.length > 1)
-			tools.push(callerTool(options.bots.jobs));
-		// Only with the user in the chat: what a bot reads while it works alone must not be able to reschedule it.
-		if (session.category === 'main' && bot && options.bots && input.approvalWindowId !== undefined)
-			tools.push(setupTool(options.bots.chain.at(-1)!));
-		// Another user's task runs no commands: the sandbox reads files outside the workspace, where its file tools are refused.
-		if (input.botRemote) tools = tools.filter((tool) => tool.id !== 'bash' && tool.id !== 'process');
+		tools.push(...own);
+		tools = tools.filter((tool) => !parts.without?.includes(tool.id));
 	}
 	if (anonymous) tools = tools.filter((tool) => !PERSONAL_TOOL_IDS.has(tool.id));
 	const filterEligibleTools = (candidates: Tool[]): Tool[] => {
@@ -292,6 +230,7 @@ async function* loop(
 	let search: ToolSearch | undefined;
 	let baseToolIds = new Set<string>();
 	const modelMetadata = metadata(provider.id, modelId);
+	const documented = findModel(provider.id, 'llm', modelId)?.metadata?.documentationStatus === 'verified';
 	const deferTools =
 		searchEnabled &&
 		modelMetadata?.protocol === 'messages' &&
@@ -303,7 +242,7 @@ async function* loop(
 		const tokens = Math.ceil(Buffer.byteLength(skill.instructions, 'utf8') / 3);
 		if (tokens > skillTokenLimit)
 			throw new Error(
-				`Skill "${skill.name}" is about ${tokens} tokens, more than a quarter of this model's context window, so it was not loaded.`
+				phrase('skillTooLarge', { name: skill.name, tokens })
 			);
 		rememberSkill(session.runContext, {
 			id: skill.id,
@@ -327,24 +266,46 @@ async function* loop(
 		if (activationTool) tools.push(activationTool);
 	}
 
-	// A bot has only the MCP tools picked for it; a server that never listed its tools has none to pick.
+	// An agent with picked MCP tools has only those; a server that never listed its tools has none to pick.
 	const loadMcp = async (): ReturnType<typeof loadMcpTools> => {
-		const mcp = await loadMcpTools(signal);
-		const own = input.botMcp;
-		if (!own) return mcp;
-		const picked = (tool: Tool): boolean =>
-			tool.policy?.kind === 'mcp' &&
-			(own.includes(tool.id) || own.includes(`mcp__${tool.policy.serverId}__${tool.policy.toolName}`));
-		return { ...mcp, tools: mcp.tools.filter(picked), entries: mcp.entries.filter((entry) => picked(entry.tool)), uncataloged: [] };
+		const only = parts.mcp;
+		const mcp = await loadMcpTools(signal, only);
+		if (!only) return mcp;
+		return {
+			...mcp,
+			uncataloged: [],
+			silent: (mcp.silent ?? []).filter(({ serverId }) => only.some((id) => id.startsWith(`mcp__${serverId}__`))),
+		};
 	};
 	let closeMcp: (() => Promise<void>) | undefined;
 	let mcpDiscovery: McpDiscoveryDiagnostics | undefined;
 	let mcpEntries: import('./run_discovery').DiscoveredMcpTool[] = [];
 	let uncatalogedMcp: Array<{ serverId: string; serverName: string }> = [];
+	let silentMcp: SilentMcpServer[] = [];
+	const mcpServersPrompt = (): string =>
+		serversPrompt(
+			filterTools([...(options.tools ?? mcpEntries.map((entry) => entry.tool))], input.toolsAllow, input.toolsDeny),
+			new Set((search?.eligible() ?? tools).map((tool) => tool.id)),
+			new Set((search?.active() ?? tools).map((tool) => tool.id)),
+			new Map(mcpEntries.map((entry) => [entry.serverId, entry.serverName])),
+			silentMcp,
+			new Map(mcpEntries.flatMap((entry) => (entry.instructions ? [[entry.serverId, entry.instructions]] : [])))
+		);
+	const reloadMcp = async (): Promise<void> => {
+		await closeMcp?.();
+		const mcp = await loadMcp();
+		tools = [...tools.filter((tool) => tool.policy?.kind !== 'mcp'), ...mcp.tools];
+		mcpEntries = mcp.entries;
+		silentMcp = mcp.silent ?? [];
+		closeMcp = mcp.close;
+		mcpDiscovery = mcp.diagnostics;
+		search?.replaceMcpEntries(mcpEntries);
+		search?.replaceEligible(tools);
+	};
 	try {
 		if (!options.tools) {
 			if (
-				input.botMcp?.length !== 0 &&
+				parts.mcp?.length !== 0 &&
 				(input.toolsAllow === undefined ||
 					input.toolsAllow.some((toolId) => toolId.startsWith('mcp__')))
 			) {
@@ -352,81 +313,54 @@ async function* loop(
 				tools.push(...mcp.tools);
 				mcpEntries = mcp.entries;
 				uncatalogedMcp = mcp.uncataloged ?? [];
+				silentMcp = mcp.silent ?? [];
 				closeMcp = mcp.close;
 				mcpDiscovery = mcp.diagnostics;
 			}
-			const mcpServers = [
-				...mcpEntries.map(({ serverId, serverName }) => ({ serverId, serverName })),
-				...uncatalogedMcp,
-			];
-			mcpServerHint = resolveMcpServerHint(input.message, mcpServers);
-			preloadedMcpServers = mcpServerHints(mcpServers);
 			const childTools = (): Tool[] =>
-				(search?.eligible() ?? tools).filter(
-					(tool) => !(input.botAsk?.includes(tool.id) && (input.botRemote || input.approvalWindowId !== undefined))
-				);
+				(search?.eligible() ?? tools).filter((tool) => parts.shared?.(tool) !== false);
+			// A model picked for subagents whose provider is gone, or hosted while the run's is local, leaves them on the run's own.
+			const picked = parts.subagentModel?.();
+			const worker =
+				picked &&
+				getResolvedProvider(picked.providerId) &&
+				!(picked.providerId === provider.id && picked.modelId === modelId) &&
+				!(localProvider(provider.id) && !localProvider(picked.providerId))
+					? picked
+					: undefined;
 			const childRuntime = {
 				type: input.type,
 				...(options.resources ? { resources: options.resources } : {}),
 				...(options.providerLimiter ? { providerLimiter: options.providerLimiter } : {}),
 				...(options.subagentLimiter ? { subagentLimiter: options.subagentLimiter } : {}),
 				...(options.alive ? { alive: options.alive } : {}),
+				...(options.progress ? { progress: options.progress } : {}),
 				...(options.coding ? { coding: options.coding } : {}),
 				budget,
-				modelOptions,
-				providerId: provider.id,
-				model: modelId,
-				...(input.effort ? { effort: input.effort } : {}),
-				...(promptCapabilities ? { promptCapabilities } : {}),
+				...(worker
+					? { providerId: worker.providerId, model: worker.modelId, modelOptions: worker.options }
+					: {
+							modelOptions,
+							providerId: provider.id,
+							model: modelId,
+							...(input.effort ? { effort: input.effort } : {}),
+							...(promptCapabilities ? { promptCapabilities } : {}),
+						}),
 				...(input.scope ? { scope: input.scope } : {}),
 				toolProfile,
+				...(parts.security?.granted ? { parts: { unattended: true, security: { granted: true } } } : {}),
 				trace: recordCall,
 			};
 			tools.push(subagentTool(config, childTools, childRuntime));
 		}
-		if (options.tools) {
-			const mcpServers = tools.flatMap((tool) =>
-				tool.policy?.kind === 'mcp'
-					? [{ serverId: tool.policy.serverId, serverName: tool.policy.serverId }]
-					: []
-			);
-			mcpServerHint = resolveMcpServerHint(input.message, mcpServers);
-			preloadedMcpServers = mcpServerHints(mcpServers);
-		}
-		// A bot has one tool per function of each main tool, split from the tools built for this run.
-		if (bot) tools = botToolset(tools);
+		if (parts.shape) tools = parts.shape(tools);
 		tools = filterEligibleTools(tools);
 		if (!options.tools || options.progressiveDiscovery === true) {
-			const requiredIds = new Set([
-				...taskToolIds,
-				'read',
-				'write',
-				'edit',
-				'patch',
-				'bash',
-				'search_web',
-				'fetch_web_page',
-				'knowledge',
-				'use_web_browser',
-				'process',
-				'subagent',
-				'caller',
-				'setup',
-				'bot',
-				'profile',
-				'memory',
-				'application',
-				'plugin_tool',
-				...(ask ? ['ask'] : []),
-				...(skillLoadingEnabled ? ['skill'] : []),
-			]);
-			const required = tools.filter(
-				(tool) =>
-					!searchEnabled ||
-					requiredIds.has(mainCall(tool.id, {}).name) ||
-					(tool.policy?.kind === 'mcp' &&
-						preloadedMcpServers.has(tool.policy.serverId.toLocaleLowerCase()))
-			);
+			const ownIds = new Set(own.map((tool) => tool.id));
+			const required = tools.filter((tool) => {
+				const { name } = mainCall(tool.id, {});
+				return !searchEnabled || tool.upfront || CORE_TOOL_IDS.has(name) || ownIds.has(name);
+			});
 			baseToolIds = new Set([...required.map((tool) => tool.id), TOOL_SEARCH_ID]);
 			search = createToolSearch({
 				eligible: tools,
@@ -437,6 +371,8 @@ async function* loop(
 				filterEligible: filterEligibleTools,
 			});
 		}
+		// What this run tells the model beside the chat. It ends the system prompt and is not saved in the chat.
+		const notes: string[] = [];
 		if (skillLoadingEnabled) {
 			session.runContext.skillsTracked = pinnedSkills.length > 0;
 			const unload = input.unloadSkill?.toLowerCase();
@@ -462,8 +398,7 @@ async function* loop(
 			}
 			if (!loaded) {
 				const available = skillSnapshot.skills.map((entry) => entry.name).join(', ');
-				addInternalMessage(
-					session,
+				notes.push(
 					`The user asked for the "${input.explicitSkill}" skill, but it could not be loaded: ${reason}${available ? ` Available skills: ${available}.` : ''} Tell the user, then answer the request without the skill.`
 				);
 			}
@@ -490,7 +425,7 @@ async function* loop(
 			...(mcpDiscovery ? { mcpDiscovery } : {}),
 		};
 		const requestedUncatalogedMcp = uncatalogedMcp.find(
-			(server) => server.serverId.toLocaleLowerCase() === mcpServerHint
+			(server) => resolveMcpServerHint(input.message, [server])
 		);
 		if (
 			requestedUncatalogedMcp &&
@@ -526,68 +461,65 @@ async function* loop(
 			} catch {
 				authorizationStatus = undefined;
 			}
-			if (authorizationStatus !== 'authorized' && authorizationStatus !== 'already_authorized') {
-				session.stopReason = authorizationStatus === 'cancelled' ? 'cancelled' : 'error';
-				yield { type: 'run_finished', result: toResult(session, 'success') };
-				return;
-			}
 			if (authorizationStatus === 'already_authorized') {
-				const listed = await testMcpServer(requestedUncatalogedMcp.serverId);
-				if (!listed.ok) throw new Error(listed.error ?? 'Failed to load MCP tools.');
+				await testMcpServer(requestedUncatalogedMcp.serverId);
 			}
-			if (authorizationStatus === 'authorized' || authorizationStatus === 'already_authorized') {
-				await closeMcp?.();
-				const refreshed = await loadMcp();
-				tools = [...tools.filter((tool) => tool.policy?.kind !== 'mcp'), ...refreshed.tools];
-				mcpEntries = refreshed.entries;
-				closeMcp = refreshed.close;
-				mcpDiscovery = refreshed.diagnostics;
-				search?.replaceMcpEntries(mcpEntries);
-				search?.replaceEligible(filterEligibleTools(tools));
-				if (!mcpEntries.some((entry) => entry.serverId === requestedUncatalogedMcp.serverId))
-					throw new Error(
-						`${requestedUncatalogedMcp.serverName} did not provide any MCP tools after authorization.`
-					);
-			}
+			if (authorizationStatus === 'authorized' || authorizationStatus === 'already_authorized')
+				await reloadMcp();
+			if (
+				authorizationStatus === 'authorized' &&
+				!mcpEntries.some((entry) => entry.serverId === requestedUncatalogedMcp.serverId)
+			)
+				throw new Error(
+					phrase('mcpNoTools', { serverName: requestedUncatalogedMcp.serverName })
+				);
 		}
 
 		let finalization: { instruction: string; stopReason?: string } | undefined;
+		let warned = false;
 		let promptKey: string | undefined;
 		let builtPrompt = '';
 		let notedFinalization: typeof finalization;
 		let notedSynthesis = false;
 		let synthesisRetries = 1;
 		const storedMemory =
-			options.memory && session.category === 'main' && !anonymous && !input.botRemote
+			options.memory && session.category === 'main' && !anonymous
 				? await options.memory.read().catch(() => null)
 				: null;
-		if (storedMemory !== null) scrubRunContext(session, storedMemory);
-		const memoryContext =
-			session.category === 'main' &&
-			!anonymous &&
-			storedMemory !== null &&
-			options.memory?.getConfig().includeInPrompt
-				? promptMemory(storedMemory, input.message)
+		const held =
+			storedMemory !== null && options.memory?.getConfig().includeInPrompt
+				? heldMemory(options.heldMemory ?? new Map(), session.id, storedMemory, `${provider.id}/${modelId}`)
+				: undefined;
+		if (!held) options.heldMemory?.delete(session.id);
+		const usable = search?.eligible() ?? tools;
+		const knowledge = usable.some((tool) => tool.id === 'knowledge');
+		const newer =
+			held && storedMemory && usable.some((tool) => tool.id === 'memory' || tool.id === 'memory_search')
+				? newerMemory(storedMemory, held.at, session.id)
 				: '';
-		const knowledge = (search?.eligible() ?? tools).some((tool) => tool.id === 'knowledge');
-		if (knowledge) warmRag();
-		addRunContext(
-			session,
-			await buildRunContext(
-				config,
-				memoryContext,
-				options.instructions === undefined,
-				knowledge ? knowledgeCard() : '',
-				session.category === 'main' && !bot
-					? digest(session.id, config.workspace.id)
-					: (input.botNote ?? '')
-			)
+		const loaded = new Set(search?.active().map((tool) => tool.id));
+		const waiting = (search?.eligible() ?? []).filter((tool) => tool.policy?.kind !== 'mcp' && !loaded.has(tool.id));
+		const runContext = await buildRunContext(
+			config,
+			[knowledge ? knowledgeCard() : '', waitingPrompt(waiting), newer].filter(Boolean).join('\n\n'),
+			parts.note?.(toolIdEnabled) ?? ''
 		);
+		let servers = mcpServersPrompt();
+		// A server the user turned on, or a plugin brought, since the run started can be used in it.
+		const refreshMcp = async (): Promise<void> => {
+			if (!closeMcp) return;
+			const before = mcpServersPrompt();
+			await reloadMcp();
+			const after = mcpServersPrompt();
+			if (after !== before) servers = after;
+		};
 		const compactable = session.category === 'main' && input.task === 'chat';
 		let attemptCompaction = compactable && !options.compactionFailed?.has(session.id);
 		const modelHistory = (): Message[] => {
-			const history = projectHistory(session.messages).filter(
-				(message) => !isSkillMessage(message)
+			const history = projectMcpImages(
+				projectHistory(session.messages).map(systemMessageInput),
+				promptCapabilities,
+				documented
 			);
 			return promptCapabilities ? projectPromptAttachments(history, promptCapabilities) : history;
 		};
@@ -595,7 +527,8 @@ async function* loop(
 			if (!attemptCompaction) return undefined;
 			attemptCompaction = false;
 			try {
-				const checkpoint = await autoCompact(session, options.providerLimiter, signal, recordCall);
+				const checkpoint = await autoCompact(session, { providerId: provider.id, modelId }, options.providerLimiter, signal, recordCall);
+				if (checkpoint) options.heldMemory?.delete(session.id);
 				return (
 					checkpoint && {
 						...checkpoint,
@@ -615,47 +548,50 @@ async function* loop(
 			const eligibleTurnTools = !turnTools.some((tool) => tool.id === TOOL_SEARCH_ID)
 				? turnTools
 				: (search?.eligible() ?? tools);
-			const profile = bot
-				? await buildProfileContext([SOUL_FILE, USER_FILE])
-				: session.category === 'main' && !anonymous
-					? await buildProfileContext([IDENTITY_FILE, SOUL_FILE, USER_FILE])
-					: '';
+			const profile = parts.profile && !anonymous ? await buildProfileContext(parts.profile) : '';
 			const listedTools = turnTools.some((tool) => tool.id === TOOL_SEARCH_ID)
 				? eligibleTurnTools.filter((tool) => !baseToolIds.has(tool.id))
 				: [];
 			const turnKey = [
 				...[turnTools, listedTools].map((list) => list.map((tool) => tool.id).join()),
 				profile,
+				servers,
 			].join('|');
 			if (turnKey !== promptKey) {
 				builtPrompt = await buildSystemPrompt(
 					config,
 					turnTools,
-					bot
-						? buildBotPrompt(input.botPrompt!, turnTools, listedTools, profile)
+					parts.prompt
+						? parts.prompt(turnTools, listedTools, profile)
 						: options.instructions === undefined
 							? undefined
-							: [options.instructions, profile].filter(Boolean).join('\n\n'),
+							: addToolsPrompt(
+									[options.instructions, profile].filter(Boolean).join('\n\n'),
+									turnTools,
+									listedTools
+								),
 					contextMode,
 					listedTools,
 					false,
 					profile
 				);
+				builtPrompt += `\n\n${[runContext, servers].filter(Boolean).join('\n\n')}`;
+				if (held) builtPrompt = addMemoryPrompt(builtPrompt, held.text, held.at);
+				if (parts.ending) builtPrompt += `\n\n${parts.ending}`;
 				promptKey = turnKey;
 			}
 			if (finalization && finalization !== notedFinalization) {
-				addInternalMessage(session, finalization.instruction);
+				notes.push(finalization.instruction);
 				notedFinalization = finalization;
 			}
 			if (synthesisOnly && !notedSynthesis) {
-				addInternalMessage(
-					session,
+				notes.push(
 					'Provide a non-empty final answer using the available results. Do not call tools or claim unexecuted actions succeeded.'
 				);
 				notedSynthesis = true;
 			}
 			const history = withSkillContext(modelHistory(), session.runContext.loadedSkills);
-			const turn = yield* runModelTurn(
+			const turn = yield* unbound(session, runModelTurn(
 				input,
 				// Read again each turn: an account provider's key is a sign-in token that is refreshed during a long run.
 				getResolvedProvider(provider.id) ?? provider,
@@ -674,18 +610,21 @@ async function* loop(
 				signal,
 				modelOptions,
 				undefined,
-				'',
+				notes.join('\n'),
 				[],
 				options.streaming ?? true,
 				options.providerLimiter,
 				(acceptedSystemPrompt) => {
 					persistSystemPrompt(session, acceptedSystemPrompt ?? '');
+					if (held) held.usedAt = Date.now();
 					if (input.deferPersist) persist(session);
 				},
 				budget,
 				compactable ? compactHistory : undefined,
-				chatBudget
-			);
+				chatBudget,
+				options.alive
+			));
+			if (!turn) continue;
 
 			if (
 				turn.stopReason === 'max_tokens' &&
@@ -695,7 +634,7 @@ async function* loop(
 			) {
 				recordTurn(session, turn);
 				throw new Error(
-					'The model reached its output limit before writing an answer. Lower the effort or choose a model with a larger output limit.'
+					phrase('outputLimitReached')
 				);
 			}
 			if (synthesisOnly && (turn.toolCalls.length > 0 || !turn.content.trim())) {
@@ -710,13 +649,12 @@ async function* loop(
 				}
 				if (synthesisRetries > 0) {
 					synthesisRetries -= 1;
-					addInternalMessage(
-						session,
+					notes.push(
 						'A final answer is required now. Do not call tools; answer the user with the results above.'
 					);
 					continue;
 				}
-				throw new Error('Agent did not produce a non-empty final answer without tool calls.');
+				throw new Error(phrase('noFinalAnswer'));
 			}
 			if (turn.toolCalls.length === 0 && !turn.content.trim()) {
 				recordTurn(session, turn);
@@ -739,13 +677,16 @@ async function* loop(
 					outputTokens: turn.usage?.outputTokens ?? 0,
 					cachedTokens: turn.usage?.cachedTokens,
 					cacheWriteTokens: turn.usage?.cacheWriteTokens,
-				}, input.runId, turn.stopReason === 'max_tokens');
+				}, input.runId, turn.stopReason === 'max_tokens' || turn.stopReason === 'cut');
+				if (signal.aborted) return;
 				if (
 					!synthesisOnly &&
 					!isExhausted(session) &&
 					(yield* deliverFollowUps(session, input))
-				)
+				) {
+					await refreshMcp();
 					continue;
+				}
 				if (finalization?.stopReason) session.stopReason = finalization.stopReason;
 				const result = toResult(
 					session,
@@ -783,11 +724,6 @@ async function* loop(
 				addToolResults(session, turn.toolCalls);
 				if (budgetExceeded) {
 					budget.exhausted = true;
-					if (input.agentId === 'subagent') {
-						session.stopReason = stopReason;
-						yield { type: 'run_finished', result: toResult(session, 'success') };
-						return;
-					}
 					budget.allowSynthesis();
 				}
 				finalization = { instruction, stopReason };
@@ -805,9 +741,7 @@ async function* loop(
 				...(session.category === 'subagent' ? { child: true } : {}),
 				...(input.approvalWindowId === undefined ? {} : { windowId: input.approvalWindowId }),
 				...(options.coding ? { coding: options.coding } : {}),
-				...(bot && !input.botRemote ? { fullAccess: true } : {}),
-				...(bot ? { botAsk: input.botAsk ?? [] } : {}),
-				...(input.granted ? { granted: true } : {}),
+				...parts.security,
 			};
 			try {
 				for await (const event of runToolCalls(
@@ -825,6 +759,14 @@ async function* loop(
 			} catch (error) {
 				addToolResults(session, turn.toolCalls);
 				throw error;
+			}
+			if (pendingToolCalls.some(movedWorkspace)) {
+				if (session.runContext.skillsTracked)
+					session.messages.at(-1)!.skillIds = session.runContext.loadedSkills.filter((skill) => !skill.released).map((skill) => skill.id);
+				addToolResults(session, turn.toolCalls);
+				session.stopReason = 'moved';
+				yield { type: 'run_finished', result: toResult(session, 'success') };
+				return;
 			}
 			const failedMcpCall = pendingToolCalls.find((call) => call.result?.authorizationRequired);
 			let recovered = false;
@@ -893,13 +835,18 @@ async function* loop(
 						.map((tool) => ({ id: tool.id, name: tool.name })),
 				};
 			}
+			if (
+				!warned &&
+				(budget.callsLeft() <= Math.min(10, Math.floor((budget.limits.calls ?? 100) / 4)) ||
+					session.maxTurns - session.numTurns <= 5)
+			) {
+				warned = true;
+				notes.push(
+					`This run is close to its end: when this was added it had ${Math.max(budget.callsLeft(), 0)} tool calls and ${session.maxTurns - session.numTurns} turns left. Stop gathering and finish now: write what must be saved, then answer.`
+				);
+			}
 			if (!recovered) addToolResults(session, turn.toolCalls);
 			if (budget.exhausted) {
-				if (input.agentId === 'subagent') {
-					session.stopReason = 'budget_exhausted';
-					yield { type: 'run_finished', result: toResult(session, 'success') };
-					return;
-				}
 				budget.allowSynthesis();
 				finalization = {
 					instruction: 'Execution budget exhausted. Explain the available results and limitations.',
@@ -910,8 +857,9 @@ async function* loop(
 					instruction:
 						'Recording started in the background. Confirm its current status without waiting for completion or stopping it.',
 				};
-			} else if (!isExhausted(session)) {
-				yield* deliverFollowUps(session, input);
+			} else if (!signal.aborted && !isExhausted(session)) {
+				const delivered = yield* deliverFollowUps(session, input);
+				if (delivered || turn.toolCalls.some((call) => call.name === 'plugin_tool')) await refreshMcp();
 			}
 		}
 	} finally {

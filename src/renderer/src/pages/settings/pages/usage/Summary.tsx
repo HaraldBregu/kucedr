@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Download } from 'lucide-react';
+import { Download } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import type { AgentSpendSummary, AgentUsageTotal } from '@shared/agent_types';
 import { external } from '@shared/external';

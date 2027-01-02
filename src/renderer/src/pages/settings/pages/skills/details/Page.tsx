@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
-import { AlertTriangle, Download, Sparkles, Trash2 } from 'lucide-react';
+import { AlertTriangle, Download, Sparkles, Trash2 } from '@kucedr/icons';
 import { Button } from '@/components/ui/button';
 import { useConfirmation } from '@/components/ui/confirmation';
 import { Item, ItemActions, ItemContent, ItemTitle } from '@/components/ui/item';

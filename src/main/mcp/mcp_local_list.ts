@@ -2,8 +2,9 @@ import { existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import type { McpRegistry } from '../../shared/mcp_types';
 import { readLocalMcpServer } from './mcp_local_read';
-import { mcpLocalDiscoveryRoots } from './mcp_local_root';
+import { mcpLocalDiscoveryRoots, mcpLocalRoot } from './mcp_local_root';
 import { mcpServersFileEntries, type McpServerEntry } from './mcp_servers_file_entries';
+import { phrase } from '../phrase';
 
 export function listLocalMcpServers(
 	roots: string | readonly string[] = mcpLocalDiscoveryRoots()
@@ -42,7 +43,8 @@ export function listLocalMcpServers(
 			try {
 				const server = entry.read();
 				if (rootSourceIds.has(server.id)) {
-					throw new Error(`Another local MCP server already uses ID "${server.id}".`);
+					if (server.path === normalizedRoot && normalizedRoot === mcpLocalRoot()) continue;
+					throw new Error(phrase('mcpIdUsed', { id: server.id }));
 				}
 				rootSourceIds.add(server.id);
 				if (sourceIds.has(server.id)) continue;

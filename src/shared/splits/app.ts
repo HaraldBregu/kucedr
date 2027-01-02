@@ -10,7 +10,7 @@ export const APP_SPLITS: readonly BotSplit[] = [
 		label: 'Read settings',
 		editor: 'Reads the current app settings without changing them.',
 		description:
-			'Returns the current application settings, read-only: theme, language, font, chat text size, zoom, tray, keep awake, notifications, sound feedback, computer use, agent messaging and update channel.',
+			'Returns the current application settings, read-only: theme, language, font, chat text size, zoom, tray, keep awake, notifications, sound feedback, agent messaging and update channel.',
 	},
 	{
 		id: 'show_map',

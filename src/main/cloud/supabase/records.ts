@@ -11,6 +11,7 @@ import type {
 } from '../../../shared/cloud_types';
 import type { CloudRepository } from '../repository';
 import { publicCloudError } from '../cloud_error';
+import { phrase } from '../../phrase';
 
 const FILES_BUCKET = 'user-files';
 
@@ -211,7 +212,7 @@ export class SupabaseCloudRepository implements CloudRepository {
 				channel.subscribe((status) => {
 					if (status === 'SUBSCRIBED') resolve();
 					else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
-						reject(new Error('Cloud updates are temporarily unavailable.'));
+						reject(new Error(phrase('cloudUpdates')));
 					}
 				});
 			});

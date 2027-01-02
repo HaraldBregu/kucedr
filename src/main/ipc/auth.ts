@@ -2,6 +2,8 @@ import type { AuthCredentials, SignUpInput } from '../../shared/auth_types';
 import { AuthChannels } from '../../shared/ipc_channels_definitions';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { AuthService } from '../cloud/service';
+import { checkout } from '../cloud/supabase/checkout';
+import { accountCredits } from '../cloud/supabase/credits';
 import { accountUsage } from '../cloud/supabase/usage';
 import type { AppRegistry } from '../apps/app_registry';
 import type { EventBus } from '../event_bus';
@@ -11,6 +13,7 @@ import type { WindowContextManager } from '../window_context';
 import { registerCommandWithEvent, registerQueryWithEvent } from './core/gateway';
 import type { IpcModule } from './core/module';
 import { TrustedRenderer } from './core/trusted';
+import { phrase } from '../phrase';
 
 export interface AuthIpcDeps {
 	auth: AuthService;
@@ -62,6 +65,16 @@ export class AuthIpc implements IpcModule<AuthIpcDeps> {
 			trusted.assert(event);
 			return client && auth.getSignedInUserId() ? accountUsage(client) : null;
 		});
+		registerQueryWithEvent(AuthChannels.credits, (event) => {
+			trusted.assert(event);
+			return client && auth.getSignedInUserId() ? accountCredits(client) : null;
+		});
+		registerCommandWithEvent(AuthChannels.buyCredits, async (event, pack) => {
+			trusted.assert(event);
+			requireUnrestrictedNetwork();
+			if (!client || !auth.getSignedInUserId()) throw new Error(phrase('accountUnavailable'));
+			await openExternal(await checkout(client, pack));
+		});
 	}
 
 	private credentials(value: unknown): AuthCredentials {
@@ -77,7 +90,7 @@ export class AuthIpc implements IpcModule<AuthIpcDeps> {
 		};
 		if (record.displayName === undefined) return credentials;
 		if (typeof record.displayName !== 'string' || record.displayName.trim().length > 80) {
-			throw new Error('Display name is invalid.');
+			throw new Error(phrase('displayName'));
 		}
 		return { ...credentials, displayName: record.displayName.trim() || undefined };
 	}
@@ -95,21 +108,21 @@ export class AuthIpc implements IpcModule<AuthIpcDeps> {
 			value.length > 254 ||
 			!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
 		) {
-			throw new Error('Enter a valid email address.');
+			throw new Error(phrase('emailInvalid'));
 		}
 		return value.trim().toLowerCase();
 	}
 
 	private currentPassword(value: unknown): string {
 		if (typeof value !== 'string' || value.length === 0) {
-			throw new Error('Password is required.');
+			throw new Error(phrase('passwordRequired'));
 		}
 		return value;
 	}
 
 	private newPassword(value: unknown): string {
 		if (typeof value !== 'string' || value.length < 8 || value.length > 1024) {
-			throw new Error('Password must contain at least eight characters.');
+			throw new Error(phrase('passwordShort'));
 		}
 		return value;
 	}

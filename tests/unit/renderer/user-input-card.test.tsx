@@ -67,6 +67,31 @@ it('recovers when the scoped request is stale', async () => {
 	expect(screen.getByRole('button', { name: /Small/i })).toBeEnabled();
 });
 
+it('takes the focus right after its answer, and leaves the cursor in the prompt when it is drawn answered', async () => {
+	const answered: AgentToolPart = { ...tool, state: 'output-available', output: { status: 'resolved', answers: [{ questionId: 'scope', answer: 'Small' }] } };
+	const user = userEvent.setup();
+	respondUserInput.mockResolvedValue(true);
+	const page = (part: AgentToolPart, asked?: PendingUserInput) => (
+		<>
+			<textarea aria-label="Prompt" />
+			<UserInputCard tool={part} pending={asked} />
+		</>
+	);
+	const { rerender, unmount } = render(page(tool, pending));
+	await user.click(screen.getByRole('button', { name: /Small/i }));
+	rerender(page(answered));
+	expect(screen.getByText('Your choices').parentElement).toHaveFocus();
+	await user.click(screen.getByRole('textbox', { name: 'Prompt' }));
+	rerender(page({ ...answered }));
+	expect(screen.getByRole('textbox', { name: 'Prompt' })).toHaveFocus();
+	unmount();
+
+	const again = render(page(tool, pending));
+	await user.click(screen.getByRole('textbox', { name: 'Prompt' }));
+	again.rerender(page(answered));
+	expect(screen.getByRole('textbox', { name: 'Prompt' })).toHaveFocus();
+});
+
 it('steps through several questions and submits every answer', async () => {
 	const user = userEvent.setup();
 	respondUserInput.mockResolvedValue(true);

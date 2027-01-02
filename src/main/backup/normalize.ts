@@ -2,6 +2,7 @@ import cron from 'node-cron';
 import type { StorageSyncSettings } from '../../shared/storage_types';
 import { normalizeStoragePaths } from '../storage/storage_paths';
 import { storageProviderIdentifier } from '../storage/providers/identifier';
+import { phrase } from '../phrase';
 
 export function normalizeStorageSettings(value: unknown): StorageSyncSettings {
 	if (!value || typeof value !== 'object' || Array.isArray(value)) {
@@ -14,7 +15,7 @@ export function normalizeStorageSettings(value: unknown): StorageSyncSettings {
 			: '';
 	if (typeof input.syncEnabled !== 'boolean') throw new Error('Invalid sync setting.');
 	if (!cron.validate(syncCronExpression)) {
-		throw new Error('Storage sync schedule must be a valid cron expression.');
+		throw new Error(phrase('backupCron'));
 	}
 	const serviceId = typeof input.serviceId === 'string' ? input.serviceId.trim() : '';
 	const selected =
@@ -23,7 +24,7 @@ export function normalizeStorageSettings(value: unknown): StorageSyncSettings {
 		selected == null || selected === '' ? undefined : storageProviderIdentifier(selected);
 	const maxFileMb = input.maxFileMb ?? 0;
 	if (typeof maxFileMb !== 'number' || !Number.isFinite(maxFileMb) || maxFileMb < 0) {
-		throw new Error('Maximum file size must be a number of MB, 0 for no limit.');
+		throw new Error(phrase('backupMaxSize'));
 	}
 	const excludePatterns = Array.isArray(input.excludePatterns)
 		? input.excludePatterns
@@ -32,7 +33,7 @@ export function normalizeStorageSettings(value: unknown): StorageSyncSettings {
 				.filter(Boolean)
 		: [];
 	if (excludePatterns.length > 100 || excludePatterns.some((pattern) => pattern.length > 500)) {
-		throw new Error('Use at most 100 exclude patterns of up to 500 characters each.');
+		throw new Error(phrase('backupPatterns'));
 	}
 	for (const pattern of excludePatterns) {
 		try {

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { LoaderCircle, Search } from 'lucide-react';
+import { LoaderCircle, Search } from '@kucedr/icons';
 import type { AvailablePlugin, PluginInfo, PluginInstallProgress } from '@shared/plugin_types';
 import { formatFileSize } from '@/pages/home/attachments/size';
 import { Badge } from '@/components/ui/badge';

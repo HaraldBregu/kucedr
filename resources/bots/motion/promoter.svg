@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><style>
+.fx {pointer-events:none;stroke-linecap:round;stroke-linejoin:round}
+.fx * {transform-box:fill-box;transform-origin:center}
+.fx path,.fx circle,.fx ellipse {animation-duration:var(--time,2.4s);animation-delay:var(--delay,0s);animation-iteration-count:infinite;animation-timing-function:ease-in-out}
+.fx .lid {transform-origin:50% 0%;animation:lid var(--time) var(--delay) infinite}
+.fx .catch {animation-name:catch}
+@keyframes lid {0%,25%,31%,100%{scale:1 0}27.5%,28.5%{scale:1 1}}
+@keyframes catch {0%,24%,32%,100%{opacity:.85}26%,30%{opacity:0}65%{opacity:.45}}
+.shine {animation-name:shine}
+.rise {animation-name:rise}
+.trace {stroke-dasharray:1;animation-name:trace}
+.glow {animation-name:glow}
+.fall {animation-name:fall}
+@keyframes shine {0%,45%,100%{opacity:0;transform:scale(.1) rotate(-30deg)}73%{opacity:1;transform:scale(1) rotate(0deg)}}
+@keyframes rise {0%{opacity:0;transform:translate(0,0) scale(.6)}25%,65%{opacity:.95}100%{opacity:0;transform:translate(var(--dx,5px),var(--dy,-30px)) scale(1.15)}}
+@keyframes trace {0%{stroke-dashoffset:1;opacity:0}15%,65%{opacity:1}50%,65%{stroke-dashoffset:0}95%,100%{stroke-dashoffset:-1;opacity:0}}
+@keyframes glow {0%,100%{opacity:.18;transform:scale(.78)}38%{opacity:.88;transform:scale(1.06)}60%{opacity:.55;transform:scale(.93)}74%{opacity:.8;transform:scale(1)}}
+@keyframes fall {0%{opacity:0;transform:translateY(-12px) rotate(-30deg)}25%,60%{opacity:1}100%{opacity:0;transform:translate(9px,40px) rotate(160deg)}}
+@media(prefers-reduced-motion:reduce){.fx{display:none}.fx *{animation:none!important}}
+</style><g class="fx"><path class="fall" style="--delay:-0s" d="M179 22l6-3 2 7-5 3Z" fill="#f04f31"/><path class="fall" style="--delay:-0.61s" d="M194 22l6-3 2 7-5 3Z" fill="#fff7d3"/><path class="fall" style="--delay:-1.22s" d="M209 22l6-3 2 7-5 3Z" fill="#ffe14a"/><path class="fall" style="--delay:-1.83s" d="M224 22l6-3 2 7-5 3Z" fill="#ff7635"/><path class="fall" style="--delay:-2.44s" d="M239 22l6-3 2 7-5 3Z" fill="#fff"/>
+    <g fill="#fff78d">
+      <animateMotion path="M202 44Q249 60 242 17" dur="2.8s" begin="-0.66s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.12;.73;1" dur="2.8s" begin="-0.66s" repeatCount="indefinite"/>
+      <circle r="3.4"/><circle r="7" opacity=".22"/><circle r="1.9" fill="white"/>
+    </g>
+    <g fill="#fff78d">
+      <animateMotion path="M202 44Q249 60 242 17" dur="2.8s" begin="-0.55s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.12;.73;1" dur="2.8s" begin="-0.55s" repeatCount="indefinite"/>
+      <circle r="2.92"/>
+    </g>
+    <g fill="#fff78d">
+      <animateMotion path="M202 44Q249 60 242 17" dur="2.8s" begin="-0.44s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.12;.73;1" dur="2.8s" begin="-0.44s" repeatCount="indefinite"/>
+      <circle r="2.44"/>
+    </g>
+    <g fill="#fff78d">
+      <animateMotion path="M202 44Q249 60 242 17" dur="2.8s" begin="-0.33s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.12;.73;1" dur="2.8s" begin="-0.33s" repeatCount="indefinite"/>
+      <circle r="1.96"/>
+    </g>
+    <g fill="#fff78d">
+      <animateMotion path="M202 44Q249 60 242 17" dur="2.8s" begin="-0.22s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.12;.73;1" dur="2.8s" begin="-0.22s" repeatCount="indefinite"/>
+      <circle r="1.48"/>
+    </g>
+    <g fill="#fff78d">
+      <animateMotion path="M202 44Q249 60 242 17" dur="2.8s" begin="-0.11s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.12;.73;1" dur="2.8s" begin="-0.11s" repeatCount="indefinite"/>
+      <circle r="1"/>
+    </g>
+    <g transform="translate(105 82) rotate(-6)" style="--time:3.57s;--delay:-0s">
+      <circle class="catch" cx="1" cy="-1" r="1.15" fill="#fffce7"/>
+      <g class="lid" transform="scale(1.0833333333333333 1.1700000000000002)">
+        <path fill="#d88346" d="M-12 1Q-10-7 0-7T12 0Q1 10-12 1Z"/>
+        <path fill="#321812" d="M-13 0Q0 6 12 0Q0 10-13 0"/>
+      </g>
+    </g>
+    <g transform="translate(147 74) rotate(-9)" style="--time:3.57s;--delay:-0s">
+      <circle class="catch" cx="1" cy="-1" r="1.15" fill="#fffce7"/>
+      <g class="lid" transform="scale(1 1.08)">
+        <path fill="#d88346" d="M-12 1Q-10-7 0-7T12 0Q1 10-12 1Z"/>
+        <path fill="#321812" d="M-13 0Q0 6 12 0Q0 10-13 0"/>
+      </g>
+    </g></g></svg>

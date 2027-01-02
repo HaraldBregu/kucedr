@@ -1,390 +1,759 @@
-# Development, Testing, and Deployment
+# Development, testing and deployment
 
-This is the canonical workflow for developing, testing, pushing, and deploying Kucedr from
-the monorepo.
+This is the working guide for people who change, build and release Kucedr: what to install, how to
+run the app from source, what every npm script does, which checks a change must pass, how the
+installers are built, what the pipeline does and how a release is cut.
 
-Kucedr contains three independently versioned products. The website is a fourth, developed and
-released from its own repository, [kucedr-web](https://github.com/HaraldBregu/kucedr-web)
-(`npm run dev`, `npm run build` there); this repository has no website workspace or scripts.
-`pipeline.yml` is active;
-`npm-publish.yml.disabled` is still inactive, so npm deployments described below cannot run yet:
+This repository builds one product, the Electron desktop app, released on GitHub Releases. Two
+related projects have their own repositories on GitHub:
 
-| Product      | Manifest                    | Workspace name | Deployment destination |
-| ------------ | --------------------------- | -------------- | ---------------------- |
-| Electron app | `package.json`              | root package   | GitHub Releases        |
-| SDK          | `packages/sdk/package.json` | `@kucedr/sdk`  | npm                    |
-| CLI          | `packages/cli/package.json` | `@kucedr/cli`  | npm                    |
+| Project          | Repository                | Released as                                                       |
+| ---------------- | ------------------------- | ----------------------------------------------------------------- |
+| Website          | `HaraldBregu/kucedr-web`  | www.kucedr.com                                                    |
+| Plugin catalogue | `Kucedr/plugins-registry` | One GitHub Release per plugin version, listed in its `index.json` |
 
-The private root package manages the Electron application and both npm workspaces through
-one root `package-lock.json`. The previously documented `packages/examples/projects` directory is absent in this checkout.
+[Architecture](ARCHITECTURE.md) explains the processes and the source tree. The rules for a
+contribution are in `CONTRIBUTING.md` at the root of the repository.
 
-## Prerequisites
+## Requirements
 
-Install:
+- Git.
+- Node.js 22.19 or newer and npm 11.5.1 or newer (`engines` in `package.json`). `packageManager`
+  names npm 11.13.0: use that version when you change dependencies or regenerate the lockfile
+  (`npm install --global npm@11.13.0`). The pipeline runs on Node 24.
+- On macOS, `swiftc` and `lipo` from the Xcode command line tools. `scripts/owner.mjs` builds a
+  small helper with them before `npm run dev` and in every `dist:mac*` script.
+- On Linux, only to build the `.rpm`: the `rpm` tool (`sudo apt-get install rpm` on Debian and
+  Ubuntu).
+- Python 3, only for the catalogue page of the icon package.
 
-- Git
-- Node.js 22.19 or newer
-- npm 11.5.1 or newer
-
-Confirm the active versions from the repository root:
-
-```sh
-node --version
-npm --version
-git --version
-```
-
-The repository declares npm `11.13.0` in `packageManager`. Use that version when changing
-dependencies or regenerating the lockfile:
-
-```sh
-npm install --global npm@11.13.0
-```
+The lockfile pins Electron 44, electron-vite 6 with Vite 8, TypeScript 5.9, React 19, Tailwind
+CSS 4, Jest 30, Playwright 1.66 and electron-builder 26. Tailwind runs through
+`@tailwindcss/postcss` without a config file; the theme is in `src/renderer/src/index.css`.
 
 ## First-time setup
 
-Clone the repository and install all root and workspace dependencies:
-
 ```sh
-git clone https://github.com/HaraldBregu/kucedr.git
+git clone --origin kucedr https://github.com/HaraldBregu/kucedr.git
 cd kucedr
 npm ci
 ```
 
-`npm ci` uses the committed lockfile, links `@kucedr/sdk` and `@kucedr/cli` as local
-workspaces, and rebuilds Electron native dependencies through the root `postinstall`
-script.
+The commands on this page push to and pull from a remote named `kucedr`; without `--origin` Git
+names it `origin`.
 
-Use `npm install` instead of `npm ci` only when intentionally adding, removing, or updating
-dependencies. Commit both the affected `package.json` and the root `package-lock.json`.
-Do not create lockfiles inside `packages/sdk` or `packages/cli`.
+`npm ci` installs from the one root `package-lock.json`, which covers the app and the five
+workspaces. Two scripts run during the install:
 
-## MCP OAuth callback setup
+- The root `postinstall` downloads the Electron binary if it is missing and makes the `spawn-helper`
+  files of `node-pty` for macOS executable.
+- The `prepare` script of `packages/icons` builds the icon package into `packages/icons/dist`, which
+  is not in Git. The app does not compile without it.
 
-HTTP MCP authorization runs directly between Kucedr and the authorization server discovered
-from the MCP server. It does not use Supabase.
+Use `npm install` instead of `npm ci` only when you add, remove or update dependencies on purpose.
+Commit the changed `package.json` and the root `package-lock.json` together. Do not create lockfiles
+inside the workspaces.
 
-The callback port depends on where the OAuth client comes from:
+The tools write into these folders, all ignored by Git:
 
-- Preset client (a client ID from plugin settings, such as the Google and Microsoft plugins, or
-  typed in the connector's advanced settings): the callback is
-  `http://127.0.0.1:3001/oauth/callback`. Register this exact URL with its authorization server.
-- Self-registered client (dynamic client registration): the first sign-in asks the OS for a free
-  port and registers that callback through the MCP SDK. Later sign-ins reuse the port from the
-  server's stored `redirect_uris`, so the registration and silent token refresh survive. If that
-  port is taken, the sign-in fails like an occupied fixed port.
+| Folder                                                         | Written by                                                                              |
+| -------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `out/`                                                         | `npm run dev` and every build: the compiled app                                         |
+| `dist/`                                                        | The `dist:*` scripts (installers, update feed files) and the network check (its report) |
+| `dist-check/`                                                  | The separate build of the clean-install network check                                   |
+| `packages/icons/dist/`, `resources/plugins/bootstrap/**/dist/` | The workspace builds                                                                    |
+| `resources/bin/owner`                                          | `scripts/owner.mjs` on macOS                                                            |
+| `coverage/`, `playwright-report/`, `test-results/`             | The test runs                                                                           |
 
-Either way the listener opens only during a sign-in.
+Vite keeps the renderer's dependency cache outside the repository, in `kucedr-vite-cache` under the
+system's temporary folder.
 
-`CLIENT_REDIRECT_URL` optionally overrides the callback for all HTTP MCP connections.
-Use an HTTP loopback address with an explicit port. Prefer `127.0.0.1` or `[::1]` over
-`localhost` to avoid hostname resolution differences. The listener is bound before OAuth
-registration or browser launch; its actual URL is used unchanged for registration,
-authorization, and code exchange. An occupied fixed port fails rather than silently changing
-a registered URL. The listener closes on callback, cancellation, error, or timeout.
+## npm workspaces
 
-For native OAuth clients that permit variable loopback ports, set
-`CLIENT_REDIRECT_URL=http://127.0.0.1:0/oauth/callback`. Port `0` asks the OS to allocate an
-available port; it is never sent to the authorization server. Do not use this option for a
-pre-registered client requiring an exact fixed port. A dynamically registered client whose
-registered callback differs is registered again before starting a new interactive flow.
+The root package is private and manages five workspaces. They share the root lockfile.
 
-Google Workspace uses the same callback and PKCE/state flow. Each MCP server's static scopes
-and OAuth parameters are declared in its provider manifest under `mcp_servers`. An empty
-`scopes` array leaves scope selection to the server's OAuth discovery or tool challenges.
-The seven Google MCP services always
-read their OAuth client from the Google plugin settings (**Client ID** and **Client Secret**,
-set on any Google plugin detail page and stored in `~/.kucedr/plugins/settings.json`); their MCP
-settings pages do not accept or display credentials. For a Google Desktop app OAuth client, variable
-loopback ports are supported. A Google Web application OAuth client requires the exact
-registered callback. Never reuse an account sign-in callback for an MCP connection.
+| Workspace                                       | Package                               | What it is                                                |
+| ----------------------------------------------- | ------------------------------------- | --------------------------------------------------------- |
+| `resources/plugins/bootstrap/apps/notes`        | `@kucedr-plugins/bootstrap-notes`     | The Notes app                                             |
+| `resources/plugins/bootstrap/scripts/chart`     | `@kucedr-plugins/bootstrap-chart`     | The script that draws charts in chats                     |
+| `resources/plugins/bootstrap/scripts/backup-s3` | `@kucedr-plugins/bootstrap-backup-s3` | Folder backup to S3-compatible storage                    |
+| `resources/plugins/bootstrap/scripts/vector-db` | `@kucedr-plugins/bootstrap-vector-db` | Mirror of the Knowledge index in a remote vector database |
+| `packages/icons`                                | `@kucedr/icons`                       | The app's icon set                                        |
 
-For Microsoft 365, follow [Microsoft MCP setup](MICROSOFT.md) to register an Entra desktop
-client, grant server permissions, and set **Tenant ID** and **Client ID** in the Microsoft plugin settings.
-Microsoft Learn requires no credentials.
+The first four are the parts of the bundled Bootstrap plugin that need a build. Each keeps its
+build-time libraries (Tiptap, Recharts, the AWS S3 client, the Pinecone client) as its own
+`devDependencies`, has a `build` script that writes a bundled `dist/`, and a `test` script that runs
+`smoke.mjs` against that built entry. The `dist/` folders ship inside the app; the `smoke.mjs` files
+do not.
 
-The generic client supports pre-registered clients and dynamic client registration, with
-SDK authorization-server discovery, PKCE S256, per-attempt state validation, and token
-refresh. It does not currently publish a hosted OAuth client metadata document. Provider
-policies and supported registration methods still determine whether a particular MCP server
-can authorize Kucedr.
+How the root scripts treat the workspaces:
 
-References: [MCP authorization](https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization),
-[OAuth for native apps](https://www.rfc-editor.org/rfc/rfc8252), and
-[Google desktop OAuth](https://developers.google.com/identity/protocols/oauth2/native-app).
+- `npm run dev` and every electron-vite build first run `npm run build` in each of the four plugin
+  workspaces (the `plugin-scripts` step in `electron.vite.config.ts`). They do not rebuild the icon
+  package.
+- `npm run build:packages` runs `build` in all five.
+- `npm run test:packages` runs `test` in the four plugin workspaces; the icon package has none.
+  Build first.
+- `npm run typecheck:packages` looks for a `typecheck` script in each workspace. None defines one,
+  so it does nothing today.
 
-## Run the Electron app for development
+### Icon package
 
-Start the normal development environment:
+`packages/icons` holds every icon of the app as a React component: the Lucide outline icons (2,212)
+and 28 icons drawn for Kucedr across the "Bots" and "Whiteboards" categories. The
+renderer imports them from `@kucedr/icons`.
+
+| File               | Purpose                                                                          |
+| ------------------ | -------------------------------------------------------------------------------- |
+| `lucide.json`      | The Lucide icons with their categories, tags and aliases                         |
+| `custom-icons.js`  | Kucedr's own icons and the "Bots" and "Whiteboards" categories                   |
+| `build.js`         | Merges both sets, checks every icon and writes `dist/`                           |
+| `import-lucide.js` | Regenerates `lucide.json` and `LICENSE` from Lucide; the steps are in its header |
+| `index.html`       | A searchable catalogue of the built icons                                        |
+| `LICENSE`          | ISC, as for Lucide                                                               |
+
+`node build.js` accepts only the tags `path`, `circle`, `rect`, `line`, `polyline`, `polygon` and
+`ellipse`, a fixed list of attributes, and names that are unique. It writes `dist/index.js`,
+`dist/index.d.ts` and `dist/icons.json`. Every icon is exported as `Name` and `NameIcon`, with
+Lucide's aliases in both forms, next to `createIcon(name, nodes)`.
+
+A component takes `size` (default 24), `color` (default `currentColor`), `strokeWidth` (default 1),
+`absoluteStrokeWidth` and `className`. It carries the classes `kucedr-icon` and
+`kucedr-icon-<name>`, and is hidden from assistive technology unless it gets an `aria-label` or a
+`title`.
+
+Inside the package, `npm run build` builds (so does `prepare`, on install), `npm run dev` builds and
+serves the catalogue on port 4321, and `npm run import` runs `import-lucide.js`. After a change to
+an icon, build the package again before you start the app.
+
+## Run the app for development
 
 ```sh
 npm run dev
 ```
 
-This starts electron-vite with hot reload, sourcemaps, and the main-process inspector.
+This first runs `predev`, which builds the macOS owner helper. Then electron-vite compiles the main
+process and the preload script into `out/`, serves the renderer from a development server with
+React Refresh, and starts Electron with source maps and the main-process inspector on port 5858.
 Stop it with `Ctrl+C`.
 
-Available application modes:
+Visual Studio Code has one launch configuration, **Launch Main Debugger** in `.vscode/launch.json`.
+It runs `npm run dev` and attaches to the processes it starts.
 
-| Command                     | Mode        | Use case                                            |
-| --------------------------- | ----------- | --------------------------------------------------- |
-| `npm run dev`               | development | Normal local development                            |
-| `npm run dev:staging`       | staging     | Verify staging configuration                        |
-| `npm run dev:prod`          | production  | Exercise production configuration without packaging |
-| `npm run dev-linux`         | development | Linux host that requires the sandbox override       |
-| `npm run dev-linux:staging` | staging     | Staging with the Linux sandbox override             |
-| `npm run dev-linux:prod`    | production  | Production with the Linux sandbox override          |
+### Run modes
 
-The `dev:*` commands always run a live development server; they do not create installers.
-The `dev-linux*` commands disable Electron's sandbox and are only for local hosts where the
-normal command cannot start. Do not use that override for production distribution.
+| Script                      | Vite mode     | Electron sandbox | Inspector and source maps | Builds the owner helper |
+| --------------------------- | ------------- | ---------------- | ------------------------- | ----------------------- |
+| `npm run dev`               | `development` | on               | yes                       | yes                     |
+| `npm run dev:staging`       | `staging`     | on               | yes                       | no                      |
+| `npm run dev:prod`          | `production`  | on               | yes                       | no                      |
+| `npm run dev-linux`         | `development` | off              | no                        | no                      |
+| `npm run dev-linux:staging` | `staging`     | off              | no                        | no                      |
+| `npm run dev-linux:prod`    | `production`  | off              | no                        | no                      |
 
-Kucedr reads an optional root `.env` file when the Electron main process starts. Keep
-local credentials in `.env`; the file is ignored by Git. Provider credentials can also be
-configured from the application settings.
+The names promise more than the code does. What really differs:
 
-See [Account and Cloud Architecture](CLOUD.md) for the provider-neutral boundaries and
-[Supabase Adapter](SUPABASE.md) for the current infrastructure-specific development setup.
+- All six start the same development server and the same unpackaged app. None creates an installer,
+  and none uses the data of an installed Kucedr.
+- The scripts set `NODE_ENV` to `development`, `staging` or `production`, but electron-vite sets
+  `NODE_ENV` itself when it starts: `development` for every `dev` script and `production` for every
+  build. The app therefore runs with `NODE_ENV=development` in all six.
+- The Vite mode decides only which `.env.<mode>` files Vite would load. The repository has none, and
+  no source file reads the mode or branches on "staging". The account settings are always read the
+  same way (see [Environment variables](#environment-variables)).
+- The `dev-linux*` scripts set `ELECTRON_DISABLE_SANDBOX=1`. They exist for Linux hosts where the
+  normal script cannot start. Never use that override for a build that is distributed.
+- Only `npm run dev` runs `predev`. On a fresh macOS clone the owner helper exists only after
+  `npm run dev`, `node scripts/owner.mjs` or a macOS packaging script.
 
-### Develop the SDK
+What changes the app's behaviour is whether it is packaged, not the mode:
 
-Build or test only the SDK from the repository root:
+| In a run from source                                                                                                        | In a packaged app                                                 |
+| --------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| The native menu has **Developer**, with **Language**, **Show Console** (`CmdOrCtrl+Shift+I`) and **Reload** (`CmdOrCtrl+R`) | The menu is hidden                                                |
+| DevTools can open in the app's own windows                                                                                  | DevTools are off in the app's own windows                         |
+| Windows load from the development server when `ELECTRON_RENDERER_URL` is set                                                | Windows load the built pages in `out/renderer`                    |
+| A root `.env` file is read at start, for names not already set                                                              | `.env` is never read                                              |
+| The log level is DEBUG and the log also goes to the console                                                                 | The level is INFO and the log goes to the file only               |
+| No update checks                                                                                                            | Update checks run                                                 |
+| A provider named **Fake VPN (development only)** is offered for browser tabs; it opens no connection                        | It is offered only with `KUCEDR_FAKE_VPN=1`                       |
+| The pages of the development server allow inline scripts, which React Refresh needs                                         | The pages keep the strict script policy                           |
+| The app accepts a remote debugging port                                                                                     | The app exits at once when started with one                       |
+| Screen sharing picks the screen or window with the app's own dialog                                                         | On macOS 15 or newer, screen sharing uses the macOS system picker |
 
-```sh
-npm run sdk:build
-npm run sdk:test
-```
-
-The smoke test validates the embedded bridge and the loopback HTTP client. It binds a
-temporary `127.0.0.1` port, so run it from a terminal with permission to open a local
-listener.
-
-Inspect the exact files that would be published:
-
-```sh
-npm pack --dry-run --workspace @kucedr/sdk
-```
-
-### Develop the CLI
-
-Build and test only the CLI:
-
-```sh
-npm run cli:build
-npm run cli:test
-node packages/cli/dist/bin.js --help
-```
-
-Optionally link the development CLI globally:
-
-```sh
-npm link ./packages/cli
-kucedr --version
-kucedr --help
-```
-
-Remove the global link when finished:
-
-```sh
-npm unlink --global @kucedr/cli
-```
-
-Inspect the publishable CLI tarball:
-
-```sh
-npm pack --dry-run --workspace @kucedr/cli
-```
-
-## Test the repository
-
-### Fast checks while coding
-
-Run the checks closest to the code being changed:
-
-```sh
-npm run typecheck:app       # Electron main, preload, and renderer TypeScript
-npm run typecheck:packages  # SDK and CLI TypeScript
-npm run test:main           # Main-process and integration Jest projects
-npm run test:renderer       # Renderer Jest project
-npm run sdk:test            # SDK build and smoke test
-npm run cli:test            # CLI test suite
-```
-
-Run one Jest test file by passing its path:
-
-```sh
-npm run test:main -- tests/unit/main/agent/session/session-model-messages.test.ts
-npm run test:renderer -- tests/unit/renderer/knowledge-settings.test.tsx
-```
-
-### Full local quality gate
-
-The intended comprehensive local gate is:
-
-```sh
-npm run quality:check
-```
-
-It runs, in order, and stops at the first step that fails:
-
-1. `quality:audit`: `npm audit` of the production dependencies (`scripts/audit.mjs`). It fails with
-   1 when an advisory rated high or critical is not listed as known in `scripts/advisories.json`,
-   and with 2 when the audit could not run at all (no network, a registry error), so an audit that
-   did not happen is never a pass. Known advisories that are no longer reported are named, so the
-   list can shrink.
-2. App typechecks, and the typecheck of any bundled package that has one.
-3. `quality:lint`: ESLint as a gate (`scripts/warnings.mjs`). Any error fails. Warnings are counted
-   per rule against `scripts/warnings.json`, grouped by what they can break, and a rule with more
-   warnings than recorded fails; a rule that is not recorded may have none.
-4. Main-process Jest tests.
-5. Renderer Jest tests.
-6. `test:packages`: the `test` script of each of the four bundled packages, a smoke test of the
-   built entry (`smoke.mjs`). A package without a `test` script fails the step. Build the packages
-   first (`npm run build:packages`); the log names each package that ran.
-
-Two commands only report and never fail on what they find: `npm run quality:audit:report` (every
-dependency, development ones included) and `npm run lint` (every warning with its place).
-
-When a dependency advisory is accepted for now, add it to `scripts/advisories.json` with its id.
-When warnings are fixed, lower the number in `scripts/warnings.json`; do not raise one to let a
-new warning in.
-
-Also verify formatting without rewriting files:
-
-```sh
-npm run format:check
-```
-
-The `CI` workflow runs this gate. Run it locally before submitting changes.
-
-### Production build
-
-Build the Electron application:
-
-```sh
-npm run build
-```
-
-Build both publishable packages:
-
-```sh
-npm run build:packages
-```
-
-Build the Electron app and available workspaces:
-
-```sh
-npm run build:all
-```
-
-Successful Electron output is written to `out/`. SDK and CLI output is written below each
-package's `dist/` directory.
-
-Run the compiled Electron app without creating an installer:
+The built app can also be started without an installer. It is still an unpackaged app in the sense
+of the table above:
 
 ```sh
 npm run build
 npx --no-install electron .
 ```
 
-### Build installers locally
+### Where a development run keeps its data
 
-Build installers on the native target operating system:
+An app started from source keeps everything apart from an installed Kucedr, so a developer's runs
+never touch real chats, keys or settings, and the two can be open at the same time.
 
-| Operating system | Command                       | Output                                           |
-| ---------------- | ----------------------------- | ------------------------------------------------ |
-| Windows          | `npm run dist:win`            | x64 NSIS and portable `.exe`                     |
-| Windows          | `npm run dist:win:portable`   | x64 portable `.exe` only                         |
-| macOS            | `npm run dist:mac`            | x64/arm64 `.dmg`, `.pkg`, and portable `.zip`    |
-| macOS            | `npm run dist:mac:dmg`        | x64/arm64 `.dmg` only                            |
-| macOS            | `npm run dist:mac:portable`   | x64/arm64 portable `.zip` only                   |
-| Linux            | `npm run dist:linux`          | x64 `.deb`, `.rpm`, `.AppImage`, and `.tar.gz`   |
-| Linux            | `npm run dist:linux:appimage` | x64 `.AppImage`                                  |
-| Linux            | `npm run dist:linux:portable` | x64 `.AppImage` and `.tar.gz`                    |
+| What                                                        | Run from source                                                               | Installed app                 |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------------- | ----------------------------- |
+| Data folder (chats, settings, plugins, logs)                | `~/.kucedr_debug`                                                             | `~/.kucedr`                   |
+| Electron profile (cookies, browser partitions, crash dumps) | Electron's folder for the app with `_debug` added, for example `Kucedr_debug` | Electron's folder for the app |
 
-Artifacts are written to the root `dist/` directory. Local packaging never uploads because
-`electron-builder.json` sets `publish` to `null`.
+The rule is in `src/main/shared/user_data_location.ts`: `KUCEDR_E2E_DATA_ROOT` wins when it is set;
+otherwise the debug folder is used whenever Electron was started with a script path, which is the
+case for every script in the table of run modes and for `npx electron .`. When `--user-data-dir` is
+passed, Electron's profile is that folder as it is. The tests and the check scripts set both to a
+temporary folder.
 
-Code signing is currently off: `electron-builder.json` sets macOS `notarize` to `false` and
-Windows `forceCodeSigning` to `false`, so beta installers are unsigned. Signing a build requires
-re-enabling those options and supplying `CSC_LINK` and `CSC_KEY_PASSWORD` (plus Apple
-notarization credentials for macOS). There are no development/staging distribution scripts in the
-current root manifest.
+- The first start is a new, empty profile. To start over, delete `~/.kucedr_debug` and the
+  `Kucedr_debug` folder.
+- The data folder is created for the current user only (mode 0700) on macOS and Linux.
+- The native menu **Settings** has **Open app data folder** (the Electron profile) and **Open data
+  folder** (the data folder). **Settings › General** shows the same two as **Application Data** and
+  **Data Folder**, each with **Open Folder**.
+- The debug app tells its assistant where its data folder is, and keeps the installed app's data
+  folder and browser partitions closed to it.
+- `kucedr://` links, such as the one that ends a Google sign-in, open the app that registered last.
+  The debug app registers itself at start and removes the registration when it quits. On macOS the
+  links then return to the installed app; on Windows, start the installed app again. On Linux they
+  always open an installed deb or rpm app.
 
-Building `.rpm` locally requires the `rpm` tool on the build machine (`sudo apt-get install rpm`
-on Debian and Ubuntu).
+[Architecture](ARCHITECTURE.md) lists what the data folder holds.
 
-The Windows portable target runs as the current user. It extracts to a temporary
-directory for the lifetime of the process, so enterprise policies that prohibit execution from
-temporary or user-writable locations still require an IT exception. The macOS `.zip` is the
-portable form of the `.app` bundle. The Linux archive is the
-fallback when AppImage mounting or FUSE is unavailable. All portable formats keep application data
-in the user profile and require manual replacement for upgrades.
+## Environment variables
+
+Keep local values in a root `.env` file. Git ignores it. A run from source reads it at start, a
+build takes only its `SUPABASE_*` values and writes them into the bundle, and a packaged app never
+reads it. `.env.example` names one variable, `CLIENT_REDIRECT_URL`. Provider keys are not
+environment variables: they are set in the app's settings.
+
+| Variable                                                                                                           | Read                                        | Effect                                                                                                                                                                                                                                                  |
+| ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`                                                                         | At build time, inlined into the main bundle | Switch the Kucedr account on. Taken from the build environment, else from the root `.env` (also `.env.local`, `.env.production`, `.env.production.local`), whatever the Vite mode. When one is missing or not accepted, the app has no account features |
+| `KUCEDR_NETWORK_CHECK=1`                                                                                           | At build time, inlined                      | Only for the build of the clean-install network check: lets that packaged app accept a debugging port. Never set it for a build that ships                                                                                                              |
+| `KUCEDR_E2E_DATA_ROOT`                                                                                             | At run time, also by a packaged app         | Moves the data folder. The tests and the check scripts set it to a temporary folder                                                                                                                                                                     |
+| `CLIENT_REDIRECT_URL`                                                                                              | At run time                                 | Replaces the callback address of MCP sign-ins (see below)                                                                                                                                                                                               |
+| `KUCEDR_FAKE_VPN=1`                                                                                                | At run time                                 | Offers the fake VPN provider in a packaged app                                                                                                                                                                                                          |
+| `ELECTRON_RENDERER_URL`                                                                                            | At run time                                 | Set by electron-vite in a dev run; the unpackaged app loads its windows from it                                                                                                                                                                         |
+| `ELECTRON_DISABLE_SANDBOX=1`                                                                                       | By Electron                                 | Set by the `dev-linux*` scripts                                                                                                                                                                                                                         |
+| `NODE_ENV`                                                                                                         | At run time                                 | Set by electron-vite. The app reads it in one place: an IPC error carries its stack only with `development`                                                                                                                                             |
+| `APPIMAGE`                                                                                                         | At run time                                 | Set by the AppImage itself. When present, coding-agent turns do not run in the agents daemon ([Terminal](TERMINAL.md))                                                                                                                                  |
+| `CI`                                                                                                               | By Playwright                               | One retry and no `test.only`                                                                                                                                                                                                                            |
+| `CSC_IDENTITY_AUTO_DISCOVERY=false`                                                                                | By electron-builder                         | Set in the pipeline, so no signing identity is looked for                                                                                                                                                                                               |
+| `KUCEDR_LIVE_MEMORY_KEY`, `KUCEDR_LIVE_MEMORY_PROVIDER`, `KUCEDR_LIVE_MEMORY_MODEL`, `KUCEDR_LIVE_MEMORY_BASE_URL` | By `scripts/memory-live.mjs`                | The model for the live memory check; the last one is optional                                                                                                                                                                                           |
+
+The app accepts as `SUPABASE_PUBLISHABLE_KEY` only a key that starts with `sb_publishable_` or an
+`anon` token, and as `SUPABASE_URL` only an HTTPS address without a path (HTTP on loopback).
+[Cloud](CLOUD.md) describes the account and [Supabase](SUPABASE.md) the back end and its setup.
+
+Other names that start with `KUCEDR_` in the source, such as `KUCEDR_TERMINAL_TOKEN`, are set by the
+app for the shells and programs it starts. A developer does not set them.
+
+The build also takes values from `package.json`: the version, the home page and the entry file for
+the main process, and the name, version, author, home page, licence and `links` for the renderer.
+
+### MCP OAuth callback setup
+
+Sign-in to an HTTP MCP server runs between Kucedr and the authorization server that the MCP server
+names. It does not use the account back end. Kucedr listens on a loopback address for the answer,
+only while a sign-in is open and for at most five minutes.
+
+The port depends on where the OAuth client comes from:
+
+- A client that is given (a client ID from a plugin's settings, as for the Google and Microsoft
+  plugins, or one typed in the server's advanced settings): the callback is
+  `http://127.0.0.1:3001/oauth/callback`. Register exactly this address with the authorization
+  server.
+- A client that Kucedr registers itself (dynamic client registration): the first sign-in asks the
+  operating system for a free port and registers that callback. Later sign-ins reuse the registered
+  port.
+
+`CLIENT_REDIRECT_URL` replaces the callback for all HTTP MCP sign-ins. It must be an HTTP loopback
+address (`127.0.0.1`, `[::1]` or `localhost`) with an explicit port and without a query. Prefer
+`127.0.0.1` or `[::1]` over `localhost`. A fixed port that is taken makes the sign-in fail; the
+address is never changed silently. With port `0`, as in
+`CLIENT_REDIRECT_URL=http://127.0.0.1:0/oauth/callback`, the operating system picks a free port; use
+that only with a client that allows variable loopback ports.
+
+[MCP servers](MCP.md) covers sign-in in depth, and [Microsoft MCP setup](MICROSOFT.md) the Entra
+client for Microsoft 365.
+
+## Every npm script
+
+The tables list every script of the root `package.json`. Later sections give the detail.
+
+### Run and build
+
+| Script                                             | What it does                                                                                                                                           |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `postinstall`                                      | Runs after an install: fetches the Electron binary if missing, makes the macOS `spawn-helper` of `node-pty` executable                                 |
+| `predev`                                           | npm runs it before `dev` only: builds the macOS owner helper; does nothing on other systems                                                            |
+| `dev`, `dev:staging`, `dev:prod`                   | Development server and debug app; see [Run modes](#run-modes)                                                                                          |
+| `dev-linux`, `dev-linux:staging`, `dev-linux:prod` | The same with Electron's sandbox off, without inspector and source maps                                                                                |
+| `build`                                            | `typecheck`, then `electron-vite build` into `out/`                                                                                                    |
+| `build:dev`, `build:staging`                       | The same with the Vite mode `development` or `staging`; electron-vite still builds for production, so the result is like that of `build`               |
+| `build:packages`                                   | `build` in every workspace: the four plugin parts and the icon package                                                                                 |
+| `build:all`                                        | `build`, then `build:packages`                                                                                                                         |
+| `build:icons`                                      | Not the icon package: renders the app and tray icons from `resources/icons/icon.svg` and `tray.svg`                                                    |
+| `build:icons:win`                                  | Renders `resources/icons/win/icon.ico` from `icon-win.svg`                                                                                             |
+| `clean`                                            | Deletes `dist`, `out` and the Electron and electron-builder caches under `node_modules/.cache`                                                         |
+| `shadcn`                                           | Runs the old `shadcn-ui` tool, which only prints that it is replaced by `shadcn`. The newer `shadcn` tool is installed too and reads `components.json` |
+
+### Checks and tests
+
+| Script                   | What it does                                                                     |
+| ------------------------ | -------------------------------------------------------------------------------- |
+| `typecheck:node`         | TypeScript check of the main process, the preload script and `src/shared`        |
+| `typecheck:web`          | TypeScript check of the renderer and `src/shared`                                |
+| `typecheck:app`          | Both of the above                                                                |
+| `typecheck:packages`     | Nothing today: no workspace has a `typecheck` script                             |
+| `typecheck`              | `typecheck:app`, then `typecheck:packages`                                       |
+| `lint`                   | `eslint .`: prints every error and warning; no limit on warnings                 |
+| `quality:lint`           | The lint gate: fails on an error or on more warnings than recorded               |
+| `lint:skills`            | Not ESLint: one Jest file that checks every skill folder of the bundled plugins  |
+| `quality:audit`          | The dependency audit gate, for what the app ships                                |
+| `quality:audit:report`   | The audit of every dependency; never fails on what it finds                      |
+| `quality:check`          | The local gate: audit, typecheck, lint gate, both Jest projects, workspace tests |
+| `format`, `format:check` | Prettier over the repository: rewrite, or only report                            |
+| `test`                   | Jest, both projects                                                              |
+| `test:main`              | Jest, project `main`                                                             |
+| `test:main:agent`        | Jest, project `main`, only `tests/unit/main/agent`                               |
+| `test:renderer`          | Jest, project `renderer`                                                         |
+| `test:coverage`          | Jest with coverage                                                               |
+| `test:packages`          | The smoke tests of the four built plugin parts                                   |
+| `test:e2e`               | Playwright against the built app                                                 |
+| `test:terminal`          | Not Jest: starts a real shell through `node-pty` under Electron's Node           |
+| `perf`                   | Performance check of a built app                                                 |
+| `perf:startup`           | Start-up check of a built app                                                    |
+| `mask`                   | Masking check of a built app                                                     |
+| `notices`                | Regenerates `THIRD_PARTY_NOTICES.md`                                             |
+
+### Packaging and back end
+
+| Script                                                                                  | What it does                                                                                                                                                                 |
+| --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dist:win`, `dist:win:portable`                                                         | Windows installers; see [Build installers](#build-installers)                                                                                                                |
+| `dist:mac`, `dist:mac:dmg`, `dist:mac:portable`                                         | macOS installers                                                                                                                                                             |
+| `dist:linux`, `dist:linux:appimage`, `dist:linux:portable`                              | Linux packages                                                                                                                                                               |
+| `supabase:start`, `supabase:stop`, `supabase:status`, `supabase:reset`, `supabase:test` | The Supabase command line tool for a local back end. The repository has no `supabase/config.toml`, so they need a project configured separately; see [Supabase](SUPABASE.md) |
+
+## Checks
+
+### The local gate
+
+```sh
+npm run build:packages
+npm run quality:check
+```
+
+`quality:check` runs these in order and stops at the first that fails:
+
+1. `quality:audit`
+2. `typecheck`
+3. `quality:lint`
+4. `test:main`
+5. `test:renderer`
+6. `test:packages`, which needs the built workspaces, hence the first command
+
+It does not run `test:e2e`, `format:check`, `test:terminal`, `perf`, `perf:startup`, `mask` or
+`notices`. The `verify` job of the pipeline runs the same gate. Run it before you submit a change.
+
+### Typecheck
+
+There are two TypeScript projects. `tsconfig.node.json` covers `src/main`, `src/preload`,
+`src/shared` and the build configuration; `tsconfig.web.json` covers `src/renderer/src`,
+`src/shared` and the preload type declarations. The root `tsconfig.json` only holds shared options
+and refers to the two. `build`, `build:dev` and `build:staging` run `typecheck` first; `dist:win`,
+`dist:mac` and `dist:linux` run `typecheck:app`.
+
+The renderer imports through the aliases `@` (`src/renderer/src`), `@pages`, `@components`,
+`@shared` (`src/shared`) and `@resources` (`resources`). They are declared in
+`electron.vite.config.ts`, `tsconfig.json`, `tsconfig.web.json` and `jest.config.cjs`; a new alias
+goes into all four. The aliases `@utils`, `@store` and `@icons` are declared too, but their folders
+do not exist.
+
+### Lint and the warnings gate
+
+`eslint.config.mjs` builds on the Electron toolkit's TypeScript rules with the React, React Hooks
+and React Refresh plugins. An unused variable is an error unless its name starts with `_`. It
+ignores `node_modules`, `dist`, `out`, every `*.cjs` file, `resources/plugins/**` and the scripts of
+the icon package.
+
+Two import boundaries are errors:
+
+- A file under `src/main/agent` may not import from a `bots` folder: the bots have a harness of
+  their own.
+- A file under `src/main/bots` may not import `agent/agent`: the bots do not run on the main agent.
+
+`npm run quality:lint` (`scripts/warnings.mjs`) runs ESLint and counts the warnings per rule. Any
+error fails. A rule with more warnings than `scripts/warnings.json` records fails, and a rule that
+is not recorded may have none. When a count falls, the script asks to lower the number in
+`scripts/warnings.json`; never raise one to let a new warning in. It exits with 1 on a failure and
+with 2 when ESLint gave no readable result.
+
+### Formatting
+
+`npm run format` rewrites and `npm run format:check` reports, with one Prettier style: tabs, width
+100, single quotes, semicolons, trailing commas `es5`, LF line ends. No gate and no pipeline step
+runs them, so format only the files you touch.
+
+### Dependency audit gate
+
+`npm run quality:audit` (`scripts/audit.mjs`) asks the npm registry for advisories on what the app
+ships: the `dependencies`, plus the `devDependencies` that the renderer imports, because Vite
+compiles those into the app (`scripts/bundled.mjs` finds them).
+
+- It exits with 1 when an advisory rated high or critical is not listed in
+  `scripts/advisories.json`.
+- It exits with 2 when the audit could not run or its answer could not be read, so a network
+  failure is never a pass.
+- It names the listed advisories that are no longer reported, so the list can shrink.
+
+When an advisory is accepted for now, add it to `scripts/advisories.json` with its id.
+`npm run quality:audit:report` audits every dependency and never fails on what it finds.
+
+### Unit tests
+
+Jest has two projects, configured in `jest.config.cjs`:
+
+| Project    | Environment | Tests                                                                          | Run                     |
+| ---------- | ----------- | ------------------------------------------------------------------------------ | ----------------------- |
+| `main`     | Node        | `tests/unit/main`, mostly one folder per area of the main process, `*.test.ts` | `npm run test:main`     |
+| `renderer` | jsdom       | `tests/unit/renderer`, one flat folder, `*.test.ts` and `*.test.tsx`           | `npm run test:renderer` |
+
+Run one file by passing its path:
+
+```sh
+npm run test:main -- tests/unit/main/<area>/<file>.test.ts
+npm run test:renderer -- tests/unit/renderer/<file>.test.tsx
+```
+
+The other folders under `tests`:
+
+| Folder             | Purpose                                                                                                                                                 |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tests/mocks`      | Stand-ins for `electron`, `electron-store`, `node-pty`, `chokidar`, `archiver` and others that the `main` project cannot load for real                  |
+| `tests/setup`      | Start files: a temporary data folder and the build-time constants for `main`; `jest-dom`, an i18next without texts and browser polyfills for `renderer` |
+| `tests/transforms` | Rewrites Vite-only syntax (`import.meta.env`, `import.meta.glob`) and compiles packages that ship ES modules only                                       |
+| `tests/fixtures`   | Shared test data and helper servers                                                                                                                     |
+| `tests/e2e`        | The Playwright specs and their launch helpers                                                                                                           |
+
+In the `renderer` project no label file is loaded: a label is its default text, or its key.
+
+`npm run test:coverage` writes reports to `coverage/`. The global thresholds are 50 % for branches,
+functions, lines and statements.
 
 ### End-to-end tests
 
-The Playwright suite launches the compiled Electron application, so build first:
+Playwright drives the built Electron app itself, so build first:
 
 ```sh
 npm run build
 npm run test:e2e
 ```
 
-The tests run serially because they share an Electron window. HTML reports are written to
-`playwright-report/`; screenshots and other artifacts are written to `test-results/`.
+Each test starts the app from `out/` on a new temporary data folder; tests that chat use a local
+stand-in for the model server. The tests run one at a time, with a limit of 30 seconds per test and
+10 seconds per assertion, and one retry in the pipeline only. The HTML report goes to
+`playwright-report/`, screenshots and traces to `test-results/`.
 
-### Coverage
+### Checks on a built app
 
-Run Jest with coverage:
+These scripts are run by hand; no gate and no pipeline step runs them. The first three need
+`npm run build` first, and use a throwaway data folder and a local stand-in model. Quit
+`npm run dev` before, because the build rewrites `out/`.
+
+| Command                 | What it measures or proves                                                                                                                                                                                                      | Fails?                                     |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| `npm run perf`          | Bundle sizes; the median time to the first window and the first render over 3 launches; the time to open a seeded chat of 100 turns; frame rate, long frames, long tasks and memory while a reply of 600 chunks streams into it | Never: it prints a table and one JSON line |
+| `npm run perf:startup`  | The time from launch to a chat that can be typed in, the JavaScript compiled by then, and the first and second open of a note and of a sheet; median, minimum and maximum over 5 counted launches                               | Never                                      |
+| `npm run mask`          | That secrets typed into a chat reach the model only as placeholders and come back restored in the reply                                                                                                                         | Exits with 1 when a check fails            |
+| `npm run test:terminal` | That `node-pty` works under Electron's Node: a shell must print a marker within 10 seconds                                                                                                                                      | Exits with 1 on a timeout                  |
+
+`perf` and `mask` take an app folder as an optional argument (`npm run perf -- <folder>`);
+`perf:startup` takes an app folder or a built `main/index.js`, and then the number of launches. Keep
+the window visible while `perf` runs: a covered window is throttled and reports a lower frame rate.
+Compare the result with the baseline in [Performance](roadmap/PERFORMANCE.md).
+
+`node scripts/memory-live.mjs` has no npm script. It runs the memory generator against a real model
+on scripted conversations and needs the `KUCEDR_LIVE_MEMORY_*` variables; with `--dry` it only
+lists the conversations and calls no model.
+
+`perf:startup`, `mask` and the clean-install network check find buttons and fields by their labels.
+Renaming such a label can break them.
+
+## Label files
+
+All texts of the interface live in JSON files, one set per language (`en` and `it`):
+
+| File                                  | Texts for                                                                                  |
+| ------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `resources/i18n/<language>/main.json` | The windows, and the texts the main process writes (notifications, dialogs, tool messages) |
+| `resources/i18n/<language>/menu.json` | The native menus                                                                           |
+| `resources/i18n/<language>/tray.json` | The tray menu                                                                              |
+
+`main.json` has 78 top-level groups and about 5,900 texts per language.
+
+- The renderer compiles both `main.json` files into its bundle (`src/renderer/src/i18n.ts`, with
+  i18next). A key is a dotted path, used as `t('group.key', 'Default text')`. The language at start
+  comes from `localStorage['app-language']`; English is the fallback.
+- The main process reads the files from the resources folder at run time (`src/main/i18n.ts`).
+  `phrase(key)` in `src/main/phrase.ts` reads the group `mainProcess` of `main.json`; a few other
+  places read one group each.
+- The whole `resources/i18n` folder is also copied into the packaged app.
+
+One check guards the files. It is part of `npm run test:renderer`, and so of `quality:check` and of
+the pipeline. For each of the three files it requires that:
+
+- both languages hold the same keys;
+- every counted key has a `_one` and an `_other` form in both;
+- a translated text fills in the same `{{values}}` as the English one;
+- no text is empty.
+
+It also requires that every key the renderer source names exists, and that every built-in tool has
+a name and a description in both languages.
+
+The check works in one direction only: nothing finds a text that no code reads. `main.json` still
+holds whole groups from pages that were removed, for example `windowManager`, `clipboard`,
+`lifecycle`, `filesystem`, `dialogs`, `personality`, `inferenceSettings`, `configSidebar` and
+`workspacePage`. The group `menu` inside `main.json` is one of them; the native menus read
+`menu.json`. A text in a label file is therefore no proof that a feature exists. Because both
+languages must hold the same keys, remove an unread key from both files at once.
+
+## Build
 
 ```sh
-npm run test:coverage
+npm run build
 ```
 
-The configured global thresholds are 50% for branches, functions, lines, and statements.
-Reports are written to `coverage/`.
+The build type-checks the code and compiles three bundles into `out/`, which is what the packaged
+app and all test launches run:
 
-### Match the automated CI gate
+| Bundle   | Output                                                                                                 | Content                                                                                                              |
+| -------- | ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| Main     | `out/main/index.js`, `coder.js`, `agents.js` (ES modules)                                              | The main process; the worker that runs a coding agent's turn; the agents daemon                                      |
+| Preload  | `out/preload/index.js` (CommonJS)                                                                      | One preload script, shared by all windows                                                                            |
+| Renderer | `out/renderer/index.html`, `app.html`, `bots.html`, `browser.html`, `channels.html`, `terminal.html` with their scripts | The main and start windows; windows of installed apps; the bots window; the browser-only window; the channels window; the terminal window |
 
-`.github/workflows/pipeline.yml` runs on pull requests targeting `main`, pushes to `main`,
-version tags, and manual dispatch. Its `verify` job verification commands are:
+The main and preload bundles leave the `dependencies` outside, so the packaged app carries
+`node_modules`. The build also runs the builds of the four plugin workspaces (see
+[npm workspaces](#npm-workspaces)).
+
+## Build installers
+
+Build on the operating system the installer is for. The files go to `dist/`.
+
+| System  | Script                        | Output                                                                                                                       |
+| ------- | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| macOS   | `npm run dist:mac`            | For x64 and for arm64: `Kucedr-<version>-<arch>.dmg`, `Kucedr-installer-<version>-<arch>.pkg`, `Kucedr-<version>-<arch>.zip` |
+| macOS   | `npm run dist:mac:dmg`        | The two `.dmg` files only                                                                                                    |
+| macOS   | `npm run dist:mac:portable`   | The two `.zip` files only                                                                                                    |
+| Windows | `npm run dist:win`            | x64: the installer `Kucedr-<version>.exe` and `Kucedr-Portable-<version>-x64.exe`                                            |
+| Windows | `npm run dist:win:portable`   | The portable `.exe` only                                                                                                     |
+| Linux   | `npm run dist:linux`          | x64: `Kucedr-<version>.deb`, `.rpm`, `.AppImage` and `.tar.gz`                                                               |
+| Linux   | `npm run dist:linux:appimage` | The `.AppImage` only                                                                                                         |
+| Linux   | `npm run dist:linux:portable` | The `.AppImage` and the `.tar.gz`                                                                                            |
+
+There is no universal macOS build and no arm64 build for Windows or Linux.
+
+`dist:mac`, `dist:win` and `dist:linux` run `typecheck:app` and `electron-vite build`, then
+electron-builder with `--publish never`. The narrower scripts run the full `npm run build` and pass
+no publish flag: `electron-builder.json` names the GitHub repository as the place to publish, and on
+a build server electron-builder uploads there on its own when it finds a version tag or a draft
+release. Run the narrower scripts only on your own machine.
+
+### What every platform shares
+
+`electron-builder.json` holds the packaging configuration.
+
+- App id `com.kucedr.kucedr`, product name `Kucedr`, URL scheme `kucedr`.
+- The package holds `out/`, the production `node_modules` and `THIRD_PARTY_NOTICES.md` in an asar
+  archive, without source maps and without the per-platform packages of the Claude Agent SDK
+  (`@anthropic-ai/claude-agent-sdk-*`). The sandbox runtime's binaries, the image library and
+  `node-pty` are unpacked from the archive.
+- The `resources` folder is copied next to the archive, without the plugins' `smoke.mjs` files and
+  without `sounds`, which the renderer bundles.
+- Electron fuses: cookie encryption on, the `NODE_OPTIONS` variable ignored, Node's inspect
+  arguments ignored, the archive's integrity checked, and the app loaded only from the archive.
+- After packing, `scripts/uuid.cjs` gives the macOS program a build ID of its own, made from the app
+  id and the architecture. Electron ships the same ID in every app of one version, and macOS tells
+  apps apart by it when it keeps the answer to its local network question.
+
+### macOS
+
+The macOS scripts build the owner helper first: a small Swift program (`scripts/owner.swift`,
+compiled for arm64 and x64 and joined by `lipo` into `resources/bin/owner`) that asks macOS to
+verify the computer's owner with Touch ID or the password. The app runs it before it resets the app
+lock.
+
+The app's `Info.plist` carries 15 usage descriptions (microphone, camera, local network, the
+Documents, Desktop and Downloads folders and others), for the app itself and for programs that run
+in its terminal and ask through it; the Italian texts are in `resources/it.lproj/InfoPlist.strings`.
+[Permissions](PERMISSIONS.md) explains them. The app is built with the hardened runtime and the
+entitlements in `resources/entitlements.mac.plist`. The `.pkg` upgrades an installed copy in place.
+
+### Windows
+
+The installer is not one-click: the user may choose the folder, it installs for the current user,
+adds a desktop shortcut, offers English and Italian, does not start the app at the end and keeps
+the app's data on uninstall. The portable `.exe` runs as the current user. It extracts to a
+temporary folder for as long as it runs, so a company policy that forbids running programs from
+temporary or user-writable places needs an exception.
+
+### Linux
+
+The executable is `kucedr-desktop`. The `.deb` depends on `bubblewrap`, `socat` and `ripgrep`, which
+the command sandbox and the search tools use; the `.rpm` only recommends them.
+
+When the package has installed its AppArmor profile (`/etc/apparmor.d/kucedr-desktop`), the command
+sandbox starts bubblewrap through the wrapper `resources/bwrap`, which the package puts under
+`/opt/Kucedr`, where commands cannot change it; the wrapper keeps that profile. The profile name in
+the wrapper must stay the `executableName` of `electron-builder.json`, and the folder named in
+`src/main/agent/sandbox/bwrap.ts` its `productName`. [Permissions](PERMISSIONS.md) describes the
+sandbox.
+
+The `.tar.gz` is the fallback where an AppImage cannot be mounted. All portable forms (the macOS
+`.zip`, the Windows portable `.exe`, the AppImage and the `.tar.gz`) keep their data in the user's
+home folder like an installed app, and are upgraded by replacing the file.
+
+## Code signing and notarization
+
+Release builds are not code-signed and not notarized.
+
+- macOS: `notarize` is `false` in `electron-builder.json`, and the pipeline sets
+  `CSC_IDENTITY_AUTO_DISCOVERY=false`, so a certificate in the build machine's keychain is never
+  picked up.
+- Windows: `forceCodeSigning` is `false` and no certificate is configured.
+- No signing or notarization secret exists in the pipeline.
+
+What follows from it:
+
+- macOS Gatekeeper and Windows SmartScreen warn at the first launch. The release text says so and
+  links the steps in the project README.
+- The app cannot install its own update on macOS and Windows. The button **Update to {{version}}**
+  opens the release page in the browser there; the user downloads and runs the installer. On Linux
+  the same button downloads the update and restarts the app.
+
+To ship signed installers, turn `notarize` and `forceCodeSigning` on, remove the override from the
+pipeline and supply the certificate (`CSC_LINK`, `CSC_KEY_PASSWORD`) and the Apple notarization
+credentials as Actions secrets. The proposal is in [Distribution](roadmap/DISTRIBUTION.md).
+
+### Update channels, seen from the release side
+
+A packaged app checks GitHub for a newer release when its main window opens and then every 4 hours.
+It never downloads on its own. **Settings › General** has **Updates** with **Stable** (the
+default), **Beta** and **Off**.
+
+The pipeline publishes every release as a GitHub pre-release. A user on **Beta** is offered it at
+once. A user on **Stable** is offered only the latest release that is not marked as a pre-release,
+so a release reaches them when someone promotes it:
+
+```sh
+gh release edit v1.5.0 --prerelease=false
+```
+
+Until then, Stable users get no update. [Desktop](ui/DESKTOP.md) describes updates from the user's
+side.
+
+## The pipeline
+
+One GitHub Actions workflow, **Pipeline** (`.github/workflows/pipeline.yml`), checks, builds and
+releases.
+
+| Event                                                | Jobs that run                         |
+| ---------------------------------------------------- | ------------------------------------- |
+| Push to `main`                                       | `verify`, `links`, `prepare`, `build` |
+| Push of a tag `v*.*.*`                               | All five, ending with `release`       |
+| Manual run on `main`                                 | `verify`, `links`, `prepare`, `build` |
+| Push, pull request or manual run on any other branch | Nothing                               |
+
+- A newer run cancels an older one for the same branch and event, so a cancelled run is not a
+  failed test: look at the newest run. A tag run always finishes.
+- The workflow may only read the repository; only the `release` job may write to it. Every action
+  is pinned to a commit. The jobs that install dependencies (`verify`, `links`, `build`) use
+  Node 24; `prepare` reads the version with the runner's own Node.
+- A manual run takes one input, `network_idle`: the idle minutes of the network check, 30 by
+  default.
+
+| Job       | Runs on               | Needs              | What it does                                                  |
+| --------- | --------------------- | ------------------ | ------------------------------------------------------------- |
+| `verify`  | Linux                 | —                  | The quality gate, a build and the end-to-end tests            |
+| `links`   | macOS, Windows, Linux | —                  | Proves that a `kucedr://plugins/<id>` link opens the app      |
+| `prepare` | Linux                 | `verify`, `links`  | Reads the version and checks the tag against it               |
+| `build`   | macOS, Linux, Windows | `prepare`          | Builds the installers, checks them and runs the network check |
+| `release` | Linux                 | `prepare`, `build` | Publishes the GitHub release; tags only                       |
+
+### `verify`
 
 ```sh
 npm ci
+npm run build:packages
 npm run quality:check
 npm run build
 xvfb-run -a npm run test:e2e
-npm run build:packages
-npm pack --dry-run --workspace @kucedr/sdk
-npm pack --dry-run --workspace @kucedr/cli
 ```
 
-Newer pushes cancel an older in-progress CI run for the same branch. A cancelled run
-therefore does not necessarily mean a test failed; inspect the newest run.
+When a step fails, the job uploads `test-results` as the artifact `e2e-results`.
+
+### `links`
+
+On each of the three systems: `npm ci`, `npx electron-vite build` (no type check), then the one
+Playwright spec for plugin links. A failure on one system does not stop the others.
+
+### `prepare`
+
+The job reads the version from `package.json` and passes it on. For a tag it fails when the tag is
+not exactly `v` plus that version, or when its commit is not on `main`.
+
+### `build`
+
+On each system, in this order:
+
+1. `npm ci`; on Linux also `apt-get install rpm`.
+2. The `dist` script of the system (`dist:mac`, `dist:linux`, `dist:win`), with
+   `CSC_IDENTITY_AUTO_DISCOVERY=false` and the two `SUPABASE_*` repository variables.
+3. A check that every expected installer exists and is not empty: six files on macOS, two on
+   Windows, four on Linux.
+4. The clean-install network check on a second build of its own (see
+   [Release preflight](#release-preflight)). On macOS only the arm64 app is checked.
+5. The upload of `dist/` as the artifact `kucedr-<version>-<platform>`: the installers, the update
+   feed files (`latest*.yml`, `*.blockmap`) and the network report.
+
+A failure on one system does not stop the others. On a push to `main` the pipeline ends here: the
+installers exist as workflow artifacts and nothing is published.
+
+### `release`
+
+Only for a tag. The job downloads the three artifacts and creates one GitHub release named
+`Kucedr v<version> beta`, marked as a pre-release, with generated release notes and every file. Its
+text links the changelog at the tag and says that the builds are not code-signed.
+
+### Dependabot
+
+`.github/dependabot.yml` opens update pull requests weekly, at most five for npm and five for GitHub
+Actions. Minor and patch updates come as one group, without `@anthropic-ai/sandbox-runtime`; major
+updates of the Vite packages and of the i18next packages come as groups of their own.
 
 ## Push a normal change
 
-Pull requests targeting `main` and pushes to `main` run the `verify` job, which validates the
-change without deploying any product. A push to a feature branch alone triggers nothing until
-a pull request exists.
-
-Create a branch:
+The pipeline runs only on `main`: neither a push to a branch nor a pull request starts it, so run the
+checks yourself.
 
 ```sh
 git switch -c your-change
 ```
 
-Before committing:
+Before you commit:
 
 ```sh
 git status --short
 git diff --check
-npm run typecheck
-npm run test:packages
-npm run build
+npm run build:packages
+npm run quality:check
 ```
 
-Stage only the intended files, commit, and push:
+For a change to the interface or to how the parts work together, also run `npm run build` and
+`npm run test:e2e`. Stage only the files you mean, commit and push:
 
 ```sh
 git add path/to/file
@@ -392,85 +761,42 @@ git commit -m "describe the change"
 git push --set-upstream kucedr your-change
 ```
 
-Open a pull request and record the local checks run. Wait for the latest `Pipeline` run to pass
-before merging into `main`.
+Open a pull request and name the checks you ran. After the merge, wait for the **Pipeline** run on
+`main` to pass.
+
+The repository also carries settings for coding agents. `AGENTS.md` and `CLAUDE.md` hold their
+working rules. With Claude Code, `.claude/settings.json` commits every file the agent writes or
+edits and runs `git push` when a session stops; with Codex, `.codex/hooks.json` commits every
+change in the clone after each tool use. Know this before you let one of them work in your clone.
 
 ## Deployment
 
-| Tag          | Workflow               | Result                                  |
-| ------------ | ---------------------- | --------------------------------------- |
-| `v1.2.3`     | `Pipeline`             | Unsigned installers in a GitHub Release |
-| `sdk-v1.2.3` | `Publish npm package`  | `@kucedr/sdk@1.2.3` on npm              |
-| `cli-v1.2.3` | `Publish npm package`  | `@kucedr/cli@1.2.3` on npm              |
+A release is a Git tag. Pushing the tag `v<version>` makes **Pipeline** publish unsigned installers
+as a GitHub pre-release. Nothing automates the version change, and there is no release script.
 
-Versions are independent. Releasing the SDK does not release the CLI or Electron app.
-
-`Pipeline` runs its `prepare` and `build` jobs on every push to `main` and on manual dispatch
-after `verify` passes: they build and upload installers as workflow artifacts, but only a
-`v*.*.*` tag publishes a GitHub Release.
-Superseded branch runs are cancelled; a tag run always finishes. `Publish npm package` is still
-stored as `npm-publish.yml.disabled` and must be enabled before any npm release tag is pushed.
-
-### One-time GitHub and npm setup
-
-#### Electron build configuration
-
-The release build is unsigned. It sets `CSC_IDENTITY_AUTO_DISCOVERY=false` so a certificate in
-the runner keychain is never picked up, and no signing or notarization secrets are required.
-To ship signed installers, re-enable `notarize` and `forceCodeSigning` in
-`electron-builder.json` and add the certificate and Apple credentials as Actions secrets.
+### One-time GitHub setup
 
 The build reads two repository variables and inlines them into the packaged main process:
 
-| Variable                    | Purpose                                   |
-| --------------------------- | ----------------------------------------- |
-| `SUPABASE_URL`              | Account and cloud-record backend URL      |
-| `SUPABASE_PUBLISHABLE_KEY`  | Public client key for that backend        |
+| Variable                   | Purpose                             |
+| -------------------------- | ----------------------------------- |
+| `SUPABASE_URL`             | Address of the account back end     |
+| `SUPABASE_PUBLISHABLE_KEY` | Public client key for that back end |
 
-They are Actions **variables**, not secrets, because both values are public client values.
-Without them the installers build but cloud sign-in stays disabled. See
-[Supabase Adapter](SUPABASE.md).
-
-#### Initial npm publication
-
-The npm packages must exist before trusted publishing can be configured. At the time of
-the initial bootstrap, confirm that the `@kucedr` scope belongs to the intended npm account
-or organization, then publish each package once from a protected maintainer machine:
-
-```sh
-npm ci
-npm run test:packages
-npm login
-npm whoami
-npm publish --workspace @kucedr/sdk --access public
-npm publish --workspace @kucedr/cli --access public
-```
-
-After both packages exist:
-
-1. Create a protected GitHub environment named `npm` and require a reviewer.
-2. Open the trusted publisher settings for each npm package.
-3. Select GitHub Actions.
-4. Set owner `HaraldBregu`, repository `kucedr`, workflow `npm-publish.yml`, and
-   environment `npm`. The values are case-sensitive.
-5. Test the next package version with a tag-based release.
-6. Revoke any bootstrap token and remove it from GitHub.
-
-The workflow uses GitHub OpenID Connect with `id-token: write`; it does not need an
-`NPM_TOKEN`.
+They are Actions variables, not secrets, because both are public client values. Without them the
+installers build, but the account features stay off.
 
 ### Release safety rules
 
-- Always pass `--no-git-tag-version` to `npm version`. A bare `npm version` creates a
-  generic `vX.Y.Z` tag that can trigger the Electron workflow accidentally.
-- Push one explicit product tag. Never use `git push --tags`.
+- Always pass `--no-git-tag-version` to `npm version`. A bare `npm version` creates a `vX.Y.Z` tag
+  that can start a release by accident.
+- Push one explicit tag. Never use `git push --tags`.
 - Never move or reuse a release tag.
-- Never publish all workspaces together. Use one explicit `--workspace` value.
-- Wait for CI on the version commit before pushing its deployment tag.
+- Wait for the pipeline on the version commit before you push its tag.
 
-### Release preflight for every product
+### Release preflight
 
-Run this preflight before the Electron, SDK, or CLI instructions below:
+Start from a clean, current `main`:
 
 ```sh
 git switch main
@@ -478,287 +804,214 @@ git pull --ff-only kucedr main
 git status --short
 ```
 
-Continue only when `git status --short` has no output. This ensures the version commit and
-release tag are created from the current `main` branch rather than an unmerged feature
-branch.
+Continue only when the last command prints nothing.
 
-Before an Electron release, also run the performance check and compare it with the baseline in
-[Performance](roadmap/PERFORMANCE.md#performance-check-27). Quit `npm run dev` first, because the
-build rewrites `out/`:
+**Performance.** Run `npm run build` and `npm run perf`, and compare the result with the baseline
+(see [Checks on a built app](#checks-on-a-built-app)).
 
-```sh
-npm run build
-npm run perf
-```
-
-Also run the clean-install network check (roadmap 22.5) on the packaged build. It needs a full
-`dist` build, the one that carries `app-update.yml`, and port 11434 free: quit Ollama first,
-because the check runs its own local model server there. On Windows the executable is
-`dist/win-unpacked/Kucedr.exe`, on Linux `dist/linux-unpacked/kucedr-desktop`:
+**Clean-install network check.** It starts a packaged app on an empty data folder and records every
+host the app contacts. The check drives the app through the inspector, which a release build
+refuses, so it needs a packaged build of its own in `dist-check/`, never to be shipped. Quit Ollama
+first, because the check runs its own model server on port 11434. On an Apple silicon Mac:
 
 ```sh
-npm run dist:mac
-node scripts/network.mjs dist/mac-arm64/Kucedr.app/Contents/MacOS/Kucedr
+KUCEDR_NETWORK_CHECK=1 npx electron-vite build
+npx electron-builder --dir --publish never -c.electronFuses.enableNodeCliInspectArguments=true -c.directories.output=dist-check
+node scripts/network.mjs dist-check/mac-arm64/Kucedr.app/Contents/MacOS/Kucedr
 ```
 
-When dependencies changed since the last release, also regenerate the third-party notices that
-ship with the app and are linked from Settings → General, and commit the result:
+On Windows the executable is `dist-check/win-unpacked/Kucedr.exe`, on Linux
+`dist-check/linux-unpacked/kucedr-desktop`. A second argument sets the idle minutes (30 by default).
+
+The check has four parts:
+
+| Part    | What happens                                                                                   | Hosts allowed besides loopback                                                                                                       |
+| ------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Idle    | First launch, then the idle minutes at the welcome screen with no input                        | None                                                                                                                                 |
+| Setup   | It goes through setup, installs the Ollama plugin from the catalogue and picks the local model | `raw.githubusercontent.com`, `github.com`, `api.github.com`, `release-assets.githubusercontent.com`, `objects.githubusercontent.com` |
+| Chat    | One message to the local model, its reply, then 10 seconds                                     | The last four of those                                                                                                               |
+| Control | One request to the local server, to prove that the recording works                             | —                                                                                                                                    |
+
+It records hosts from Chromium's net log and from the Node sockets of the main process, and writes
+`dist/network-<platform>.json` (`darwin`, `win32` or `linux`). It exits with 1 when a host is not
+allowed, when the app is not packaged, when one of the two recordings missed the control request,
+or when the machine slept during the run, so keep it awake. On Windows the name `wpad` is tolerated
+too.
+
+It does not see programs the app starts. The app's own update check is not in the report either: a
+`--dir` build has no `app-update.yml` on macOS and Windows, and on Linux the updater works only from
+an AppImage or an installed package. The `build` job of the pipeline makes the same build, runs the
+check on all three systems and uploads the reports with the installers.
+
+**Third-party notices.** When dependencies changed since the last release, regenerate the notices
+that ship with the app, and commit the result. **Third-Party Notices** in **Settings › General**
+opens the copy on the `main` branch on GitHub:
 
 ```sh
 npm run notices
 ```
 
-Refresh the bundled tracker list (roadmap 13.1) and malware list (13.12) before each release and
-commit them; the app never downloads them:
+The file lists every package the app ships or compiles into a bundled plugin script, with its
+licence text, and the four filter lists of the browser shield. Nothing checks that it is current.
+
+**Filter lists.** Refresh the bundled tracker, ad, cookie-banner and malware lists and commit them;
+the app never downloads them:
 
 ```sh
 curl -fsSL -o resources/shield/easyprivacy.txt https://easylist.to/easylist/easyprivacy.txt
+curl -fsSL -o resources/shield/easylist.txt https://easylist.to/easylist/easylist.txt
+curl -fsSL -o resources/shield/easylist-cookie.txt https://secure.fanboy.co.nz/fanboy-cookiemonster.txt
 curl -fsSL -o resources/shield/urlhaus.txt https://malware-filter.gitlab.io/malware-filter/urlhaus-filter-domains-online.txt
 ```
 
-The performance check launches the built app with a throwaway profile three times, then streams a 600-chunk reply
-from a local mock model, and prints bundle sizes, the median time to the first window and the
-first render, and the frame rate, long frames and long tasks during the stream. Keep the window
-visible while it runs; a covered window is throttled and reports a lower frame rate.
-
-The network check starts the packaged build on a new data folder, leaves it at the welcome screen
-for 30 minutes (a second argument sets the minutes), goes through setup with the local model
-server, answers "Not now" to update checks and sends one chat. It records every host from
-Chromium's net log and from the main process's Node sockets, writes `dist/network-<platform>.json`
-and exits with 1 when a host is neither loopback nor in `ALLOWED` in `scripts/network.mjs`,
-when one of the two recordings saw nothing, or when the machine slept during the run, so keep it
-awake. It does not see programs the app starts. The `build`
-job of the pipeline runs it on macOS, Windows and Linux and uploads the three reports with the
-installers.
-
 ### Release the Electron app
 
-The root manifest version and tag must match exactly.
+The version in the root `package.json` and the tag must match exactly. The examples use 1.5.0.
 
-1. Complete the shared [release preflight](#release-preflight-for-every-product).
+1. Complete the [release preflight](#release-preflight).
 
-2. Set the next version without creating npm's automatic tag:
+2. Set the next version without npm's automatic tag, and move the entries under `[Unreleased]` in
+   `CHANGELOG.md` to a section for the version:
 
    ```sh
-   npm version 1.1.0 --no-git-tag-version
+   npm version 1.5.0 --no-git-tag-version
    ```
 
-3. Review the version changes and run the release checks:
+3. Review the change and run the checks:
 
    ```sh
    git diff -- package.json package-lock.json
    npm ci
-   npm run typecheck
    npm run build
-   npm run test:packages
-   npm run build:packages
+   npm run quality:check
    ```
 
-4. Commit and push the release version:
+4. Commit and push the version:
 
    ```sh
-   git add package.json package-lock.json
-   git commit -m "release app v1.1.0"
+   git add package.json package-lock.json CHANGELOG.md
+   git commit -m "release app v1.5.0"
    git push kucedr main
    ```
 
-5. Wait for the latest `CI` run on that commit to succeed.
+5. Wait for the newest **Pipeline** run on that commit to succeed.
 
-6. Create an annotated tag on the verified commit and push only that tag:
-
-   ```sh
-   git tag -a v1.1.0 -m "Kucedr v1.1.0"
-   git push kucedr v1.1.0
-   ```
-
-The release workflow rejects a tag that does not equal `v` plus the root manifest
-version. It builds on native macOS, Windows, and Linux runners. After every platform
-succeeds, it creates one GitHub Release containing DMG, PKG, macOS ZIP, NSIS EXE, portable
-EXE, DEB, RPM, AppImage, and tar.gz artifacts.
-
-Every release is published as a GitHub pre-release, which is the beta channel. The manifest
-version and tag stay plain semantic versions; only the GitHub Release carries the beta marker.
-The app's Settings → General → Updates offers Stable (the default), Beta or Off. Stable checks
-only releases that are not marked pre-release, so a release reaches Stable users once it is
-promoted after testing:
-
-```sh
-gh release edit v1.1.0 --prerelease=false
-```
-
-Until a release is promoted, Stable users get no update.
-
-Verify:
-
-1. The `Pipeline` workflow is green.
-2. The GitHub Release version and tag are correct.
-3. The GitHub Release is marked as a pre-release.
-4. Every expected platform artifact is attached.
-5. Install and launch each artifact on its target operating system. Because the beta artifacts
-   are unsigned, macOS Gatekeeper and Windows SmartScreen warn on first launch.
-
-### Release the SDK
-
-1. Complete the shared [release preflight](#release-preflight-for-every-product).
-
-2. Update only the SDK version:
+6. Create an annotated tag on that commit and push only that tag:
 
    ```sh
-   npm version 0.1.1 --workspace @kucedr/sdk --no-git-tag-version
+   git tag -a v1.5.0 -m "Kucedr v1.5.0"
+   git push kucedr v1.5.0
    ```
 
-3. Verify the manifest, tests, build, and tarball:
+The pipeline then verifies, builds on macOS, Windows and Linux, runs the network check and, after
+every platform succeeded, creates one GitHub pre-release with the DMG, PKG, macOS ZIP, installer
+EXE, portable EXE, DEB, RPM, AppImage and tar.gz files, the update feed files and the three network
+reports.
 
-   ```sh
-   node -p "require('./packages/sdk/package.json').version"
-   npm run typecheck --workspace @kucedr/sdk
-   npm test --workspace @kucedr/sdk
-   npm pack --dry-run --workspace @kucedr/sdk
-   ```
+Afterwards, verify:
 
-4. Commit and push:
+1. The **Pipeline** run is green.
+2. The release's version and tag are correct, and it is marked as a pre-release.
+3. Every expected file is attached.
+4. Each installer installs and starts on its system. Expect the Gatekeeper and SmartScreen warnings.
 
-   ```sh
-   git add packages/sdk/package.json package-lock.json
-   git commit -m "release sdk v0.1.1"
-   git push kucedr main
-   ```
+Promote the release when it is ready for Stable users (see
+[Update channels](#update-channels-seen-from-the-release-side)).
 
-5. Wait for CI, then tag the same commit:
+### Portable install script
 
-   ```sh
-   git tag -a sdk-v0.1.1 -m "@kucedr/sdk v0.1.1"
-   git push kucedr sdk-v0.1.1
-   ```
+`bash scripts/install.sh` (macOS, Linux, Git Bash on Windows) downloads the newest published
+portable build for the current system and puts it in a per-user place, without an installer. It
+needs Node.js 22 or newer and `curl`, and supports x64 everywhere and arm64 on macOS only.
 
-6. Verify the published version and provenance:
+| System  | File it takes                       | Where it puts the app                       |
+| ------- | ----------------------------------- | ------------------------------------------- |
+| macOS   | `Kucedr-<version>-<arch>.dmg`       | `~/Applications/Kucedr.app`                 |
+| Windows | `Kucedr-Portable-<version>-x64.exe` | `%LOCALAPPDATA%/Programs/Kucedr/Kucedr.exe` |
+| Linux   | `Kucedr-<version>.AppImage`         | `~/.local/bin/Kucedr.AppImage`              |
 
-   ```sh
-   npm view @kucedr/sdk@0.1.1 version
-   npm view @kucedr/sdk@0.1.1 dist
-   ```
+## Logs and diagnostics
 
-### Release the CLI
-
-1. Complete the shared [release preflight](#release-preflight-for-every-product).
-
-2. Update the CLI package version:
-
-   ```sh
-   npm version 0.1.1 --workspace @kucedr/cli --no-git-tag-version
-   ```
-
-   The CLI currently also declares its displayed version in
-   `packages/cli/src/program.ts`. Update the `.version('...')` value to exactly `0.1.1`.
-
-3. Verify the manifest, displayed version, tests, build, and tarball:
-
-   ```sh
-   node -p "require('./packages/cli/package.json').version"
-   npm run typecheck --workspace @kucedr/cli
-   npm test --workspace @kucedr/cli
-   npm run build --workspace @kucedr/cli
-   node packages/cli/dist/bin.js --version
-   npm pack --dry-run --workspace @kucedr/cli
-   ```
-
-   The two version commands must both print `0.1.1`.
-
-4. Commit and push:
-
-   ```sh
-   git add packages/cli/package.json packages/cli/src/program.ts package-lock.json
-   git commit -m "release cli v0.1.1"
-   git push kucedr main
-   ```
-
-5. Wait for CI, then tag the same commit:
-
-   ```sh
-   git tag -a cli-v0.1.1 -m "@kucedr/cli v0.1.1"
-   git push kucedr cli-v0.1.1
-   ```
-
-6. Verify the published package:
-
-   ```sh
-   npm view @kucedr/cli@0.1.1 version
-   npm install --global @kucedr/cli@0.1.1
-   kucedr --version
-   kucedr --help
-   ```
-
-### Manually dispatch an npm release
-
-The `Publish npm package` workflow can also be started from GitHub Actions:
-
-1. Open **Actions → Publish npm package → Run workflow**.
-2. Select the branch or tag containing the exact package version.
-3. Select `sdk` or `cli`.
-4. Enter the exact semantic version from that package's `package.json`.
-5. Approve the protected `npm` environment when prompted.
-
-The workflow stops if the version differs from the selected manifest or already exists on
-npm.
+- The main process writes one log file per day (UTC) to `<data folder>/logs/YYYY-MM-DD.log`, so
+  `~/.kucedr_debug/logs` in a run from source. Files are kept for 30 days. Every 30 seconds it logs
+  its own memory use.
+- An uncaught error or an unhandled promise rejection in the main process is logged, then the app
+  quits.
+- Crash dumps stay on the machine; the crash reporter uploads nothing. The path is printed at
+  start.
+- A failure during start-up shows the system dialog **Kucedr could not start** and the app exits
+  with code 1.
 
 ## Recovery and troubleshooting
 
-### A tag does not match the manifest
+### A tag does not match the version
 
-Do not move or reuse the tag. Delete an unpushed local tag, correct the version, and create
-the right tag:
+Do not move or reuse the tag. Delete a local tag that was not pushed, correct the version and
+create the right tag:
 
 ```sh
 git tag --delete incorrect-tag
 ```
 
-If the tag was already pushed, increment the product version and create a new release tag.
+If the tag was already pushed, raise the version and create a new tag.
 
-### An npm version already exists
+### Signing fails in a build
 
-npm versions are immutable. Deprecate the bad version if necessary, fix the package,
-increment its version, and publish a new tag:
-
-```sh
-npm deprecate @kucedr/sdk@0.1.1 "Use a newer version"
-```
-
-Use the equivalent package name for the CLI.
-
-### Electron signing fails
-
-Signing is disabled, so a signing failure means the build picked up a certificate anyway.
-Confirm `CSC_IDENTITY_AUTO_DISCOVERY=false` is still set on the `dist:*` step and that
-`notarize` and `forceCodeSigning` remain `false` in `electron-builder.json`. If signing was
-deliberately re-enabled, check that every required secret exists, certificate passwords are
-correct, certificates have not expired, and Apple notarization credentials belong to the
-signing team. Rerun the failed workflow only after fixing the secret or repository setting.
+Signing is off, so a signing failure means the build picked up a certificate anyway. Confirm that
+`CSC_IDENTITY_AUTO_DISCOVERY=false` is still set on the `dist` step and that `notarize` and
+`forceCodeSigning` are still `false` in `electron-builder.json`.
 
 ### `npm ci` reports a lockfile mismatch
 
-The root manifest and lockfile were changed separately. From the intended dependency
-state, regenerate and review the lockfile:
+`package.json` and the lockfile were changed apart. From the dependency state you want, regenerate
+and review the lockfile, then commit both files together:
 
 ```sh
 npm install --package-lock-only
 git diff -- package-lock.json
 ```
 
-Commit the manifest and lockfile together.
-
-### Electron native dependencies are stale
-
-Reinstall from the committed lockfile:
+### Native dependencies are stale
 
 ```sh
 npm run clean
 npm ci
 ```
 
-### A release workflow partially fails
+### The renderer cannot find `@kucedr/icons`
 
-- Electron assets are published only after all platform builds succeed. Fix the failure
-  and rerun the workflow for the same tag.
-- npm cannot republish an existing version. If publication completed, increment the
-  package version instead of rerunning it.
-- Never overwrite an existing release tag with a different commit.
+`packages/icons/dist` is missing. Run `npm run build:packages`, or `npm ci` again.
+
+### A release run fails part of the way
+
+Files are published only after all three platform builds succeeded. When the cause is outside the
+code (a runner or a download), run the failed jobs again, or start the workflow by hand on the same
+tag. When the code must change, raise the version and push a new tag. Never point an existing
+release tag at another commit.
+
+## Implementation reference
+
+| Path                                                                                                                   | Content                                                                    |
+| ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `package.json`                                                                                                         | Scripts, workspaces, engine versions, `links`                              |
+| `electron.vite.config.ts`                                                                                              | The three bundles, aliases, build-time values, the plugin workspace builds |
+| `electron-builder.json`                                                                                                | Packaging per platform, fuses, signing switches, publish target            |
+| `.github/workflows/pipeline.yml`, `.github/dependabot.yml`                                                             | The pipeline and the dependency updates                                    |
+| `tsconfig.json`, `tsconfig.node.json`, `tsconfig.web.json`                                                             | TypeScript projects                                                        |
+| `eslint.config.mjs`, `.prettierrc`, `.prettierignore`                                                                  | Lint and format rules                                                      |
+| `jest.config.cjs`, `playwright.config.ts`, `tests/`                                                                    | Test configuration and tests                                               |
+| `scripts/audit.mjs`, `scripts/advisories.json`, `scripts/bundled.mjs`                                                  | Dependency audit gate                                                      |
+| `scripts/warnings.mjs`, `scripts/warnings.json`                                                                        | Lint gate                                                                  |
+| `scripts/perf.mjs`, `scripts/startup.mjs`, `scripts/mask.mjs`, `scripts/terminal-smoke.cjs`, `scripts/memory-live.mjs` | Checks run by hand                                                         |
+| `scripts/network.mjs`                                                                                                  | Clean-install network check                                                |
+| `scripts/notices.mjs`                                                                                                  | Third-party notices                                                        |
+| `scripts/owner.mjs`, `scripts/owner.swift`, `scripts/uuid.cjs`                                                         | macOS owner helper and build ID                                            |
+| `scripts/icons.mjs`, `scripts/icons-win.mjs`                                                                           | App, tray and Windows icons                                                |
+| `scripts/install.sh`                                                                                                   | Portable install script                                                    |
+| `packages/icons`                                                                                                       | The icon package                                                           |
+| `resources/i18n`                                                                                                       | Label files                                                                |
+| `src/main/shared/user_data_location.ts`, `src/main/index.ts`                                                           | Data folder and profile of a debug run                                     |
+| `src/main/cloud/environment.ts`, `src/main/cloud/config.ts`                                                            | `.env` reading and the account settings                                    |
+| `src/main/mcp/redirect.ts`                                                                                             | The MCP callback address                                                   |
+| `src/main/updater.ts`                                                                                                  | Update checks                                                              |
+| `src/main/shared/logger.ts`, `src/main/shared/error_reporter.ts`                                                       | Logs and the process safety net                                            |

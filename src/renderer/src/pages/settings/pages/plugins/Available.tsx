@@ -1,5 +1,5 @@
 import React from 'react';
-import { LoaderCircle, Tag, User } from 'lucide-react';
+import { LoaderCircle, Tag, User } from '@kucedr/icons';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { AvailablePlugin } from '@shared/plugin_types';

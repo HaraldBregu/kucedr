@@ -2,7 +2,7 @@ import { createCipheriv, randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { safeStorage } from 'electron';
 
-const root = '/tmp/kucedr-providers-store-test';
+const root = `/tmp/kucedr-providers-store-test-${process.pid}`;
 
 jest.mock('../../../../src/main/shared/user_data_location', () => ({
 	userDataLocation: () => root,

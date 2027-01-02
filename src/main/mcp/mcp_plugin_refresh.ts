@@ -17,13 +17,15 @@ export function refreshPluginMcpServers(directory: string): void {
 		if (
 			copy?.data.type === 'stdio' &&
 			copy.path &&
-			path.resolve(copy.data.cwd ?? '').startsWith(`${directory}${path.sep}`) &&
-			localMcpIdentity(copy.data) !== localMcpIdentity({ command, args, cwd })
+			path.resolve(copy.data.cwd ?? '').startsWith(`${directory}${path.sep}`)
 		) {
 			const manifestPath = path.join(copy.path, 'mcp.json');
 			const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as Record<string, unknown>;
 			writeFileSync(manifestPath, `${JSON.stringify({ ...manifest, command, args, cwd }, null, '\t')}\n`, 'utf8');
-			setLocalMcpEnvironment(server.id, localMcpIdentity({ command, args, cwd }), copy.data.env);
+			setLocalMcpEnvironment(server.id, localMcpIdentity({ command, args, cwd }), {
+				...server.data.env,
+				...copy.data.env,
+			});
 		}
 		// The catalog is keyed by command, not by plugin version, so an update can add tools unseen.
 		if (getMcpServers()[server.id]?.enabled !== false) void testMcpServer(server.id);

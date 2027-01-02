@@ -15,8 +15,8 @@ Object.assign(globalThis, {
 		),
 });
 
-// jsdom implements neither of these; components read prefers-color-scheme on
-// mount and scroll the active option into view.
+// jsdom implements none of these; components read prefers-color-scheme and watch
+// sizes on mount and scroll the active option into view.
 if (typeof window !== 'undefined' && typeof window.matchMedia !== 'function') {
 	Object.defineProperty(window, 'matchMedia', {
 		configurable: true,
@@ -32,6 +32,14 @@ if (typeof window !== 'undefined' && typeof window.matchMedia !== 'function') {
 			dispatchEvent: () => false,
 		}),
 	});
+}
+
+if (typeof window !== 'undefined' && typeof window.ResizeObserver !== 'function') {
+	window.ResizeObserver = class {
+		observe(): void { return undefined; }
+		unobserve(): void { return undefined; }
+		disconnect(): void { return undefined; }
+	};
 }
 
 if (typeof Element !== 'undefined' && !Element.prototype.scrollIntoView) {

@@ -1,32 +1,48 @@
+import type { MemoryRoute } from '../../../shared/memory_types';
+import { localProvider } from '../../memory/local';
 import { resolveContextWindow } from '../../models/context';
 import { getResolvedProvider } from '../../settings_store';
 import { getCompactModel, getModelId, getModelOptions, getProviderId } from '../agent_store';
+import { chatRoute } from '../chat_route';
+import { DEFAULT_MODEL_OUTPUT_TOKENS } from '../runner/run_model_output_limit';
 import { runModelTurn } from '../runner/run_model_turn';
 import type { Message, RuntimeEvent, RuntimeInput } from '../types';
 import type { KeyedLimiter } from '../limiter';
 import { transcriptLine } from './transcript';
 import { splitChunks } from './chunks';
 import { textContent } from './text';
-
-const MAX_SUMMARY_TOKENS = 2_000;
+import { phrase } from '../../phrase';
 
 export async function summarize(
 	messages: Message[],
 	sessionId: string,
+	model: MemoryRoute | undefined,
 	providerLimiter: KeyedLimiter | undefined,
 	trace: (event: RuntimeEvent) => void,
 	signal?: AbortSignal
 ): Promise<string> {
 	const seeded = messages[0]?.role === 'summary';
 	let summary = seeded ? textContent(messages[0].content).trim() : '';
-	const profile = getCompactModel() ?? {
-		providerId: getProviderId() ?? '',
-		modelId: getModelId() ?? '',
-		options: getModelOptions(),
+	const route = chatRoute(model);
+	const picked = getCompactModel();
+	// A chat on a local model is not sent to a hosted one, as for memory.
+	const away = picked && route && localProvider(route.providerId) && !localProvider(picked.providerId);
+	const profile = (away ? undefined : picked) ?? {
+		providerId: route?.providerId ?? '',
+		modelId: route?.modelId ?? '',
+		options: route?.providerId === getProviderId() && route?.modelId === getModelId() ? getModelOptions() : {},
 	};
 	const provider = getResolvedProvider(profile.providerId);
-	if (!provider || !profile.modelId) throw new Error('Chat compaction requires a configured text model.');
+	if (!provider || !profile.modelId) throw new Error(phrase('compactNeedsModel'));
 	const contextWindow = await resolveContextWindow(provider, profile.modelId);
+	const quarter = contextWindow && Math.floor(contextWindow / 4);
+	const options = {
+		...profile.options,
+		max_output_tokens: undefined,
+		max_completion_tokens: undefined,
+		maxTokens: undefined,
+		max_tokens: quarter && quarter < DEFAULT_MODEL_OUTPUT_TOKENS ? quarter : undefined,
+	};
 	const chunks = splitChunks(
 		(seeded ? messages.slice(1) : messages).map(transcriptLine).filter(Boolean).join('\n\n'),
 		contextWindow
@@ -42,6 +58,7 @@ export async function summarize(
 			message: '',
 			agentId: 'compaction',
 			contextMode: 'minimal',
+			scope: { ownerId: `compact:${sessionId}`, source: 'child', sessionId, runId: `compact:${sessionId}` },
 		};
 		const iterator = runModelTurn(
 			input,
@@ -56,7 +73,7 @@ export async function summarize(
 			],
 			[],
 			deadline,
-			{ ...profile.options, max_output_tokens: MAX_SUMMARY_TOKENS },
+			options,
 			undefined,
 			'',
 			[],
@@ -69,9 +86,10 @@ export async function summarize(
 				trace(result.value);
 			result = await iterator.next();
 		}
+		deadline.throwIfAborted();
 		summary = result.value.content.trim();
-		if (!summary || result.value.toolCalls.length > 0)
-			throw new Error('Conversation compaction did not return a usable summary.');
+		if (!summary || result.value.toolCalls.length > 0 || ['max_tokens', 'incomplete'].includes(result.value.stopReason ?? ''))
+			throw new Error(phrase('compactUnusable'));
 	}
 	return summary;
 }

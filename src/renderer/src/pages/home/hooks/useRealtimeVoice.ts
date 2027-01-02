@@ -1,3 +1,4 @@
+import i18next from 'i18next';
 import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { modelsFor } from '@/lib/providers';
 import { HomeAgentContext } from '../context/context';
@@ -35,7 +36,7 @@ function messageId(prefix: string, itemId?: string): string {
 }
 
 function needsVoiceConfiguration(message: string): boolean {
-	return /api key|credential|provider|model|not configured|configuration/i.test(message);
+	return /api key|chiave api|credential|credenzial|provider|model|not configured|configura/i.test(message);
 }
 
 export function useRealtimeVoice({
@@ -126,6 +127,7 @@ export function useRealtimeVoice({
 			if (mountedRef.current && statusRef.current !== 'error') setStatus('ending');
 			releaseAudio();
 			if (sessionId) {
+				if (notify) dispatchChat({ type: 'complete_active', response: '', completedAtMs: Date.now(), runId: sessionId });
 				const stopping = asText
 					? window.models.realtimeVoice.continueAsText(sessionId)
 					: window.models.realtimeVoice.stopSession(sessionId);
@@ -139,7 +141,7 @@ export function useRealtimeVoice({
 			if (mountedRef.current && statusRef.current !== 'error') setStatus('idle');
 			if (notify) onClosedRef.current();
 		},
-		[releaseAudio]
+		[dispatchChat, releaseAudio]
 	);
 
 	const failSession = useCallback(
@@ -195,7 +197,6 @@ export function useRealtimeVoice({
 					setStatus(event.status);
 					return;
 				case 'input_speech_started':
-					setPendingPermission((pending) => (pending?.spoken ? pending : undefined));
 					stopPlayback();
 					setStatus('listening');
 					return;
@@ -254,13 +255,12 @@ export function useRealtimeVoice({
 				case 'assistant_audio_done':
 					return;
 				case 'interrupted':
-					setPendingPermission(undefined);
 					stopPlayback();
 					dispatchChat({ type: 'complete_active', response: '', completedAtMs: Date.now() });
 					setStatus('listening');
 					return;
 				case 'error': {
-					failSession(event.message || 'Realtime Voice failed.', sessionId);
+					failSession(event.message || i18next.t('voice.errors.realtime', 'Realtime Voice failed.'), sessionId);
 					return;
 				}
 				case 'closed':
@@ -292,14 +292,14 @@ export function useRealtimeVoice({
 			pendingSessionEventsRef.current = [];
 			if (!isConfigured) {
 				errorLatchedRef.current = true;
-				setErrorMessage('Configure a supported realtime voice provider and model in Settings.');
+				setErrorMessage(i18next.t('voice.errors.configure', 'Configure a supported realtime voice provider and model in Settings.'));
 				setRequiresConfiguration(true);
 				setStatus('error');
 				return false;
 			}
 			if (!isSupported) {
 				errorLatchedRef.current = true;
-				setErrorMessage('Realtime voice is not supported in this environment.');
+				setErrorMessage(i18next.t('voice.errors.realtimeUnsupported', 'Realtime voice is not supported in this environment.'));
 				setStatus('error');
 				return false;
 			}
@@ -402,9 +402,11 @@ export function useRealtimeVoice({
 			sessionIdRef.current = null;
 			sessionChatIdRef.current = null;
 			releaseAudio();
-			if (sessionId) void window.models.realtimeVoice.stopSession(sessionId).catch(() => undefined);
+			if (!sessionId) return;
+			dispatchChat({ type: 'complete_active', response: '', completedAtMs: Date.now(), runId: sessionId });
+			void window.models.realtimeVoice.stopSession(sessionId).catch(() => undefined);
 		};
-	}, [releaseAudio]);
+	}, [dispatchChat, releaseAudio]);
 
 	return {
 		analyser,

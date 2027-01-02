@@ -1,5 +1,5 @@
 import React from 'react';
-import { Blocks } from 'lucide-react';
+import { Blocks } from '@kucedr/icons';
 import type { App } from '@shared/installed_app_types';
 import { cn } from '@/lib/utils';
 

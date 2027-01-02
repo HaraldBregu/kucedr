@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { RemoteBot } from '../../shared/messaging';
+import { phrase } from '../phrase';
 
 export const BOT_REGISTRY_URL = 'https://raw.githubusercontent.com/Kucedr/bot-registry/main/bots.json';
 
@@ -18,7 +19,7 @@ let cached: { at: number; bots: RemoteBot[] } | undefined;
 export async function botRegistry(): Promise<RemoteBot[]> {
 	if (cached && Date.now() - cached.at < FRESH_MS) return cached.bots;
 	const response = await fetch(BOT_REGISTRY_URL);
-	if (!response.ok) throw new Error(`The bot registry could not be read (${response.status}).`);
+	if (!response.ok) throw new Error(phrase('botRegistryStatus', { status: response.status }));
 	const listed: unknown = await response.json();
 	const bots = (Array.isArray(listed) ? listed : []).flatMap((item) => {
 		const bot = entry.safeParse(item);

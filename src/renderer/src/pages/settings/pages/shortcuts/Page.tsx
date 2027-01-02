@@ -3,7 +3,7 @@ import { SHORTCUTS } from '@shared/app_types';
 import { SettingsPageHeader, SettingsPageShell, SettingsPanel } from '../../components';
 import { platform } from '@/lib/platform';
 
-const areas = ['app', 'chat', 'workspace', 'browser'] as const;
+const areas = ['app', 'chat', 'workspace', 'browser', 'terminal'] as const;
 
 export default function ShortcutsPage(): React.JSX.Element {
 	const { t } = useTranslation();
@@ -12,7 +12,7 @@ export default function ShortcutsPage(): React.JSX.Element {
 			<SettingsPageHeader title={t('settings.shortcuts.title')} description={t('settings.shortcuts.description')} />
 			<div className="space-y-4">
 				{areas.map((area) => {
-					const shortcuts = SHORTCUTS.filter((shortcut) => shortcut.area === area);
+					const shortcuts = SHORTCUTS.filter((shortcut) => shortcut.area === area && shortcut[platform]);
 					return shortcuts.length ? (
 						<SettingsPanel key={area}>
 							<h2 className="px-4 pb-2 pt-4 text-sm font-medium">{t(`settings.shortcuts.groups.${area}`)}</h2>

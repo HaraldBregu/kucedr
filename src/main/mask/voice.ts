@@ -25,7 +25,7 @@ export function voice(adapter: RealtimeVoiceAdapter): RealtimeVoiceAdapter {
 			const connection = await adapter.connect(
 				{
 					...request,
-					instructions: `${masker.hide(request.instructions)}\n\n${NOTE}`,
+					instructions: `${NOTE}\n\n${masker.hide(request.instructions)}`,
 					history: request.history.map((message) => ({ ...message, text: masker.hide(message.text) })),
 					...(contextForTurn
 						? { contextForTurn: async (transcript: string) => masker.hide(await contextForTurn(transcript)) }
@@ -58,6 +58,7 @@ export function voice(adapter: RealtimeVoiceAdapter): RealtimeVoiceAdapter {
 			return {
 				appendAudio: (audio) => connection.appendAudio(audio),
 				interrupt: () => connection.interrupt(),
+				...(connection.say ? { say: (text: string) => connection.say!(masker.hide(text)) } : {}),
 				addToolResult: (callId, output) => connection.addToolResult(callId, masker.hide(output)),
 				stop: () => connection.stop(),
 			};

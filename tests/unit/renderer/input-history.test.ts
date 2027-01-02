@@ -94,6 +94,7 @@ it('restores attachment-only user messages from persisted history', () => {
 		role: 'user',
 		type: 'user',
 		content: '',
+		position: 0,
 		attachments: [{
 			type: 'attachment',
 			kind: 'document',

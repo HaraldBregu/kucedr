@@ -120,7 +120,7 @@ it('restores default window values without showing custom controls', async () =>
 	expect(await screen.findByText('settings.apps.window.saved')).toBeInTheDocument();
 });
 
-it('disables editing and duplicate saves while settings are being saved', async () => {
+it('keeps the fields open while settings are being saved and saves later edits afterwards', async () => {
 	let complete!: (value: typeof settings) => void;
 	(window.apps.setSettings as jest.Mock).mockReturnValue(
 		new Promise((resolve) => {
@@ -133,14 +133,17 @@ it('disables editing and duplicate saves while settings are being saved', async 
 	await waitFor(() =>
 		expect(window.apps.setSettings).toHaveBeenCalledWith('my-app', { ...settings, width: 1400 })
 	);
-	expect(width).toBeDisabled();
-	expect(screen.getByRole('switch', { name: 'settings.apps.window.resizable' })).toHaveAttribute(
-		'aria-disabled',
-		'true'
-	);
+	expect(width).toBeEnabled();
 	expect(screen.getByText('settings.apps.window.saving')).toBeInTheDocument();
+	fireEvent.change(width, { target: { value: '1500' } });
+	await new Promise((resolve) => window.setTimeout(resolve, 350));
 	expect(window.apps.setSettings).toHaveBeenCalledTimes(1);
+	(window.apps.setSettings as jest.Mock).mockResolvedValue({ ...settings, width: 1500 });
 	complete({ ...settings, width: 1400 });
+	await waitFor(() =>
+		expect(window.apps.setSettings).toHaveBeenLastCalledWith('my-app', { ...settings, width: 1500 })
+	);
+	expect(width).toHaveValue(1500);
 	expect(await screen.findByText('settings.apps.window.saved')).toBeInTheDocument();
 });
 

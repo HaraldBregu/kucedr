@@ -37,7 +37,7 @@ export function SetupCoding(): React.JSX.Element | null {
 								actions={<CodingModel harness={harness.id} name={harness.name} />}
 							/>
 						) : (
-							<CodingAccount key={harness.id} harness={harness} />
+							<CodingAccount key={harness.id} harness={harness} onDemand />
 						)
 					)}
 				</CardContent>

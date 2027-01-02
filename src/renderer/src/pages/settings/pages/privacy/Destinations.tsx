@@ -41,23 +41,9 @@ export function Destinations(): React.JSX.Element {
 			window.memory.getConfig(),
 			window.tasks.getRuntime(),
 			window.auth.getState(),
-			window.coding.listHarnesses().then((list) =>
-				Promise.all(
-					list.map(async (harness) => ({
-						name: harness.name,
-						accounts: await window.coding
-							.listModels(harness.id)
-							.then((catalog) =>
-								catalog.providers
-									.filter((provider) => provider.configured)
-									.flatMap((provider) => (provider.accounts?.length ? provider.accounts : [provider]))
-							)
-							.catch(() => []),
-					}))
-				)
-			),
 			window.drive.status(),
 			window.agent.getCompactModel(),
+			window.agent.getSubagentModel(),
 			window.browserPane.library(),
 			window.workspaces.list().then((state) =>
 				Promise.all(
@@ -70,7 +56,7 @@ export function Destinations(): React.JSX.Element {
 				)
 			),
 		]).then(
-			([chat, search, searchProviders, embeddingId, modelProviders, database, databases, sync, storage, media, mcp, traffic, updates, memory, taskModel, account, agents, drive, compact, browser, cases]) => {
+			([chat, search, searchProviders, embeddingId, modelProviders, database, databases, sync, storage, media, mcp, traffic, updates, memory, taskModel, account, drive, compact, subagents, browser, cases]) => {
 				if (!active) return;
 				const next: Destination[] = [];
 				const retention = (id: string): string | undefined =>
@@ -89,6 +75,14 @@ export function Destinations(): React.JSX.Element {
 						name: modelProviders.find((provider) => provider.id === compact.providerId)?.name ?? compact.providerId,
 						description: t('settings.privacy.destinations.compactionDescription'),
 						retention: retention(compact.providerId),
+					});
+				}
+				if (subagents.providerId && subagents.providerId !== chat?.id) {
+					next.push({
+						title: t('settings.privacy.destinations.subagents'),
+						name: modelProviders.find((provider) => provider.id === subagents.providerId)?.name ?? subagents.providerId,
+						description: t('settings.privacy.destinations.subagentsDescription'),
+						retention: retention(subagents.providerId),
 					});
 				}
 				if (search.engineId) {
@@ -114,7 +108,9 @@ export function Destinations(): React.JSX.Element {
 					next.push({
 						title: t('settings.privacy.destinations.media'),
 						name: mediaNames.join(', '),
-						description: t('settings.privacy.destinations.mediaDescription'),
+						description: mediaIds.includes('deepgram')
+							? `${t('settings.privacy.destinations.mediaDescription')} ${t('settings.privacy.destinations.deepgramDescription')}`
+							: t('settings.privacy.destinations.mediaDescription'),
 						retention: mediaIds
 							.flatMap((id, index) => (retention(id) ? [`${mediaNames[index]}: ${retention(id)}`] : []))
 							.join(' '),
@@ -216,14 +212,6 @@ export function Destinations(): React.JSX.Element {
 					name: t('settings.privacy.destinations.browsingName', { engine: engineHost(browser.search) }),
 					description: t('settings.privacy.destinations.browsingDescription'),
 				});
-				for (const agent of agents) {
-					if (!agent.accounts.length) continue;
-					next.push({
-						title: t('settings.privacy.destinations.coding', { name: agent.name }),
-						name: agent.accounts.map((item) => item.name).join(', '),
-						description: t('settings.privacy.destinations.codingDescription'),
-					});
-				}
 				if (drive) {
 					next.push({
 						title: t('settings.privacy.destinations.drive'),
@@ -281,6 +269,15 @@ export function Destinations(): React.JSX.Element {
 							actions={<span className="text-sm text-foreground">{destination.name}</span>}
 						/>
 					))}
+					<SettingsRow
+						title={t('settings.privacy.destinations.coding')}
+						description={t('settings.privacy.destinations.codingDescription')}
+						actions={
+							<Link to="/settings/coding" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+								{t('settings.privacy.destinations.reviewCoding')}
+							</Link>
+						}
+					/>
 					<SettingsRow
 						title={t('settings.privacy.destinations.extensions')}
 						description={t('settings.privacy.destinations.extensionsDescription')}

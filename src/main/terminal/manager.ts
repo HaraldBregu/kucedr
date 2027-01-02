@@ -1,14 +1,17 @@
 import type { WebContents } from 'electron';
+import { randomUUID } from 'node:crypto';
 import { statSync } from 'node:fs';
-import { homedir } from 'node:os';
+import { homedir, hostname } from 'node:os';
 import path from 'node:path';
+import { stripVTControlCharacters } from 'node:util';
 import type { IPty, IPtyForkOptions, IWindowsPtyForkOptions } from 'node-pty';
 import { TerminalChannels } from '../../shared/ipc_channels_definitions';
-import type {
-	TerminalCreateRequest,
-	TerminalDataEvent,
-	TerminalExitEvent,
-	TerminalSessionInfo,
+import {
+	printedAt,
+	type TerminalCreateRequest,
+	type TerminalDataEvent,
+	type TerminalExitEvent,
+	type TerminalSessionInfo,
 } from '../../shared/terminal';
 import type { LoggerService } from '../shared';
 import { installed } from '../coding/agents/installed';
@@ -18,9 +21,15 @@ import type { BotAdopt } from './adopt';
 import type { BotLaunch, TerminalLaunch } from './bot';
 import type { Pty } from './pty';
 import type { EnvironmentManager } from './environment';
+import { integrate } from './integrate';
+import { removeLeftover } from './leftover';
+import { screenText } from './screen';
+import { shellWorkspace } from './workspace';
 import type { TerminalSession } from './session';
 import type { ShellDetector } from './shell';
 import { scrub } from '../shield/scrub';
+import { runners } from '../tasks/tasks_hook_state';
+import { phrase } from '../phrase';
 
 export type PtySpawn = (
 	file: string,
@@ -30,9 +39,13 @@ export type PtySpawn = (
 
 const maximumSessions = 32;
 const outputInterval = 16;
+const outputPause = 50;
 const outputFlushLength = 64 * 1024;
 const forceKillDelay = 3000;
-// ponytail: a bot chat replays only its last MiB of output (string length, not bytes), so a window that opens it later misses
+const redrawDelay = 300;
+// How much of the end of its output is told of a program that failed.
+const lastOutput = 300;
+// ponytail: a bot chat replays at most its last MiB of output (string length, not bytes), so a window that opens it later misses
 // what came before; a full-screen program shows its screen again from the redraw on attach.
 const maximumBuffer = 1024 * 1024;
 
@@ -44,6 +57,7 @@ interface Kept {
 	readonly createdAt: number;
 	readonly session: string;
 	readonly launch?: TerminalLaunch;
+	readonly workspace?: string;
 }
 
 export class PtyManager {
@@ -53,6 +67,10 @@ export class PtyManager {
 	private readonly ownerCleanup = new Map<number, () => void>();
 	private readonly output = new Map<string, { data: string; timer: NodeJS.Timeout }>();
 	private stopped = false;
+	// Told what a bot chat's program prints, what a window types into it and that no window shows it any more; set at startup.
+	printed?: (session: string, data: string) => void;
+	typed?: (session: string, data: string) => void;
+	left?: (session: string) => void;
 
 	constructor(
 		private readonly logger: Pick<LoggerService, 'info' | 'warn' | 'error'>,
@@ -63,7 +81,9 @@ export class PtyManager {
 		// Bot chats' programs, and shells started with a session, run in the agents daemon, so they go on when the app quits;
 		// without it they run in main.
 		private readonly daemon?: AgentsDaemon,
-		private readonly adoptLaunch?: BotAdopt
+		private readonly adoptLaunch?: BotAdopt,
+		// The daemon an earlier version of the app left running, whose programs are taken on; it starts none.
+		private readonly earlier?: AgentsDaemon
 	) {}
 
 	get count(): number {
@@ -75,7 +95,7 @@ export class PtyManager {
 	// while main is closing it, a create waits for it to go and starts it anew. After shutdown no create starts anything.
 	async create(owner: WebContents | undefined, request: TerminalCreateRequest): Promise<TerminalSessionInfo> {
 		if (request.session) await this.adopting;
-		if (this.stopped) throw new Error('The terminals are shut down.');
+		if (this.stopped) throw new Error(phrase('terminalsClosed'));
 		if (request.session !== undefined && request.session !== request.id) {
 			throw new Error('A bot chat terminal must use the chat id.');
 		}
@@ -86,20 +106,29 @@ export class PtyManager {
 			await waiting.catch(() => undefined);
 			return this.create(owner, request);
 		}
-		if (running?.session && request.session) return this.attach(running, owner, request);
+		if (running?.session && request.session) {
+			running.workspace ??= shellWorkspace(request);
+			return this.attach(running, owner, request);
+		}
 		requireUnrestrictedNetwork();
 		if (running || creating) {
 			throw new Error(`Terminal session already exists: ${request.id}`);
 		}
 		if (this.sessions.size + this.pending.size >= maximumSessions) {
-			throw new Error(`Close a terminal first: at most ${maximumSessions} can be open.`);
+			throw new Error(phrase('terminalLimit', { maximumSessions }));
 		}
-		const spawned = this.spawn(owner, request);
+		let left = false;
+		const onNavigation = (_event: Electron.Event, _url: string, isSameDocument: boolean, isMainFrame: boolean): void => {
+			if (isMainFrame && !isSameDocument) left = true;
+		};
+		if (!request.session) owner?.on('did-start-navigation', onNavigation);
+		const spawned = this.spawn(owner, request, () => left || owner?.isDestroyed() === true);
 		this.pending.set(request.id, spawned);
 		try {
 			return await spawned;
 		} finally {
 			this.pending.delete(request.id);
+			owner?.removeListener('did-start-navigation', onNavigation);
 		}
 	}
 
@@ -107,22 +136,65 @@ export class PtyManager {
 		const session = this.viewedSession(ownerId, id);
 		if (!session || session.exited) return false;
 		session.process.write(data);
+		if (session.session) this.typed?.(id, data);
 		return true;
+	}
+
+	// Types into a bot chat's program from main, whatever window shows it. paste: as one paste where the program takes one, so it
+	// does not read a line break in it as Enter; a control character in it could end the paste early and is left out.
+	type(id: string, data: string, paste = false): boolean {
+		const session = this.sessions.get(id);
+		if (!session?.session || session.exited || session.closing) return false;
+		const { buffer = '', modes, process } = session;
+		const [on, off] = ['h', 'l'].map((state) => buffer.lastIndexOf(`\x1b[?2004${state}`));
+		const takes = on === off ? modes?.get('2004') === 'h' : on > off;
+		// eslint-disable-next-line no-control-regex
+		const text = data.replace(/\r\n?/g, '\n').replace(/[\x00-\x08\x0b-\x1f\x7f-\x9f]/g, '');
+		process.write(!paste ? data : takes ? `\x1b[200~${text}\x1b[201~` : text.replace(/\s*\n\s*|\t/g, ' '));
+		return true;
+	}
+
+	// What a bot chat's terminal shows now, as text; nothing when its program does not run.
+	async screen(id: string): Promise<string | undefined> {
+		const session = this.sessions.get(id);
+		if (session?.buffer === undefined) return undefined;
+		const { cols, rows, process, modes } = session;
+		// Once the start of its output is gone, what is left may lack parts of the screen; a change of size makes a program draw it whole.
+		if (modes?.size)
+			for (const height of [rows + 1, rows]) {
+				process.resize(cols, height);
+				await new Promise((resolve) => setTimeout(resolve, redrawDelay));
+				if (session.exited) return undefined;
+			}
+		this.flush(session);
+		return screenText(this.replay(session), cols, rows);
+	}
+
+	// All of a bot chat's output that is kept, the modes set by what is lost first.
+	private replay(session: TerminalSession): string {
+		return [...(session.modes ?? [])].map(([mode, state]) => `\x1b[?${mode}${state}`).join('') + (session.buffer ?? '');
 	}
 
 	resize(ownerId: number, id: string, cols: number, rows: number): boolean {
 		const session = this.viewedSession(ownerId, id);
 		if (!session || session.exited) return false;
-		if (session.cols === cols && session.rows === rows) return true;
-		session.process.resize(cols, rows);
-		session.cols = cols;
-		session.rows = rows;
+		if (session.cols !== cols || session.rows !== rows) this.size(session, cols, rows);
 		return true;
 	}
 
-	// Ends a session's program for a window that shows it, a bot chat's too; the other windows get its exit when it goes.
+	// Gives a program another size, noted after the output it printed until then.
+	private size(session: TerminalSession, cols: number, rows: number): void {
+		this.flush(session);
+		if (session.buffer) session.buffer += printedAt(session.cols, session.rows);
+		session.process.resize(cols, rows);
+		session.cols = cols;
+		session.rows = rows;
+	}
+
+	// Ends a session's program for a window that shows it, a bot chat's too, or for any when none does, as it lists those it has not
+	// shown since its start; the other windows get its exit when it goes.
 	kill(ownerId: number, id: string): boolean {
-		const session = this.viewedSession(ownerId, id);
+		const session = this.sessions.get(id)?.viewers.size ? this.viewedSession(ownerId, id) : this.sessions.get(id);
 		if (!session) return false;
 		const others = [...session.viewers].filter((viewer) => viewer.id !== ownerId);
 		this.remove(session);
@@ -141,18 +213,30 @@ export class PtyManager {
 		if (session) session.closing ??= new Promise<void>((resolve) => this.end(session, () => resolve()));
 	}
 
-	// A window stops showing a bot chat, whose program runs on; a create shows it there again.
+	// Ends the shells of a workspace that is removed, with those the agents daemon kept from an earlier start of the app.
+	async closeWorkspace(workspace: string): Promise<void> {
+		await this.adopting;
+		await Promise.allSettled(this.pending.values());
+		for (const session of this.sessions.values()) if (session.workspace === workspace) this.close(session.id);
+	}
+
+	// A window stops showing a bot chat; a create shows it there again.
 	detach(viewerId: number, id: string): void {
 		const session = this.sessions.get(id);
 		const viewer = session?.session ? this.viewer(session, viewerId) : undefined;
 		if (!session || !viewer) return;
 		session.viewers.delete(viewer);
 		this.untrackOwner(viewerId);
+		if (!session.viewers.size) this.left?.(id);
 	}
 
-	// Whether a window shows the session.
-	watched(id: string): boolean {
-		return [...(this.sessions.get(id)?.viewers ?? [])].some((viewer) => !viewer.isDestroyed());
+	shells(ownerId: number): boolean {
+		return [...this.sessions.values()].some((session) => !session.session && this.viewer(session, ownerId));
+	}
+
+	// Whether a window shows the session: any, or the one given.
+	watched(id: string, viewerId?: number): boolean {
+		return [...(this.sessions.get(id)?.viewers ?? [])].some((viewer) => !viewer.isDestroyed() && (viewerId ?? viewer.id) === viewer.id);
 	}
 
 	// Ends every program, and those still being started once they have started; no create starts one after it. The programs
@@ -161,73 +245,97 @@ export class PtyManager {
 		this.stopped = true;
 		for (const id of this.pending.keys()) this.close(id);
 		for (const session of [...this.sessions.values()]) {
-			this.remove(session, undefined, session.held);
+			this.remove(session, undefined, session.held && !session.closing);
 			if (!session.held) this.end(session);
 		}
 		this.daemon?.disconnect();
+		this.earlier?.disconnect();
 	}
 
-	// Takes on the bot chats' programs the agents daemon runs from an earlier start of the app, as main's with no window; a
-	// create for one of their chats waits for it.
-	adopt(): Promise<void> {
-		const daemon = this.daemon;
-		if (!daemon) return this.adopting;
-		this.adopting = daemon.connect().then(
-			async (held) => {
-				for (const item of held) {
-					const kept = item.meta as Kept;
-					const dispose = kept.launch ? await this.adoptLaunch?.(kept.launch).catch(() => undefined) : undefined;
-					const session = this.hold({
-						id: item.id,
-						shell: kept.shell,
-						args: kept.args,
-						cwd: kept.cwd,
-						cols: item.cols,
-						rows: item.rows,
-						process: daemon.pty(item.id, item.pid),
-						createdAt: kept.createdAt,
-						session: kept.session,
-						dispose,
-						held: true,
-					});
-					session.buffer = item.buffer;
-					this.logger.info('PtyManager', `Took on terminal ${item.id} from the agents daemon`, { pid: item.pid });
-				}
-			},
-			(error: unknown) => this.logger.warn('PtyManager', 'The agents daemon is not available', error)
-		);
+	// Takes on the bot chats' programs the agents daemon runs from an earlier start of the app, as main's with no window, once
+	// the app is ready; a create for one of their chats waits for it. locked: the chats cannot be read, so the daemon keeps what the
+	// bots' programs tell, and that they exited, for the next start.
+	adopt(ready: Promise<unknown>, locked = false): Promise<void> {
+		this.adopting = ready.then(async () => {
+			let known = !locked;
+			for (const daemon of [this.earlier, this.daemon])
+				await (daemon &&
+					this.takeOn(daemon, locked).catch((error: unknown) => {
+						known = false;
+						this.logger.warn('PtyManager', 'The agents daemon is not available', error);
+					}));
+			if (known) removeLeftover();
+		});
 		return this.adopting;
 	}
 
-	private async spawn(owner: WebContents | undefined, request: TerminalCreateRequest): Promise<TerminalSessionInfo> {
-		const shell = this.shellDetector.detect();
-		const environment = await this.environmentManager.get(shell.executable);
+	private async takeOn(daemon: AgentsDaemon, locked: boolean): Promise<void> {
+		if (!(await daemon.runs())) return;
+		const ptys = await daemon.connect();
+		// Heard from now on, so none is missed while another is set up.
+		const held = ptys.map((item) => ({ item, kept: item.meta as Kept, process: daemon.pty(item.id, item.pid) }));
+		for (const { item, kept, process } of held) {
+			const untold = locked && kept.launch;
+			const dispose = kept.launch && !untold ? await this.adoptLaunch?.(kept.launch, daemon.port).catch(() => undefined) : undefined;
+			const session = this.hold({
+				id: kept.session,
+				shell: kept.shell,
+				args: kept.args,
+				cwd: kept.cwd,
+				cols: item.cols,
+				rows: item.rows,
+				process,
+				createdAt: kept.createdAt,
+				session: kept.session,
+				...(kept.workspace ? { workspace: kept.workspace } : {}),
+				dispose,
+				held: true,
+				buffer: scrub(item.buffer),
+			});
+			item.buffer = '';
+			// The daemon tells again what is not answered, and an exit nobody hears.
+			if (untold) {
+				runners.set(untold.id, () => new Promise(() => undefined));
+				session.exitSubscription?.dispose();
+			}
+			this.logger.info('PtyManager', `Took on terminal ${kept.session} from the agents daemon`, { pid: item.pid });
+		}
+	}
+
+	private async spawn(owner: WebContents | undefined, request: TerminalCreateRequest, gone: () => boolean): Promise<TerminalSessionInfo> {
+		const own = this.shellDetector.detect();
+		let environment = await this.environmentManager.get(own.executable);
+		const shell = (request.shell && this.shellDetector.list().find((item) => this.shellDetector.name(item) === request.shell)) || own;
 		const cwd = this.resolveCwd(request.cwd);
-		const program = request.program ? installed(request.program) : undefined;
-		const bot = request.program && request.session ? await this.launch?.(request.program, request.session, environment) : undefined;
-		const detectedShell = program ? { executable: program, args: bot?.args ?? [] } : shell;
-		const createdAt = Date.now();
+		const program = request.program ? installed(request.program, environment.PATH) : undefined;
+		const folder = program && globalThis.process.platform !== 'win32' ? path.dirname(program) : undefined;
+		if (folder && !environment.PATH?.split(path.delimiter).includes(folder)) environment = { ...environment, PATH: [folder, environment.PATH].filter(Boolean).join(path.delimiter) };
 		const daemon = request.session
 			? await this.daemon?.connect().then(
 					() => this.daemon,
 					(error: unknown) => void this.logger.warn('PtyManager', 'The agents daemon is not available', error)
 				)
 			: undefined;
+		const bot = request.program && request.session ? await this.launch?.(request.program, request.session, environment, daemon?.port) : undefined;
+		if (request.program && request.session && !bot) throw new Error(phrase('terminalBotMissing'));
+		const marks = program ? undefined : integrate(shell, environment);
+		const detectedShell = program ? { executable: program, args: bot?.args ?? [] } : { executable: shell.executable, args: marks?.args ?? [] };
+		const createdAt = Date.now();
+		const workspace = shellWorkspace(request);
 		let process: Pty;
 		try {
-			if (owner?.isDestroyed()) throw new Error('The terminal window is no longer available.');
-			const options = { name: 'xterm-256color', cols: request.cols, rows: request.rows, cwd, env: { ...environment, ...bot?.env } };
+			const spawnPty = daemon ? undefined : (this.spawnPty ?? (await import('node-pty')).spawn);
+			if (gone()) throw new Error(phrase('terminalWindowGone'));
+			const options = { name: 'xterm-256color', cols: request.cols, rows: request.rows, cwd, env: { ...environment, ...bot?.env, ...marks?.env } };
 			if (daemon) {
-				const kept: Kept = { shell: detectedShell.executable, args: detectedShell.args, cwd, createdAt, session: request.id, ...(bot?.launch ? { launch: bot.launch } : {}) };
-				process = await daemon.spawn(request.id, detectedShell.executable, detectedShell.args, options, kept);
-			} else {
-				const spawnPty = this.spawnPty ?? (await import('node-pty')).spawn;
-				process = spawnPty(detectedShell.executable, detectedShell.args, options);
-			}
+				const kept: Kept = { shell: detectedShell.executable, args: detectedShell.args, cwd, createdAt, session: request.id, ...(bot?.launch ? { launch: bot.launch } : {}), ...(workspace ? { workspace } : {}) };
+				// An id of its own for each program: one closed for a restart of its chat may still be ending.
+				process = await daemon.spawn(randomUUID(), detectedShell.executable, detectedShell.args, options, kept, bot?.launch);
+			} else process = spawnPty!(detectedShell.executable, detectedShell.args, options);
 		} catch (error) {
-			bot?.dispose();
-			const message = error instanceof Error ? error.message : String(error);
-			throw new Error(`Unable to start ${detectedShell.executable}: ${message}`, { cause: error });
+			const message = phrase('terminalStart', { executable: detectedShell.executable, value: error instanceof Error ? error.message : String(error) });
+			bot?.dispose(undefined, message);
+			throw new Error(message, { cause: error });
 		}
 
 		const session = this.hold({
@@ -241,6 +349,7 @@ export class PtyManager {
 			createdAt,
 			owner,
 			...(request.session ? { session: request.session } : {}),
+			...(workspace ? { workspace } : {}),
 			...(bot ? { dispose: bot.dispose } : {}),
 			held: Boolean(daemon),
 		});
@@ -265,19 +374,21 @@ export class PtyManager {
 		readonly createdAt: number;
 		readonly owner?: WebContents;
 		readonly session?: string;
-		readonly dispose?: (code?: number) => void;
+		readonly workspace?: string;
+		readonly dispose?: (code?: number, last?: string) => void;
 		readonly held: boolean;
+		readonly buffer?: string;
 	}): TerminalSession {
-		const { owner, process, ...rest } = fields;
+		const { owner, process, buffer = '', ...rest } = fields;
 		const session = {} as TerminalSession;
 		Object.assign(session, {
 			...rest,
 			process,
 			exited: false,
 			viewers: new Set(owner ? [owner] : []),
-			...(fields.session ? { buffer: '', modes: new Map<string, string>() } : {}),
-			dataSubscription: process.onData((data) => this.sendData(session, data)),
+			...(fields.session ? { buffer, modes: new Map<string, string>() } : {}),
 		});
+		session.dataSubscription = process.onData((data) => this.sendData(session, data));
 		session.exitSubscription = process.onExit((event) => this.handleExit(session, event));
 		this.sessions.set(session.id, session);
 		if (owner) this.trackOwner(owner);
@@ -289,19 +400,17 @@ export class PtyManager {
 	// the modes set by output the buffer has lost come first. The program then redraws for the window; node-pty signals it only when the size
 	// changes, so an unchanged size is changed and set back.
 	private attach(session: TerminalSession, owner: WebContents | undefined, request: TerminalCreateRequest): TerminalSessionInfo {
-		if (owner?.isDestroyed()) throw new Error('The terminal window is no longer available.');
+		if (owner?.isDestroyed()) throw new Error(phrase('terminalWindowGone'));
 		this.flush(session);
-		const modes = [...(session.modes ?? [])].map(([mode, state]) => `\x1b[?${mode}${state}`).join('');
-		const replay = modes + (session.buffer ?? '');
-		if (!owner) return { ...this.info(session), replay };
+		if (!owner) return { ...this.info(session), replay: this.replay(session) };
 		session.viewers.add(owner);
 		this.trackOwner(owner);
 		const { cols, rows } = request;
-		if (session.cols === cols && session.rows === rows) session.process.resize(cols, rows > 1 ? rows - 1 : rows + 1);
-		session.process.resize(cols, rows);
-		session.cols = cols;
-		session.rows = rows;
-		return { ...this.info(session), replay };
+		if (session.cols === cols && session.rows === rows) {
+			session.process.resize(cols, rows > 1 ? rows - 1 : rows + 1);
+			session.process.resize(cols, rows);
+		} else this.size(session, cols, rows);
+		return { ...this.info(session), replay: this.replay(session) };
 	}
 
 	private info(session: TerminalSession): TerminalSessionInfo {
@@ -312,6 +421,7 @@ export class PtyManager {
 			cols: session.cols,
 			rows: session.rows,
 			createdAt: session.createdAt,
+			host: hostname(),
 		};
 	}
 
@@ -322,7 +432,7 @@ export class PtyManager {
 	private viewedSession(ownerId: number, id: string): TerminalSession | undefined {
 		const session = this.sessions.get(id);
 		if (session && !this.viewer(session, ownerId)) {
-			throw new Error('Terminal session is owned by another window.');
+			throw new Error(phrase('terminalOtherWindow'));
 		}
 		return session;
 	}
@@ -331,9 +441,9 @@ export class PtyManager {
 		const cwd = requested ?? homedir();
 		if (!path.isAbsolute(cwd)) throw new Error('Terminal working directory must be absolute.');
 		try {
-			if (!statSync(cwd).isDirectory()) throw new Error('Path is not a directory.');
+			if (!statSync(cwd).isDirectory()) throw new Error(phrase('terminalNotFolder'));
 		} catch {
-			throw new Error(`Terminal working directory is unavailable: ${cwd}`);
+			throw new Error(phrase('terminalFolderMissing', { cwd }));
 		}
 		return cwd;
 	}
@@ -345,7 +455,12 @@ export class PtyManager {
 			if (pending.data.length >= outputFlushLength) this.flush(session);
 			return;
 		}
-		this.output.set(session.id, { data, timer: setTimeout(() => this.flush(session), outputInterval) });
+		const wait = Date.now() - (session.flushed ?? 0) < outputPause ? outputInterval * 2 : outputInterval;
+		const timer = setTimeout(() => {
+			session.flushed = Date.now();
+			this.flush(session);
+		}, wait);
+		this.output.set(session.id, { data, timer });
 	}
 
 	private flush(session: TerminalSession): void {
@@ -357,7 +472,7 @@ export class PtyManager {
 		if (this.sessions.get(session.id) !== session) return;
 		if (session.buffer !== undefined) {
 			session.buffer += data;
-			const cut = session.buffer.length - maximumBuffer;
+			const cut = session.buffer.length > maximumBuffer ? session.buffer.length - maximumBuffer * 0.75 : 0;
 			if (cut > 0) {
 				// At a line, or else at a sequence, so the replay does not start inside one; the modes set in what goes are kept.
 				// ponytail: with neither after the cut, it cuts where it is.
@@ -373,6 +488,7 @@ export class PtyManager {
 				}
 				session.buffer = session.buffer.slice(keep);
 			}
+			this.printed?.(session.id, data);
 		}
 		const event: TerminalDataEvent = { id: session.id, data };
 		for (const viewer of session.viewers) {
@@ -441,18 +557,22 @@ export class PtyManager {
 		this.output.delete(session.id);
 		session.dataSubscription.dispose();
 		session.exitSubscription?.dispose();
-		if (!kept) session.dispose?.(code);
+		// A program moves the cursor where a space would be.
+		const last = stripVTControlCharacters((session.buffer ?? '').replaceAll('\x1b', ' \x1b')).replace(/[\s\p{Cc}]+/gu, ' ');
+		if (!kept) session.dispose?.(code, code && code > 0 ? last.trim().slice(-lastOutput) : undefined);
 		for (const viewer of session.viewers) this.untrackOwner(viewer.id);
 	}
 
-	// A window that closed, reloaded or crashed: the shells it started end with it; a bot chat's program, and a shell started
-	// with a session, run on.
+	// A window that closed, reloaded or crashed: the shells it started end with it; a bot chat's program, unless nobody uses it,
+	// and a shell started with a session run on.
 	private leave(ownerId: number): void {
 		for (const session of [...this.sessions.values()]) {
 			const viewer = this.viewer(session, ownerId);
 			if (!viewer) continue;
-			if (session.session) session.viewers.delete(viewer);
-			else this.kill(ownerId, session.id);
+			if (session.session) {
+				session.viewers.delete(viewer);
+				if (!session.viewers.size) this.left?.(session.id);
+			} else this.kill(ownerId, session.id);
 		}
 		this.untrackOwner(ownerId);
 	}

@@ -37,25 +37,33 @@ afterAll(() => {
 });
 
 it('rejects oversized streamed HTTP responses before the MCP SDK parses them', async () => {
-	global.fetch = jest.fn().mockResolvedValue(new Response('x'.repeat(1_000_001)));
+	global.fetch = jest.fn().mockResolvedValue(new Response('x'.repeat(21_000_001)));
 	buildTransport('remote', { type: 'http', url: 'https://mcp.example/rpc' });
 	const boundedFetch = mockHttpTransport.mock.calls[0]?.[1]?.fetch as typeof fetch;
 
 	const response = await boundedFetch('https://mcp.example/rpc');
-	await expect(response.text()).rejects.toThrow('1 MB wire limit');
+	await expect(response.text().then(({ length }) => length)).rejects.toThrow('21 MB wire limit');
 	expect((global.fetch as jest.Mock).mock.calls[0]?.[1]?.redirect).toBe('error');
+});
+
+it('takes a picture of several megabytes from a remote server', async () => {
+	global.fetch = jest.fn().mockResolvedValue(new Response('x'.repeat(20_000_000), { headers: { 'content-length': '20000000' } }));
+	buildTransport('remote', { type: 'http', url: 'https://mcp.example/rpc' });
+	const boundedFetch = mockHttpTransport.mock.calls[0]?.[1]?.fetch as typeof fetch;
+
+	expect((await (await boundedFetch('https://mcp.example/rpc')).text()).length).toBe(20_000_000);
 });
 
 it('rejects an oversized Content-Length without consuming the body', async () => {
 	const cancel = jest.fn();
 	global.fetch = jest.fn().mockResolvedValue({
-		headers: new Headers({ 'content-length': '1000001' }),
+		headers: new Headers({ 'content-length': '21000001' }),
 		body: { cancel },
 	});
 	buildTransport('remote', { type: 'http', url: 'https://mcp.example/rpc' });
 	const boundedFetch = mockHttpTransport.mock.calls[0]?.[1]?.fetch as typeof fetch;
 
-	await expect(boundedFetch('https://mcp.example/rpc')).rejects.toThrow('1 MB wire limit');
+	await expect(boundedFetch('https://mcp.example/rpc')).rejects.toThrow('21 MB wire limit');
 	expect(cancel).toHaveBeenCalledTimes(1);
 });
 
@@ -111,4 +119,28 @@ it('uses the Google compatibility fetch only for Google MCP endpoints', () => {
 	buildTransport('gmail', { type: 'http', url: 'https://gmailmcp.googleapis.com/mcp/v1' });
 	expect(createGoogleMcpFetch).toHaveBeenCalledTimes(1);
 	expect(mockHttpTransport.mock.calls[0]?.[1]?.fetch).toBe('google-fetch');
+});
+
+it('sends the token of a server and signs in with the client set for it, and sends neither when there is none', () => {
+	jest.mocked(getMcpOauth).mockReturnValue({});
+	buildTransport('remote', { type: 'http', url: 'https://mcp.example/rpc', token: 'own-token', client_id: 'own-id', client_secret: 'own-secret' });
+	buildTransport('open', { type: 'http', url: 'https://mcp.example/rpc' });
+	expect(mockHttpTransport.mock.calls.map(([, options]) => options.requestInit)).toEqual([{ headers: { Authorization: 'Bearer own-token' } }, undefined]);
+	const [own, open] = jest.mocked(createOAuthProvider).mock.calls.map(([options]) => options);
+	expect(own).toMatchObject({ clientId: 'own-id', clientSecret: 'own-secret' });
+	expect(open).not.toHaveProperty('clientId');
+	expect(open).not.toHaveProperty('clientSecret');
+});
+
+it('starts a local server on the path of the shell, with what is set for it and nothing else of the app', () => {
+	process.env.KUCEDR_PRIVATE = 'secret';
+	try {
+		const transport = buildTransport('local', { type: 'stdio', command: 'node', args: ['server.mjs'], env: { REGION: 'eu' } }, '/shell/bin');
+		const { args, env } = (transport as unknown as { _serverParams: { args: string[]; env: Record<string, string> } })._serverParams;
+		expect(args).toEqual(['server.mjs']);
+		expect(env).toMatchObject({ PATH: '/shell/bin', REGION: 'eu' });
+		expect(env).not.toHaveProperty('KUCEDR_PRIVATE');
+	} finally {
+		delete process.env.KUCEDR_PRIVATE;
+	}
 });

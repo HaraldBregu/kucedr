@@ -36,4 +36,5 @@ export interface DriveSyncResult {
 	uploaded: number;
 	skipped: number;
 	failed: number;
+	error?: string;
 }

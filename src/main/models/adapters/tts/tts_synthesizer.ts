@@ -1,10 +1,11 @@
 import { ensureSpeechResponseOk, responseAudioToBase64, speechResult } from './tts_audio';
 import { SpeechProviderAuthError, SpeechProviderRequestError } from './tts_errors';
 import type { SpeechAdapter, SpeechProviderSpec } from './tts_types';
+import { phrase } from '../../../phrase';
 
 export function createSynthesizerSpeechAdapter(provider: SpeechProviderSpec): SpeechAdapter {
 	if (!provider.apiKey)
-		throw new SpeechProviderAuthError(`${provider.name} API key not configured.`);
+		throw new SpeechProviderAuthError(phrase('apiKeyMissing', { provider: provider.name }));
 	return {
 		async synthesize(request) {
 			const endpoint = new URL(provider.baseURL);
@@ -35,7 +36,7 @@ export function createSynthesizerSpeechAdapter(provider: SpeechProviderSpec): Sp
 			};
 			if (!result.output?.audio?.url)
 				throw new SpeechProviderRequestError(
-					`${provider.name}: ${result.message || 'response contained no audio'}`
+					`${provider.name}: ${result.message || phrase('answerNoAudio')}`
 				);
 			const audio = await fetch(result.output.audio.url);
 			await ensureSpeechResponseOk(audio, provider.name);

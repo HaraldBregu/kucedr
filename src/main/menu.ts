@@ -1,9 +1,12 @@
 import { app, BrowserWindow, Menu as ElectronMenu } from 'electron';
 import { is } from '@electron-toolkit/utils';
+import { FOLLOWING_WINDOWS, type FollowingWindow, type Follows } from '../shared/follows';
 import { loadTranslations } from './i18n';
 import { openAppWindows } from './apps/app_render';
 import { getWindowSize, setWindowSize } from './settings_store';
-import { paneTabs } from './agent/tools/web/browser/pane';
+import { forward } from './agent/tools/web/browser/forward';
+import { paneTabs, paneWindows, type BrowserTab } from './agent/tools/web/browser/pane';
+import { zoom as zoomPage } from './agent/tools/web/browser/zoom';
 import { WINDOW_SIZES, type WindowSize } from '../shared/window_size';
 import {
 	APP_FONTS,
@@ -15,6 +18,7 @@ import {
 	getShortcutAccelerator,
 	type AppFont,
 	type ChatTextSize,
+	type ShortcutId,
 	type ZoomFactor,
 } from '../shared/app_types';
 
@@ -24,6 +28,7 @@ interface MenuManagerCallbacks {
 	getWorkspaces?: () => readonly { id: string; name: string }[];
 	getWindowWorkspace?: () => string | undefined;
 	onWorkspaceSelect?: (id: string) => void;
+	onBrowse?: (id: ShortcutId) => void;
 	getLockEnabled?: () => boolean;
 	onLockNow?: () => void;
 	onShowShortcutGuide?: () => void;
@@ -31,12 +36,17 @@ interface MenuManagerCallbacks {
 	onOpenDataFolder?: () => void;
 	getTrayEnabled?: () => boolean;
 	onTrayEnabledChange?: (enabled: boolean) => void;
+	getFollows?: (window: FollowingWindow) => boolean;
+	onFollowsChange?: (follows: Follows) => void;
 	getKeepAwake?: () => boolean;
 	onKeepAwakeChange?: (enabled: boolean) => void;
+	getMicrophoneMenu?: (language: string) => Electron.MenuItemConstructorOptions;
 	getSoundFeedbackEnabled?: () => boolean;
 	onSoundFeedbackEnabledChange?: (enabled: boolean) => void;
 	getFont?: () => AppFont;
 	onFontChange?: (font: AppFont) => void;
+	getChatFullWidth?: () => boolean;
+	onChatFullWidthChange?: (enabled: boolean) => void;
 	getChatTextSize?: () => ChatTextSize;
 	onChatTextSizeChange?: (size: ChatTextSize) => void;
 	getZoomFactor?: () => ZoomFactor;
@@ -94,25 +104,52 @@ export class Menu {
 			this.callbacks.onThemeChange?.(theme);
 			this.buildMenu();
 		};
+		// With the keyboard in the browser pane's page, the keys are the browser's.
+		const pageTab = (): BrowserTab | undefined => {
+			const focusedWindow = BrowserWindow.getFocusedWindow();
+			return [...paneTabs.values()].find(
+				(tab) => tab.host === focusedWindow && !tab.view.webContents.isDestroyed() && tab.view.webContents.isFocused()
+			);
+		};
 		const navigate = (offset: -1 | 1): void => {
 			const focusedWindow = BrowserWindow.getFocusedWindow();
 			const appContents = Array.from(openAppWindows.values()).find(
 				(appWindow) => appWindow.window === focusedWindow
 			)?.contents;
-			// With the keyboard in the browser pane's page, the keys are the browser's: the tab moves.
-			const page = [...paneTabs.values()].find(
-				(tab) => tab.host === focusedWindow && !tab.view.webContents.isDestroyed() && tab.view.webContents.isFocused()
-			)?.view.webContents;
-			const history = (page ?? appContents ?? focusedWindow?.webContents)?.navigationHistory;
+			const history = (pageTab()?.view.webContents ?? appContents ?? focusedWindow?.webContents)?.navigationHistory;
 			if (offset === -1 && history?.canGoBack()) history.goBack();
 			if (offset === 1 && history?.canGoForward()) history.goForward();
 		};
 		const currentWorkspace = this.callbacks.getWindowWorkspace?.();
 		const zoom = (offset: -1 | 1): void => {
+			const tab = pageTab();
+			if (tab) return zoomPage(tab, offset === 1 ? 'in' : 'out');
 			const index = ZOOM_FACTORS.indexOf(this.callbacks.getZoomFactor?.() ?? 1) + offset;
 			const factor = ZOOM_FACTORS[index];
 			if (factor) this.callbacks.onZoomFactorChange?.(factor);
 		};
+		const resetZoom = (): void => {
+			const tab = pageTab();
+			if (tab) zoomPage(tab, 'reset');
+			else this.callbacks.onZoomFactorChange?.(1);
+		};
+		const { keys } = (
+			loadTranslations(this.currentLanguage, 'main') as unknown as {
+				settings: { shortcuts: { keys: Record<ShortcutId, string> } };
+			}
+		).settings.shortcuts;
+		const inBrowser = [...paneWindows.values()].some((win) => win.isFocused());
+		const browse = (id: ShortcutId): Electron.MenuItemConstructorOptions => ({
+			label: keys[id],
+			accelerator: getShortcutAccelerator(id),
+			enabled: inBrowser || currentWorkspace !== undefined,
+			click: (_item, _window, { triggeredByAccelerator, ctrlKey, metaKey }): void => {
+				const host = pageTab()?.host;
+				if (host) void forward(host, { id });
+				else if (!triggeredByAccelerator || (!ctrlKey && !metaKey && id !== 'browserInspect'))
+					this.callbacks.onBrowse?.(id);
+			},
+		});
 
 		const template: Electron.MenuItemConstructorOptions[] = [
 			...(isMac
@@ -192,7 +229,7 @@ export class Menu {
 					{
 						label: m.actualSize,
 						accelerator: getShortcutAccelerator('zoomReset'),
-						click: (): void => this.callbacks.onZoomFactorChange?.(1),
+						click: resetZoom,
 					},
 					{ label: m.zoomIn, accelerator: getShortcutAccelerator('zoomIn'), click: (): void => zoom(1) },
 					{
@@ -211,6 +248,24 @@ export class Menu {
 				],
 			},
 			{
+				label: m.browser,
+				submenu: [
+					browse('browserNewTab'),
+					browse('browserReopenTab'),
+					{ type: 'separator' as const },
+					browse('browserAddress'),
+					browse('browserFind'),
+					browse('browserFindNext'),
+					browse('browserFindPrevious'),
+					{ type: 'separator' as const },
+					browse('browserBookmark'),
+					browse('browserSave'),
+					browse('browserPrint'),
+					{ type: 'separator' as const },
+					browse('browserInspect'),
+				],
+			},
+			{
 				label: m.settings,
 				submenu: [
 					{
@@ -223,12 +278,21 @@ export class Menu {
 					},
 					{ type: 'separator' as const },
 					{
+						id: 'menu-bar',
 						label: m.menuBar,
 						type: 'checkbox' as const,
 						checked: this.callbacks.getTrayEnabled?.() ?? true,
 						click: switchTray,
 					},
+					...FOLLOWING_WINDOWS.map((window) => ({
+						id: `${window}-follows`,
+						label: m[`${window}Follows`],
+						type: 'checkbox' as const,
+						checked: this.callbacks.getFollows?.(window) ?? false,
+						click: ({ checked }: Electron.MenuItem): void => this.callbacks.onFollowsChange?.({ window, enabled: checked }),
+					})),
 					{
+						id: 'keep-awake',
 						label: m.keepAwake,
 						type: 'checkbox' as const,
 						checked: this.callbacks.getKeepAwake?.() ?? false,
@@ -241,10 +305,12 @@ export class Menu {
 						checked: this.callbacks.getSoundFeedbackEnabled?.() ?? false,
 						click: switchSoundFeedback,
 					},
+					...(this.callbacks.getMicrophoneMenu ? [this.callbacks.getMicrophoneMenu(this.currentLanguage)] : []),
 					{
 						label: m.theme,
 						submenu: [
 							...(['system', 'light', 'dark'] as const).map((theme) => ({
+								id: `theme-${theme}`,
 								label: m[`${theme}Theme`],
 								type: 'radio' as const,
 								checked: (this.callbacks.getTheme?.() ?? APP_SETTING_DEFAULTS.theme) === theme,
@@ -273,8 +339,16 @@ export class Menu {
 						})),
 					},
 					{
+						id: 'chat-full-width',
+						label: m.chatFullWidth,
+						type: 'checkbox' as const,
+						checked: this.callbacks.getChatFullWidth?.() ?? APP_SETTING_DEFAULTS.chatFullWidth,
+						click: (item: Electron.MenuItem): void => this.callbacks.onChatFullWidthChange?.(item.checked),
+					},
+					{
 						label: m.windowSize,
 						submenu: (Object.keys(WINDOW_SIZES) as WindowSize[]).map((size) => ({
+							id: `window-size-${size}`,
 							label: size.replace('x', '×'),
 							type: 'radio' as const,
 							checked: getWindowSize() === size,

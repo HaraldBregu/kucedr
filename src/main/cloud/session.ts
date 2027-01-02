@@ -15,6 +15,7 @@ export interface AuthStorage {
 	getItem(key: string): string | null;
 	setItem(key: string, value: string): void;
 	removeItem(key: string): void;
+	clear(): void;
 }
 
 export class AuthSessionStorage implements AuthStorage {
@@ -43,7 +44,6 @@ export class AuthSessionStorage implements AuthStorage {
 		try {
 			return safeStorage.decryptString(Buffer.from(encrypted, 'base64'));
 		} catch {
-			this.removeItem(key);
 			return null;
 		}
 	}
@@ -73,6 +73,12 @@ export class AuthSessionStorage implements AuthStorage {
 		if (!(key in values)) return;
 		delete values[key];
 		this.store.set('values', values);
+		this.restrictPermissions();
+	}
+
+	clear(): void {
+		this.memory.clear();
+		this.store.set('values', {});
 		this.restrictPermissions();
 	}
 

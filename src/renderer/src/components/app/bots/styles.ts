@@ -15,9 +15,15 @@ function hex(hue: number, saturation: number, lightness: number): string {
 	return `#${channel(0)}${channel(8)}${channel(4)}`;
 }
 
+export const collections: Record<string, string[]> = { bots: [] };
+for (const image of Object.keys(IMAGES)) {
+	const collection = image.slice(0, Math.max(0, image.lastIndexOf('-'))) || 'bots';
+	(collections[collection] ??= []).push(image);
+}
+
 // One style per picture.
-export function avatarStyles(): BotAvatar[] {
-	return Object.keys(IMAGES).map((image, index) => {
+export function avatarStyles(collection = 'bots'): BotAvatar[] {
+	return collections[collection].map((image, index) => {
 		const color = hex(Math.floor(Math.random() * 360), 70 + Math.random() * 20, 45 + Math.random() * 10);
 		return {
 			from: color,

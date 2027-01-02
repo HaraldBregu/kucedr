@@ -9,6 +9,7 @@ import { createT2aSpeechAdapter } from './tts_t2a';
 import { createVoiceSpeechAdapter } from './tts_voice';
 import { SpeechProviderUnsupportedError } from './tts_errors';
 import type { SpeechAdapter, SpeechProviderSpec } from './tts_types';
+import { phrase } from '../../../phrase';
 
 const TTS_PROTOCOLS: Readonly<Record<string, (spec: SpeechProviderSpec) => SpeechAdapter>> = {
 	'audio-speech': createAudioSpeechAdapter,
@@ -33,7 +34,7 @@ export function buildSpeechAdapter(provider: SpeechProviderSpec, modelName: stri
 			: undefined;
 	if (!create) {
 		throw new SpeechProviderUnsupportedError(
-			`${modelName} (${provider.name}) declares no supported protocol.`
+			phrase('noProtocolNamed', { name: modelName, name2: provider.name })
 		);
 	}
 	return create(provider);

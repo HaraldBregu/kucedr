@@ -11,11 +11,13 @@ import {
 } from 'node:fs';
 import path from 'node:path';
 import type {
+	CodingResponseEvent,
 	CodingSessionSummary,
 	CodingSettings,
 	CodingSessionSnapshot,
 } from '../../shared/coding_types';
 import { isCodingSettings } from '../../shared/coding_types';
+import { VaultError } from '../vault/error';
 import { readSealed } from '../vault/read';
 import { seal } from '../vault/seal';
 import { sealLine } from '../vault/seal_line';
@@ -31,6 +33,7 @@ export interface CoderSession extends CodingSessionSummary {
 }
 
 export class CoderSessions {
+	private readonly folders = new Map<string, string>();
 	constructor(
 		private readonly directory = path.join(codingSessionsLocation(), 'records'),
 		private readonly workspacesDirectory = path.resolve(directory, '..', '..', 'workspaces')
@@ -52,7 +55,14 @@ export class CoderSessions {
 	read(id: string): CoderSession | undefined {
 		const file = this.file(id, '.json');
 		if (!existsSync(file)) return undefined;
-		const session = JSON.parse(readSealed(file)) as CoderSession;
+		let session: CoderSession;
+		try {
+			session = JSON.parse(readSealed(file)) as CoderSession;
+		} catch (error) {
+			if (!(error instanceof SyntaxError) && !(error instanceof VaultError && error.damaged)) throw error;
+			console.warn('[coding]', 'A damaged session record was left out.', error);
+			return undefined;
+		}
 		return isCodingSettings(session.settings) && session.runtime === session.settings.runtime
 			? session
 			: undefined;
@@ -89,33 +99,45 @@ export class CoderSessions {
 		writeFileSync(file + '.tmp', seal(JSON.stringify(session)), { mode: 0o600 });
 		renameSync(file + '.tmp', file);
 	}
+	// Starts a line of its own, so one that was cut off before it does not take it along.
 	append(id: string, event: JournalEvent['event']): void {
 		appendFileSync(
 			this.file(id, '.jsonl'),
-			sealLine(JSON.stringify({ event, timestamp: new Date().toISOString() })) + '\n',
+			'\n' + sealLine(JSON.stringify({ event, timestamp: new Date().toISOString() })) + '\n',
 			{ mode: 0o600 }
 		);
 	}
-	snapshot(session: CoderSession): CodingSessionSnapshot {
-		const file = this.file(session.id, '.jsonl');
+	// What a run has told so far but for what it asked, for one that ran on while the app was closed.
+	events(id: string, runId: string): CodingResponseEvent[] {
+		return this.journal(id).flatMap(({ event }) =>
+			event.type === 'seed' || event.type === 'prompt' || event.type === 'status' || event.type.startsWith('interaction') || event.runId !== runId ? [] : [event]
+		);
+	}
+	private journal(id: string): JournalEvent[] {
+		const file = this.file(id, '.jsonl');
 		const lines = existsSync(file) ? readFileSync(file, 'utf8').split('\n') : [];
 		const entries: JournalEvent[] = [];
+		let unread: unknown;
 		for (let i = 0; i < lines.length; i++) {
 			if (!lines[i]) continue;
 			try {
 				entries.push(JSON.parse(unsealLine(lines[i])) as JournalEvent);
 			} catch (error) {
-				if (i < lines.length - 1) throw error;
+				if (i < lines.length - 1) unread ??= error;
 			}
 		}
-		const blocks = transcript(entries);
+		if (unread && !entries.length) throw unread;
+		return entries;
+	}
+	snapshot(session: CoderSession): CodingSessionSnapshot {
+		const blocks = transcript(this.journal(session.id));
 		return {
 			session: { ...session, messageCount: blocks.filter((b) => b.type === 'message').length },
 			blocks,
 		};
 	}
 	delete(id: string): boolean {
-		if (!this.read(id)) return false;
+		if (!existsSync(this.file(id, '.json'))) return false;
 		const files = ['.json', '.jsonl'].map((extension) => this.file(id, extension));
 		for (const file of files) {
 			if (existsSync(file)) unlinkSync(file);
@@ -128,11 +150,16 @@ export class CoderSessions {
 	}
 	private file(id: string, extension: string): string {
 		if (!/^[a-zA-Z0-9_-]{1,160}$/.test(id)) throw new Error('Invalid Coder session id.');
+		const known = this.folders.get(id);
+		if (known && existsSync(path.join(known, id + '.json'))) return path.join(known, id + extension);
+		this.folders.delete(id);
 		if (existsSync(this.workspacesDirectory)) {
 			for (const entry of readdirSync(this.workspacesDirectory, { withFileTypes: true })) {
 				if (!entry.isDirectory()) continue;
 				const directory = this.workspaceSessions(entry.name);
-				if (existsSync(path.join(directory, id + '.json'))) return path.join(directory, id + extension);
+				if (!existsSync(path.join(directory, id + '.json'))) continue;
+				this.folders.set(id, directory);
+				return path.join(directory, id + extension);
 			}
 		}
 		return path.join(this.directory, id + extension);

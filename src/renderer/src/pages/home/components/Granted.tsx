@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { KeyRound } from 'lucide-react';
+import { KeyRound } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -27,7 +27,7 @@ export function Granted({ tools }: { readonly tools: readonly AgentToolPart[] })
 					<ul>
 						{granted.map((tool) => (
 							<li key={tool.toolCallId} className="break-words">
-								{toolPartLabel(tool)}
+								{toolPartLabel(tool, t)}
 							</li>
 						))}
 					</ul>

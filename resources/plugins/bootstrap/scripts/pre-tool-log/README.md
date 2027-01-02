@@ -4,7 +4,7 @@ A `PRE_TOOL_USE` hook script. Kucedr runs it right before every agent tool call 
 
 Each call is appended as one JSON line to `<directory>/pre-tool-use-YYYY-MM-DD.jsonl`, with:
 
-- `time`, `event`, `agent`, `runId`, `toolCallId`, `toolName`
+- `time`, `event`, `agent`, `runId`, `sessionId`, `toolCallId`, `toolName`
 - `tool`: the tool's `name`, `description`, `category` and `source` (`{ "kind": "builtin", "id" }` or `{ "kind": "mcp", "serverId", "toolName" }`)
 - `input`: the validated tool input
 
@@ -16,5 +16,7 @@ Set it up in **Settings → Scripts → Pre-tool log**. The fields come from `se
 - `directory` (required): the folder the log files are stored in. A leading `~` is the home folder.
 
 The script runs only once `enabled` is on and `directory` is saved. Kucedr sends the saved values to the script as `settings` in each event.
+
+Nothing is logged from sealed cases and anonymous chats.
 
 Logs are never rotated or deleted, and they contain full tool inputs.

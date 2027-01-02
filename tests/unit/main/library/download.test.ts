@@ -22,15 +22,31 @@ afterEach(async () => {
 	await rm(destination, { recursive: true, force: true });
 });
 
-it('exports one file without overwriting an existing destination', async () => {
+it('replaces an existing file once the save dialog has confirmed it', async () => {
 	await writeFile(path.join(root, 'notes.txt'), 'original');
 	const target = path.join(destination, 'notes.txt');
 	showSaveDialog.mockResolvedValue({ canceled: false, filePath: target });
 	await expect(downloadLibraryFiles({} as never, ['notes.txt'], root)).resolves.toBe(true);
 	await expect(readFile(target, 'utf8')).resolves.toBe('original');
-	await expect(downloadLibraryFiles({} as never, ['notes.txt'], root)).rejects.toMatchObject({
-		code: 'EEXIST',
-	});
+	await writeFile(path.join(root, 'notes.txt'), 'changed');
+	await expect(downloadLibraryFiles({} as never, ['notes.txt'], root)).resolves.toBe(true);
+	await expect(readFile(target, 'utf8')).resolves.toBe('changed');
+	expect(showSaveDialog).toHaveBeenCalledWith(
+		expect.anything(),
+		expect.objectContaining({ properties: ['showOverwriteConfirmation'] })
+	);
+});
+
+it('refuses to overwrite when several files are exported', async () => {
+	await writeFile(path.join(root, 'photo.png'), 'photo');
+	await writeFile(path.join(root, 'notes.txt'), 'notes');
+	await writeFile(path.join(destination, 'notes.txt'), 'mine');
+	showOpenDialog.mockResolvedValue({ canceled: false, filePaths: [destination] });
+	await expect(
+		downloadLibraryFiles({} as never, ['photo.png', 'notes.txt'], root)
+	).rejects.toThrow();
+	await expect(readFile(path.join(destination, 'notes.txt'), 'utf8')).resolves.toBe('mine');
+	await expect(readFile(path.join(destination, 'photo.png'))).rejects.toMatchObject({ code: 'ENOENT' });
 });
 
 it('exports multiple files while preserving their relative paths', async () => {

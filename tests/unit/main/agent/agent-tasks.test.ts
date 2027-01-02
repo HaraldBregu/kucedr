@@ -25,6 +25,7 @@ import { Agent } from '../../../../src/main/agent/agent';
 import type { ExecSandbox } from '../../../../src/main/agent/sandbox';
 import type { AgentRunOutcome } from '../../../../src/main/agent/state/state_types';
 import type { TaskRunner, TaskSchedule } from '../../../../src/main/tasks';
+import { TASKS_BUILTIN_TOOL_IDS } from '../../../../src/shared/agent_tools';
 
 const dispatched = (agent: Agent) =>
 	jest.spyOn(
@@ -53,8 +54,16 @@ it('runs scheduled agents while honoring saved tool restrictions', async () => {
 	await runner(schedule(), signal);
 	await runner(schedule([]), signal);
 	await runner(schedule(['read', 'bash']), signal);
+	await runner({ ...schedule(), skills: ['reports'], mcp: ['notes'] }, signal);
 
-	for (const [index, call] of send.mock.calls.slice(0, 2).entries()) {
+	const every = [...TASKS_BUILTIN_TOOL_IDS];
+	const restrictions = [
+		{ toolsDeny: [], picks: {} },
+		{ toolsDeny: every, picks: { mcp: [] } },
+		{ toolsDeny: every.filter((id) => id !== 'read' && id !== 'bash'), picks: { mcp: [] } },
+		{ toolsDeny: [], picks: { skills: ['reports'], mcp: ['notes'] } },
+	];
+	for (const [index, call] of send.mock.calls.entries()) {
 		expect(call).toEqual([
 			'Do the work',
 			'tasks',
@@ -62,36 +71,22 @@ it('runs scheduled agents while honoring saved tool restrictions', async () => {
 				type: 'background',
 				sessionId: mockAssociateSession.mock.calls[index][1],
 				runId: expect.any(String),
-				...(index === 1 ? { toolsAllow: [] } : {}),
+				...restrictions[index],
 				streamEvent: expect.any(Function),
 				streaming: false,
 				contextMode: 'minimal',
 				providerId: 'task-provider',
 				modelId: 'task-model',
+				modelOptions: undefined,
 			},
 		]);
 	}
-	expect(send.mock.calls[2]).toEqual([
-		'Do the work',
-		'tasks',
-		{
-			type: 'background',
-			sessionId: mockAssociateSession.mock.calls[2][1],
-			runId: expect.any(String),
-			toolsAllow: ['read', 'bash'],
-			streamEvent: expect.any(Function),
-			streaming: false,
-			contextMode: 'minimal',
-			providerId: 'task-provider',
-			modelId: 'task-model',
-		},
-	]);
-	expect(mockAssociateSession.mock.calls).toHaveLength(3);
+	expect(mockAssociateSession.mock.calls).toHaveLength(4);
 	for (const [taskId, sessionId] of mockAssociateSession.mock.calls) {
 		expect(taskId).toBe('schedule-1');
 		expect(sessionId).toMatch(/^[0-9a-f-]{36}$/);
 	}
-	expect(new Set(mockAssociateSession.mock.calls.map((call) => call[1])).size).toBe(3);
+	expect(new Set(mockAssociateSession.mock.calls.map((call) => call[1])).size).toBe(4);
 
 	agent.destroy();
 });
@@ -112,7 +107,7 @@ it('gives a task with a token ceiling a token budget and reports where the run s
 		updatedAt: '2026-08-11T00:00:00.000Z',
 	};
 	const signal = new AbortController().signal;
-	const free = { tokens: 0, costMicros: 0, unknownCalls: 0 };
+	const free = { tokens: 0, costMicros: 0, unknownCalls: 0, credits: 0 };
 
 	send.mockResolvedValueOnce(ended('done'));
 	expect(await runner(schedule, signal)).toEqual({ usage: free });

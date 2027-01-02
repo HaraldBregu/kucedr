@@ -18,7 +18,8 @@ import { normalizeProviderId } from '../../../../shared/provider_types';
 import type { CatalogModel, ProviderModel } from '../../../../shared/model_types';
 import { buildSttAdapter } from './stt_factory';
 import { SttProviderAuthError, SttProviderUnsupportedError } from './stt_errors';
-import type { SttActiveRealtimeSession, SttProviderSpec } from './stt_types';
+import type { SttActiveRealtimeSession, SttAdapterRealtimeEvent, SttProviderSpec } from './stt_types';
+import { realtimeVoiceCloseError } from '../realtime_voice/close';
 import {
 	loadProviders,
 	defaultProviderId,
@@ -37,6 +38,7 @@ import {
 	getProviderId as getTranscribeProviderId,
 	setSelection as setTranscribeSelection,
 } from '../../selection';
+import { phrase } from '../../../phrase';
 
 const realtimeSessions = new Map<string, SttActiveRealtimeSession>();
 
@@ -84,7 +86,7 @@ export function saveSelection(
 		)
 	) {
 		throw new SttProviderUnsupportedError(
-			`Speech-to-text model does not support ${apiTypes.join(' or ')} transcription: ${modelLabel(normalizedProviderId, normalizedModelId)}`
+			phrase('sttModelTypes', { apiTypes: apiTypes.join(phrase('joinOr')), normalizedProviderId: modelLabel(normalizedProviderId, normalizedModelId) })
 		);
 	}
 	setTranscribeSelection(mode ?? 'transcribe', normalizedProviderId, normalizedModelId);
@@ -133,7 +135,7 @@ export async function startRealtime(
 	const adapter = buildSttAdapter(provider, model.name);
 	if (!adapter.startRealtime) {
 		throw new SttProviderUnsupportedError(
-			`Speech-to-text provider does not support realtime transcription: ${provider.name}`
+			phrase('sttNoRealtime', { name: provider.name })
 		);
 	}
 
@@ -145,9 +147,26 @@ export async function startRealtime(
 		sampleRate: normalized.sampleRate ?? model.sampleRate ?? STT_DEFAULT_REALTIME_SAMPLE_RATE,
 		format: 'pcm16',
 	};
-	const emit = (event: SttRealtimeEvent): void => {
-		if (event.type === 'closed') realtimeSessions.delete(event.sessionId);
-		onEvent(event);
+	let failed = false;
+	let confirmed = false;
+	const emit = (event: SttAdapterRealtimeEvent): void => {
+		if (event.type !== 'closed') {
+			const finishing = realtimeSessions.get(session.id)?.finishing;
+			if (event.type === 'error') failed = true;
+			if (event.type === 'committed' && finishing) confirmed = true;
+			onEvent(event);
+			if (event.type === 'error' && finishing && !confirmed)
+				void cancelRealtime(session.id).catch(() => undefined);
+			return;
+		}
+		const active = realtimeSessions.get(session.id);
+		realtimeSessions.delete(session.id);
+		const error =
+			active && !active.finishing && !failed
+				? realtimeVoiceCloseError(event.code, event.reason, phrase('voiceClosedWhy', { name: provider.name }))
+				: null;
+		if (error) onEvent({ type: 'error', sessionId: session.id, message: error.message });
+		onEvent({ type: 'closed', sessionId: session.id });
 	};
 	const connection = await adapter.startRealtime(
 		{
@@ -178,6 +197,7 @@ export async function appendRealtimeAudio(sessionId: string, audio: string): Pro
 
 export async function finishRealtime(sessionId: string): Promise<void> {
 	const session = resolveRealtimeSession(sessionId);
+	session.finishing = true;
 	await session.connection.finish();
 }
 
@@ -189,12 +209,12 @@ export async function cancelRealtime(sessionId: string): Promise<void> {
 
 function resolveProviderId(providerId: string | undefined): string {
 	const fallback = providerId ?? defaultProviderId('speech-to-text');
-	if (!fallback) throw new SttProviderUnsupportedError('No speech-to-text provider is installed.');
+	if (!fallback) throw new SttProviderUnsupportedError(phrase('sttNone'));
 	const normalized = normalizeProviderId(fallback);
 	if (supportsCapability(normalized, 'speech-to-text')) {
 		return normalized;
 	}
-	throw new SttProviderUnsupportedError(`Speech-to-text provider is not supported: ${normalized}`);
+	throw new SttProviderUnsupportedError(phrase('sttUnsupported', { normalized }));
 }
 
 function resolveModelId(
@@ -205,7 +225,7 @@ function resolveModelId(
 	if (modelId) {
 		if (!supportsSpeechToTextApiType(providerId, modelId, apiType)) {
 			throw new SttProviderUnsupportedError(
-				`Speech-to-text model does not support ${apiType} transcription: ${modelLabel(providerId, modelId)}`
+				phrase('sttModelTypes', { apiTypes: apiType, normalizedProviderId: modelLabel(providerId, modelId) })
 			);
 		}
 		return modelId;
@@ -216,7 +236,7 @@ function resolveModelId(
 	);
 	if (!model) {
 		throw new SttProviderUnsupportedError(
-			`Speech-to-text provider has no ${apiType} transcription model: ${defaultProvider(providerId)?.name ?? providerId}`
+			phrase('sttNoModel', { apiType, name: defaultProvider(providerId)?.name ?? providerId })
 		);
 	}
 	return model.id;
@@ -230,7 +250,7 @@ function modelLabel(providerId: string, modelId: string): string {
 function resolveProvider(providerId: string, model: CatalogModel): SttProviderSpec {
 	const provider = getProviderSpecFromProviderStore(providerId, model);
 	if (!provider.apiKey) {
-		throw new SttProviderAuthError(`${provider.name} API key not configured.`);
+		throw new SttProviderAuthError(phrase('apiKeyMissing', { provider: provider.name }));
 	}
 	return provider;
 }

@@ -3,6 +3,7 @@ import { inputDefault } from './defaults';
 import { SpeechProviderAuthError, SpeechProviderRequestError } from './tts_errors';
 import type { SpeechAdapter, SpeechAdapterRequest, SpeechProviderSpec } from './tts_types';
 import type { SpeechSynthesisResult } from '../../../../shared/speech_types';
+import { phrase } from '../../../phrase';
 
 const MINIMAX_TTS_PATH = 't2a_v2';
 const MINIMAX_AUDIO_TYPES: Readonly<Record<string, string>> = {
@@ -52,7 +53,7 @@ export function createT2aSpeechAdapter(provider: SpeechProviderSpec): SpeechAdap
 						? optionVoiceId
 						: inputDefault(request.metadata, ['voice_setting', 'voice_id']));
 			if (typeof voiceId !== 'string' || !voiceId)
-				throw new SpeechProviderRequestError(`${provider.name}: set a Voice ID in the model's settings.`);
+				throw new SpeechProviderRequestError(phrase('ttsVoiceId', { name: provider.name }));
 			const audioFormat = typeof audioSetting.format === 'string' ? audioSetting.format : 'mp3';
 			const response = await fetch(new URL(MINIMAX_TTS_PATH, `${provider.baseURL}/`), {
 				method: 'POST',
@@ -78,7 +79,7 @@ export function createT2aSpeechAdapter(provider: SpeechProviderSpec): SpeechAdap
 			}
 			if (data.base_resp?.status_code !== 0 || !data.data?.audio) {
 				throw new SpeechProviderRequestError(
-					`${provider.name}: ${data.base_resp?.status_msg ?? 'response contained no audio.'}`
+					`${provider.name}: ${data.base_resp?.status_msg ?? phrase('answerNoAudioFull')}`
 				);
 			}
 			const audio = Buffer.from(data.data.audio, 'hex').toString('base64');

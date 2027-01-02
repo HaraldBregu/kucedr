@@ -45,7 +45,6 @@ function schedule(overrides: Partial<TaskSchedule> = {}): TaskSchedule {
 	return {
 		id: taskId,
 		name: 'Queued task',
-		enabled: true,
 		prompt: 'Do the work',
 		sessionIds: [],
 		failures: 2,
@@ -99,7 +98,7 @@ it('charges what a stopped run used and counts it as neither a success nor a fai
 	const stopped = mockStore.state.schedules[0]!;
 	expect(stopped.queue).toEqual({ items: [item], dead: [] });
 	expect(stopped.failures).toBe(2);
-	expect(stopped.enabled).toBe(true);
+	expect(stopped).not.toHaveProperty('pending');
 	expect(stopped.runs).toHaveLength(1);
 	expect(stopped.runs![0]).toMatchObject({ cancelled: true, usage });
 	expect(stopped.runs![0]).not.toHaveProperty('error');

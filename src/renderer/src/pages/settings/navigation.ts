@@ -1,4 +1,5 @@
 import {
+	Presentation,
 	AudioLines,
 	ChartNoAxesColumnIncreasing,
 	BookOpenText,
@@ -25,10 +26,9 @@ import {
 	ShieldCheck,
 	Sparkles,
 	UserRound,
-	type LucideIcon,
+	type IconComponent,
 	Globe,
-	Monitor,
-} from 'lucide-react';
+} from '@kucedr/icons';
 import { AGENTS, type AgentId } from '@/lib/compat';
 
 export interface SettingsNavigationItem {
@@ -36,7 +36,7 @@ export interface SettingsNavigationItem {
 	readonly labelKey: string;
 	readonly sidebarLabelKey?: string;
 	readonly descriptionKey: string;
-	readonly icon: LucideIcon;
+	readonly icon: IconComponent;
 	readonly badge?: string;
 	readonly comingSoon?: boolean;
 }
@@ -46,7 +46,7 @@ export interface SettingsDetailItem {
 	readonly labelKey: string;
 	readonly descriptionKey?: string;
 	readonly keywords?: string;
-	readonly icon?: LucideIcon;
+	readonly icon?: IconComponent;
 	readonly targetId?: string;
 }
 
@@ -56,7 +56,7 @@ export interface SettingsModelServiceItem {
 	readonly labelKey: string;
 	readonly descriptionKey: string;
 	readonly keywords: string;
-	readonly icon: LucideIcon;
+	readonly icon: IconComponent;
 	readonly comingSoon?: boolean;
 }
 
@@ -75,7 +75,7 @@ export interface SettingsProviderConfigItem {
 	readonly path: string;
 	readonly labelKey: string;
 	readonly descriptionKey: string;
-	readonly icon: LucideIcon;
+	readonly icon: IconComponent;
 	readonly comingSoon?: boolean;
 }
 
@@ -154,6 +154,13 @@ export const SETTINGS_DETAIL_ITEMS: readonly SettingsDetailItem[] = [
 	},
 	{
 		path: '/settings/general',
+		labelKey: 'settings.application.chatFullWidth',
+		descriptionKey: 'settings.application.chatFullWidthDescription',
+		keywords: 'chat width full width layout prompt messages',
+		targetId: 'settings-chat-full-width',
+	},
+	{
+		path: '/settings/general',
 		labelKey: 'settings.application.chatOutline',
 		descriptionKey: 'settings.application.chatOutlineDescription',
 		keywords: 'chat outline table of contents navigation messages',
@@ -165,6 +172,13 @@ export const SETTINGS_DETAIL_ITEMS: readonly SettingsDetailItem[] = [
 		descriptionKey: 'settings.application.font.description',
 		keywords: 'font family typeface inter atkinson system readability',
 		targetId: 'settings-font',
+	},
+	{
+		path: '/settings/general',
+		labelKey: 'settings.application.iconStroke.title',
+		descriptionKey: 'settings.application.iconStroke.description',
+		keywords: 'icon icons stroke line width thickness weight',
+		targetId: 'settings-icon-stroke',
 	},
 	{
 		path: '/settings/browser/passwords',
@@ -194,37 +208,24 @@ export const SETTINGS_DETAIL_ITEMS: readonly SettingsDetailItem[] = [
 	{
 		path: '/settings/general/media/microphone',
 		labelKey: 'settings.system.media.microphone.label',
-		descriptionKey: 'settings.microphone.systemPermissionDescription',
+		descriptionKey: 'settings.access.items.microphone.description',
 		keywords: 'microphone audio recorder permission activate disable',
 	},
 	{
 		path: '/settings/general/media/camera',
 		labelKey: 'settings.system.media.camera.label',
-		descriptionKey: 'settings.camera.systemPermissionDescription',
+		descriptionKey: 'settings.access.items.camera.description',
 		keywords: 'camera webcam video permission activate disable',
 	},
 	{
 		path: '/settings/general/media/screen',
-		labelKey: 'settings.application.accessibility',
-		descriptionKey: 'settings.application.accessibilityDescription',
-		keywords: 'permission system',
-	},
-	{
-		path: '/settings/general',
-		labelKey: 'settings.application.screenRecording',
-		descriptionKey: 'settings.application.screenRecordingDescription',
+		labelKey: 'settings.access.items.screen.title',
+		descriptionKey: 'settings.access.items.screen.description',
 		keywords: 'permission capture screen',
-	},
-	{
-		path: '/settings/general',
-		labelKey: 'settings.system.capabilities.title',
-		descriptionKey: 'settings.system.capabilities.description',
-		keywords:
-			'windows files network webcam microphone audio bluetooth usb printer scanner clipboard notifications gps location system information drivers daemons hardware',
 	},
 	// Services
 	{
-		path: '/settings/cloud',
+		path: '/settings/services',
 		labelKey: 'settings.searchEngine.engines',
 		descriptionKey: 'settings.searchEngine.description',
 		keywords: 'web search api key',
@@ -288,7 +289,7 @@ export const SETTINGS_DETAIL_ITEMS: readonly SettingsDetailItem[] = [
 	},
 	// Tasks
 	{
-		path: '/settings/cloud',
+		path: '/settings/tasks/llm',
 		labelKey: 'settings.cron.runtime.title',
 		descriptionKey: 'settings.cron.runtime.description',
 		keywords: 'scheduled agent provider model runtime',
@@ -306,7 +307,7 @@ export const SETTINGS_DETAIL_ITEMS: readonly SettingsDetailItem[] = [
 		keywords: 'scheduled task reports inbox unread results',
 	},
 	{
-		path: '/settings/cloud',
+		path: '/settings/tasks',
 		labelKey: 'settings.cron.schedulesTitle',
 		descriptionKey: 'settings.cron.schedulesDescription',
 		keywords: 'cron schedule recurring task',
@@ -317,7 +318,7 @@ export const SETTINGS_DETAIL_ITEMS: readonly SettingsDetailItem[] = [
 		labelKey: 'settings.tabs.permissions',
 		descriptionKey: 'settings.overview.descriptions.permissions',
 		keywords:
-			'permissions permission directory recursive tool write edit exec allow deny ask voice task scheduled locations protected',
+			'permissions permission system microphone camera screen recording notifications local network directory recursive tool write edit exec allow deny ask voice task scheduled locations protected',
 	},
 	// Model services
 	...SETTINGS_MODEL_SERVICE_ITEMS,
@@ -476,12 +477,6 @@ export const SETTINGS_NAVIGATION: readonly SettingsNavigationItem[] = [
 		icon: AudioLines,
 	},
 	{
-		path: '/settings/computer',
-		labelKey: 'settings.computer.title',
-		descriptionKey: 'settings.computer.description',
-		icon: Monitor,
-	},
-	{
 		path: '/settings/messaging',
 		labelKey: 'settings.messaging.title',
 		descriptionKey: 'settings.messaging.description',
@@ -498,6 +493,12 @@ export const SETTINGS_NAVIGATION: readonly SettingsNavigationItem[] = [
 		labelKey: 'settings.tabs.taskScheduler',
 		descriptionKey: 'settings.overview.descriptions.cron',
 		icon: ListChecks,
+	},
+	{
+		path: '/settings/board',
+		labelKey: 'settings.board.title',
+		descriptionKey: 'settings.board.description',
+		icon: Presentation,
 	},
 	{
 		path: '/settings/mcp',

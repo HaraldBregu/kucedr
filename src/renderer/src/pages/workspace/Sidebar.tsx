@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, FilePlus, FolderInput, FolderPlus, Plus, Search } from 'lucide-react';
+import { ArrowLeft, FilePlus, FolderInput, FolderPlus, Plus, Search } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import type { WorkspaceTreeEntry } from '@shared/agent_types';
@@ -390,22 +390,22 @@ export function WorkspaceSidebar({ onFileSelect, onFilesLoaded, onEntryRenamed, 
 			{collisionDialog}
 			<header className="shrink-0 px-2 pb-2">
 				<SidebarMenu>
-					<Spaces className="hover:bg-transparent hover:text-inherit" />
+					<Spaces />
 					<SidebarMenuItem>
-						<SidebarMenuButton type="button" tooltip={t('settings.returnToChat', 'Back to home')} className="h-9 py-1.5 pl-2.5 text-sm hover:bg-transparent hover:text-inherit" onClick={() => navigate('/home')}>
-							<ArrowLeft className="size-4 shrink-0" />
+						<SidebarMenuButton type="button" tooltip={t('settings.returnToChat', 'Back to home')} className="h-9 py-1.5 pl-2.5 text-sm" onClick={() => navigate('/home')}>
+							<ArrowLeft className="size-4.5 shrink-0" />
 							<span className="truncate group-data-[collapsible=icon]:hidden">{t('settings.returnToChat', 'Back to home')}</span>
 						</SidebarMenuButton>
 					</SidebarMenuItem>
 				</SidebarMenu>
 				<div className="flex items-center gap-0.5 px-1 pt-2 group-data-[collapsible=icon]:hidden">
 					<div className="relative min-w-0 flex-1">
-						<Search aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 z-10 size-4 -translate-y-1/2 text-muted-foreground" />
+						<Search aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 z-10 size-4.5 -translate-y-1/2 text-muted-foreground" />
 						<Input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t('workspaceSidebar.search', 'Search files')} aria-label={t('workspaceSidebar.search', 'Search files')} className="h-8 border-transparent bg-transparent pl-8 shadow-none hover:bg-muted focus-visible:outline-none! dark:bg-transparent dark:hover:bg-muted/50 [&::-webkit-search-cancel-button]:hidden" />
 					</div>
 					<DropdownMenu>
 						<DropdownMenuTrigger asChild>
-							<Button type="button" variant="ghost" size="icon-sm" aria-label={t('workspaceSidebar.create', 'Create')} className="text-muted-foreground"><Plus /></Button>
+							<Button type="button" variant="ghost" size="icon-sm" aria-label={t('workspaceSidebar.create', 'Create')} className="text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground dark:hover:bg-sidebar-accent"><Plus className="size-4.5" /></Button>
 						</DropdownMenuTrigger>
 						<DropdownMenuContent align="end">
 							{([

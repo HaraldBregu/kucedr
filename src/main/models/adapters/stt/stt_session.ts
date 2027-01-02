@@ -8,6 +8,7 @@ import type {
 	SttRealtimeConnection,
 	SttRealtimeEventHandler,
 } from './stt_types';
+import { phrase } from '../../../phrase';
 
 const SESSION_AUTH_SCHEME = 'Bearer';
 const SESSION_BETA_HEADER = 'OpenAI-Beta';
@@ -25,12 +26,12 @@ type SessionServerEvent = {
 };
 
 export function createSessionSttAdapter(provider: SttProviderSpec): SttAdapter {
-	if (!provider.apiKey) throw new SttProviderAuthError(`${provider.name} API key not configured.`);
+	if (!provider.apiKey) throw new SttProviderAuthError(phrase('apiKeyMissing', { provider: provider.name }));
 
 	return {
 		async transcribe() {
 			throw new SttProviderUnsupportedError(
-				`${provider.name} does not expose a batch speech-to-text adapter in this runtime.`
+				phrase('sttNoBatch', { name: provider.name })
 			);
 		},
 
@@ -61,10 +62,10 @@ function createSessionConnection(
 		if (!closed) emit({ type: 'error', sessionId: request.sessionId, message });
 	};
 
-	const emitClosed = (): void => {
+	const emitClosed = (code?: number, reason?: Buffer): void => {
 		if (closed) return;
 		closed = true;
-		emit({ type: 'closed', sessionId: request.sessionId });
+		emit({ type: 'closed', sessionId: request.sessionId, code, reason });
 	};
 
 	const handleMessage = (message: string): void => {
@@ -105,17 +106,17 @@ function createSessionConnection(
 			return;
 		}
 		if (event.type === 'conversation.item.input_audio_transcription.failed') {
-			emitError(event.error?.message ?? `${request.providerName} realtime transcription failed.`);
+			emitError(event.error?.message ?? phrase('sttRealtimeFailed', { providerName: request.providerName }));
 			socket.close(1011, 'transcription failed');
 			return;
 		}
 		if (event.type === 'error') {
-			emitError(event.error?.message ?? `${request.providerName} realtime transcription error.`);
+			emitError(event.error?.message ?? phrase('sttRealtimeError', { providerName: request.providerName }));
 		}
 	};
 
 	socket.on('message', (data) => handleMessage(data.toString()));
-	socket.once('close', () => emitClosed());
+	socket.once('close', emitClosed);
 	socket.once('error', (error) => emitError(error.message));
 
 	socket.send(

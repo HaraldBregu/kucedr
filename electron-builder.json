@@ -4,26 +4,12 @@
 	"copyright": "© 2026 Kucedr Project. All rights reserved.",
 	"files": [
 		"out/**",
-		"resources/**",
 		"THIRD_PARTY_NOTICES.md",
-		"!resources/bin/**",
-		"!resources/sounds/**",
-		"!resources/svgs/**",
 		"!node_modules/@sap/**",
 		"!node_modules/@anthropic-ai/claude-agent-sdk-*/**",
 		"!**/*.map"
 	],
 	"icon": "./resources/icons/win/icon.ico",
-	"fileAssociations": [
-		{
-			"ext": "tsrct",
-			"name": "Kucedr Document",
-			"description": "Kucedr Document File",
-			"mimeType": "application/x-kucedr-document",
-			"role": "Manager",
-			"icon": "./resources/icons/icon.png"
-		}
-	],
 	"protocols": [
 		{
 			"name": "Kucedr Authentication",
@@ -47,13 +33,12 @@
 	"asarUnpack": [
 		"node_modules/@anthropic-ai/sandbox-runtime/vendor/**/*",
 		"node_modules/@silvia-odwyer/photon-node/**/*",
-		"node_modules/node-pty/**/*",
-		"node_modules/@trycua/**/*",
-		"node_modules/@ubjs/**/*"
+		"node_modules/node-pty/**/*"
 	],
 	"nodeGypRebuild": false,
 	"buildDependenciesFromSource": false,
 	"npmRebuild": true,
+	"afterPack": "./scripts/uuid.cjs",
 	"mac": {
 		"target": [
 			{
@@ -72,31 +57,21 @@
 		"icon": "./resources/icons/mac/icon.icns",
 		"extendInfo": {
 			"LSApplicationCategoryType": "public.app-category.utilities",
-			"NSMicrophoneUsageDescription": "Kucedr needs access to your microphone for audio recording features.",
-			"NSCameraUsageDescription": "Kucedr needs access to your camera for video recording features.",
-			"NSBluetoothAlwaysUsageDescription": "Kucedr needs access to Bluetooth to connect and manage Bluetooth devices.",
-			"NSBluetoothPeripheralUsageDescription": "Kucedr needs access to Bluetooth peripherals for device connectivity.",
-			"CFBundleDocumentTypes": [
-				{
-					"CFBundleTypeName": "Kucedr File",
-					"CFBundleTypeIconFile": "fileIcon.icns",
-					"CFBundleTypeExtensions": ["tsrct"],
-					"CFBundleTypeRole": "Manager",
-					"LSHandlerRank": "Owner",
-					"LSItemContentTypes": ["com.kucedr.kucedr.document"]
-				}
-			],
-			"UTExportedTypeDeclarations": [
-				{
-					"UTTypeIdentifier": "com.kucedr.kucedr.document",
-					"UTTypeDescription": "Kucedr File",
-					"UTTypeConformsTo": ["public.data"],
-					"UTTypeTagSpecification": {
-						"public.filename-extension": ["tsrct"],
-						"public.mime-type": ["application/x-kucedr-document"]
-					}
-				}
-			]
+			"NSMicrophoneUsageDescription": "Kucedr uses the microphone for dictation, voice chats, recordings you start and web pages you allow. Programs you run in its terminal may use it too.",
+			"NSCameraUsageDescription": "Kucedr uses the camera for videos you ask it to record and for web pages you allow. Programs you run in its terminal may use it too.",
+			"NSAudioCaptureUsageDescription": "A program you run in Kucedr wants to record the sound of this Mac.",
+			"NSAppleEventsUsageDescription": "A program you run in Kucedr wants to control another app.",
+			"NSLocalNetworkUsageDescription": "Kucedr connects to devices on your network that you set up, such as a model server, a storage server or a web page. Programs you run in Kucedr may do so too.",
+			"NSBluetoothAlwaysUsageDescription": "A program you opened in Kucedr wants to use Bluetooth. Kucedr itself does not use it.",
+			"NSDocumentsFolderUsageDescription": "Kucedr, or a program you run in it, needs files in your Documents folder.",
+			"NSDesktopFolderUsageDescription": "Kucedr, or a program you run in it, needs files on your Desktop.",
+			"NSDownloadsFolderUsageDescription": "Kucedr saves files you download here. Programs you run in it may need this folder too.",
+			"NSRemovableVolumesUsageDescription": "Kucedr, or a program you run in it, needs files on a removable disk.",
+			"NSNetworkVolumesUsageDescription": "Kucedr, or a program you run in it, needs files on a network disk.",
+			"NSFileProviderDomainUsageDescription": "Kucedr, or a program you run in it, needs files in a cloud drive folder.",
+			"NSAppDataUsageDescription": "Kucedr, or a program you run in it, needs files that belong to another app.",
+			"NSPhotoLibraryUsageDescription": "A program you run in Kucedr wants to open your photo library. Kucedr itself does not use it.",
+			"NSAppleMusicUsageDescription": "A program you run in Kucedr wants to open your music and media library. Kucedr itself does not use it."
 		},
 		"artifactName": "${productName}-${version}-${arch}.${ext}",
 		"darkModeSupport": true,
@@ -107,6 +82,7 @@
 		"notarize": false,
 		"type": "distribution",
 		"extraResources": [
+			{ "from": "./resources", "to": ".", "filter": ["it.lproj/**"] },
 			{
 				"from": "./resources",
 				"to": "resources",
@@ -153,10 +129,8 @@
 				"Type": "Application",
 				"Name": "Kucedr",
 				"Comment": "Your desktop AI copilot for everyday tasks",
-				"Icon": "kucedr",
 				"Terminal": false,
 				"Categories": "Office;WordProcessor;AI;",
-				"MimeType": "application/x-kucedr-document;",
 				"StartupNotify": true,
 				"StartupWMClass": "Kucedr"
 			}
@@ -187,7 +161,6 @@
 			"libxss1",
 			"libasound2",
 			"libatk-bridge2.0-0",
-			"libgdk-pixbuf2.0-0",
 			"libx11-xcb1",
 			"libxcomposite1",
 			"libxdamage1",
@@ -200,10 +173,23 @@
 			"libcups2",
 			"libexpat1",
 			"libpulse0",
-			"libv4l-0",
+			"libnotify4",
+			"libsecret-1-0",
+			"libgbm1",
+			"xdg-utils",
 			"bubblewrap",
 			"socat",
 			"ripgrep"
+		]
+	},
+	"rpm": {
+		"fpm": [
+			"--rpm-tag",
+			"Recommends: bubblewrap",
+			"--rpm-tag",
+			"Recommends: socat",
+			"--rpm-tag",
+			"Recommends: ripgrep"
 		]
 	},
 	"win": {

@@ -3,17 +3,18 @@ import { readSkill } from './skills_read';
 import { list } from './skills_list';
 import type { SkillDeleteResult } from '../../../shared/skills_types';
 import { pluginOwner } from '../../plugins/plugins_owner';
+import { phrase } from '../../phrase';
 
 export function deleteSkill(id: string): SkillDeleteResult {
 	const skill = list().find((entry) => entry.id === id);
-	if (!skill) throw new Error(`Skill "${id}" not found.`);
+	if (!skill) throw new Error(phrase('skillNotFound', { id }));
 	if (skill.source !== 'user' && skill.source !== 'plugin')
-		throw new Error(`This skill is read from ${skill.folderPath}. Switch the source off or remove it there.`);
+		throw new Error(phrase('skillReadFrom', { folderPath: skill.folderPath }));
 	const folder = skill.folderPath;
 	const plugin = pluginOwner(folder);
 	if (plugin)
 		throw new Error(
-			`This skill comes from the ${plugin.name} plugin. Disable or remove the plugin instead.`
+			phrase('skillFromPlugin', { name: plugin.name })
 		);
 	const name = readSkill(folder, id)?.name ?? id;
 	fs.rmSync(folder, { recursive: true, force: true });

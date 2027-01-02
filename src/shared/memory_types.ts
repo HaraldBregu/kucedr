@@ -39,6 +39,8 @@ export interface MemoryService {
 	refresh(trigger?: 'manual' | 'startup' | 'wake'): Promise<MemoryStatus>;
 	status(): MemoryStatus;
 	context(query: string): Promise<string>;
+	// The saved records that match, each with the day it was saved.
+	search(query: string): Promise<string>;
 	list(): Promise<MemoryEntry[]>;
 	read(): Promise<string>;
 	edit(markdown: string, expected?: string): Promise<void>;
@@ -49,6 +51,7 @@ export interface MemoryService {
 	// now: extract right away instead of after the chat has been idle for a while.
 	capture(sessionId: string, messages: readonly MemoryMessage[], route?: MemoryRoute, now?: boolean): Promise<void>;
 	remove(sessionId: string): Promise<void>;
+	disregard(chats: readonly { id: string; messages: readonly MemoryMessage[] }[]): Promise<void>;
 	start(): Promise<void>;
 	stop(): Promise<void>;
 }

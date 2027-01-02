@@ -114,6 +114,7 @@ describe('exec path approval', () => {
 	it('runs shell syntax inside the workspace without an approval event', async () => {
 		getPermissions.mockReturnValue({
 			...emptyPermissions,
+			read: { allow: [rule(path.resolve(resolveWorkspace('default').files))], deny: [] },
 			exec: { allow: [rule('/appdata/agent')], deny: [] },
 		});
 		const run = jest.fn().mockResolvedValue('done');
@@ -164,7 +165,7 @@ describe('exec path approval', () => {
 		expect(run).toHaveBeenCalledTimes(1);
 	});
 
-	it('passes a one-time outside grant to the real exec sandbox', async () => {
+	it('passes a one-time outside grant to the real exec sandbox, which Windows cannot take', async () => {
 		const outside = realPath(fs.mkdtempSync(path.join(os.tmpdir(), 'kucedr-outside-')));
 		const wrapped = jest.fn(async (_command: string) => ({
 			command: '/bin/true',
@@ -201,13 +202,18 @@ describe('exec path approval', () => {
 			1
 		);
 		await end;
-		expect(wrapped).toHaveBeenCalledWith(
-			'pwd',
-			outside,
-			expect.any(String),
-			expect.any(AbortSignal),
-			[outside]
-		);
+		if (process.platform === 'win32') {
+			expect(request).toMatchObject({ allowOnce: false, persistable: true });
+			expect(wrapped).not.toHaveBeenCalled();
+		} else {
+			expect(wrapped).toHaveBeenCalledWith(
+				'pwd',
+				outside,
+				expect.any(String),
+				expect.any(AbortSignal),
+				[{ kind: 'exec', root: outside }]
+			);
+		}
 		fs.rmSync(outside, { recursive: true, force: true });
 	});
 
@@ -244,16 +250,26 @@ describe('exec path approval', () => {
 });
 
 describe('per-run file access', () => {
-	it('allows outside reads in independent runs without approval', async () => {
+	it('asks once for an outside folder and reuses the approval only within that run', async () => {
 		const root = fs.mkdtempSync(path.join(os.tmpdir(), 'kucedr-read-context-'));
 		const read = jest.fn().mockResolvedValue('content');
 		const tool = fakeTool('read', read);
 		const first = createRunContext().fileAccess;
 		const second = createRunContext().fileAccess;
+		const approved = async (events: AsyncGenerator<RuntimeEvent, void>, runId: string): Promise<RuntimeEvent[]> => {
+			const collected: RuntimeEvent[] = [];
+			for await (const event of events) {
+				collected.push(event);
+				if (event.type === 'tool_permission_request')
+					setTimeout(() => respondToolPermission({ approvalId: event.approvalId, runId, toolName: event.toolName, inputFingerprint: event.inputFingerprint }, 'approve', 1), 0);
+			}
+			return collected;
+		};
 
-		await collect(runToolCall(tool, {
+		const asked = await approved(runToolCall(tool, {
 			id: 'first', name: 'read', args: { path: path.join(root, 'first.txt') },
-		}, undefined, first, { runId: 'run-one', windowId: 1 }));
+		}, undefined, first, { runId: 'run-one', windowId: 1 }), 'run-one');
+		expect(asked.some((event) => event.type === 'tool_permission_request')).toBe(true);
 
 		const reused = await collect(
 			runToolCall(
@@ -266,15 +282,17 @@ describe('per-run file access', () => {
 		);
 		expect(reused.some((event) => event.type === 'tool_permission_request')).toBe(false);
 
-		const isolated = await collect(
+		const isolated = await approved(
 			runToolCall(
 				tool,
 				{ id: 'third', name: 'read', args: { path: path.join(root, 'third.txt') } },
 				new AbortController().signal,
 				second,
 				{ runId: 'run-two', windowId: 1 }
-			)
+			),
+			'run-two'
 		);
+		expect(isolated.some((event) => event.type === 'tool_permission_request')).toBe(true);
 		expect(isolated.at(-1)).toMatchObject({ type: 'tool_call_end', isError: undefined });
 		expect(first.readDirectories.size).toBe(1);
 		expect(second.readDirectories.size).toBe(1);

@@ -10,7 +10,7 @@ import {
 	Plug,
 	Tag,
 	User,
-} from 'lucide-react';
+} from '@kucedr/icons';
 import { Card, CardHeader, CardTitle } from '@/components/ui/card';
 import type { PluginScriptInfo } from '../../../../../../shared/plugin_types';
 import {

@@ -1,12 +1,13 @@
 import fs from 'node:fs/promises';
+import path from 'node:path';
 import { openStore } from '../shared/open_store';
-import type { MemoryService } from '../../shared/memory_types';
+import type { MemoryConfig, MemoryService } from '../../shared/memory_types';
 import type { Workspace } from '../workspaces/types';
 import { LlmModel } from '../models/adapters/llm';
 import { getResolvedProvider } from '../settings_store';
 import { Memory } from './service';
 import { defaultState } from './defaults';
-import { memoryPath } from './path';
+import { memoryPath, MEMORY_COPY_FILE } from './path';
 import { migrateWorkspaceMemory } from './migrate';
 import { prepareMemorySettings } from './settings';
 import { scanSources } from './sources';
@@ -19,16 +20,26 @@ import { traceCall } from '../agent/session/trace';
 import { localProvider } from './local';
 import { sweepLeftovers } from './sweep';
 import { modelOutputLimit } from '../agent/runner/run_model_output_limit';
+import { phrase } from '../phrase';
 
 export { memoryPath } from './path';
 
-export function createMemory(workspace: Workspace): MemoryService {
+export function createMemory(workspace: Workspace, config?: () => MemoryConfig): MemoryService {
 	const file = memoryPath(workspace);
+	const copy = path.join(workspace.memory, MEMORY_COPY_FILE);
+	const read = (from: string): Promise<string> =>
+		fs
+			.readFile(from)
+			.then((data) => unseal(data).toString('utf8'))
+			.catch((error: NodeJS.ErrnoException) => {
+				if (error.code === 'ENOENT') return '';
+				throw error;
+			});
 	const store = openStore<MemoryState>({
 		name: 'settings',
 		cwd: prepareMemorySettings(workspace),
 		accessPropertiesByDotNotation: false,
-		defaults: defaultState(),
+		defaults: { ...defaultState() },
 	});
 	const model = new LlmModel();
 	return new Memory({
@@ -38,6 +49,7 @@ export function createMemory(workspace: Workspace): MemoryService {
 				store.store = state;
 			},
 		},
+		...(config ? { config } : {}),
 		local: localProvider,
 		validate: validateConfiguration,
 		prepare: () => migrateWorkspaceMemory(workspace),
@@ -51,15 +63,11 @@ export function createMemory(workspace: Workspace): MemoryService {
 					if (error.code === 'ENOENT') return false;
 					throw error;
 				}),
-		read: () =>
-			fs
-				.readFile(file)
-				.then((data) => unseal(data).toString('utf8'))
-				.catch((error: NodeJS.ErrnoException) => {
-					if (error.code === 'ENOENT') return '';
-					throw error;
-				}),
+		read: () => read(file),
 		write: (markdown) => writeMemoryFile(file, markdown),
+		readCopy: () => read(copy),
+		writeCopy: (markdown) =>
+			markdown ? writeMemoryFile(copy, markdown) : fs.rm(copy, { force: true }),
 		writeSession: (sessionId, markdown) =>
 			writeMemoryFile(sessionMemoryPath(workspace, sessionId), markdown),
 		removeSession: async (sessionId) => {
@@ -67,7 +75,7 @@ export function createMemory(workspace: Workspace): MemoryService {
 		},
 		infer: async (config, systemPrompt, request, signal, sessionId) => {
 			const provider = getResolvedProvider(config.providerId);
-			if (!provider) throw new Error('Memory provider is not configured.');
+			if (!provider) throw new Error(phrase('memoryNoProvider'));
 			const call = { purpose: 'memory', providerId: config.providerId, model: config.modelId };
 			if (sessionId)
 				traceCall(workspace.sessions, sessionId, { type: 'model_call_start', ...call });
@@ -95,8 +103,8 @@ export function createMemory(workspace: Workspace): MemoryService {
 				});
 			signal.throwIfAborted();
 			if (response.stopReason === 'max_tokens')
-				throw new Error('Memory model response was truncated. Increase its output tokens.');
-			if (!response.content.trim()) throw new Error('Memory model returned an empty response.');
+				throw new Error(phrase('memoryTruncated'));
+			if (!response.content.trim()) throw new Error(phrase('memoryEmpty'));
 			return response.content;
 		},
 	});

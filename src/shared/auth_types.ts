@@ -35,9 +35,31 @@ export interface AccountUsage {
 	monthlyTokens: number;
 	used: number;
 	remaining: number;
+	purchased: number;
 	periodStart: string;
 	periodEnd: string;
 	byKind: { llm: number; tts: number; stt: number; image: number };
+}
+
+export interface CreditPack {
+	id: string;
+	credits: number;
+	amount: number;
+	currency: string;
+}
+
+export interface CreditPurchase {
+	id: string;
+	credits: number;
+	reversed: number;
+	amount: number;
+	currency: string;
+	createdAt: string;
+}
+
+export interface AccountCredits {
+	packs: CreditPack[];
+	purchases: CreditPurchase[];
 }
 
 export interface AuthApi {
@@ -50,5 +72,7 @@ export interface AuthApi {
 	updatePassword: (password: string) => Promise<AuthState>;
 	signOut: () => Promise<AuthState>;
 	usage: () => Promise<AccountUsage | null>;
+	credits: () => Promise<AccountCredits | null>;
+	buyCredits: (pack: string) => Promise<void>;
 	onStateChanged: (callback: (state: AuthState) => void) => () => void;
 }

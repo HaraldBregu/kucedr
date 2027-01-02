@@ -1,7 +1,7 @@
-import OpenAI from 'openai';
+import type OpenAI from 'openai';
 import WebSocket from 'ws';
 import { privacyWebSocket } from '../../../privacy/websocket';
-import { sdkFetch } from '../../../shared/sdk_fetch';
+import { openaiClient } from '../../../shared/openai_client';
 import { createAudioFile } from './stt_audio';
 import { SttProviderAuthError } from './stt_errors';
 import type {
@@ -13,6 +13,7 @@ import type {
 	SttRealtimeEventHandler,
 } from './stt_types';
 import type { SttTranscriptionResult, SttUsage } from '../../../../shared/stt_transcription';
+import { phrase } from '../../../phrase';
 
 const REALTIME_PATH = 'realtime';
 const REALTIME_AUTH_SCHEME = 'Bearer';
@@ -34,11 +35,11 @@ type RealtimeServerEvent = {
 };
 
 export function createTranscriptionsSttAdapter(opts: TranscriptionsSttAdapterOptions): SttAdapter {
-	if (!opts.apiKey) throw new SttProviderAuthError(`${opts.name} API key not configured.`);
+	if (!opts.apiKey) throw new SttProviderAuthError(phrase('apiKeyMissing', { provider: opts.name }));
 	const provider = opts;
 	const intent = provider.protocol === INTENT_PROTOCOL;
 	const factory =
-		opts.clientFactory ?? ((c) => new OpenAI({ apiKey: c.apiKey, baseURL: c.baseURL, fetch: sdkFetch }));
+		opts.clientFactory ?? ((c) => openaiClient({ apiKey: c.apiKey, baseURL: c.baseURL }));
 	const client = factory({ apiKey: opts.apiKey, baseURL: opts.baseURL });
 
 	return {
@@ -109,10 +110,10 @@ function createRealtimeConnection(
 		emitEvent({ type: 'error', sessionId: request.sessionId, message });
 	};
 
-	const emitClosed = (): void => {
+	const emitClosed = (code?: number, reason?: Buffer): void => {
 		if (closed) return;
 		closed = true;
-		emit({ type: 'closed', sessionId: request.sessionId });
+		emit({ type: 'closed', sessionId: request.sessionId, code, reason });
 	};
 
 	const handleEvent = (message: string): void => {
@@ -153,18 +154,18 @@ function createRealtimeConnection(
 			return;
 		}
 		if (event.type === 'conversation.item.input_audio_transcription.failed') {
-			emitError(event.error?.message ?? `${request.providerName} realtime transcription failed.`);
+			emitError(event.error?.message ?? phrase('sttRealtimeFailed', { providerName: request.providerName }));
 			socket.close(1011, 'transcription failed');
 			return;
 		}
 		if (event.type === 'error') {
-			emitError(event.error?.message ?? `${request.providerName} realtime transcription error.`);
+			emitError(event.error?.message ?? phrase('sttRealtimeError', { providerName: request.providerName }));
 		}
 	};
 
 	socket.on('message', (data) => handleEvent(data.toString()));
 	socket.once('error', (error) => emitError(error.message));
-	socket.once('close', () => emitClosed());
+	socket.once('close', emitClosed);
 
 	socket.send(
 		JSON.stringify(

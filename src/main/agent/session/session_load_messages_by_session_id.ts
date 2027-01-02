@@ -1,12 +1,11 @@
 import { existsSync } from 'node:fs';
-import { readSealed } from '../../vault/read';
 import type { Message } from '../types';
 import { isUuid } from './session_is_uuid';
 import { legacyFilePath } from './session_legacy_file_path';
 import { messagesBackupFile } from './session_messages_backup_file';
 import { messagesFile } from './session_messages_file';
 import { hydrateAttachments } from './session_hydrate_attachments';
-import { parseMessages } from './session_parse_messages';
+import { storedMessages } from './session_stored_messages';
 
 export function loadMessagesBySessionId(
 	sessionId: string,
@@ -20,11 +19,7 @@ export function loadMessagesBySessionId(
 		currentPath && (existsSync(currentPath) || (backupPath && existsSync(backupPath)))
 			? currentPath
 			: legacyFilePath(root, sessionId);
-	for (const candidate of [filePath, filePath === currentPath ? backupPath : undefined]) {
-		if (!candidate || !existsSync(candidate)) continue;
-		const messages = parseMessages(readSealed(candidate));
-		if (messages !== undefined)
-			return isUuid(sessionId) && hydrate ? hydrateAttachments(messages, root, sessionId) : messages;
-	}
+	for (const messages of storedMessages([filePath, filePath === currentPath ? backupPath : undefined]))
+		return isUuid(sessionId) && hydrate ? hydrateAttachments(messages, root, sessionId) : messages;
 	return [];
 }

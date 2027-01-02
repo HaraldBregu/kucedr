@@ -1,10 +1,14 @@
 import cron, { type ScheduledTask } from 'node-cron';
+import { backupPaths } from './paths';
 import { isAutoSyncable, runStorageSync } from './run';
 import { getStorageSettings } from './store';
 import type { StorageSyncLogger } from './types';
 import type { StorageOperations } from './operations';
 
+const MISSED_DELAY_MS = 60_000;
+
 let task: ScheduledTask | undefined;
+let missed: ReturnType<typeof setTimeout> | undefined;
 let syncLogger: StorageSyncLogger | undefined;
 let syncOperations: StorageOperations | undefined;
 
@@ -15,6 +19,7 @@ export function startStorageSync(logger: StorageSyncLogger, operations: StorageO
 }
 
 export function stopStorageSync(): void {
+	clearTimeout(missed);
 	task?.destroy();
 	task = undefined;
 	syncLogger = undefined;
@@ -30,6 +35,7 @@ export function nextStorageSync(): string | undefined {
 }
 
 function scheduleAll(): void {
+	clearTimeout(missed);
 	task?.destroy();
 	task = undefined;
 	const logger = syncLogger;
@@ -42,11 +48,16 @@ function scheduleAll(): void {
 		return;
 	}
 	logger.info('Storage', `Auto sync scheduled with ${storage.syncCronExpression}`);
-	task = cron.schedule(
-		storage.syncCronExpression,
-		async () => {
-			await runStorageSync(logger, operations);
-		},
-		{ noOverlap: true }
-	);
+	const run = async (): Promise<void> => {
+		if (!backupPaths(getStorageSettings()).length) return;
+		await runStorageSync(logger, operations);
+	};
+	task = cron.schedule(storage.syncCronExpression, run, { noOverlap: true });
+	task.on('execution:missed', () => {
+		clearTimeout(missed);
+		missed = setTimeout(() => {
+			run().catch((error) => logger.error('Storage', 'Auto sync failed', error));
+		}, MISSED_DELAY_MS);
+		missed.unref();
+	});
 }

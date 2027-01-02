@@ -1,3 +1,5 @@
+import { phrase } from '../../../phrase';
+
 export function validateEmbeddingVectors(
 	embeddings: unknown,
 	count: number,
@@ -18,7 +20,7 @@ export function validateEmbeddingVectors(
 				!vector.some((value) => value !== 0)
 		)
 	) {
-		throw new Error(`${provider} returned malformed embeddings.`);
+		throw new Error(phrase('embeddingMalformed', { provider }));
 	}
 	return dimensions;
 }

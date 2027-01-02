@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Ban, ChevronDown, CircleCheck, Hand, Network } from 'lucide-react';
+import { Ban, ChevronDown, CircleCheck, Hand, Network } from '@kucedr/icons';
 import type { McpRegistry, McpTestResult } from '@shared/mcp_types';
 import type {
 	AgentToolConfiguration,

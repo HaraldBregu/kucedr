@@ -46,7 +46,7 @@ describe('storage sync scheduling', () => {
 		runStorageSync.mockClear();
 		logger.info.mockClear();
 		logger.error.mockClear();
-		schedule.mockReturnValue({ destroy });
+		schedule.mockReturnValue({ destroy, on: jest.fn() });
 		validate.mockReturnValue(true);
 		getStorageSettings.mockReturnValue(storage);
 		isAutoSyncable.mockReturnValue(true);

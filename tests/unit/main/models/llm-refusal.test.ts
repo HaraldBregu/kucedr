@@ -35,15 +35,13 @@ describe('OpenAI Responses refusal delivery', () => {
 			usage: { input_tokens: 3, output_tokens: 7 },
 		};
 		const create = jest.fn().mockResolvedValue(
-			streaming
-				? (async function* () {
-						yield { type: 'response.refusal.delta', delta: 'I cannot help ' };
-						yield { type: 'response.refusal.delta', delta: 'with that request.' };
-						yield { type: 'response.refusal.done', refusal };
-						yield { type: 'response.output_item.done', item: response.output[0] };
-						yield { type: 'response.completed', response };
-					})()
-				: response
+			(async function* () {
+				yield { type: 'response.refusal.delta', delta: 'I cannot help ' };
+				yield { type: 'response.refusal.delta', delta: 'with that request.' };
+				yield { type: 'response.refusal.done', refusal };
+				yield { type: 'response.output_item.done', item: response.output[0] };
+				yield { type: 'response.completed', response };
+			})()
 		);
 		const model = new LlmModel({
 			chatClientFactory: () => ({ responses: { create } }) as never,

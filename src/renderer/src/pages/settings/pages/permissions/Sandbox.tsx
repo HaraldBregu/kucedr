@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { RefreshCw, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { RefreshCw, ShieldAlert, ShieldCheck } from '@kucedr/icons';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { platform } from '@/lib/platform';
 import type { SandboxStatus } from '@shared/sandbox';
 
 const Sandbox: React.FC = () => {
@@ -56,6 +57,7 @@ const Sandbox: React.FC = () => {
 
 	const ready = status?.state === 'ready';
 	const canSetup = status?.platform === 'win32' && status.state === 'setup_required';
+	const help = canSetup ? 'setup' : status?.cause;
 	const label = busy
 		? t('settings.permissions.sandboxChecking')
 		: status
@@ -71,13 +73,23 @@ const Sandbox: React.FC = () => {
 						<Icon className="size-4" />
 						{t('settings.permissions.sandboxTitle')}
 					</CardTitle>
-					<CardDescription>{t('settings.permissions.sandboxDescription')}</CardDescription>
+					<CardDescription>
+						{t(
+							platform === 'win'
+								? 'settings.permissions.sandboxDescriptionWindows'
+								: 'settings.permissions.sandboxDescription'
+						)}
+					</CardDescription>
 				</div>
 				<Badge variant={ready ? 'secondary' : 'outline'}>{label}</Badge>
 			</CardHeader>
 			<CardContent className="space-y-3 px-4!">
-				{status?.message && (
-					<p className="whitespace-pre-line text-xs text-muted-foreground">{status.message}</p>
+				{(help || status?.message) && (
+					<p className="whitespace-pre-line text-xs text-muted-foreground">
+						{help
+							? t(`settings.permissions.sandboxHelp.${help}`, { detail: status?.message })
+							: status?.message}
+					</p>
 				)}
 				{error && <p className="text-xs text-destructive">{error}</p>}
 				{canSetup && (

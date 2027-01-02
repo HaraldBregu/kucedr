@@ -6,7 +6,6 @@ import {
 	net,
 	protocol,
 	session,
-	systemPreferences,
 	webContents,
 } from 'electron';
 import { pathToFileURL } from 'node:url';
@@ -23,6 +22,7 @@ import type { AppRegistry } from './apps/app_registry';
 import { isAppId } from './apps/app_id';
 import { appDirectory } from './apps/app_directory';
 import { frameResponse } from './frames/response';
+import { phrase } from './phrase';
 
 const MEDIA_FILE =
 	/\.(png|jpe?g|gif|webp|bmp|svg|ico|avif|mp4|mov|webm|m4v|mp3|wav|ogg|oga|ogv|flac|m4a|aac|opus|pdf)$/i;
@@ -68,7 +68,7 @@ export function appResourceUrl(file: string, appId: string): string {
 		throw new Error('App entry resolves outside its folder.');
 	}
 	const url = new URL(`${APP_RESOURCE_SCHEME}://${appId}`);
-	url.pathname = `/${relative.split(path.sep).join('/')}`;
+	url.pathname = `/${relative.split(path.sep).join('/').replaceAll('%', '%25')}`;
 	return url.toString();
 }
 
@@ -265,26 +265,6 @@ export function setupMediaPermissionHandlers(appRegistry: AppRegistry): void {
 					callback({});
 					return;
 				}
-				if (process.platform === 'darwin') {
-					let status: string;
-					try {
-						status = systemPreferences.getMediaAccessStatus('screen');
-					} catch {
-						status = 'unknown';
-					}
-					if (status === 'denied' || status === 'restricted') {
-						callback({});
-						showDisplayCaptureMessage(parentWindow, {
-							type: 'error',
-							title: 'Screen Recording Permission Required',
-							message: 'Kucedr cannot access the screen.',
-							detail:
-								'Open System Settings → Privacy & Security → Screen Recording, enable Kucedr, then fully quit and relaunch the packaged app.',
-							buttons: ['OK'],
-						});
-						return;
-					}
-				}
 				desktopCapturer
 					.getSources({ types: ['screen', 'window'], thumbnailSize: { width: 0, height: 0 } })
 					.then((sources) => {
@@ -292,12 +272,12 @@ export function setupMediaPermissionHandlers(appRegistry: AppRegistry): void {
 							callback({});
 							showDisplayCaptureMessage(parentWindow, {
 								type: 'error',
-								title: 'Desktop Capture Unavailable',
-								message: 'Kucedr could not find a display or window to record.',
+								title: phrase('captureUnavailable'),
+								message: phrase('captureNothing'),
 								detail:
 									process.platform === 'linux'
-										? 'On Wayland, ensure PipeWire and xdg-desktop-portal are running and that your desktop portal supports screen sharing. On X11, retry after confirming that a display is available.'
-										: 'Close other capture sessions and try again.',
+										? phrase('captureLinuxNone')
+										: phrase('captureClose'),
 								buttons: ['OK'],
 							});
 							return;
@@ -308,9 +288,9 @@ export function setupMediaPermissionHandlers(appRegistry: AppRegistry): void {
 						}
 						const picker = {
 							type: 'question' as const,
-							title: 'Choose a screen to record',
-							message: 'Select the display or window to capture.',
-							buttons: [...sources.map((source) => source.name || 'Untitled source'), 'Cancel'],
+							title: phrase('captureChoose'),
+							message: phrase('captureSelect'),
+							buttons: [...sources.map((source) => source.name || phrase('captureUntitled')), phrase('cancel')],
 							cancelId: sources.length,
 							noLink: true,
 						};
@@ -328,14 +308,13 @@ export function setupMediaPermissionHandlers(appRegistry: AppRegistry): void {
 					})
 					.catch(() => {
 						callback({});
+						if (process.platform === 'linux') return;
 						showDisplayCaptureMessage(parentWindow, {
 							type: 'error',
-							title: 'Desktop Capture Unavailable',
-							message: 'Kucedr could not access desktop capture.',
+							title: phrase('captureUnavailable'),
+							message: phrase('captureFailed'),
 							detail:
-								process.platform === 'linux'
-									? 'On Wayland, check PipeWire and xdg-desktop-portal. On X11, verify that the desktop session exposes the display to Electron.'
-									: 'Check the operating system screen-capture permission and try again.',
+								phrase(process.platform === 'darwin' ? 'captureMac' : 'captureBusy'),
 							buttons: ['OK'],
 						});
 					});
@@ -399,7 +378,7 @@ export function isTrustedAppRendererUrl(url?: string): boolean {
 	const devOrigin = rendererDevOrigin();
 	try {
 		const parsed = new URL(url);
-		if (devOrigin && parsed.origin === devOrigin) return true;
+		if (devOrigin && parsed.origin === devOrigin) return ['/', '/index.html'].includes(parsed.pathname);
 		if (parsed.protocol !== 'file:') return false;
 		return (
 			path.resolve(fileURLToPath(parsed)) ===
@@ -410,7 +389,7 @@ export function isTrustedAppRendererUrl(url?: string): boolean {
 	}
 }
 
-// The app's own renderer pages: the main, app and bots windows.
+// The app's own renderer pages: the main, app, bots, browser and channels windows.
 export function isAppRendererPage(url?: string): boolean {
 	if (!url) return false;
 	const devOrigin = rendererDevOrigin();
@@ -419,7 +398,7 @@ export function isAppRendererPage(url?: string): boolean {
 		if (devOrigin && parsed.origin === devOrigin) return true;
 		if (parsed.protocol !== 'file:') return false;
 		const page = path.resolve(fileURLToPath(parsed));
-		return ['index.html', 'app.html', 'bots.html'].some(
+		return ['index.html', 'app.html', 'bots.html', 'browser.html', 'channels.html', 'terminal.html'].some(
 			(html) => page === path.resolve(app.getAppPath(), 'out/renderer', html)
 		);
 	} catch {

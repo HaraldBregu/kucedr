@@ -1,11 +1,12 @@
 import { ImageProviderAuthError, ImageProviderRequestError } from './tti_errors';
 import { detectMimeType, requestJson } from './tti_shared';
 import type { ImageAdapter, ImageProviderSpec } from './tti_types';
+import { phrase } from '../../../phrase';
 
 type FormResponse = { image?: string };
 
 export function createFormImageAdapter(spec: ImageProviderSpec): ImageAdapter {
-	if (!spec.apiKey) throw new ImageProviderAuthError(`${spec.name} API key not configured.`);
+	if (!spec.apiKey) throw new ImageProviderAuthError(phrase('apiKeyMissing', { provider: spec.name }));
 	const baseURL = spec.baseURL;
 
 	return {
@@ -28,7 +29,7 @@ export function createFormImageAdapter(spec: ImageProviderSpec): ImageAdapter {
 				}
 			);
 			if (!response.image) {
-				throw new ImageProviderRequestError(`${spec.name}: response contained no image.`);
+				throw new ImageProviderRequestError(phrase('noImage', { name: spec.name }));
 			}
 			return { base64: response.image, mimeType: detectMimeType(response.image) };
 		},

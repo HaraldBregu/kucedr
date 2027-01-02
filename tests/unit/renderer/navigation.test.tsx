@@ -298,7 +298,7 @@ it('uses the Chat icon for the Agent Chat sidebar item', () => {
 		name: 'settings.modelServices.chatName',
 	});
 
-	expect(chat.querySelector('.lucide-message-circle')).toBeInTheDocument();
+	expect(chat.querySelector('.kucedr-icon-message-circle')).toBeInTheDocument();
 });
 
 it('uses the audio waveform icon for Voice', () => {
@@ -317,5 +317,5 @@ it('uses the audio waveform icon for Voice', () => {
 		name: 'settings.tabs.voice',
 	});
 
-	expect(voice.querySelector('.lucide-audio-lines')).toBeInTheDocument();
+	expect(voice.querySelector('.kucedr-icon-audio-lines')).toBeInTheDocument();
 });

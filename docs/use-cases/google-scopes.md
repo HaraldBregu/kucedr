@@ -1,6 +1,6 @@
 # Google OAuth scope use cases
 
-These examples describe what an application could do after a user grants each Google OAuth scope. A scope grants permission; the connected API or MCP server must also expose the needed operation. Kucedr's current Google provider manifest requests `gmail.readonly`, `calendar`, and `drive` for its Gmail, Calendar, and Drive MCP services, so the narrower scopes below are separate authorization examples rather than claims about the current MCP tool catalog. For a Kucedr chat test, connect the relevant service, run **Test** to discover its tools, then follow the [Google MCP use cases](google.md).
+These examples describe what an application could do after a user grants each Google OAuth scope. A scope grants permission; the connected API or MCP server must also expose the needed operation. Kucedr's Google plugin requests `gmail.readonly`, `gmail.compose`, and `gmail.modify` for Gmail; `calendar.calendarlist.readonly`, `calendar.events.freebusy`, `calendar.events.readonly`, and `calendar.events` for Calendar; and `drive.readonly` and `drive.file` for Drive. The other scopes below are separate authorization examples rather than claims about the current MCP tool catalog. For a Kucedr chat test, connect the relevant service, run **Test** to discover its tools, then follow the [Google MCP use cases](google.md).
 
 Replace angle-bracket values before pasting a prompt into a new Kucedr chat. Use an account and disposable data you control. Each prompt names the intended service and asks for the tool result; if a needed tool is missing, the assistant should say which step is blocked. Kucedr's current connections use the scopes named above, so a successful chat call does not prove that a different scope alone is sufficient. Testing a specific scope requires a connection authorized with that scope and an API method that accepts it. Google's [Gmail](https://developers.google.com/workspace/gmail/api/auth/scopes), [Calendar](https://developers.google.com/workspace/calendar/api/auth), and [Drive](https://developers.google.com/workspace/drive/api/guides/api-specific-auth) scope guides are the authority for the permissions below.
 
@@ -34,7 +34,7 @@ Replace angle-bracket values before pasting a prompt into a new Kucedr chat. Use
 
 **Use case:** Send one preapproved message to an address you own and verify its arrival. This scope allows sending; it does not provide mailbox reading or draft management.
 
-**Prompt:** “Using the connected Gmail service, send exactly one plain-text message to `<SELF_EMAIL>` with subject `Kucedr send <RUN>` and body `Disposable send test <RUN>`. Report the send tool result and message ID. Do not use Gmail SMTP or another sender. If the Gmail service has no send tool, send nothing and report that limitation.”
+**Prompt:** “Using the connected Gmail service, send exactly one plain-text message to `<SELF_EMAIL>` with subject `Kucedr send <RUN>` and body `Disposable send test <RUN>`. Report the send tool result and message ID. Do not use another sender. If the Gmail service has no send tool, send nothing and report that limitation.”
 
 ### `https://www.googleapis.com/auth/gmail.metadata`
 

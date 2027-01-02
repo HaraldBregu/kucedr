@@ -3,13 +3,16 @@ import { scanPlugins } from './plugins_scan';
 import { safeStorage } from 'electron';
 import { isSafeStorageAvailable } from '../shared/safe_storage';
 import { listChannels } from '../channels/list';
+import { phrase } from '../phrase';
 
 export function savePluginSettings(id: string, values: Record<string, string | null>): void {
-	const plugin = scanPlugins().find((entry) => entry.id === id)?.manifest;
+	// A channel added to a plugin keeps its own settings under its own id.
+	const channel = listChannels().find((entry) => entry.id === id);
+	const plugin = scanPlugins().find((entry) => entry.id === (channel?.plugin.id ?? id))?.manifest;
 	if (!plugin) throw new Error('Unknown plugin.');
 	const properties: Record<string, { format?: string }> = {
-		...listChannels().find((channel) => channel.id === id)?.settings?.inputSchema.properties,
-		...plugin.settings?.inputSchema.properties,
+		...channel?.settings?.inputSchema.properties,
+		...(channel && channel.id !== channel.plugin.id ? {} : plugin.settings?.inputSchema.properties),
 	};
 	const settings = pluginsStore.get('settings');
 	const storedSecrets = pluginsStore.get('secrets');
@@ -23,7 +26,7 @@ export function savePluginSettings(id: string, values: Record<string, string | n
 		const value = input?.trim();
 		if (!value) continue;
 		if (secret) {
-			if (!isSafeStorageAvailable()) throw new Error('Secure storage is unavailable.');
+			if (!isSafeStorageAvailable()) throw new Error(phrase('secureStorage'));
 			Object.defineProperty(secrets, key, {
 				value: safeStorage.encryptString(value).toString('base64'), enumerable: true,
 			});

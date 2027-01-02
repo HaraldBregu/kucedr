@@ -7,15 +7,25 @@ interface Sessions {
 	deleteSession(sessionId: string): Promise<void>;
 }
 
-// ponytail: sweeps the active workspace only; others are swept on the hourly run after they become active.
+// Sweeps the workspace it runs in; the hourly run goes through all of them.
 export async function sweepChats(sessions: Sessions, now = Date.now()): Promise<number> {
 	const days = getChatRetention();
 	if (!days) return 0;
 	const cutoff = now - days * 24 * 60 * 60 * 1000;
 	pruneUses(cutoff);
+	// A shell, and a program the app has heard no turn of, such as OpenCode 2, can be in use all the same.
+	const unheard = ({ program, lastMessageAtMs }: AgentSessionSummary): boolean =>
+		program === 'shell' || Boolean(program && lastMessageAtMs === undefined);
 	const expired = sessions
 		.listSessions('all')
-		.filter((session) => !session.pinned && !session.runStatus && (session.lastMessageAtMs ?? session.createdAtMs) < cutoff);
+		.filter(
+			(session) =>
+				!session.pinned &&
+				!session.runStatus &&
+				!session.paused &&
+				!unheard(session) &&
+				((session.program ? session.updatedAtMs : session.lastMessageAtMs) ?? session.createdAtMs) < cutoff
+		);
 	for (const session of expired) await sessions.deleteSession(session.id);
 	return expired.length;
 }

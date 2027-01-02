@@ -11,7 +11,7 @@ export function watchSessions(root: string, onChange: () => void): void {
 			if (name && name !== SESSION_MESSAGES_FILE && name !== SESSION_INFO_FILE) return;
 			clearTimeout(timer);
 			timer = setTimeout(onChange, 300);
-		});
+		}).on('error', () => undefined);
 	} catch {
 		void 0;
 	}

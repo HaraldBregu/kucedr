@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { moveDraftAttachments } from '../../../src/renderer/src/pages/home/attachments/move';
 import { useAttachments } from '../../../src/renderer/src/pages/home/hooks/useAttachments';
+import { active } from '../../../src/renderer/src/spaces/active';
 
 function deferred<T>(): {
 	promise: Promise<T>;
@@ -66,6 +67,7 @@ async function sentFiles(hook: ReturnType<typeof open>): Promise<unknown> {
 
 beforeEach(() => {
 	localStorage.clear();
+	active.id = 'default';
 	savePromptFile.mockReset();
 	readPromptFile.mockReset();
 	readPromptFile.mockResolvedValue(new Uint8Array([1, 2, 3]));
@@ -223,4 +225,72 @@ it('does not send a later new chat the upload of one that got its id', async () 
 	await settle();
 
 	expect(drafts()).toEqual({ home: [pasted] });
+});
+
+it.each(['', 'With this'])('does not stop the reply for files sent with %j, but tells that they wait for its end', async (input) => {
+	const hook = open('first');
+	await settle();
+	await act(() => hook.result.current.addLibrary([libraryFile]));
+	const handleSubmit = jest.fn().mockResolvedValue(true);
+	await act(() => hook.result.current.send({ isLoading: true, input, handleSubmit }));
+	expect(handleSubmit).not.toHaveBeenCalled();
+	expect(hook.result.current.error).toBeTruthy();
+	expect(names(hook)).toEqual(['notes.md']);
+	act(() => hook.result.current.remove(hook.result.current.attachments[0].id));
+	await act(() => hook.result.current.send({ isLoading: true, input, handleSubmit }));
+	expect(handleSubmit.mock.calls).toEqual([[]]);
+});
+
+it('gives the files of a refused message back to its chat, on screen only while that chat is open', async () => {
+	const hook = open('first');
+	readPromptFile.mockResolvedValue(new Uint8Array([1]));
+	savePromptFile.mockResolvedValue('/attachments/pasted.png');
+	await paste(hook, 'first');
+	await waitFor(() => expect(drafts()).toEqual({ first: [pasted] }));
+	const refused = (shown: boolean) => jest.fn(async (_files: File[], onUnsent: (shown: boolean) => void) => {
+		onUnsent(shown);
+		return false;
+	});
+
+	await act(() => hook.result.current.send({ isLoading: false, input: 'hello', handleSubmit: refused(true) }));
+	expect(names(hook)).toEqual(['pasted.png']);
+	expect(drafts()).toEqual({ first: [pasted] });
+
+	const answer = deferred<void>();
+	const later = jest.fn(async (_files: File[], onUnsent: (shown: boolean) => void) => {
+		await answer.promise;
+		onUnsent(false);
+		return false;
+	});
+	let sending!: Promise<unknown>;
+	act(() => void (sending = hook.result.current.send({ isLoading: false, input: 'hello', handleSubmit: later })));
+	hook.rerender({ sessionId: 'second' });
+	await settle();
+	await act(async () => {
+		answer.resolve();
+		await sending;
+	});
+	expect(names(hook)).toEqual([]);
+	expect(drafts()).toEqual({ first: [pasted] });
+});
+
+it('gives the files of a refused message back to the page opened since, and to the workspace they were sent in', async () => {
+	let refuse: (shown: boolean) => void = () => undefined;
+	const first = open('chat-a');
+	await settle();
+	await act(() => first.result.current.addLibrary([libraryFile]));
+	act(() => void first.result.current.send({ isLoading: false, input: 'hello', handleSubmit: (_files, onUnsent) => new Promise(() => (refuse = onUnsent!)) }));
+	first.unmount();
+	const second = open('chat-a');
+	await settle();
+	expect(names(second)).toEqual([]);
+	act(() => refuse(true));
+	expect(names(second)).toEqual(['notes.md']);
+	second.unmount();
+
+	localStorage.setItem('kucedr-prompt-attachments', JSON.stringify({ 'chat-a': [pasted] }));
+	active.id = 'work';
+	act(() => refuse(false));
+	expect(Object.keys(localStorage)).toEqual(['kucedr-prompt-attachments']);
+	expect(drafts()).toEqual({ 'chat-a': [pasted, library] });
 });

@@ -1,8 +1,8 @@
-import { app, crashReporter, dialog, nativeTheme, shell } from 'electron';
-import { interruptRuns } from './runs';
+import { app, crashReporter, dialog, ipcMain, Menu as ElectronMenu, nativeTheme, shell } from 'electron';
+import { interruptRuns, removeOutputs } from './runs';
 import { guardQuit } from './bots/guard';
 import { quitHold } from './quit/held';
-import { whenQuitting } from './quit/when';
+import { quitWork, whenQuitting } from './quit/when';
 import { mkdirSync } from 'node:fs';
 import { Main } from './create_window';
 import { Tray } from './tray';
@@ -12,8 +12,12 @@ import {
 	setTrayEnabled as setStoredTrayEnabled,
 	getKeepAwake,
 	setKeepAwake as setStoredKeepAwake,
+	getFollows,
+	setFollows,
 	getSoundFeedbackEnabled,
 	setSoundFeedbackEnabled,
+	getChatFullWidth,
+	setChatFullWidth,
 	getChatTextSize,
 	setChatTextSize,
 	getFont,
@@ -27,15 +31,12 @@ import {
 	getMicrophoneInputId,
 	setMicrophoneInputId,
 	recordAppLaunch,
-	getComputerUse,
-	setComputerUse,
 } from './settings_store';
-import { stopDriver } from './computer/driver';
-import { computerHolder } from './computer/lease';
 import type { AppLanguage } from '../shared/app_types';
 import { Menu } from './menu';
 import { setKeepAwake } from './keep_awake';
 import { startUpdater } from './updater';
+import { resumeSchedules } from './shared/resume';
 import { userDataLocation } from './shared/user_data_location';
 import { destroyAllApps, ensureApps, watchApps } from './apps/app_index';
 import { ShortcutManager } from './shortcuts';
@@ -52,30 +53,34 @@ import { bootstrapServices, cleanup } from './bootstrap';
 import { keepLegacyRoots, startStorageSync, stopStorageSync, sweepUploads } from './backup';
 import { startRagSchedule, stopRagSchedule } from './agent/knowledge/rag';
 import { AppChannels } from '../shared/ipc_channels_definitions';
-import { DEFAULT_WORKSPACE } from '../shared/workspaces_types';
+import { DEFAULT_WORKSPACE, DEFAULT_WORKSPACE_NAME } from '../shared/workspaces_types';
 import { openWorkspace } from './workspaces/open';
 import { normalizeAgentProfiles } from './agent/agent_profiles';
 import { startRetention } from './retention/schedule';
 import { openedWorkspaces } from './workspaces/opened';
-import { listWorkspaces } from './workspaces/list';
+import { readWorkspaces } from './workspaces/read';
 import { resolveWorkspace } from './workspaces/resolve';
 import { senderWorkspace } from './workspaces/sender';
 import { sweepPartitions } from './workspaces/sweep';
 import { switchWorkspace } from './workspaces/switch';
 import { withinWorkspace } from './workspaces/within';
-import { authLinks } from './cloud/links';
+import { authLinks, creditLinks } from './cloud/links';
 import { pluginLinkId, pluginLinks } from './plugins/plugins_link';
 import { loadLocalEnvironment } from './cloud/environment';
 import { BotsWindow } from './bots_window';
+import { ChannelsWindow } from './channels_window';
+import type { Follows } from '../shared/follows';
+import { TerminalWindow } from './terminal_window';
 import { findBrowserProfiles } from './agent/permissions/browsers';
-import { paneEvents } from './agent/tools/web/browser/pane';
+import { paneEvents, paneTabs, paneWindows } from './agent/tools/web/browser/pane';
 import { history } from './browser/history';
 import { configurePrivacy } from './privacy/configure';
-import { isPrivacyEnabled, privacyChanged } from './privacy/state';
+import { privacyChanged } from './privacy/state';
+import { unfinishedTasks } from './tasks';
 import { rewriteTaskPrompts } from './tasks/tasks_rewrite';
 import { checkHelloAvailability } from './lock/hello';
 import { enableVaultOnFreshInstall } from './vault/fresh';
-import { isVaultEnabled, registerVaultHook } from './vault/state';
+import { registerVaultHook } from './vault/state';
 import { saveTabs } from './browser/snapshot';
 import { deleteAnonymousSessions } from './agent/session/session_delete_anonymous_sessions';
 import { openAppWindows } from './apps/app_render';
@@ -85,6 +90,7 @@ import { getLock, isLocked, lock, lockChanged } from './lock/state';
 import { paneShown } from './agent/tools/web/browser/pane';
 import { voiceBrowsing } from './agent/realtime_voice/browsing';
 import type { LockState } from '../shared/lock';
+import { phrase } from './phrase';
 
 // // DIAG: bump V8 old-space heap to confirm whether crashes (Chromium OOM,
 // // exception 0xE0000008) come from the V8/JS heap or from native/C++
@@ -116,25 +122,40 @@ try {
 
 // Bootstrap new architecture - FULL INTEGRATION ENABLED
 const services = bootstrapServices();
-const { eventBus, appState, windowFactory, logger, windowContextManager, agentService } = services;
+const { eventBus, appState, windowFactory, logger, windowContextManager, agentService, botHarness, chats, codingSessions, realtimeVoiceManager } = services;
 const mainWindow = new Main(appState, windowFactory, windowContextManager);
-const botsWindow = new BotsWindow(appState, windowFactory, windowContextManager);
+const botsWindow = new BotsWindow(
+	appState,
+	windowFactory,
+	windowContextManager,
+	(win) => win.webContents.isCurrentlyAudible() || chats.runsIn(win.id) || services.terminalManager.shells(win.webContents.id)
+);
 const openBots = (): void => (isLocked() ? mainWindow.showOrCreate() : botsWindow.show());
-const startedEarly = !isPrivacyEnabled() && !isVaultEnabled();
-if (startedEarly) {
-	agentService.start(logger);
-	startRagSchedule(logger);
-}
+const channelsWindow = new ChannelsWindow(appState, windowFactory, windowContextManager);
+const terminalWindow = new TerminalWindow(appState, windowFactory, windowContextManager);
+const openTerminal = (): void => (isLocked() ? mainWindow.showOrCreate() : terminalWindow.show());
+const openChannels = (): void => (isLocked() ? mainWindow.showOrCreate() : channelsWindow.show());
+removeOutputs();
 privacyChanged.on('change', (state) => eventBus.broadcast(AppChannels.privacyChanged, state));
+let wasLocked = isLocked();
 lockChanged.on('change', (state: LockState) => {
+	const unlocking = wasLocked && !state.locked;
+	wasLocked = state.locked;
 	eventBus.broadcast(AppChannels.lockChanged, state);
+	for (const { popup } of paneTabs.values()) {
+		if (state.locked) popup?.hide();
+		else popup?.showInactive();
+	}
+	for (const { window, ready } of openAppWindows.values()) {
+		if (window.isDestroyed()) continue;
+		if (state.locked) window.hide();
+		else if (unlocking && ready) window.showInactive();
+	}
 	if (!state.locked) return;
 	botsWindow.hide();
 	for (const tab of paneShown.values()) tab.view.setVisible(false);
 	paneShown.clear();
-	for (const { window } of openAppWindows.values()) {
-		if (!window.isDestroyed()) window.hide();
-	}
+	for (const { view } of paneTabs.values()) view.webContents.closeDevTools();
 });
 // Re-bind safety net with the real logger now that it exists.
 setupProcessSafetyNet(logger);
@@ -147,14 +168,24 @@ registerIpcHandlers(services, eventBus, {
 		mainWindow.openMain();
 		eventBus.emit('main:opened', {});
 	},
-	showRoute: (route) => (isLocked() ? mainWindow.showOrCreate() : mainWindow.showRoute(route)),
+	showRoute: (route, workspaceId) => (isLocked() ? mainWindow.showOrCreate() : mainWindow.showRoute(route, workspaceId)),
 	openStart: () => mainWindow.openStart(),
 	openBots,
+	openChannels,
 	openWorkspaceWindow: (workspaceId) => void mainWindow.createAdditionalWindow(workspaceId),
 	onWorkspacesChanged: () => menuManager.create(),
 });
 setupAppLifecycle(appState, logger);
-guardQuit(appState);
+guardQuit(
+	appState,
+	botHarness,
+	{
+		unfinished: () => agentService.unfinishedChatRuns + unfinishedTasks() + codingSessions.unfinishedSessions,
+		busy: () => agentService.busy || unfinishedTasks() > 0 || codingSessions.busy,
+	},
+	realtimeVoiceManager,
+	() => mainWindow.getWindow()
+);
 setupEventLogging(logger);
 
 const shortcutManager = new ShortcutManager();
@@ -166,6 +197,10 @@ app.on('browser-window-created', (_event, win) => {
 const trayManager = new Tray({
 	onToggleChat: () => mainWindow.toggleVisibility(),
 	onOpenBots: () => openBots(),
+	onOpenTerminal: openTerminal,
+	getFollows,
+	onFollowsChange: (follows) => eventBus.emit('window:follows', follows),
+	onOpenSettings: () => (isLocked() ? mainWindow.showOrCreate() : mainWindow.showRoute('settings/general')),
 	onQuit: () => {
 		appState.setQuitting();
 		app.quit();
@@ -179,7 +214,7 @@ const trayManager = new Tray({
 					if (!navigator.mediaDevices?.enumerateDevices) return [];
 					const devices = await navigator.mediaDevices.enumerateDevices();
 					return devices
-						.filter((device) => device.kind === 'audioinput' && device.deviceId !== 'default' && device.deviceId !== 'communications')
+						.filter((device) => device.kind === 'audioinput' && device.deviceId && device.deviceId !== 'default' && device.deviceId !== 'communications')
 						.map((device, index) => ({ id: device.deviceId, label: device.label || 'Microphone ' + (index + 1) }));
 				})()`,
 				true
@@ -191,22 +226,12 @@ const trayManager = new Tray({
 	getMicrophoneInputId: () => getMicrophoneInputId(),
 	onMicrophoneInputChange: (inputId) => {
 		setMicrophoneInputId(inputId);
-		trayManager.updateContextMenu();
-	},
-	isComputerUseEnabled: () => getComputerUse(),
-	onComputerUseChange: (enabled) => {
-		setComputerUse(enabled);
-		if (!getComputerUse()) stopDriver();
-	},
-	isComputerHeld: () => computerHolder() !== undefined,
-	onStopComputerUse: () => {
-		const holder = computerHolder();
-		stopDriver();
-		if (holder) agentService.cancel(holder.runId);
+		eventBus.emit('microphone:changed', { inputId });
 	},
 });
 
 const menuManager = new Menu({
+	getMicrophoneMenu: (language) => trayManager.microphoneMenu(language),
 	onLanguageChange: (lng) => {
 		setStoredLanguage(lng as AppLanguage);
 		trayManager.updateLanguage(lng);
@@ -216,7 +241,7 @@ const menuManager = new Menu({
 		logger.info('Menu', 'Creating new launcher window');
 		mainWindow.createAdditionalWindow();
 	},
-	getWorkspaces: listWorkspaces,
+	getWorkspaces: () => [{ id: DEFAULT_WORKSPACE, name: DEFAULT_WORKSPACE_NAME }, ...readWorkspaces()],
 	getWindowWorkspace: () => {
 		const win = mainWindow.getFocusedAppWindow();
 		return win ? senderWorkspace(win.webContents)?.id : undefined;
@@ -225,6 +250,12 @@ const menuManager = new Menu({
 		const win = mainWindow.getFocusedAppWindow();
 		if (win) switchWorkspace(win.webContents, id);
 		menuManager.create();
+	},
+	onBrowse: (id) => {
+		const browser = [...paneWindows.values()].find((win) => win.isFocused());
+		if (browser) return browser.webContents.send(AppChannels.shortcut, id);
+		if (!mainWindow.getFocusedAppWindow()) mainWindow.showOrCreate();
+		mainWindow.getFocusedAppWindow()?.webContents.send(AppChannels.shortcut, id);
 	},
 	getLockEnabled: () => getLock().enabled,
 	onLockNow: lock,
@@ -242,6 +273,8 @@ const menuManager = new Menu({
 		setTrayEnabled(trayManager, enabled);
 		eventBus.broadcast(AppChannels.trayEnabledChanged, enabled);
 	},
+	getFollows,
+	onFollowsChange: (follows) => eventBus.emit('window:follows', follows),
 	getKeepAwake,
 	onKeepAwakeChange: (enabled) => {
 		setKeepAwake(enabled);
@@ -258,6 +291,11 @@ const menuManager = new Menu({
 		setFont(font);
 		eventBus.broadcast(AppChannels.fontChanged, font);
 	},
+	getChatFullWidth,
+	onChatFullWidthChange: (enabled) => {
+		setChatFullWidth(enabled);
+		eventBus.broadcast(AppChannels.chatFullWidthChanged, enabled);
+	},
 	getChatTextSize,
 	onChatTextSizeChange: (size) => {
 		setChatTextSize(size);
@@ -272,10 +310,22 @@ const menuManager = new Menu({
 	onThemeChange: (theme) => {
 		setStoredTheme(theme);
 		nativeTheme.themeSource = theme;
+		eventBus.emit('theme:changed', {});
 	},
+});
+ipcMain.on(AppChannels.refreshMicrophones, async (event) => {
+	if (event.sender !== mainWindow.getWindow()?.webContents) return;
+	await trayManager.refreshMicrophoneInputs();
+	menuManager.create();
+});
+eventBus.on('microphone:changed', () => {
+	menuManager.create();
+	trayManager.updateContextMenu();
+	eventBus.broadcast(AppChannels.microphoneInputChanged, getMicrophoneInputId());
 });
 lockChanged.on('change', () => menuManager.create());
 app.on('browser-window-focus', () => menuManager.create());
+if (process.platform === 'linux') app.on('browser-window-blur', () => trayManager.updateContextMenu());
 voiceBrowsing.on('use', () => {
 	if (!isLocked() && !mainWindow.isVisible()) mainWindow.showOrCreate();
 });
@@ -299,17 +349,17 @@ app.whenReady().then(async () => {
 	// Caches whether Windows Hello is configured so the lock screens can offer it.
 	if (process.platform === 'win32')
 		void checkHelloAvailability().then(() => lockChanged.emit('change', getLock()));
-	if (!startedEarly) {
-		await configurePrivacy();
-		agentService.start(logger);
-		startRagSchedule(logger);
-	}
+	await configurePrivacy();
+	botHarness.start();
+	agentService.start(logger);
+	startRagSchedule(logger);
+	resumeSchedules();
 	watchIdle();
 	watchPasswordLock();
 	void findBrowserProfiles().catch((error) => logger.error('Permissions', 'Browser profile scan failed', error));
 	recordAppLaunch();
 	if (app.isPackaged) startUpdater(eventBus, logger);
-	void sweepUploads().catch((error) => logger.error('Storage', 'Upload leftovers could not be removed', error));
+	if (app.isPackaged) void sweepUploads().catch((error) => logger.error('Storage', 'Upload leftovers could not be removed', error));
 	void sweepPartitions().catch((error) =>
 		logger.error('Workspaces', 'Browser data of removed workspaces could not be deleted', error)
 	);
@@ -334,6 +384,9 @@ app.whenReady().then(async () => {
 	});
 	whenQuitting(unsubscribePluginLinks);
 	void pluginLinks.flush();
+	const unsubscribeCreditLinks = creditLinks.subscribe(async () => mainWindow.showRoute('settings/account'));
+	whenQuitting(unsubscribeCreditLinks);
+	void creditLinks.flush();
 	setKeepAwake(getKeepAwake());
 	registerLocalResourceProtocolHandler(logger);
 	setupMediaPermissionHandlers(services.appRegistry);
@@ -354,6 +407,19 @@ app.whenReady().then(async () => {
 	trayManager.updateLanguage(storedLanguage);
 	nativeTheme.themeSource = getTheme();
 
+	// Asked for in Settings, the window itself, the native menu or the tray, which all show it.
+	eventBus.on('window:follows', (event) => {
+		const { window, enabled } = event.payload as Follows;
+		if (enabled === getFollows(window)) return;
+		setFollows(window, enabled);
+		const item = ElectronMenu.getApplicationMenu()?.getMenuItemById(`${window}-follows`);
+		if (item) item.checked = enabled;
+		trayManager.updateContextMenu();
+		eventBus.broadcast(AppChannels.followsChanged, { window, enabled });
+		// After the answer to the window that asked, which may be the one made anew.
+		setImmediate(() => (window === 'bots' ? botsWindow : terminalWindow).renew());
+	});
+
 	// Toggle tray from renderer settings
 	eventBus.on('tray:set-enabled', (event) => {
 		const { enabled } = event.payload as { enabled: boolean };
@@ -365,10 +431,11 @@ app.whenReady().then(async () => {
 		const { language } = event.payload as { language: AppLanguage };
 		menuManager.updateLanguage(language);
 		trayManager.updateLanguage(language);
+		eventBus.broadcast(AppChannels.languageChanged, language);
 	});
 
 	openWorkspace(resolveWorkspace(DEFAULT_WORKSPACE));
-	startRetention(agentService, logger);
+	startRetention(chats, logger);
 	paneEvents.on('change', () => saveTabs());
 	whenQuitting(() => {
 		saveTabs(true);
@@ -386,14 +453,18 @@ app.whenReady().then(async () => {
 	app.on('activate', () => {
 		if (!mainWindow.isVisible()) mainWindow.showOrCreate();
 	});
+	app.on('second-instance', () => {
+		if (!mainWindow.isVisible()) mainWindow.showOrCreate();
+	});
 }).catch((error: unknown) => {
-	dialog.showErrorBox('Kucedr could not start', error instanceof Error ? error.message : String(error));
+	dialog.showErrorBox(phrase('notStarted'), error instanceof Error ? error.message : String(error));
 	app.exit(1);
 });
 
 // Core window and quit-state handlers are managed by setupAppLifecycle.
 
 app.on('will-quit', () => {
+	if (quitHold.reopen) app.relaunch();
 	setKeepAwake(false);
 	services.terminalManager.shutdown();
 });
@@ -405,11 +476,11 @@ app.on('before-quit', (event) => {
 	event.preventDefault();
 	if (shutdownPromise) return;
 	shutdownPromise = Promise.resolve().then(async () => {
+		await destroyAllApps();
 		interruptRuns();
-		destroyAllApps();
 		stopStorageSync();
 		stopRagSchedule();
-		await cleanup(services);
+		await cleanup(services).finally(() => Promise.allSettled(quitWork));
 	});
 	void shutdownPromise
 		.catch((error) => {

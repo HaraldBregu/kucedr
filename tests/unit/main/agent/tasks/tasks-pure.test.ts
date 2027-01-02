@@ -9,7 +9,6 @@ function schedule(overrides: Partial<TaskSchedule> = {}): TaskSchedule {
 		name: 'Nightly',
 		description: 'runs nightly',
 		cronExpression: '0 0 * * *',
-		enabled: true,
 		prompt: 'do it',
 		createdAt: 'now',
 		updatedAt: 'now',
@@ -28,9 +27,9 @@ describe('clone', () => {
 });
 
 describe('isActiveSchedule', () => {
-	it('reflects the enabled flag', () => {
-		expect(isActiveSchedule(schedule({ enabled: true }))).toBe(true);
-		expect(isActiveSchedule(schedule({ enabled: false }))).toBe(false);
+	it('is every task but one that waits for approval', () => {
+		expect(isActiveSchedule(schedule())).toBe(true);
+		expect(isActiveSchedule(schedule({ pending: true }))).toBe(false);
 	});
 });
 

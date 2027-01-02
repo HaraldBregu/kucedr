@@ -3,6 +3,9 @@ import path from 'node:path';
 const initialize = jest.fn().mockResolvedValue(undefined);
 const wrapWithSandboxArgv = jest.fn().mockResolvedValue({ argv: ['/bin/sh', '-lc', 'pwd'], env: {} });
 const writeFile = jest.fn().mockResolvedValue(undefined);
+const mockClose = jest.fn();
+const mockOpenProxy = jest.fn(async () => ({ url: 'http://kucedr:secret@127.0.0.1:1', close: mockClose }));
+jest.mock('../../../../src/main/agent/sandbox/proxy', () => ({ openProxy: () => mockOpenProxy() }));
 
 jest.mock('node:fs/promises', () => ({
 	mkdir: jest.fn().mockResolvedValue(undefined),
@@ -38,6 +41,7 @@ jest.mock('../../../../src/main/agent/agent_store', () => ({
 }));
 
 import { ExecSandbox } from '../../../../src/main/agent/sandbox';
+import { upstream } from '../../../../src/main/agent/sandbox/upstream';
 import { agentLocation } from '../../../../src/main/shared/agent_location';
 import { realPath } from '../../../../src/main/shared/real_path';
 import { execTool } from '../../../../src/main/agent/tools/core/bash';
@@ -59,6 +63,18 @@ describe('ExecSandbox permissions', () => {
 		}
 	});
 
+	it('reaches the network only through the app, by one way out that closes with the sandbox', async () => {
+		const sandbox = new ExecSandbox();
+		await sandbox.wrap('pwd', '/workspace', 'one');
+		await sandbox.wrap('pwd', '/workspace', 'two');
+		expect(initialize.mock.calls.at(-1)?.[0].network.parentProxy).toEqual(upstream('http://kucedr:secret@127.0.0.1:1'));
+		expect(mockOpenProxy).toHaveBeenCalledTimes(1);
+		await sandbox.invalidate();
+		expect(mockClose).toHaveBeenCalledTimes(1);
+		await sandbox.wrap('pwd', '/workspace', 'three');
+		expect(mockOpenProxy).toHaveBeenCalledTimes(2);
+	});
+
 	it('includes the cache ancestor in canonical command input before approval, preserving the working directory', () => {
 		const configured = execTool(new ExecSandbox());
 		const input = configured.parseInput({ command: 'pwd', workdir: '/tmp/claude/project', additionalRoots: ['.'] });
@@ -73,7 +89,7 @@ describe('ExecSandbox permissions', () => {
 		expect(execTool(sandbox).parseInput({ command: 'pwd', workdir: '/workspace' })).toEqual({ command: 'pwd', workdir: '/workspace' });
 		const input = { command: 'pwd', workdir: '/tmp/claude/project', elevated: true };
 		expect(execTool(sandbox).parseInput(input)).toEqual(input);
-		expect(execTool(sandbox, true).parseInput({ command: 'pwd', workdir: '/tmp/claude/project' })).toEqual({ command: 'pwd', workdir: '/tmp/claude/project' });
+		expect(execTool(sandbox).parseInput({ command: 'pwd', workdir: '/tmp/claude/project' })).toEqual({ command: 'pwd', workdir: '/tmp/claude/project' });
 	});
 
 	it('applies typed read and write denies to command execution', async () => {
@@ -83,7 +99,7 @@ describe('ExecSandbox permissions', () => {
 			}
 		).configuration();
 
-		expect(configuration.config.filesystem.allowRead).toEqual([]);
+		expect(configuration.config.filesystem.allowRead).toEqual(expect.arrayContaining(['/workspace']));
 		expect(configuration.config.filesystem.allowWrite).toEqual(
 			expect.arrayContaining(['/workspace', '/shared'])
 		);
@@ -97,22 +113,31 @@ describe('ExecSandbox permissions', () => {
 
 	it('removes a runtime cache write restriction only for its approved invocation', async () => {
 		const sandbox = new ExecSandbox();
-		await sandbox.wrap('pwd', '/workspace', 'approved-cache', undefined, ['/tmp/claude']);
+		const cache = realPath('/tmp/claude');
+		if (process.platform === 'win32') {
+			await expect(sandbox.wrap('pwd', '/workspace', 'approved-cache', undefined, [{ kind: 'exec', root: '/tmp/claude' }])).rejects.toThrow('unavailable on Windows');
+			return;
+		}
+		await sandbox.wrap('pwd', '/workspace', 'approved-cache', undefined, [{ kind: 'exec', root: cache }]);
 		const approved = wrapWithSandboxArgv.mock.calls.at(-1)?.[2];
 		expect(approved.filesystem.denyWrite).not.toContain('/tmp/claude');
-		expect(approved.filesystem.allowWrite).toContain('/tmp/claude');
+		expect(approved.filesystem.allowWrite).toContain(cache);
 		await sandbox.wrap('pwd', '/workspace', 'unapproved-cache');
 		expect(wrapWithSandboxArgv.mock.calls.at(-1)?.[2].filesystem.denyWrite).toContain('/tmp/claude');
 	});
 
 	it('adds an approved outside root only to the wrapped invocation', async () => {
-		await new ExecSandbox().wrap('pwd', '/workspace', 'command', undefined, ['/outside']);
+		if (process.platform === 'win32') {
+			await expect(new ExecSandbox().wrap('pwd', '/workspace', 'command', undefined, [{ kind: 'exec', root: '/outside' }])).rejects.toThrow('unavailable on Windows');
+			return;
+		}
+		await new ExecSandbox().wrap('pwd', '/workspace', 'command', undefined, [{ kind: 'exec', root: '/outside' }]);
 		expect(wrapWithSandboxArgv).toHaveBeenCalledWith(
-			'pwd',
+			expect.stringMatching(/\npwd$/),
 			'/bin/sh',
 			expect.objectContaining({
 				filesystem: expect.objectContaining({
-					allowRead: [],
+					allowRead: expect.arrayContaining(['/outside']),
 					allowWrite: expect.arrayContaining(['/outside']),
 				}),
 			}),
@@ -122,12 +147,13 @@ describe('ExecSandbox permissions', () => {
 		);
 	});
 
-	it('uses per-command filesystem rules on Unix', async () => {
+	it('uses per-command filesystem rules on Unix and the session rules on Windows', async () => {
 		await new ExecSandbox().wrap('pwd', '/workspace', 'command');
+		const windows = process.platform === 'win32';
 		expect(wrapWithSandboxArgv).toHaveBeenCalledWith(
-			'pwd',
-			'/bin/sh',
-			expect.objectContaining({ filesystem: expect.any(Object) }),
+			windows ? 'pwd' : expect.stringMatching(/\npwd$/),
+			windows ? undefined : '/bin/sh',
+			windows ? undefined : expect.objectContaining({ filesystem: expect.any(Object) }),
 			undefined,
 			'/workspace',
 			{ commandId: 'command', commandText: 'pwd' }
@@ -150,7 +176,7 @@ describe('ExecSandbox permissions', () => {
 			allowLocalBinding: false,
 		});
 		expect(config.filesystem).toMatchObject({
-			denyRead: expect.arrayContaining(['/', '/shared/private', '/workspace/private']),
+			denyRead: expect.arrayContaining([path.parse(agentLocation()).root, '/shared/private', '/workspace/private']),
 			allowRead: expect.arrayContaining([agentLocation()]),
 			allowWrite: expect.any(Array),
 			denyWrite: expect.arrayContaining([

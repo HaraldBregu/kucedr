@@ -1,6 +1,6 @@
 import type { BrowserSitePermission } from '../../../../../shared/browser';
 
-// What an Electron permission asks of the user; empty when the pane denies it without asking.
+// What an Electron permission asks of the user; empty when the pane decides without asking.
 export function uses(permission: string, media: readonly string[] = []): BrowserSitePermission[] {
 	if (permission !== 'media') return [];
 	const kinds: BrowserSitePermission[] = [];

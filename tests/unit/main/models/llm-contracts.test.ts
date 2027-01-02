@@ -59,13 +59,15 @@ jest.mock('../../../../src/main/plugins/plugins_providers', () => ({
 
 it('preserves signed Anthropic thinking when returning tool results', async () => {
 	const thinking = { type: 'thinking', thinking: '', signature: 'signed' };
-	const create = jest.fn().mockReturnValue({
-		finalMessage: async () => ({
-			content: [thinking, { type: 'tool_use', id: 'tool', name: 'lookup', input: {} }],
-			stop_reason: 'tool_use',
-			usage: { input_tokens: 1, output_tokens: 1 },
-		}),
-	});
+	const create = jest.fn().mockReturnValue(Object.assign((async function* () {
+		yield { type: 'content_block_start', index: 0, content_block: { ...thinking, signature: '' } };
+		yield { type: 'content_block_delta', index: 0, delta: { type: 'signature_delta', signature: 'signed' } };
+		yield { type: 'content_block_stop', index: 0 };
+		yield { type: 'content_block_start', index: 1, content_block: { type: 'tool_use', id: 'tool', name: 'lookup', input: {} } };
+		yield { type: 'content_block_stop', index: 1 };
+		yield { type: 'message_delta', delta: { stop_reason: 'tool_use' }, usage: { output_tokens: 1 } };
+		yield { type: 'message_stop' };
+	})(), { done: async () => undefined }));
 	const model = new LlmModel({ messagesClientFactory: () => ({ messages: { stream: create } }) as never });
 	const events: LlmEvent[] = [];
 	for await (const event of model.stream({
@@ -93,7 +95,9 @@ it('preserves signed Anthropic thinking when returning tool results', async () =
 });
 
 it('preserves GIF image data in compatibility chat requests', async () => {
-	const create = jest.fn().mockResolvedValue({ choices: [], usage: {} });
+	const create = jest.fn().mockResolvedValue((async function* () {
+		yield { choices: [{ delta: { content: 'answer' }, finish_reason: 'stop' }] };
+	})());
 	const model = new LlmModel({
 		chatClientFactory: () => ({ chat: { completions: { create } } }) as never,
 	});
@@ -114,9 +118,9 @@ it('preserves GIF image data in compatibility chat requests', async () => {
 });
 
 it.each([true, false])('sends the selected OpenRouter effort with streaming=%s', async (streaming) => {
-	const create = jest.fn().mockImplementation(async () => streaming
-		? (async function* () { yield { choices: [{ delta: { content: 'answer' }, finish_reason: 'stop' }] }; })()
-		: { choices: [{ message: { content: 'answer' }, finish_reason: 'stop' }], usage: {} });
+	const create = jest.fn().mockImplementation(async () => (async function* () {
+		yield { choices: [{ delta: { content: 'answer' }, finish_reason: 'stop' }] };
+	})());
 	const model = new LlmModel({ chatClientFactory: () => ({ chat: { completions: { create } } }) as never });
 	for await (const _event of model.stream({
 		provider: { id: 'openrouter', apiKey: 'key', baseURL: 'https://openrouter.ai/api/v1' },

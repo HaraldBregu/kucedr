@@ -5,10 +5,15 @@ const OUTBOUND = new Set([
 	'media',
 	'bash',
 	'process',
-	'use_computer',
+	'terminal',
+	'channels',
+	'setup',
+	'board_post',
 ]);
 
-// action: the call's action, since only a send of the bot tool hands text to a bot.
+const TO_BOTS = new Set<unknown>(['send', 'type', 'create', 'update', 'task']);
+
+// action: the call's action, since only these of the bot tool hand text to a bot.
 export function outbound(id: string, action?: unknown): boolean {
-	return OUTBOUND.has(id) || (id === 'bot' && action === 'send') || id.startsWith('mcp__') || id.startsWith('mdl__');
+	return OUTBOUND.has(id) || (id === 'bot' && TO_BOTS.has(action)) || id.startsWith('mcp__') || id.startsWith('mdl__');
 }

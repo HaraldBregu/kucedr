@@ -1,5 +1,8 @@
 import { BrowserWindow, clipboard, Menu, type WebContents } from 'electron';
 import { LOCAL_AGENT_URL } from '../shared/schemes';
+import { loadTranslations } from './i18n';
+import { phrase } from './phrase';
+import { getLanguage } from './settings_store';
 
 export function setupPdfContextMenu(
 	window: BrowserWindow,
@@ -15,11 +18,12 @@ export function setupPdfContextMenu(
 				return;
 			}
 			const filePath = decodeURIComponent(url.pathname).replace(/^\/+/, '');
+			const words = loadTranslations(getLanguage(), 'menu');
 			Menu.buildFromTemplate([
-				{ role: 'copy', enabled: Boolean(params.selectionText) },
-				{ role: 'selectAll' },
+				{ role: 'copy', label: words.copy, enabled: Boolean(params.selectionText) },
+				{ role: 'selectAll', label: words.selectAll },
 				{ type: 'separator' },
-				{ label: 'Copy Path', click: () => clipboard.writeText(filePath) },
+				{ label: phrase('copyPath'), click: () => clipboard.writeText(filePath) },
 			]).popup({ window });
 		} catch {
 			return;

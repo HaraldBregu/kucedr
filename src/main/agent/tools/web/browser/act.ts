@@ -1,7 +1,9 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import { block } from './block';
 import { cursor } from './cursor';
+import { kin } from './kin';
 import { locate } from './locate';
+import { origin } from './origin';
 import type { BrowserTab } from './pane';
 import { press } from './press';
 import { secret } from './secret';
@@ -57,7 +59,7 @@ export async function act(tab: BrowserTab, params: BrowserAct, signal?: AbortSig
 				{ x: from.x + (to.x - from.x) * part, y: from.y + (to.y - from.y) * part },
 				extra
 			);
-		if (wait) await sleep(wait);
+		if (wait) await sleep(wait, undefined, { signal });
 		await mouse('mouseMoved', to, extra);
 		tab.pointer = to;
 	};
@@ -129,9 +131,15 @@ export async function act(tab: BrowserTab, params: BrowserAct, signal?: AbortSig
 			const from = await find(params.startRef);
 			await travel(from);
 			await mouse('mousePressed', from, { button: 'left', buttons: 1, clickCount: 1 });
-			const to = await find(params.endRef);
-			await travel(to, { buttons: 1 });
-			await mouse('mouseReleased', to, { button: 'left', clickCount: 1 });
+			try {
+				const to = await find(params.endRef);
+				await travel(to, { buttons: 1 });
+				await mouse('mouseReleased', to, { button: 'left', clickCount: 1 });
+			} catch (error) {
+				// Let go outside the page: at the start it would count as a click on what was dragged.
+				await mouse('mouseReleased', { x: -1, y: -1 }, { button: 'left', clickCount: 1 }).catch(() => undefined);
+				throw error;
+			}
 			return 'dragged';
 		}
 		case 'select': {
@@ -204,7 +212,11 @@ export async function act(tab: BrowserTab, params: BrowserAct, signal?: AbortSig
 			const direction = params.direction ?? 'down';
 			const vertical = direction === 'up' || direction === 'down';
 			const [width, height] = await js<[number, number]>('[innerWidth, innerHeight]');
-			const delta = (vertical ? height : width) * (params.amount ?? 1) * (direction === 'up' || direction === 'left' ? -1 : 1);
+			const delta =
+				(vertical ? height : width) *
+				contents.getZoomFactor() *
+				(params.amount ?? 1) *
+				(direction === 'up' || direction === 'left' ? -1 : 1);
 			await mouse('mouseWheel', tab.pointer ?? { x: width / 2, y: height / 2 }, {
 				deltaX: vertical ? 0 : delta,
 				deltaY: vertical ? delta : 0,
@@ -213,9 +225,10 @@ export async function act(tab: BrowserTab, params: BrowserAct, signal?: AbortSig
 		}
 		case 'evaluate': {
 			if (!params.fn) throw new Error('act "evaluate" requires fn (a JS expression or function).');
-			if (tab.filled)
-				throw new Error('Running scripts is blocked on this page because a saved password was filled here.');
+			if (tab.filled || kin(tab).some((item) => item.filled))
+				throw new Error('Running scripts is blocked on this page because a saved password was filled here or in a window linked to it.');
 			tab.scripted = true;
+			tab.family?.add(origin(tab));
 			const run = (expression: string): Promise<Evaluation> =>
 				contents.debugger.sendCommand('Runtime.evaluate', {
 					expression,

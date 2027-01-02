@@ -1,7 +1,8 @@
 import { app, BrowserWindow, dialog } from 'electron';
 import path from 'node:path';
 import { APP_SCHEME } from '../shared/schemes';
-import { authLinks } from './cloud/links';
+import { authLinks, creditLinks } from './cloud/links';
+import { mainWindows } from './mains';
 import { pluginLinks } from './plugins/plugins_link';
 import { recoverRestoredCode } from './backup/recover';
 import { recoverPluginInstalls } from './plugins/plugins_recover';
@@ -9,6 +10,7 @@ import { setStartupProxy } from './privacy/launch';
 import { setupVpn } from './vpn/setup';
 import { getPrivacyRoute, isPrivacyEnabled } from './privacy/state';
 import { restrictUserData } from './shared/restrict_user_data';
+import { phrase } from './phrase';
 
 // A debugging port would let any local process drive the app and open its keychain secrets.
 if (
@@ -19,8 +21,11 @@ if (
 	app.exit(1);
 }
 
+if (process.defaultApp && !app.commandLine.hasSwitch('user-data-dir'))
+	app.setPath('userData', `${app.getPath('userData')}_debug`);
 restrictUserData();
 setStartupProxy();
+app.commandLine.appendSwitch('disable-blink-features', 'WebBluetooth,Serial');
 setupVpn(app.isPackaged);
 app.userAgentFallback = app.userAgentFallback
 	.split(' ')
@@ -40,18 +45,22 @@ app.on('select-client-certificate', (event, _contents, _url, _list, callback) =>
 	callback();
 });
 
-if (!authLinks.pushArguments(process.argv)) pluginLinks.pushArguments(process.argv);
+const links = [authLinks, pluginLinks, creditLinks];
+links.some((broker) => broker.pushArguments(process.argv));
 app.on('open-url', (event, url) => {
 	event.preventDefault();
-	if (!authLinks.push(url)) pluginLinks.push(url);
+	links.some((broker) => broker.push(url));
 });
+
+if (process.platform === 'win32' && app.isPackaged) app.setAppUserModelId('com.kucedr.kucedr');
 
 if (!app.requestSingleInstanceLock()) {
 	app.quit();
 } else {
+	if (process.defaultApp) app.on('will-quit', () => app.removeAsDefaultProtocolClient(APP_SCHEME));
 	app.on('second-instance', (_event, commandLine) => {
-		if (authLinks.pushArguments(commandLine) || pluginLinks.pushArguments(commandLine)) return;
-		const existingWindow = BrowserWindow.getAllWindows().find((win) => !win.isDestroyed());
+		if (links.some((broker) => broker.pushArguments(commandLine))) return;
+		const existingWindow = BrowserWindow.getAllWindows().find((win) => !win.isDestroyed() && mainWindows.has(win));
 		if (!existingWindow) return;
 		if (existingWindow.isMinimized()) existingWindow.restore();
 		if (!existingWindow.isVisible()) existingWindow.show();
@@ -67,7 +76,7 @@ if (!app.requestSingleInstanceLock()) {
 		recoverPluginInstalls();
 		await import('./runtime');
 	})().catch((error: unknown) => {
-		dialog.showErrorBox('Kucedr could not start', error instanceof Error ? error.message : String(error));
+		dialog.showErrorBox(phrase('notStarted'), error instanceof Error ? error.message : String(error));
 		app.exit(1);
 	});
 }

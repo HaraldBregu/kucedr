@@ -2,10 +2,13 @@ import type { EventBus } from '../event_bus';
 import type { Agent } from '../agent/agent';
 import type { AppRegistry } from '../apps/app_registry';
 import type { WindowContextManager } from '../window_context';
+import { MODEL_REASONING_EFFORTS, type ModelReasoningEffort } from '../../shared/agent_types';
+import type { ChatHarness } from '../../shared/coding_types';
+import { chatHarness } from '../../shared/harness';
 import { TaskChannels } from '../../shared/ipc_channels_definitions';
 import {
 	acceptProposal,
-	configureScheduleCapabilities,
+	approveSchedule,
 	createSchedule,
 	deleteSchedule,
 	discardProposal,
@@ -13,15 +16,13 @@ import {
 	getSchedule,
 	getRuntime,
 	hookPort,
+	readHook,
 	inbox,
 	inspectProposal,
-	isRunning,
 	listSchedules,
 	listStatus,
 	markRead,
-	pauseSchedule,
 	removeHook,
-	resumeSchedule,
 	runScheduleNow,
 	setRuntime,
 	stopRun,
@@ -30,6 +31,7 @@ import {
 	type TaskModel,
 	type TaskQueueRequest,
 	type TaskScheduleCreateRequest,
+	type TaskTriggers,
 } from '../tasks';
 import { registerCommandWithEvent, registerQueryWithEvent } from './core/gateway';
 import type { IpcModule } from './core/module';
@@ -48,10 +50,16 @@ export class TaskIpc implements IpcModule<TaskIpcDependencies> {
 		const trusted = new TrustedRenderer(windows, apps);
 		const parseRequest = (
 			request: unknown
-		): Omit<TaskScheduleCreateRequest, 'model' | 'queue' | 'fileTrigger'> & {
+		): Omit<TaskScheduleCreateRequest, 'model' | 'harness' | 'queue' | 'fileTrigger' | 'toolsAllow' | 'trigger' | 'effort' | 'folder' | 'disabled'> & {
+			disabled?: boolean;
+			toolsAllow?: string[];
+			folder?: string | null;
 			model?: TaskModel | null;
+			harness?: ChatHarness | null;
 			queue?: TaskQueueRequest | null;
 			fileTrigger?: TaskFileTrigger | null;
+			trigger?: TaskTriggers;
+			effort?: ModelReasoningEffort | null;
 		} => {
 			const {
 				name,
@@ -59,14 +67,25 @@ export class TaskIpc implements IpcModule<TaskIpcDependencies> {
 				cronExpression,
 				prompt,
 				toolsAllow,
+				skills,
+				mcp,
+				folder,
 				catchUp,
+				disabled,
 				ceilings,
 				model,
+				harness,
 				queue,
 				propose,
 				fileTrigger,
+				trigger,
+				effort,
 			} = (request ?? {}) as Record<string, unknown>;
 			if (
+				(trigger !== undefined &&
+					trigger !== null &&
+					[trigger].flat().some((item: unknown) => typeof item !== 'object' || item === null || typeof (item as { kind?: unknown }).kind !== 'string')) ||
+				(effort !== undefined && effort !== null && !MODEL_REASONING_EFFORTS.includes(effort as ModelReasoningEffort)) ||
 				(propose !== undefined && typeof propose !== 'boolean') ||
 				(fileTrigger !== undefined &&
 					fileTrigger !== null &&
@@ -74,6 +93,7 @@ export class TaskIpc implements IpcModule<TaskIpcDependencies> {
 						typeof (fileTrigger as TaskFileTrigger).folder !== 'string')) ||
 				(queue !== undefined && queue !== null && typeof queue !== 'object') ||
 				(catchUp !== undefined && typeof catchUp !== 'boolean') ||
+				(disabled !== undefined && typeof disabled !== 'boolean') ||
 				(ceilings !== undefined && (ceilings === null || typeof ceilings !== 'object')) ||
 				(model !== undefined &&
 					model !== null &&
@@ -86,8 +106,10 @@ export class TaskIpc implements IpcModule<TaskIpcDependencies> {
 				!prompt.trim() ||
 				(description !== undefined && typeof description !== 'string') ||
 				(cronExpression !== undefined && typeof cronExpression !== 'string') ||
-				!Array.isArray(toolsAllow) ||
-				toolsAllow.some((tool) => typeof tool !== 'string')
+				[toolsAllow, skills, mcp].some(
+					(names) => names !== undefined && (!Array.isArray(names) || names.some((name) => typeof name !== 'string'))
+				) ||
+				(folder !== undefined && folder !== null && typeof folder !== 'string')
 			)
 				throw new Error('Invalid task.');
 			return {
@@ -95,15 +117,22 @@ export class TaskIpc implements IpcModule<TaskIpcDependencies> {
 				description,
 				cronExpression,
 				prompt,
-				toolsAllow,
-				catchUp: catchUp === true,
-				propose: propose === true,
+				toolsAllow: toolsAllow as string[] | undefined,
+				...(skills === undefined ? {} : { skills: skills as string[] }),
+				...(mcp === undefined ? {} : { mcp: mcp as string[] }),
+				...(folder === undefined ? {} : { folder: folder as string | null }),
+				...(catchUp === undefined ? {} : { catchUp: catchUp as boolean }),
+				...(disabled === undefined ? {} : { disabled: disabled as boolean }),
+				...(propose === undefined ? {} : { propose: propose as boolean }),
 				...(queue === undefined ? {} : { queue: queue as TaskQueueRequest | null }),
 				...(ceilings === undefined ? {} : { ceilings }),
 				...(fileTrigger === undefined
 					? {}
 					: { fileTrigger: fileTrigger as TaskFileTrigger | null }),
 				...(model === undefined ? {} : { model: model as TaskModel | null }),
+				...(harness === undefined ? {} : { harness: harness === null ? null : (chatHarness(harness) ?? null) }),
+				...(trigger === undefined ? {} : { trigger: trigger as TaskTriggers }),
+				...(effort === undefined ? {} : { effort: effort as ModelReasoningEffort | null }),
 			};
 		};
 		registerQueryWithEvent(TaskChannels.list, (event) => {
@@ -117,17 +146,23 @@ export class TaskIpc implements IpcModule<TaskIpcDependencies> {
 		registerCommandWithEvent(TaskChannels.create, (event, request: unknown) => {
 			trusted.assert(event);
 			const parsed = parseRequest(request);
+			if (!parsed.toolsAllow) throw new Error('Invalid task.');
 			return createSchedule({
 				...parsed,
 				model: parsed.model ?? undefined,
+				harness: parsed.harness ?? undefined,
 				queue: parsed.queue ?? undefined,
+				folder: parsed.folder ?? undefined,
 				fileTrigger: parsed.fileTrigger ?? undefined,
+				effort: parsed.effort ?? undefined,
+				disabled: parsed.disabled || undefined,
 			});
 		});
 		registerCommandWithEvent(TaskChannels.update, (event, scheduleId: string, request: unknown) => {
 			trusted.assert(event);
 			if (typeof scheduleId !== 'string') throw new Error('Invalid task schedule id.');
-			return updateSchedule(scheduleId, parseRequest(request));
+			const { name, prompt } = getSchedule(scheduleId);
+			return updateSchedule(scheduleId, parseRequest({ name, prompt, ...(request as object) }));
 		});
 		registerQueryWithEvent(TaskChannels.history, (event, scheduleId: string) => {
 			trusted.assert(event);
@@ -186,11 +221,6 @@ export class TaskIpc implements IpcModule<TaskIpcDependencies> {
 			if (typeof scheduleId !== 'string') throw new Error('Invalid task schedule id.');
 			return runScheduleNow(scheduleId);
 		});
-		registerQueryWithEvent(TaskChannels.isRunning, (event, scheduleId: string) => {
-			trusted.assert(event);
-			if (typeof scheduleId !== 'string') throw new Error('Invalid task schedule id.');
-			return isRunning(getSchedule(scheduleId).id);
-		});
 		registerCommandWithEvent(TaskChannels.stop, (event, scheduleId: string) => {
 			trusted.assert(event);
 			if (typeof scheduleId !== 'string') throw new Error('Invalid task schedule id.');
@@ -201,16 +231,11 @@ export class TaskIpc implements IpcModule<TaskIpcDependencies> {
 			if (typeof scheduleId !== 'string') throw new Error('Invalid task schedule id.');
 			return deleteSchedule(scheduleId);
 		});
-		registerCommandWithEvent(
-			TaskChannels.setEnabled,
-			(event, scheduleId: string, enabled: boolean) => {
-				trusted.assert(event);
-				if (typeof scheduleId !== 'string' || typeof enabled !== 'boolean') {
-					throw new Error('Invalid task schedule configuration.');
-				}
-				return enabled ? resumeSchedule(scheduleId) : pauseSchedule(scheduleId);
-			}
-		);
+		registerCommandWithEvent(TaskChannels.approve, (event, scheduleId: string, seen: string) => {
+			trusted.assert(event);
+			if (typeof scheduleId !== 'string' || typeof seen !== 'string') throw new Error('Invalid task schedule id.');
+			return approveSchedule(scheduleId, seen);
+		});
 		registerQueryWithEvent(TaskChannels.getRuntime, (event) => {
 			trusted.assert(event);
 			return getRuntime();
@@ -235,22 +260,14 @@ export class TaskIpc implements IpcModule<TaskIpcDependencies> {
 			if (typeof scheduleId !== 'string') throw new Error('Invalid task schedule id.');
 			return removeHook(scheduleId);
 		});
+		registerQueryWithEvent(TaskChannels.webhookRead, (event, scheduleId: string) => {
+			trusted.assert(event);
+			if (typeof scheduleId !== 'string') throw new Error('Invalid task schedule id.');
+			return readHook(scheduleId);
+		});
 		registerQueryWithEvent(TaskChannels.webhookPort, (event) => {
 			trusted.assert(event);
 			return hookPort();
 		});
-		registerCommandWithEvent(
-			TaskChannels.configureCapabilities,
-			(event, scheduleId: string, enabled: boolean, toolsAllow: string[]) => {
-				trusted.assert(event);
-				if (
-					typeof scheduleId !== 'string' ||
-					typeof enabled !== 'boolean' ||
-					!Array.isArray(toolsAllow)
-				)
-					throw new Error('Invalid schedule capability configuration.');
-				return configureScheduleCapabilities(scheduleId, enabled, toolsAllow);
-			}
-		);
 	}
 }

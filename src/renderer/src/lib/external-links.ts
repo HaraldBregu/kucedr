@@ -8,12 +8,30 @@ export function openExternalUrl(url: string): Promise<void> {
 }
 
 import type { MouseEvent } from 'react';
+import { openWebLink } from './weblink';
 
 export function handleExternalLinkClick(
-	event: MouseEvent<HTMLAnchorElement>,
-	href = event.currentTarget.href
+	event: MouseEvent<HTMLElement>,
+	href = event.currentTarget.getAttribute('href') ?? ''
 ): void {
+	if (/^#(?!\/)/.test(href)) {
+		event.preventDefault();
+		let name = href.slice(1);
+		try {
+			name = decodeURIComponent(name);
+		} catch {
+			name = href.slice(1);
+		}
+		const id = `[id="${CSS.escape(name)}"]`;
+		for (let scope = (event.target as Element).parentElement; scope; scope = scope.parentElement) {
+			const target = scope.querySelector(id);
+			if (!target) continue;
+			target.scrollIntoView();
+			return;
+		}
+		return;
+	}
 	if (!isExternalHref(href)) return;
 	event.preventDefault();
-	void openExternalUrl(href);
+	openWebLink(href);
 }

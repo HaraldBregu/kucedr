@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { Maximize2, MessageSquare, Play, Square, Trash2 } from 'lucide-react';
+import { Maximize2, MessageSquare, Play, Square, Trash2 } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import type { CodingActivitySession } from '@shared/coding_types';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import type { ChatLink } from '@/pages/home/components/links';
 import { codingUsage } from '@/pages/home/components/usage';
 import { ActivityRow } from './ActivityRow';
+import { Outcome } from './outcome';
 
 // One coding-agent session with the user's controls over it.
 export function ActivityAgent({
@@ -13,11 +15,13 @@ export function ActivityAgent({
 	ahead,
 	onOpenChat,
 	onDetails,
+	onOpenLink,
 }: {
 	readonly session: CodingActivitySession;
 	readonly ahead?: string;
 	readonly onOpenChat: (session: CodingActivitySession) => void;
 	readonly onDetails: (session: CodingActivitySession) => void;
+	readonly onOpenLink?: (link: ChatLink) => void;
 }): React.JSX.Element {
 	const { t, i18n } = useTranslation();
 	const [error, setError] = useState('');
@@ -55,7 +59,7 @@ export function ActivityAgent({
 							<Square className="fill-current" />
 						</Button>
 					)}
-					{(session.status === 'cancelled' || session.status === 'failed') && (
+					{!session.bot && (session.status === 'cancelled' || session.status === 'failed') && (
 						<Button type="button" variant="ghost" size="icon-xs" aria-label={t('activity.continue')} onClick={() => run(window.coder.resumeActivity(session.id))}>
 							<Play />
 						</Button>
@@ -66,6 +70,10 @@ export function ActivityAgent({
 						</Button>
 					)}
 				</>
+			}
+			details={
+				onOpenLink &&
+				session.changedFiles.length > 0 && <Outcome files={session.changedFiles} folder={session.folder} onOpen={onOpenLink} />
 			}
 		>
 			<p className="truncate text-xs text-muted-foreground/80" title={session.folder}>

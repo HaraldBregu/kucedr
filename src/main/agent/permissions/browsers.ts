@@ -9,7 +9,7 @@ export const browserProfiles: string[] = [];
 
 export async function findBrowserProfiles(): Promise<void> {
 	for (const root of dataRoots())
-		for (const profile of await discover(root, SEARCH_DEPTH).catch(() => []))
+		for (const profile of await discover(root, SEARCH_DEPTH, process.platform === 'darwin').catch(() => []))
 			browserProfiles.push(
 				[profile, path.dirname(profile)].find((directory) =>
 					existsSync(path.join(directory, PROFILES_ROOT_FILE))

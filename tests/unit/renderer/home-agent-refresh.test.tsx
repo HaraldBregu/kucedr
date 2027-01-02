@@ -84,6 +84,7 @@ beforeEach(async () => {
 			getSessionModel: jest.fn().mockResolvedValue(undefined),
 			onResponse: jest.fn(() => () => undefined),
 			onRunStarted: jest.fn(() => () => undefined),
+			onSessionsChanged: jest.fn(() => () => undefined),
 		},
 	});
 	chat = renderHook(

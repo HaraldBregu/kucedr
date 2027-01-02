@@ -1,11 +1,11 @@
 import React from 'react';
-import type { LucideIcon } from 'lucide-react';
+import type { IconComponent } from '@kucedr/icons';
 
 interface Props {
 	readonly rows: readonly {
 		readonly key: string;
 		readonly title: string;
-		readonly icon: LucideIcon;
+		readonly icon: IconComponent;
 		readonly value?: string;
 	}[];
 }

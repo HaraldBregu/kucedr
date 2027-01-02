@@ -4,6 +4,7 @@ export type RagSkipReason = 'unsupported' | 'too-large' | 'credential' | 'symlin
 
 export interface RagSkipped {
 	path: string;
+	source: string;
 	reason: RagSkipReason;
 }
 

@@ -9,7 +9,7 @@ import {
 	RotateCcw,
 	Save,
 	Trash2,
-} from 'lucide-react';
+} from '@kucedr/icons';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -30,6 +30,8 @@ import {
 	SettingsRow,
 	SettingsSection,
 } from '../../components';
+import { SystemAccess } from '../../components/access';
+import { SYSTEM_GRANTS } from '../../components/grants';
 import Agents from './Agents';
 import Sandbox from './Sandbox';
 
@@ -40,6 +42,7 @@ type PermissionRule = Permissions[PermissionKind][PermissionBucket][number];
 
 const KINDS: PermissionKind[] = ['read', 'write', 'exec'];
 const ruleKey = (rule: PermissionRule): string => `${rule.recursive}:${rule.root}`;
+const savedRules = ({ read, write, exec }: Permissions): string => JSON.stringify([read, write, exec]);
 
 const PermissionsPage: React.FC = () => {
 	const { t } = useTranslation();
@@ -51,6 +54,12 @@ const PermissionsPage: React.FC = () => {
 	const [error, setError] = useState<string | null>(null);
 	const [saving, setSaving] = useState(false);
 	const savingRef = useRef(false);
+	const loaded = useRef('');
+
+	const show = (rules: Permissions): void => {
+		loaded.current = savedRules(rules);
+		setPermissions(rules);
+	};
 
 	const apply = (operation: () => Promise<Permissions>): void => {
 		if (savingRef.current) return;
@@ -58,7 +67,7 @@ const PermissionsPage: React.FC = () => {
 		setSaving(true);
 		setError(null);
 		operation()
-			.then(setPermissions)
+			.then(show)
 			.catch((cause: unknown) => {
 				setError(cause instanceof Error ? cause.message : t('settings.permissions.saveFailed'));
 			})
@@ -69,14 +78,19 @@ const PermissionsPage: React.FC = () => {
 	};
 
 	useEffect(() => {
-		Promise.all([window.agent.policyGet(), window.agent.getWorkspaceLocation()])
-			.then(([rules, location]) => {
-				setPermissions(rules);
-				setWorkspace(location);
-			})
-			.catch((cause: unknown) => {
-				setError(cause instanceof Error ? cause.message : String(cause));
-			});
+		const load = (): void =>
+			void Promise.all([window.agent.policyGet(), window.agent.getWorkspaceLocation()])
+				.then(([rules, location]) => {
+					// The event comes with every chat too, and each adds a protected place: rows that are not saved yet stay while the saved rules are the same.
+					if (savedRules(rules) !== loaded.current) show(rules);
+					else setPermissions((current) => current && { ...current, protected: rules.protected });
+					setWorkspace(location);
+				})
+				.catch((cause: unknown) => {
+					setError(cause instanceof Error ? cause.message : String(cause));
+				});
+		load();
+		return window.workspaces.onChanged(load);
 	}, []);
 
 	const rows = permissions
@@ -219,6 +233,14 @@ const PermissionsPage: React.FC = () => {
 						rules: permissions.dropped.join(', '),
 					})}
 				</SettingsNotice>
+			)}
+			{SYSTEM_GRANTS.length > 0 && (
+				<SettingsSection
+					title={t('settings.access.title')}
+					description={t('settings.access.description')}
+				>
+					<SystemAccess folders />
+				</SettingsSection>
 			)}
 			<SettingsNotice>{t('settings.permissions.locationsNotice')}</SettingsNotice>
 			<Sandbox />

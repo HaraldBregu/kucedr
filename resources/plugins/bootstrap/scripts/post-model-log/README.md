@@ -18,4 +18,6 @@ Set it up in **Settings → Scripts → Post-model log**. The fields come from `
 
 The script runs only once `enabled` is on and `directory` is saved. Kucedr sends the saved values to the script as `settings` in each event.
 
+Nothing is logged from sealed cases and anonymous chats.
+
 Logs are never rotated or deleted, and they contain the full reply text.

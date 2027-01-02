@@ -8,6 +8,7 @@ import ToolsPage from '../../../src/renderer/src/pages/settings/pages/assistant/
 import McpToolsPage from '../../../src/renderer/src/pages/settings/pages/assistant/mcptools/Page';
 import TasksPage from '../../../src/renderer/src/pages/settings/pages/tasks/Page';
 import TaskLlmPage from '../../../src/renderer/src/pages/settings/pages/tasks/llm/Page';
+import { SpacesContext } from '../../../src/renderer/src/spaces/context';
 
 const mockProviders = [
 	{ id: 'openai', name: 'OpenAI', baseUrl: 'https://openai.example' },
@@ -142,8 +143,7 @@ jest.mock('react-i18next', () => {
 		'settings.modelServices.compactModelDisabled': 'Disabled',
 		'settings.modelServices.modelDescription': 'Choose provider and model',
 		'settings.modelServices.modelPlaceholder': 'Select model',
-		'settings.cron.actions.enable': 'Enable',
-		'settings.cron.actions.disable': 'Disable',
+		'settings.cron.status.pending': 'Waiting for approval',
 		'settings.cron.schedule.everyMinutes': 'Every {{count}} minutes',
 		'settings.modelServices.voiceConfiguration': 'Voice',
 		'settings.modelServices.realtimeConversationDescription': 'Live model and voice',
@@ -158,9 +158,10 @@ jest.mock('react-i18next', () => {
 		'settings.knowledge.title': 'Knowledge',
 		'settings.overview.descriptions.knowledge': 'Document search and index',
 	};
-	const t = (key: string, options?: Record<string, unknown>): string => {
-		const value = translations[key] ?? key;
-		return Object.entries(options ?? {}).reduce(
+	const t = (key: string, options?: string | Record<string, unknown>): string => {
+		const values = typeof options === 'string' ? { defaultValue: options } : (options ?? {});
+		const value = translations[key] ?? String(values.defaultValue ?? key);
+		return Object.entries(values).reduce(
 			(result, [name, replacement]) => result.replaceAll(`{{${name}}}`, String(replacement)),
 			value
 		);
@@ -168,6 +169,7 @@ jest.mock('react-i18next', () => {
 	return { useTranslation: () => ({ t }) };
 });
 jest.mock('@/lib/providers', () => ({
+	liveProviderModels: async (_providerId: string, models: unknown[]) => models,
 	modelsFor: (capability: string) => mockCatalog.filter((model) => model.type === capability),
 	providerIdsFor: (capability: string) => [
 		...new Set(
@@ -223,6 +225,8 @@ beforeEach(() => {
 			setRunBudget: jest.fn().mockImplementation(async (value) => value),
 			getCompactModel: jest.fn().mockResolvedValue({ providerId: '', modelId: '', options: {} }),
 			setCompactModel: jest.fn().mockResolvedValue({ providerId: '', modelId: '', options: {} }),
+			getSubagentModel: jest.fn().mockResolvedValue({ providerId: '', modelId: '', options: {} }),
+			setSubagentModel: jest.fn().mockResolvedValue({ providerId: '', modelId: '', options: {} }),
 			getToolModel: jest.fn().mockImplementation(async (kind) => toolModels[kind]),
 			setToolModel: jest.fn().mockImplementation(async (kind, settings) => {
 				toolModels[kind] = settings;
@@ -320,7 +324,6 @@ beforeEach(() => {
 			status: jest.fn().mockResolvedValue([]),
 			getRuntime: jest.fn().mockResolvedValue({ providerId: 'openai', modelId: 'gpt' }),
 			setRuntime: jest.fn().mockResolvedValue({ providerId: 'openai', modelId: 'gpt' }),
-			setEnabled: jest.fn(),
 		},
 	});
 	Object.defineProperty(window, 'mcp', {
@@ -365,9 +368,9 @@ it('keeps chat, speech, and transcription configuration on the Chat page and lin
 	expect(screen.getByRole('link', { name: /^Speech synthesis/ })).toBeInTheDocument();
 	expect(screen.getByText('Transcription')).toBeInTheDocument();
 	expect(document.querySelector('[data-slot="collapsible-trigger"]')).not.toBeInTheDocument();
-	expect(document.querySelector('.lucide-music-2')).toBeInTheDocument();
-	expect(document.querySelector('.lucide-image')).toBeInTheDocument();
-	expect(document.querySelector('.lucide-video')).toBeInTheDocument();
+	expect(document.querySelector('.kucedr-icon-eighth-note')).toBeInTheDocument();
+	expect(document.querySelector('.kucedr-icon-image')).toBeInTheDocument();
+	expect(document.querySelector('.kucedr-icon-video')).toBeInTheDocument();
 	expect(screen.queryByRole('link', { name: 'settings.tabs.skills' })).not.toBeInTheDocument();
 	expect(screen.queryByRole('link', { name: 'settings.tabs.mcp' })).not.toBeInTheDocument();
 
@@ -392,7 +395,7 @@ it('keeps media permissions and search configuration on Tools without model sele
 		expect(screen.queryByRole('combobox', { name })).not.toBeInTheDocument();
 	const permission = await screen.findByRole('button', { name: 'Create media: Always Allow' });
 	await waitFor(() => expect(permission).toBeEnabled());
-	expect(document.querySelector('.lucide-image')).toHaveClass('size-5', 'text-muted-foreground');
+	expect(document.querySelector('.kucedr-icon-image')).toHaveClass('size-5', 'text-muted-foreground');
 	expect(
 		screen.queryByRole('link', { name: /settings\.permissions\.toolsTitle/ })
 	).not.toBeInTheDocument();
@@ -519,7 +522,6 @@ it('shows only runtime-supported realtime models and saves model and voice toget
 	if (!selector) return;
 	await user.click(selector);
 	expect(screen.queryByRole('menuitemradio', { name: /Custom Realtime/ })).not.toBeInTheDocument();
-	await user.click(screen.getByRole('button', { name: 'xAI' }));
 	await user.click(await screen.findByRole('menuitemradio', { name: /Grok Voice/ }));
 
 	await waitFor(() => {
@@ -551,14 +553,14 @@ it('leaves Voice unselected when catalog defaults are disabled', async () => {
 	expect(realtimeSetSetup).not.toHaveBeenCalled();
 });
 
-it('uses the Agent model picker UI and task switches', async () => {
+it('uses the Agent model picker UI and marks a task that waits for approval', async () => {
 	const user = userEvent.setup();
 	const task = {
 		id: 'task-1',
 		name: 'Demo task',
 		description: 'Task description',
 		cronExpression: '*/12 * * * *',
-		enabled: true,
+		pending: true,
 		prompt: 'Do the work',
 		effort: 'medium' as const,
 		sessionIds: [],
@@ -569,10 +571,6 @@ it('uses the Agent model picker UI and task switches', async () => {
 		spend: { month: '2026-09', tokens: 0, costMicros: 0, unknownCalls: 0 },
 	};
 	(window.tasks.status as jest.Mock).mockResolvedValue([task]);
-	(window.tasks.setEnabled as jest.Mock).mockImplementationOnce(async () => {
-		(window.tasks.status as jest.Mock).mockResolvedValue([{ ...task, enabled: false }]);
-		return { ...task, enabled: false };
-	});
 
 	render(
 		<MemoryRouter initialEntries={['/settings/tasks']}>
@@ -587,20 +585,14 @@ it('uses the Agent model picker UI and task switches', async () => {
 	expect(modelRow.querySelector('button[aria-haspopup="dialog"]')).toBeInTheDocument();
 	expect(await screen.findByText('Task description')).toBeInTheDocument();
 	expect(screen.getByText('Every 12 minutes')).toBeInTheDocument();
-	const taskSwitch = await screen.findByRole('switch', { name: 'Disable Demo task' });
+	expect(screen.queryByRole('switch')).not.toBeInTheDocument();
 	const taskItem = screen.getByRole('button', { name: 'Demo task' });
+	expect(taskItem).toHaveTextContent('Waiting for approval');
 	expect(screen.getByRole('link', { name: /settings\.cron\.history\.pageTitle/ })).toHaveAttribute(
 		'href',
 		'/settings/tasks/history'
 	);
-	expect(taskItem.querySelector('[data-slot="switch"]')).toBe(taskSwitch);
 	expect(taskItem).toHaveClass('cursor-pointer', 'hover:bg-muted/40');
-	expect(taskSwitch).toBeChecked();
-	await user.click(taskSwitch);
-	await waitFor(() => {
-		expect(window.tasks.setEnabled).toHaveBeenCalledWith('task-1', false);
-		expect(taskSwitch).not.toBeChecked();
-	});
 	await user.click(taskItem);
 	expect(await screen.findByText('Task detail')).toBeInTheDocument();
 });
@@ -629,8 +621,70 @@ it('announces a Voice setup save error', async () => {
 	expect(selector).toBeDefined();
 	if (!selector) return;
 	await user.click(selector);
-	await user.click(screen.getByRole('button', { name: 'xAI' }));
 	await user.click(await screen.findByRole('menuitemradio', { name: /Grok Voice/ }));
 
 	expect(await screen.findByRole('alert')).toHaveTextContent('Realtime setup could not be saved.');
+});
+
+describe('models of the assistant', () => {
+	const pick = async (user: ReturnType<typeof userEvent.setup>, label: string, name: RegExp): Promise<void> => {
+		await waitFor(() => expect(screen.getAllByRole('button', { name: label }).find((element) => element.getAttribute('aria-haspopup') === 'dialog')).toBeEnabled());
+		await user.click(screen.getAllByRole('button', { name: label }).find((element) => element.getAttribute('aria-haspopup') === 'dialog')!);
+		await user.click(await screen.findByRole('menuitemradio', { name }));
+	};
+	const show = (): void =>
+		void render(
+			<MemoryRouter>
+				<AssistantPage />
+			</MemoryRouter>
+		);
+
+	it('give the subagents a model of their own, until it is cleared', async () => {
+		const user = userEvent.setup();
+		show();
+		await pick(user, 'settings.modelServices.subagentModel', /^GPT/);
+		await waitFor(() => expect(window.agent.setSubagentModel).toHaveBeenCalledWith({ providerId: 'openai', modelId: 'gpt', options: {} }));
+		await user.click(await screen.findByRole('button', { name: 'settings.modelServices.subagentModelClear' }));
+		expect(window.agent.setSubagentModel).toHaveBeenLastCalledWith({ providerId: '', modelId: '', options: {} });
+		expect(screen.queryByRole('button', { name: 'settings.modelServices.subagentModelClear' })).not.toBeInTheDocument();
+		expect(window.agent.setModelId).not.toHaveBeenCalled();
+		expect(window.agent.setCompactModel).not.toHaveBeenCalled();
+	});
+
+	it('say when the chat model could not be saved, and keep the options of the last one', async () => {
+		const user = userEvent.setup();
+		jest.mocked(window.agent.getModelId).mockResolvedValue('' as never);
+		jest.mocked(window.agent.setModelId).mockResolvedValue(false as never);
+		show();
+		await pick(user, 'LLM Model', /^GPT/);
+		expect(await screen.findByText('Unable to save model')).toBeInTheDocument();
+		expect(window.agent.setModelId).toHaveBeenCalledWith('gpt');
+		expect(window.agent.setModelOptions).not.toHaveBeenCalled();
+	});
+
+	it('keep those of a custom provider in the lists when the workspace goes back to the default model', async () => {
+		const user = userEvent.setup();
+		jest.mocked(window.agent.getProvider).mockResolvedValue({ id: 'custom', name: 'Custom model provider', baseUrl: 'https://models.example/v1' } as never);
+		jest.mocked(window.agent.getModelId).mockResolvedValue('gemma3:4b' as never);
+		jest.mocked(window.agent.getModelScope).mockResolvedValue({ overridden: true } as never);
+		jest.mocked(window.agent.clearModel).mockImplementation(async () => {
+			jest.mocked(window.agent.getModelScope).mockResolvedValue({ overridden: false } as never);
+			jest.mocked(window.agent.getModelId).mockResolvedValue('llama3.2:1b' as never);
+			jest.mocked(window.provider.listCustomModels).mockResolvedValue(['llama3.2:1b', 'phi4'] as never);
+		});
+		render(
+			<SpacesContext.Provider value={{ current: 'w1', workspaces: [], select: jest.fn() }}>
+				<MemoryRouter>
+					<AssistantPage />
+				</MemoryRouter>
+			</SpacesContext.Provider>
+		);
+		const chosen = (): HTMLElement | undefined => screen.getAllByRole('button', { name: 'LLM Model' }).find((element) => element.getAttribute('aria-haspopup') === 'dialog');
+		await waitFor(() => expect(chosen()).toHaveTextContent('gemma3:4b'));
+		await user.click(await screen.findByRole('switch', { name: 'spaces.defaultModel', checked: false }));
+		expect(await screen.findByRole('switch', { name: 'spaces.defaultModel', checked: true })).toBeInTheDocument();
+		await waitFor(() => expect(chosen()).toHaveTextContent('llama3.2:1b'));
+		await pick(user, 'LLM Model', /^phi4/);
+		await waitFor(() => expect(window.agent.setModelId).toHaveBeenLastCalledWith('phi4'));
+	});
 });

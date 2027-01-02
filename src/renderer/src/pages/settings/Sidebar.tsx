@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Search } from 'lucide-react';
+import { Search } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
 import { Input } from '@/components/ui/input';
@@ -30,7 +30,7 @@ const SETTINGS_SIDEBAR_GROUPS = [
 		titleKey: 'settings.overview.groups.assistant',
 		items: [
 			...SETTINGS_MODEL_SERVICE_ITEMS.filter((item) => item.id === AGENTS.assistant),
-			...byPath(['/settings/voice', '/settings/editor', '/settings/coding', '/settings/tasks']),
+			...byPath(['/settings/voice', '/settings/editor', '/settings/coding', '/settings/tasks', '/settings/board']),
 		],
 	},
 	{
@@ -41,7 +41,7 @@ const SETTINGS_SIDEBAR_GROUPS = [
 	{
 		id: 'access',
 		titleKey: 'settings.overview.groups.access',
-		items: byPath(['/settings/agent/permissions', '/settings/computer', '/settings/browser', '/settings/messaging', '/settings/channels']),
+		items: byPath(['/settings/agent/permissions', '/settings/browser', '/settings/messaging', '/settings/channels']),
 	},
 	{
 		id: 'extensions',
@@ -84,7 +84,7 @@ export function SettingsSidebar(): React.JSX.Element {
 			<div className="shrink-0 px-2 pb-2">
 				<div className="px-0.5">
 					<div className="relative">
-						<Search aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 z-10 size-4 -translate-y-1/2 text-muted-foreground" />
+						<Search aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 z-10 size-4.5 -translate-y-1/2 text-muted-foreground" />
 						<Input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t('settings.search', 'Search settings')} aria-label={t('settings.search', 'Search settings')} className="h-8 border-transparent bg-transparent pl-8 shadow-none focus-visible:outline-none! dark:bg-transparent [&::-webkit-search-cancel-button]:hidden" />
 					</div>
 				</div>

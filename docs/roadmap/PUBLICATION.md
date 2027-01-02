@@ -30,7 +30,7 @@ without warnings on macOS and Windows. It is the step-by-step plan behind signed
 | 27.5 | Signing in CI | Every release signed the same way, with no keys on a laptop | 27.3, 27.4. Secrets in GitHub Actions for `.github/workflows/pipeline.yml`; a release fails if signing or notarisation fails | S |
 | 27.6 | SmartScreen reputation | The warning fades for new downloads | 27.4. Reputation builds with downloads of signed files; submit each new installer to Microsoft's file submission portal while it is new | S, ongoing |
 | 27.7 | Microsoft Store listing | Install and update from the Store | 27.4 is not needed: the Store accepts the signed `nsis` installer as a Win32 listing, or signs an MSIX itself. Partner Center account (free for individuals since 2024). Needs the legal pages (6.4) and a privacy policy URL | M |
-| 27.8 | Mac App Store | Install from the App Store | Not recommended now: the App Store requires App Sandbox, which blocks the terminal (`node-pty`), the bundled coding agents and computer use. Revisit only for a reduced edition | L |
+| 27.8 | Mac App Store | Install from the App Store | Not recommended now: the App Store requires App Sandbox, which blocks the terminal (`node-pty`) and the bundled coding agents. Revisit only for a reduced edition | L |
 
 ## Order
 

@@ -8,5 +8,6 @@ export function createClient(provider) {
 		credentials: { accessKeyId: provider.accessKeyId, secretAccessKey: provider.secretAccessKey },
 		requestChecksumCalculation: 'WHEN_REQUIRED',
 		responseChecksumValidation: 'WHEN_REQUIRED',
+		requestHandler: { connectionTimeout: 10_000, socketTimeout: 60_000 },
 	});
 }

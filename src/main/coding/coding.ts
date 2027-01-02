@@ -15,6 +15,7 @@ import type {
 import { isCodingSettings } from '../../shared/coding_types';
 import { userDataLocation } from '../shared/user_data_location';
 import { recordCoderUse } from '../agent/permissions/coder';
+import { excludedFolders } from '../workspaces/excluded';
 import { workspaceScope } from '../workspaces/scope';
 import { CodingStore } from './store';
 import { CodingProjectStore } from './projects';
@@ -30,9 +31,11 @@ import { resourceRoot } from '../shared/resource_root';
 import { getProvider, listProviders } from '../settings_store';
 import { loadProviders } from '../models';
 import { HARNESS_PROTOCOLS } from './harness/protocols';
-import type { HostSkill } from './host/protocol';
+import type { HostSkill, HostTools } from './host/protocol';
 import { offeredSkills } from './skills/offered';
+import type { AgentsDaemon } from '../daemon/client';
 import type { CodingHarness, HarnessContext, HarnessEvent } from './harness/types';
+import { phrase } from '../phrase';
 
 interface CodingDependencies {
 	readonly store: CodingStore;
@@ -42,6 +45,7 @@ interface CodingDependencies {
 	readonly credentials?: Pick<CoderCredentials, 'get' | 'set'>;
 	readonly environment?: () => Promise<Record<string, string>>;
 	readonly skills?: (harness: string) => HostSkill[];
+	readonly daemon?: AgentsDaemon;
 }
 interface ActiveRun {
 	ownerId: number;
@@ -67,6 +71,8 @@ export class Coder {
 	private readonly answers = new Map<number, (answer: string) => void>();
 	private readonly signedIn = new Set<string>();
 	private readonly versions = new Map<string, string>();
+	// Told which agent the user signed in to or gave a key.
+	onAccount?: (runtime: string) => void;
 	constructor(private readonly dependencies: CodingDependencies) {
 		this.sessions = dependencies.sessions ?? new CoderSessions();
 		this.credentials = dependencies.credentials ?? new CoderCredentials();
@@ -105,7 +111,9 @@ export class Coder {
 	setApiKey(key: string, runtime?: CoderHarness, provider?: string): void {
 		const value = provider ? this.savedKey(provider) : key;
 		if (typeof value !== 'string') throw new Error('Invalid Coder API key.');
-		this.credentials.set(this.entry(this.getSettings(runtime).runtime).credentialKey, value);
+		const selected = this.getSettings(runtime).runtime;
+		this.credentials.set(this.entry(selected).credentialKey, value);
+		this.onAccount?.(selected);
 	}
 	// Providers with a key in Settings > Providers. Only their names leave the main process. A Kucedr account's sign-in token
 	// is no API key for another vendor, so account providers are left out.
@@ -117,12 +125,14 @@ export class Coder {
 	}
 	private savedKey(provider: string): string {
 		const key = this.savedKeys().some((entry) => entry.id === provider) ? getProvider(provider)?.apiKey : undefined;
-		if (!key) throw new Error(`No API key is saved for ${provider} in Settings > Providers.`);
+		if (!key) throw new Error(phrase('codingNoSavedKey', { provider }));
 		return key;
 	}
-	// Each check records whether the agent is signed in, so the main agent only sees signed-in agents.
-	async listModels(runtime?: CoderHarness) {
+	// Each check records whether the agent is signed in, so the main agent only sees signed-in agents. terminal, for Claude only: what
+	// the user's own Claude Code offers, as a bot's terminal runs it, which says nothing of that.
+	async listModels(runtime?: CoderHarness, terminal = false) {
 		const selected = this.getSettings(runtime).runtime;
+		if (terminal) return this.requireHarness(selected).listModels(true);
 		try {
 			const catalog = await this.requireHarness(selected).listModels();
 			if (catalog.providers.some((provider) => provider.configured)) this.signedIn.add(selected);
@@ -140,9 +150,6 @@ export class Coder {
 	signedInHarnesses() {
 		return this.listHarnesses().filter((harness) => this.signedIn.has(harness.id));
 	}
-	async checkSignIns(): Promise<void> {
-		await Promise.allSettled(this.listHarnesses().map((harness) => this.listModels(harness.id)));
-	}
 	async getSession(projectId: string, id: string) {
 		const session = this.requireSession(id);
 		this.assertProject(session, projectId);
@@ -150,24 +157,39 @@ export class Coder {
 	}
 	async deleteSession(projectId: string, id: string) {
 		this.assertIdle(id);
-		const session = this.requireSession(id);
-		this.assertProject(session, projectId);
-		if (session.nativeSessionId)
-			await this.requireHarness(session.runtime).deleteSession?.(session.nativeSessionId);
+		const session = this.sessions.read(id);
+		if (session) this.assertProject(session, projectId);
+		if (session?.nativeSessionId)
+			try {
+				await this.requireHarness(session.runtime).deleteSession?.(session.nativeSessionId);
+			} catch (error) {
+				console.warn('[coding]', "The agent's own copy of a session could not be deleted.", error);
+			}
 		return this.sessions.delete(id);
+	}
+	// Deletes a session by its id alone, for one whose place in the list of sessions was lost.
+	async dropSession(id: string) {
+		const session = this.sessions.read(id);
+		return this.deleteSession(session?.projectId ?? '', id);
+	}
+	hasSession(id: string): boolean {
+		return this.sessions.read(id) !== undefined;
 	}
 	private canonicalDirectory(directory: string): string {
 		if (!path.isAbsolute(directory)) throw new Error('Working directory must be absolute.');
 		const canonical = realpathSync(directory);
-		if (!statSync(canonical).isDirectory()) throw new Error('Working directory is unavailable.');
+		if (!statSync(canonical).isDirectory()) throw new Error(phrase('workingFolderMissing'));
 		return canonical;
 	}
 
+	// held: the turn goes on in the agents daemon when the app closes; attach: it runs there already under this run id, so
+	// nothing new is asked of it and what it told before the app closed is told again first; tools: the app's own, for a bot's turn.
 	async send(
 		ownerId: number,
 		runId: string,
 		request: CodingRunRequest,
-		emit: (event: CodingResponseEvent) => void
+		emit: (event: CodingResponseEvent) => void,
+		held?: { readonly attach: boolean; readonly tools?: HostTools }
 	): Promise<CodingRunResult> {
 		if (this.runs.has(runId)) throw new Error('Coder run id is already active.');
 		const id = request.sessionId ?? randomUUID();
@@ -200,6 +222,8 @@ export class Coder {
 			)
 				emit(value);
 		};
+		let defaultModel = false;
+		let former: string | undefined;
 		try {
 			const candidate = this.sessions.read(id);
 			if (candidate) {
@@ -214,55 +238,66 @@ export class Coder {
 					throw new Error('Save session settings before starting a run.');
 				const changes = {
 					...(request.toolMode ? { toolMode: request.toolMode } : {}),
-					...(request.modelId ? { modelId: request.modelId } : {}),
+					...(request.modelId !== undefined ? { modelId: request.modelId } : {}),
 					...(request.thinkingLevel ? { thinkingLevel: request.thinkingLevel } : {}),
 				};
+				defaultModel = request.modelId === '' && session.settings.modelId !== '';
+				if (defaultModel) former = session.settings.modelId;
 				if ((Object.keys(changes) as (keyof typeof changes)[]).some((key) => changes[key] !== session!.settings[key])) {
 					session = { ...session, settings: { ...session.settings, ...changes } };
 					this.sessions.save(session);
 				}
 			} else if (request.sessionId && request.projectId) {
-				throw new Error('Coder session was not found for this project.');
+				throw new Error(phrase('codingNotInProject'));
 			} else {
 				const selected = request.projectId ? this.requireProject(request.projectId) : undefined;
 				const settings = request.settings ?? selected?.settings ?? this.getSettings();
 				this.validateSettings(settings);
 				const cwd = request.workingDirectory ?? selected?.settings?.workingDirectory ?? selected?.directory ?? settings.workingDirectory;
-				if (!cwd) throw new Error('Choose a working directory.');
+				if (!cwd) throw new Error(phrase('chooseWorkingFolder'));
 				const directory = this.canonicalDirectory(cwd);
 				const project = selected ?? this.dependencies.projects.add(directory);
 				session = this.sessions.create(project.id, directory, settings, request.input, id);
 			}
 			this.requireProject(session.projectId);
 			if (this.canonicalDirectory(session.workingDirectory) !== session.workingDirectory)
-				throw new Error('The session working directory has changed.');
+				throw new Error(phrase('workingFolderChanged'));
 			if (
 				request.workingDirectory &&
 				this.canonicalDirectory(request.workingDirectory) !== session.workingDirectory
 			)
-				throw new Error('Create a new session to change directory.');
+				throw new Error(phrase('newSessionForFolder'));
 			run.projectId = session.projectId;
 			eventContext = { ...eventContext, projectId: session.projectId };
 			run.controller.signal.throwIfAborted();
 			const skills = (this.dependencies.skills ?? offeredSkills)(session.runtime);
 			const workspace = workspaceScope.getStore();
-			this.sessions.append(id, {
-				type: 'prompt',
-				runId,
-				input: request.input,
-				mode: request.mode,
-				skills: skills.map(({ name, version }) => ({ name, ...(version ? { version } : {}) })),
-			});
-			publish({ type: 'status', status: 'started' });
+			if (held?.attach) {
+				emit({ type: 'status', status: 'started', ...eventContext });
+				for (const event of this.sessions.events(id, runId)) emit(event);
+			} else {
+				this.sessions.append(id, {
+					type: 'prompt',
+					runId,
+					input: request.input,
+					mode: request.mode,
+					skills: skills.map(({ name, version }) => ({ name, ...(version ? { version } : {}) })),
+				});
+				publish({ type: 'status', status: 'started' });
+			}
 			const context: HarnessContext = {
 				projectId: session.projectId,
 				cwd: session.workingDirectory,
 				settings: session.settings,
 				nativeSessionId: session.nativeSessionId,
+				...(defaultModel ? { defaultModel } : {}),
 				skills,
 				...(request.system ? { system: request.system } : {}),
 				...(request.files?.length ? { files: request.files } : {}),
 				...(request.modes ? { modes: request.modes } : {}),
+				...(workspace ? { excluded: excludedFolders(workspace.id) } : {}),
+				...(held ? { held: { id: runId, attach: held.attach } } : {}),
+				...(held?.tools ? { tools: held.tools } : {}),
 				signal: run.controller.signal,
 				emit: publish,
 				saveSession: async (nativeSessionId) => {
@@ -306,6 +341,7 @@ export class Coder {
 			};
 			const output = await this.requireHarness(session.runtime).run(request.input, context);
 			run.controller.signal.throwIfAborted();
+			former = undefined;
 			publish({ type: 'status', status: 'completed' });
 			this.dependencies.projects.touch(session.projectId);
 			return { projectId: session.projectId, sessionId: id, output };
@@ -314,21 +350,19 @@ export class Coder {
 			else
 				publish({
 					type: 'error',
-					message: error instanceof Error ? error.message : 'Coder run failed.',
+					message: error instanceof Error ? error.message : phrase('coderFailed'),
 				});
 			throw error;
 		} finally {
 			run.controller.abort();
 			this.runs.delete(runId);
 			for (const { taken } of run.queued?.splice(0) ?? []) taken(false);
-			if (session) {
-				const snapshot = this.sessions.snapshot(session);
+			if (session)
 				this.sessions.save({
 					...session,
+					...(former ? { settings: { ...session.settings, modelId: former } } : {}),
 					updatedAt: new Date().toISOString(),
-					messageCount: snapshot.session.messageCount,
 				});
-			}
 		}
 	}
 	respond(
@@ -374,10 +408,6 @@ export class Coder {
 			});
 		return taken;
 	}
-	cancelWindow(ownerId: number): void {
-		for (const [id, run] of this.runs) if (run.ownerId === ownerId) this.cancel(id, ownerId);
-		this.cancelLogin(ownerId);
-	}
 	async connect(
 		ownerId: number,
 		emit: (event: CodingAuthEvent) => void,
@@ -390,7 +420,7 @@ export class Coder {
 		const timer = setTimeout(() => controller.abort(), 10 * 60 * 1000);
 		try {
 			const harness = this.requireHarness(selected);
-			if (!harness.connect) throw new Error('Save an API key to connect this harness.');
+			if (!harness.connect) throw new Error(phrase('harnessKey'));
 			const { apiKey, ...status } = await harness.connect(
 				controller.signal,
 				emit,
@@ -413,6 +443,7 @@ export class Coder {
 			if (apiKey) this.credentials.set(entry.credentialKey, apiKey);
 			else if (entry.authentication === 'oauth2' && status.configured && this.credentials.get(entry.credentialKey))
 				this.credentials.set(entry.credentialKey, '');
+			this.onAccount?.(selected);
 			return status;
 		} finally {
 			clearTimeout(timer);
@@ -438,10 +469,25 @@ export class Coder {
 	}
 	async disconnect(runtime?: CoderHarness, account?: string): Promise<void> {
 		const selected = this.getSettings(runtime).runtime;
-		await this.requireHarness(selected).disconnect?.(account);
-		if (account) return;
-		const entry = this.entry(selected);
-		if (this.credentials.get(entry.credentialKey)) this.credentials.set(entry.credentialKey, '');
+		try {
+			await this.requireHarness(selected).disconnect?.(account);
+		} finally {
+			const { credentialKey } = this.entry(selected);
+			if (!account && this.credentials.get(credentialKey)) this.credentials.set(credentialKey, '');
+		}
+	}
+	// Whether the agents daemon runs the turn, or ran it to an end not told yet.
+	holds(runId: string): boolean {
+		return this.dependencies.daemon?.holds(runId) === true;
+	}
+	// Ends a turn the agents daemon has and nobody follows.
+	endTurn(runId: string): void {
+		if (!this.runs.has(runId)) void this.dependencies.daemon?.turn(runId).end();
+	}
+	// Ends the turns the agents daemon went on with while the app was closed but for these, or, with none given, all it has.
+	endHeld(but?: ReadonlySet<string>): void {
+		const { daemon } = this.dependencies;
+		for (const id of (but ? daemon?.left : daemon?.held) ?? []) if (!but?.has(id)) void daemon!.turn(id).end();
 	}
 	destroy(): void {
 		for (const run of this.runs.values()) run.controller.abort();
@@ -452,20 +498,20 @@ export class Coder {
 	}
 	private assertIdle(id: string): void {
 		if ([...this.runs.values()].some((r) => r.sessionId === id))
-			throw new Error('This Coder session already has an active run.');
+			throw new Error(phrase('codingActive'));
 	}
 	private assertProject(session: CoderSession, projectId: string): void {
 		if (session.projectId !== projectId)
-			throw new Error('Coder session was not found for this project.');
+			throw new Error(phrase('codingNotInProject'));
 	}
 	private requireSession(id: string): CoderSession {
 		const session = this.sessions.read(id);
-		if (!session) throw new Error('Coder session was not found for this project.');
+		if (!session) throw new Error(phrase('codingNotInProject'));
 		return session;
 	}
 	private requireProject(id: string) {
 		const project = this.dependencies.projects.get(id);
-		if (!project || !project.available) throw new Error('Coder project directory is unavailable.');
+		if (!project || !project.available) throw new Error(phrase('projectFolderMissing'));
 		return project;
 	}
 	private validateHarness(runtime?: CoderHarness): void {
@@ -492,7 +538,7 @@ export class Coder {
 		const entry = this.entry(runtime);
 		const factory = entry.protocol && HARNESS_PROTOCOLS[entry.protocol];
 		if (!factory || !entry.agent)
-			throw new Error(`${entry.info.name} declares no supported protocol.`);
+			throw new Error(phrase('noProtocol', { name: entry.info.name }));
 		const harness = factory({
 			directory: path.join(userDataLocation(), 'coder', runtime),
 			name: entry.info.name,
@@ -500,6 +546,7 @@ export class Coder {
 			...(entry.agent ? { sdk: sdkSetup(entry.agent) } : {}),
 			environment: this.dependencies.environment ?? (async () => ({ ...process.env }) as Record<string, string>),
 			getApiKey: () => this.credentials.get(entry.credentialKey),
+			...(this.dependencies.daemon ? { daemon: this.dependencies.daemon } : {}),
 		});
 		this.harnesses.set(runtime, harness);
 		return harness;

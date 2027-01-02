@@ -440,3 +440,53 @@ it('announces partial backups as warnings', async () => {
 	expect(warning).toHaveTextContent('Uploaded files; some failed');
 	expect(warning.firstElementChild).toHaveClass('text-foreground');
 });
+
+describe('the time of the next backup', () => {
+	const first = '2026-08-20T03:00:00.000Z';
+	const second = '2026-08-21T03:00:00.000Z';
+	const shown = (at: string): Promise<HTMLElement> => screen.findByText(new Date(at).toLocaleString());
+
+	beforeEach(() => {
+		jest.useFakeTimers({ now: new Date('2026-08-20T02:59:50.000Z') });
+		storageApi.getSettings.mockResolvedValue({ ...settings, paths: ['/data/agent'], syncEnabled: true });
+		storageApi.getNextRun.mockResolvedValue(first);
+		render(
+			<MemoryRouter>
+				<StoragePage />
+			</MemoryRouter>
+		);
+	});
+
+	afterEach(() => jest.useRealTimers());
+
+	it('is the one after it once a scheduled backup has run', async () => {
+		expect(await shown(first)).toBeInTheDocument();
+		storageApi.getNextRun.mockResolvedValue(second);
+		await act(async () =>
+			operationListener?.({
+				operationId: 'backup-1',
+				operation: 'backup',
+				trigger: 'scheduled',
+				state: 'succeeded',
+				startedAt: first,
+				finishedAt: first,
+				transferred: 1,
+				skipped: 0,
+				failed: 0,
+				revision: 1,
+			})
+		);
+		expect(await shown(second)).toBeInTheDocument();
+	});
+
+	it('is read again only once it has passed, also when that backup told nothing', async () => {
+		expect(await shown(first)).toBeInTheDocument();
+		storageApi.getNextRun.mockClear().mockResolvedValue(second);
+		await act(async () => jest.advanceTimersByTime(9_000));
+		expect(storageApi.getNextRun).not.toHaveBeenCalled();
+		await act(async () => jest.advanceTimersByTime(7_000));
+		expect(await shown(second)).toBeInTheDocument();
+		await act(async () => jest.advanceTimersByTime(60_000));
+		expect(storageApi.getNextRun).toHaveBeenCalledTimes(1);
+	});
+});

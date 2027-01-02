@@ -119,8 +119,9 @@ export function readData(file: string, want: Readonly<Record<Kind, boolean>>): P
 			result.search = template
 				.replace(/\{(\w+):baseURL\}/, 'https://www.$1.com/')
 				.replace('{searchTerms}', '%s')
-				.replace(/[?&][^=&{}]*=\{[^}]*\}/g, '')
+				.replace(/([?&])[^=&{}]*=\{[^}]*\}/g, (_, mark: string) => (mark === '?' ? mark : ''))
 				.replace(/\{[^}]*\}/g, '')
+				.replace('?&', '?')
 				.replace(/[?&]+$/, '');
 	}
 	return result;

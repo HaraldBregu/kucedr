@@ -5,7 +5,10 @@ import type { WorkspacesApi } from '../shared/workspaces_types';
 export const workspaces: WorkspacesApi = {
 	list: () => typedInvokeUnwrap(WorkspacesChannels.list),
 	select: (id) => typedInvokeUnwrap(WorkspacesChannels.select, id),
-	create: () => typedInvokeUnwrap(WorkspacesChannels.create),
+	pick: () => typedInvokeUnwrap(WorkspacesChannels.pick),
+	pickExcluded: (id) => typedInvokeUnwrap(WorkspacesChannels.pickExcluded, id),
+	create: (excluded) => typedInvokeUnwrap(WorkspacesChannels.create, excluded),
+	setExcluded: (id, excluded) => typedInvokeUnwrap(WorkspacesChannels.setExcluded, id, excluded),
 	rename: (id, name) => typedInvokeUnwrap(WorkspacesChannels.rename, id, name),
 	locate: (id) => typedInvokeUnwrap(WorkspacesChannels.locate, id),
 	openWindow: (id) => typedInvokeUnwrap(WorkspacesChannels.openWindow, id),

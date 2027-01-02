@@ -1,7 +1,7 @@
 import { modelEfforts } from '../../../../shared/effort';
 import { resolveModelEffort } from '../../../../shared/resolve_effort';
 import type { ModelCache, ModelMetadata } from '../../../../shared/model_types';
-import Anthropic from '@anthropic-ai/sdk';
+import type Anthropic from '@anthropic-ai/sdk';
 import { breakpoint } from './breakpoint';
 import { content } from './content';
 import { findModel, loadProviders } from '../../../models';
@@ -12,15 +12,18 @@ import { restore } from '../../../mask/restore';
 import { merge } from './merge';
 import { metadata } from './metadata';
 import { getKeepLess } from '../../../settings_store';
-import { sdkFetch } from '../../../shared/sdk_fetch';
+import { anthropicClient } from '../../../shared/anthropic_client';
+import { openaiClient } from '../../../shared/openai_client';
 import { local } from './local';
 import { providerName } from './name';
 import { options as requestOptions } from './options';
 import { price } from './price';
 import { rates } from './rates';
 import { tokens } from './tokens';
+import { torn } from './torn';
 import { url } from './url';
-import OpenAI from 'openai';
+import { whole } from './whole';
+import type OpenAI from 'openai';
 import type {
 	FunctionTool,
 	ResponseCreateParamsStreaming,
@@ -40,11 +43,10 @@ import type {
 	LlmUsage,
 } from './llm_types';
 import { LlmContextOverflowError, LlmProviderAuthError } from './llm_types';
-import { chat as completeChat } from './chat';
+import { cut } from './cut';
 import { dsml } from './dsml';
+import { ended } from './ended';
 import { first } from './first';
-import { messages as completeMessages } from './messages';
-import { responses as completeResponses } from './responses';
 import {
 	llmBuildChatMessages,
 	llmBuildMessages,
@@ -55,6 +57,8 @@ import {
 	llmThinkingEffort,
 	llmToTranscriptEntry,
 } from './llm_shared';
+import { phrase } from '../../../phrase';
+import { DEFAULT_MODEL_OUTPUT_TOKENS } from '../../../agent/runner/run_model_output_limit';
 
 const FIRST_TOKEN_TIMEOUT_MS = 20_000;
 const UPLOAD_BYTES_PER_MS = 100;
@@ -191,6 +195,7 @@ export class LlmModel implements LlmAdapter {
 			maxTokens: request.maxTokens,
 			signal: request.signal,
 			streaming: request.streaming,
+			alive: request.alive,
 		});
 		const text = restore(masked.values);
 		const args = new Map<string, ReturnType<typeof restore>>();
@@ -291,11 +296,16 @@ export class LlmModel implements LlmAdapter {
 			'chat-completions': () => this.streamChat(provider, req, model),
 		};
 		const stream = protocol && Object.hasOwn(streams, protocol) ? streams[protocol] : undefined;
-		if (!stream)
+		if (!stream) {
+			const known = findModel(id, 'llm', req.model);
 			throw new Error(
-				`${findModel(id, 'llm', req.model)?.name ?? req.model} (${providerName(provider)}) declares no supported protocol.`
+				known
+					? phrase('noProtocolNamed', { name: known.name, name2: providerName(provider) })
+					: phrase('modelRetired', { model: req.model, provider: providerName(provider) })
 			);
-		yield* model?.dsml ? dsml(stream()) : stream();
+		}
+		const events = ended(model?.dsml ? dsml(stream()) : stream(), req.signal);
+		yield* req.streaming === false ? whole(events, req.signal) : events;
 	}
 
 	private async *streamResponses(
@@ -304,14 +314,6 @@ export class LlmModel implements LlmAdapter {
 		cache: ModelCache | undefined
 	): AsyncIterable<LlmProviderEvent> {
 		const client = this.createChatClient(provider, req.model);
-		if (req.streaming === false) {
-			try {
-				yield* completeResponses(client, req, providerName(provider), cache);
-			} catch (error) {
-				this.throwProviderError(error);
-			}
-			return;
-		}
 		const tools: FunctionTool[] = req.tools.map((tool) => ({
 			type: 'function',
 			name: tool.name,
@@ -340,7 +342,7 @@ export class LlmModel implements LlmAdapter {
 		yield { type: 'message_start' };
 
 		const usage: LlmUsage = { inputTokens: 0, outputTokens: 0 };
-		let stopReason = 'end_turn';
+		let stopReason: string | undefined;
 		const callsByOutputIndex = new Map<number, ResponseToolCallState>();
 
 		const emitToolStart = function* (state: ResponseToolCallState): Iterable<LlmProviderEvent> {
@@ -383,6 +385,7 @@ export class LlmModel implements LlmAdapter {
 			const until = options.timeout && Date.now() + options.timeout;
 			const stream = await client.responses.create(params, options);
 			for await (const event of first(stream, until)) {
+				req.alive?.();
 				for (const providerEvent of this.adaptResponseEvent(
 					event,
 					usage,
@@ -399,7 +402,7 @@ export class LlmModel implements LlmAdapter {
 				}
 			}
 		} catch (err) {
-			this.throwProviderError(err);
+			this.throwProviderError(err, req.model);
 		}
 
 		for (const state of callsByOutputIndex.values()) {
@@ -560,7 +563,7 @@ export class LlmModel implements LlmAdapter {
 				break;
 			case 'response.failed':
 				throw Object.assign(
-					new Error(event.response.error?.message ?? `${name} response failed.`),
+					new Error(event.response.error?.message ?? phrase('responseFailed', { name })),
 					{ code: event.response.error?.code }
 				);
 			case 'error':
@@ -574,14 +577,6 @@ export class LlmModel implements LlmAdapter {
 		cache: ModelCache | undefined
 	): AsyncIterable<LlmProviderEvent> {
 		const client = this.createMessagesClient(provider, req.model);
-		if (req.streaming === false) {
-			try {
-				yield* completeMessages(client, req, cache);
-			} catch (error) {
-				this.throwProviderError(error);
-			}
-			return;
-		}
 		const tools: Anthropic.Messages.Tool[] = req.tools.map((t) => ({
 			name: t.name,
 			description: t.description,
@@ -593,7 +588,7 @@ export class LlmModel implements LlmAdapter {
 		yield { type: 'message_start' };
 
 		const usage: LlmUsage = { inputTokens: 0, outputTokens: 0 };
-		let stopReason = 'end_turn';
+		let stopReason: string | undefined;
 		const blockIndexToToolUseId = new Map<number, string>();
 		const thinkingBlocks = new Map<
 			number,
@@ -608,7 +603,7 @@ export class LlmModel implements LlmAdapter {
 					...req.options,
 					model: req.model,
 					system: breakpoint(req.system, cache?.breakpoints?.includes('system')),
-					max_tokens: req.maxTokens,
+					max_tokens: req.maxTokens ?? DEFAULT_MODEL_OUTPUT_TOKENS,
 					tools: tools.length > 0 ? tools : undefined,
 					messages: llmBuildMessages(
 						req.messages,
@@ -620,6 +615,7 @@ export class LlmModel implements LlmAdapter {
 			const until = options.timeout && Date.now() + options.timeout;
 
 			for await (const rawEvent of first(stream, until)) {
+				req.alive?.();
 				if (!rawEvent || typeof rawEvent !== 'object') continue;
 				const event = rawEvent as Anthropic.Messages.RawMessageStreamEvent;
 				if (event.type === 'content_block_start') {
@@ -657,6 +653,8 @@ export class LlmModel implements LlmAdapter {
 				} else if (event.type === 'message_delta') {
 					if (event.delta.stop_reason) stopReason = event.delta.stop_reason;
 					if (event.usage) usage.outputTokens = event.usage.output_tokens ?? usage.outputTokens;
+				} else if (event.type === 'message_stop') {
+					stopReason ??= 'end_turn';
 				} else if (event.type === 'message_start') {
 					if (event.message.usage) {
 						usage.inputTokens =
@@ -670,8 +668,9 @@ export class LlmModel implements LlmAdapter {
 					}
 				}
 			}
+			await stream.done();
 		} catch (err) {
-			this.throwProviderError(err);
+			if (!req.signal?.aborted) this.throwProviderError(err, req.model);
 		}
 
 		yield { type: 'message_end', stopReason, usage };
@@ -685,19 +684,7 @@ export class LlmModel implements LlmAdapter {
 		const client = this.createChatClient(provider, req.model);
 		const reasoningContentEnabled =
 			this.reasoningContentEnabled || model?.reasoningContent === 'roundtrip';
-		if (req.streaming === false) {
-			try {
-				yield* completeChat(client, req, {
-					reasoningContentEnabled,
-					reasoningEffortEnabled: this.reasoningEffortEnabled,
-					thinkingModeEnabled: this.thinkingModeEnabled,
-					model,
-				});
-			} catch (error) {
-				this.throwProviderError(error);
-			}
-			return;
-		}
+		const sessionId = req.sessionId && cacheKey(provider.id, req.sessionId);
 		const tools: OpenAI.ChatCompletionTool[] = req.tools.map((t) => ({
 			type: 'function' as const,
 			function: {
@@ -710,7 +697,7 @@ export class LlmModel implements LlmAdapter {
 		yield { type: 'message_start' };
 
 		const usage: LlmUsage = { inputTokens: 0, outputTokens: 0 };
-		let stopReason = 'end_turn';
+		let stopReason: string | undefined;
 		const pending = new Map<number, ChatToolCallState>();
 
 		try {
@@ -720,6 +707,7 @@ export class LlmModel implements LlmAdapter {
 				messages: llmBuildChatMessages(req.system, req.messages, {
 					includeReasoningContent: reasoningContentEnabled,
 					model,
+					modelId: req.model,
 					cacheSystem: model?.cache?.breakpoints?.includes('system'),
 				}),
 				tools: tools.length > 0 ? tools : undefined,
@@ -751,14 +739,12 @@ export class LlmModel implements LlmAdapter {
 				params as unknown as OpenAI.Chat.ChatCompletionCreateParamsStreaming,
 				{
 					...this.callOptions(provider, req),
-					headers: headers(
-						model?.cache,
-						req.sessionId && cacheKey(this.provider?.id ?? '', req.sessionId)
-					),
+					headers: headers(model?.cache, sessionId),
 				}
 			);
 
 			for await (const chunk of stream) {
+				req.alive?.();
 				if (chunk.usage) {
 					usage.inputTokens = chunk.usage.prompt_tokens ?? usage.inputTokens;
 					usage.outputTokens = chunk.usage.completion_tokens ?? usage.outputTokens;
@@ -769,7 +755,11 @@ export class LlmModel implements LlmAdapter {
 				}
 
 				const choice = chunk.choices?.[0];
-				if (!choice) continue;
+				if (!choice) {
+					// The usage chunk comes after the whole reply.
+					if (chunk.usage) stopReason ??= 'end_turn';
+					continue;
+				}
 
 				const delta = choice.delta;
 
@@ -787,7 +777,12 @@ export class LlmModel implements LlmAdapter {
 
 				if (delta.tool_calls) {
 					for (const tc of delta.tool_calls) {
-						let state = pending.get(tc.index);
+						const index =
+							tc.index ??
+							(tc.id
+								? ([...pending].find(([, call]) => call.id === tc.id)?.[0] ?? pending.size)
+								: pending.size - 1);
+						let state = pending.get(index);
 						if (!state) {
 							state = {
 								id: tc.id ?? '',
@@ -795,7 +790,7 @@ export class LlmModel implements LlmAdapter {
 								argsStr: '',
 								emittedStart: false,
 							};
-							pending.set(tc.index, state);
+							pending.set(index, state);
 						}
 						if (tc.id) state.id = tc.id;
 						if (tc.function?.name) state.name = tc.function.name;
@@ -803,6 +798,13 @@ export class LlmModel implements LlmAdapter {
 							state.emittedStart = true;
 							yield { type: 'tool_call_start', id: state.id, name: state.name };
 						}
+						const extra = (tc as { extra_content?: unknown }).extra_content;
+						if (extra)
+							yield {
+								type: 'reasoning_item',
+								provider: 'google',
+								item: { id: state.id, model: req.model, extra_content: extra },
+							};
 						if (tc.function?.arguments) {
 							state.argsStr += tc.function.arguments;
 							yield {
@@ -824,7 +826,7 @@ export class LlmModel implements LlmAdapter {
 				}
 			}
 		} catch (err) {
-			this.throwProviderError(err);
+			this.throwProviderError(err, req.model);
 		}
 
 		for (const state of pending.values()) {
@@ -836,16 +838,15 @@ export class LlmModel implements LlmAdapter {
 
 	private createChatClient(provider: LlmProviderSpec, modelId: string): OpenAI {
 		if (!provider.apiKey && provider.authentication !== 'none')
-			throw new LlmProviderAuthError(`${providerName(provider)} API key not configured.`, provider.id);
+			throw new LlmProviderAuthError(phrase('apiKeyMissing', { provider: providerName(provider) }), provider.id);
 		const factory =
 			this.chatClientFactory ??
 			((c) =>
-				new OpenAI({
+				openaiClient({
 					apiKey: c.apiKey,
 					baseURL: c.baseURL,
 					defaultHeaders: c.defaultHeaders,
 					maxRetries: 0,
-					fetch: sdkFetch,
 				}));
 		return factory({
 			apiKey: provider.apiKey || 'unused',
@@ -858,10 +859,10 @@ export class LlmModel implements LlmAdapter {
 
 	private createMessagesClient(provider: LlmProviderSpec, modelId: string): Anthropic {
 		if (!provider.apiKey)
-			throw new LlmProviderAuthError(`${providerName(provider)} API key not configured.`, provider.id);
+			throw new LlmProviderAuthError(phrase('apiKeyMissing', { provider: providerName(provider) }), provider.id);
 		const factory =
 			this.messagesClientFactory ??
-			((c) => new Anthropic({ apiKey: c.apiKey, baseURL: c.baseURL, maxRetries: 0, fetch: sdkFetch }));
+			((c) => anthropicClient({ apiKey: c.apiKey, baseURL: c.baseURL, maxRetries: 0 }));
 		return factory({ apiKey: provider.apiKey, baseURL: url(provider, modelId) });
 	}
 
@@ -871,7 +872,7 @@ export class LlmModel implements LlmAdapter {
 	): { signal?: AbortSignal; timeout?: number } {
 		return {
 			signal: req.signal,
-			...(provider.authentication === 'none'
+			...(provider.authentication === 'none' || req.streaming === false
 				? {}
 				: {
 						timeout:
@@ -881,18 +882,26 @@ export class LlmModel implements LlmAdapter {
 		};
 	}
 
-	private throwProviderError(err: unknown): never {
+	private throwProviderError(err: unknown, model: string): never {
+		if (torn(err)) throw cut();
+		const { status: sent, code } = err as { status?: number; code?: unknown };
+		// A gateway that answered 200 already puts the provider's status in the error of the body.
+		if (sent === undefined && typeof code === 'number' && code >= 400 && code < 600)
+			Object.assign(err as Error, { status: code });
 		const status = (err as { status?: number }).status ?? 0;
 		const msg = (err as Error).message ?? String(err);
 		if (status === 401 || status === 403) throw new LlmProviderAuthError(msg, this.provider?.id);
 		if (
+			status !== 402 &&
 			status !== 429 &&
 			status < 500 &&
-			!/rate.?limit/i.test(msg) &&
+			!/rate.?limit|image[^.]*exceed/i.test(msg) &&
 			/context|too long|max.*tokens|exceed/i.test(msg)
 		) {
 			throw new LlmContextOverflowError(msg);
 		}
+		if ((status === 400 || status === 404) && msg.includes(model))
+			throw new Error(phrase('chooseAnotherModel', { value: msg.replace(/\.?$/, '.') }));
 		throw err;
 	}
 }

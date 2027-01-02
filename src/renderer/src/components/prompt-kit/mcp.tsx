@@ -1,4 +1,4 @@
-import { Plug } from 'lucide-react';
+import { Plug } from '@kucedr/icons';
 import { mcps } from '@/lib/providers';
 import { cn } from '@/lib/utils';
 import type { ToolPart } from './tool';

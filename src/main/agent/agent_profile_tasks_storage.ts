@@ -2,15 +2,16 @@ import { isVaultEnabled } from '../vault/state';
 import { seal } from '../vault/seal';
 import { unseal } from '../vault/unseal';
 import { VaultError } from '../vault/error';
+import { phrase } from '../phrase';
 
-const TASKS_STORE_MARKER = 'kucedr-tasks-v1:';
+export const TASKS_STORE_MARKER = 'kucedr-tasks-v1:';
 
 // Set while the sealed store cannot be opened, so it is never written over.
 let unreadable = false;
 
 /** Serializes the tasks store file: plain JSON while the vault is off, marker+base64 sealed when on. */
 export function serializeTaskStore<T>(value: T): string {
-	if (unreadable) throw new Error('The tasks store could not be read, so it is not written over.');
+	if (unreadable) throw new Error(phrase('tasksUnreadable'));
 	const json = JSON.stringify(value, null, '\t');
 	if (!isVaultEnabled()) return json;
 	return TASKS_STORE_MARKER + seal(json).toString('base64');

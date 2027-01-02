@@ -1,5 +1,6 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { getMicrophoneConstraints } from '../../../src/renderer/src/lib/microphone/constraints';
 import { getMicrophoneInputs } from '../../../src/renderer/src/lib/microphone/inputs';
 import { MicrophoneInput } from '../../../src/renderer/src/pages/settings/pages/general/media/Input';
 
@@ -20,6 +21,7 @@ const systemDefault = {
 	...builtIn, deviceId: 'default', label: 'Default - MacBook Microphone',
 } as MediaDeviceInfo;
 const api = {
+	onMicrophoneInputChanged: jest.fn(),
 	getMicrophoneInputId: jest.fn(),
 	setMicrophoneInputId: jest.fn(),
 };
@@ -51,6 +53,14 @@ it('keeps an unknown host default unresolved instead of guessing a physical inpu
 	expect((await getMicrophoneInputs()).currentInput).toBeNull();
 	devices = [{ ...systemDefault, groupId: '' }, builtIn, usb];
 	expect((await getMicrophoneInputs()).currentInput?.deviceId).toBe('default');
+});
+
+it('demands the chosen microphone while it is plugged in, so an unplugged one gives way to that of the system', async () => {
+	await expect(getMicrophoneConstraints({ echoCancellation: true })).resolves.toEqual({ echoCancellation: true, deviceId: { exact: 'usb' } });
+	devices = [systemDefault, builtIn];
+	await expect(getMicrophoneConstraints({ echoCancellation: true })).resolves.toEqual({ echoCancellation: true });
+	api.getMicrophoneInputId.mockResolvedValue('default');
+	await expect(getMicrophoneConstraints({ echoCancellation: true })).resolves.toEqual({ echoCancellation: true });
 });
 
 it('refreshes connected inputs without replacing the saved choice', async () => {

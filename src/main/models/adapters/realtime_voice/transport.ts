@@ -1,4 +1,5 @@
 import type { RealtimeVoiceProviderSpec } from './realtime_voice_types';
+import { phrase } from '../../../phrase';
 
 export function realtimeVoiceTransportError(
 	error: Error,
@@ -7,13 +8,13 @@ export function realtimeVoiceTransportError(
 ): Error {
 	if (/Unexpected server response: 401\b/.test(error.message)) {
 		return new Error(
-			`${provider.name} rejected the API key for ${modelId} (HTTP 401). Update the API key in provider settings.`,
+			phrase('voiceKeyRejected', { name: provider.name, modelId }),
 			{ cause: error }
 		);
 	}
 	if (/Unexpected server response: 403\b/.test(error.message)) {
 		return new Error(
-			`${provider.name} denied access to ${modelId} (HTTP 403). Check the API key permissions and model access.`,
+			phrase('voiceDenied', { name: provider.name, modelId }),
 			{ cause: error }
 		);
 	}

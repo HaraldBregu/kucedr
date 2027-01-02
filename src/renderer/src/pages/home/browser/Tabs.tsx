@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronDown, Globe, Loader2, Plus, VenetianMask, X } from 'lucide-react';
+import { ChevronDown, Globe, Loader2, Plus, VenetianMask, Volume2, VolumeX, X } from '@kucedr/icons';
 import type { BrowserPaneTab, BrowserRoute } from '../../../../../shared/browser';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { blank } from './blank';
+import { BrowserFrame } from './Frame';
 import { ROUTE_LOOKS } from './routes';
 import { SHORTCUTS } from '@shared/app_types';
+import { useWindowState } from '@/components/app/navigationbar/hooks/useWindowState';
 import { IS_MAC } from '@/lib/platform';
 
 const DRAG = { WebkitAppRegion: 'drag' } as CSSProperties;
@@ -17,24 +20,31 @@ const SCROLL_STEP = 12;
 export function BrowserTabs({
 	tabs,
 	active,
+	detached,
 	onSelect,
 	onClose,
 	onNew,
 	onMove,
+	onMute,
+	onMenu,
 }: {
 	readonly tabs: readonly BrowserPaneTab[];
 	readonly active: string;
-	readonly onSelect: (targetId: string) => void;
+	readonly detached?: boolean;
+	readonly onSelect: (targetId: string, focus?: boolean) => void;
 	readonly onClose: (targetId: string) => void;
 	readonly onNew: (route?: BrowserRoute) => void;
 	readonly onMove: (targetId: string, index: number) => void;
+	readonly onMute: (targetId: string) => void;
+	readonly onMenu: (tab: BrowserPaneTab) => void;
 }): ReactElement {
 	const { t } = useTranslation();
+	const { isFullScreen } = useWindowState();
 	const list = useRef<HTMLDivElement>(null);
 	const moved = useRef<string | null>(null);
 	const [drop, setDrop] = useState<number | null>(null);
 	useEffect(() => {
-		list.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+		list.current?.querySelector(`[data-tab="${active}"]`)?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
 	}, [active, tabs.length]);
 	useEffect(() => {
 		if (!moved.current) return;
@@ -42,16 +52,18 @@ export function BrowserTabs({
 		moved.current = null;
 	}, [tabs]);
 	const crowded = tabs.length > 5;
+	const name = (tab: BrowserPaneTab): string =>
+		blank(tab) ? t('settings.shortcuts.keys.browserNewTab') : tab.title || tab.url;
 
 	return (
-		<div className="flex h-10 shrink-0 items-end gap-0.5 bg-muted px-2 pt-1.5" style={DRAG}>
+		<div className={cn('flex h-12 shrink-0 items-center gap-1 bg-muted px-2', detached && IS_MAC && !isFullScreen && 'pl-20')} style={DRAG}>
 			<div
 				ref={list}
 				role="tablist"
-				aria-label="Browser tabs"
+				aria-label={t('browserPane.tab.list', 'Browser tabs')}
 				style={NO_DRAG}
 				className={cn(
-					'flex min-w-0 items-end overflow-x-auto transition-[padding] [scrollbar-width:none]',
+					'flex min-w-0 items-center gap-1 overflow-x-auto transition-[padding] [scrollbar-width:none]',
 					drop === tabs.length && 'pr-12'
 				)}
 				onWheel={(event) => {
@@ -86,8 +98,8 @@ export function BrowserTabs({
 			>
 				{tabs.map((tab, at) => {
 					const selected = tab.targetId === active;
-					const label =
-						(tab.url !== 'about:blank' && tab.title) || (!tab.url || tab.url === 'about:blank' ? 'New tab' : tab.url);
+					const label = name(tab);
+					const Sound = tab.muted ? VolumeX : tab.audible ? Volume2 : undefined;
 					const look = tab.route === 'direct' ? undefined : ROUTE_LOOKS[tab.route];
 					return (
 						<div
@@ -99,12 +111,17 @@ export function BrowserTabs({
 								event.dataTransfer.effectAllowed = 'move';
 							}}
 							onDragEnd={() => setDrop(null)}
+							onContextMenu={(event) => {
+								event.preventDefault();
+								onMenu(tab);
+							}}
 							className={cn(
-								'group/tab relative flex h-8.5 w-52 min-w-28 shrink items-center rounded-t-lg text-xs transition-[margin]',
+								'group/tab flex h-8 items-center rounded-md border border-transparent text-xs transition-[margin]',
+								tab.pinned ? 'w-9 shrink-0' : 'w-52 min-w-28 shrink',
 								drop === at && 'ml-12',
 								selected
-									? 'bg-background text-foreground'
-									: 'text-muted-foreground after:absolute after:right-0 after:top-2 after:h-4 after:w-px after:bg-border hover:bg-background/50 hover:text-foreground'
+									? 'border-border bg-background text-foreground dark:border-transparent dark:bg-accent'
+									: 'bg-foreground/5 text-foreground/70 hover:bg-foreground/10 hover:text-foreground'
 							)}
 						>
 							<button
@@ -115,8 +132,11 @@ export function BrowserTabs({
 									.map((shortcut) => shortcut.tiptapKey.replace('Mod-', `${IS_MAC ? 'Meta' : 'Control'}+`).replaceAll('-', '+'))
 									.join(' ')}
 								title={look ? `${label} (${t('browserPane.routeTab', { route: t(look.label) })})` : label}
-								className="flex h-full min-w-0 flex-1 items-center gap-2 rounded-t-lg pl-3 pr-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-								onClick={() => onSelect(tab.targetId)}
+								className={cn(
+									'flex h-full min-w-0 flex-1 items-center gap-2 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+									tab.pinned ? 'justify-center' : 'pl-3 pr-1'
+								)}
+								onClick={(event) => onSelect(tab.targetId, event.detail > 0 && !selected)}
 								onAuxClick={(event) => {
 									if (event.button === 1) onClose(tab.targetId);
 								}}
@@ -137,6 +157,12 @@ export function BrowserTabs({
 							>
 								{tab.loading ? (
 									<Loader2 className="size-3.5 shrink-0 animate-spin" />
+								) : tab.pinned && Sound ? (
+									<Sound
+										role="img"
+										aria-label={t(tab.muted ? 'browserPane.tab.muted' : 'browserPane.tab.audible')}
+										className="size-3.5 shrink-0"
+									/>
 								) : look ? (
 									<look.icon aria-label={t('browserPane.routeTab', { route: t(look.label) })} className="size-3.5 shrink-0" />
 								) : tab.icon ? (
@@ -144,22 +170,37 @@ export function BrowserTabs({
 								) : (
 									<Globe className="size-3.5 shrink-0" />
 								)}
-								<span className="truncate">{label}</span>
+								<span className={tab.pinned ? 'sr-only' : 'truncate'}>{label}</span>
 							</button>
-							<Button
-								type="button"
-								variant="ghost"
-								size="icon-xs"
-								aria-label={`Close ${label}`}
-								title="Close tab"
-								className={cn(
-									'mr-1.5 size-5 shrink-0 rounded-full',
-									!selected && 'opacity-0 focus-visible:opacity-100 group-hover/tab:opacity-100'
-								)}
-								onClick={() => onClose(tab.targetId)}
-							>
-								<X />
-							</Button>
+							{!tab.pinned && Sound ? (
+								<Button
+									type="button"
+									variant="ghost"
+									size="icon-xs"
+									aria-label={t(tab.muted ? 'browserPane.tab.unmute' : 'browserPane.tab.mute')}
+									title={t(tab.muted ? 'browserPane.tab.unmute' : 'browserPane.tab.mute')}
+									className="size-5 shrink-0 rounded-full"
+									onClick={() => onMute(tab.targetId)}
+								>
+									<Sound />
+								</Button>
+							) : null}
+							{tab.pinned ? null : (
+								<Button
+									type="button"
+									variant="ghost"
+									size="icon-xs"
+									aria-label={t('browserPane.tab.close', { name: label, defaultValue: 'Close {{name}}' })}
+									title={t('settings.shortcuts.keys.browserCloseTab', 'Close tab')}
+									className={cn(
+										'mr-1.5 size-5 shrink-0 rounded-full',
+										!selected && 'hidden group-focus-within/tab:inline-flex group-hover/tab:inline-flex'
+									)}
+									onClick={() => onClose(tab.targetId)}
+								>
+									<X />
+								</Button>
+							)}
 						</div>
 					);
 				})}
@@ -168,10 +209,10 @@ export function BrowserTabs({
 				type="button"
 				variant="ghost"
 				size="icon-xs"
-				aria-label="New tab"
-				title="New tab"
+				aria-label={t('settings.shortcuts.keys.browserNewTab', 'New tab')}
+				title={t('settings.shortcuts.keys.browserNewTab', 'New tab')}
 				style={NO_DRAG}
-				className="mb-1.5 size-6 shrink-0 rounded-full"
+				className="size-6 shrink-0 rounded-full"
 				onClick={() => onNew()}
 			>
 				<Plus />
@@ -184,7 +225,7 @@ export function BrowserTabs({
 				aria-haspopup="menu"
 				title={t('browserPane.newRouted')}
 				style={NO_DRAG}
-				className="mb-1.5 size-6 shrink-0 rounded-full"
+				className="size-6 shrink-0 rounded-full"
 				onClick={() =>
 					void window.win
 						.showContextMenu([
@@ -206,16 +247,16 @@ export function BrowserTabs({
 					type="button"
 					variant="ghost"
 					size="icon-xs"
-					aria-label="All tabs"
-					title="All tabs"
+					aria-label={t('browserPane.tab.all', 'All tabs')}
+					title={t('browserPane.tab.all', 'All tabs')}
 					style={NO_DRAG}
-					className="mb-1.5 ml-auto size-6 shrink-0 rounded-full"
+					className="ml-auto size-6 shrink-0 rounded-full"
 					onClick={() =>
 						void window.win
 							.showContextMenu(
 								tabs.map((tab) => ({
 									id: tab.targetId,
-									label: ((tab.url !== 'about:blank' && (tab.title || tab.url)) || 'New tab').slice(0, 80),
+									label: name(tab).slice(0, 80),
 								}))
 							)
 							.then((targetId) => {
@@ -226,6 +267,7 @@ export function BrowserTabs({
 					<ChevronDown />
 				</Button>
 			) : null}
+			{detached && !IS_MAC ? <BrowserFrame className={crowded ? undefined : 'ml-auto'} /> : null}
 		</div>
 	);
 }

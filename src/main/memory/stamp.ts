@@ -14,7 +14,8 @@ export function stampMemories(
 			const clean = line.replace(/ <!-- kucedr:created:[^>]* -->/g, '');
 			const entry = parseMemories(clean)[0];
 			if (!entry) return clean;
-			const prior = existing.get(entry.id);
+			const found = existing.get(entry.id);
+			const prior = found?.retiredAt && !entry.retiredAt ? undefined : found;
 			const createdAt = prior ? prior.createdAt : timestamp;
 			const origin = entry.source ? undefined : prior ? prior.source : source;
 			return `${clean}${origin ? ` <!-- kucedr:source:${origin} -->` : ''}${createdAt ? ` <!-- kucedr:created:${createdAt} -->` : ''}`;

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import i18next from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { modelsFor, providers } from '@/lib/providers';
 import { liveProviderModels, providerIdsFor, providerModels } from '@/lib/providers';
@@ -32,7 +33,7 @@ function localModelProvider(): PublicProvider {
 	return (
 		getCatalogProviderById(CUSTOM_PROVIDER_ID) ?? {
 			id: CUSTOM_PROVIDER_ID,
-			name: 'Custom model provider',
+			name: i18next.t('settings.providers.customModelProvider', 'Custom model provider'),
 			baseUrl: '',
 		}
 	);
@@ -43,7 +44,6 @@ async function loadAssistantState(): Promise<ModelConfigurationState> {
 		window.agent.getProvider(),
 		window.agent.getModelId(),
 	]);
-	const storedProviderId = storedProvider?.id;
 	const providers = providerIdsFor('llm').flatMap((providerId) => {
 		const provider = getCatalogProviderById(providerId);
 		return provider && getProviderLlmModels(providerId).length > 0 ? [provider] : [];
@@ -57,19 +57,12 @@ async function loadAssistantState(): Promise<ModelConfigurationState> {
 					: await liveProviderModels(provider.id, getProviderLlmModels(provider.id)),
 		}))
 	);
-	const preferredGroup =
-		modelGroups.find((group) => group.provider.id === storedProviderId) ?? modelGroups[0];
-	const preferredModel =
-		storedProviderId === CUSTOM_PROVIDER_ID
-			? undefined
-			: (preferredGroup?.models.find((model) => model.id === storedModelId) ??
-				preferredGroup?.models[0]);
 
 	return {
 		providers,
 		modelGroups,
-		providerId: preferredGroup?.provider.id ?? '',
-		modelId: storedProviderId === CUSTOM_PROVIDER_ID ? (storedModelId ?? '') : (preferredModel?.id ?? ''),
+		providerId: storedProvider?.id ?? '',
+		modelId: storedModelId ?? '',
 		loading: false,
 		loadingModels: false,
 		saving: false,
@@ -88,6 +81,10 @@ export function useChatModel() {
 		providerId: '',
 		modelId: '',
 	});
+	const [subagentModel, setSubagentModel] = useState<{ providerId: string; modelId: string }>({
+		providerId: '',
+		modelId: '',
+	});
 	const { current } = useSpaces();
 	const [overridden, setOverridden] = useState(false);
 	const [revision, setRevision] = useState(0);
@@ -100,7 +97,17 @@ export function useChatModel() {
 		let mounted = true;
 		void loadAssistantState()
 			.then((nextState) => {
-				if (mounted) setState(nextState);
+				if (!mounted) return;
+				setState((current) => ({
+					...nextState,
+					modelGroups: nextState.modelGroups.map(
+						(group) =>
+							(group.provider.id === CUSTOM_PROVIDER_ID &&
+								current.modelGroups.find((item) => item.provider.id === group.provider.id)) ||
+							group
+					),
+				}));
+				setHasLoadedLocalModels(false);
 			})
 			.catch((error) => {
 				if (!mounted) return;
@@ -124,6 +131,11 @@ export function useChatModel() {
 	useEffect(() => {
 		void window.agent.getCompactModel().then((model) => {
 			setCompactModel({ providerId: model.providerId, modelId: model.modelId });
+		});
+	}, []);
+	useEffect(() => {
+		void window.agent.getSubagentModel().then((model) => {
+			setSubagentModel({ providerId: model.providerId, modelId: model.modelId });
 		});
 	}, []);
 	const saveModelOptions = (next: Record<string, unknown>): void => {
@@ -243,6 +255,17 @@ export function useChatModel() {
 			}));
 		});
 	};
+	const handleSubagentModelChange = (providerId: string, modelId: string): void => {
+		const next = { providerId, modelId, options: {} };
+		setSubagentModel({ providerId, modelId });
+		void window.agent.setSubagentModel(next).catch((error) => {
+			setState((current) => ({
+				...current,
+				error: firstErrorMessage(error, t('settings.modelServices.saveError')),
+			}));
+		});
+	};
+	const handleSubagentModelClear = (): void => handleSubagentModelChange('', '');
 	return {
 		state,
 		current,
@@ -254,5 +277,8 @@ export function useChatModel() {
 		handleChange,
 		compactModel,
 		handleCompactModelChange,
+		subagentModel,
+		handleSubagentModelChange,
+		handleSubagentModelClear,
 	};
 }

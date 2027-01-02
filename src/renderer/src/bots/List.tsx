@@ -1,25 +1,26 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactElement } from 'react';
-import { ChevronRight, Folder, LoaderCircle, Plus, Search } from 'lucide-react';
+import { ChevronRight, Folder, Plus, Search, Settings, X } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import type { Bot, BotChats } from '@shared/bot';
 import { DEFAULT_WORKSPACE } from '@shared/workspaces_types';
-import { BotAvatarView } from '@/components/app/bots/avatar';
-import { TextShimmer } from '@/components/prompt-kit/text-shimmer';
+import { Follow } from '@/components/app/Follow';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { Input } from '@/components/ui/input';
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group';
+import { SidebarFooter, SidebarMenuButton } from '@/components/ui/sidebar';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { playSound } from '@/lib/sounds/play';
 import { cn } from '@/lib/utils';
 import { BotEdit } from '@/pages/home/bots/Edit';
 import { BotRow } from '@/pages/home/bots/Row';
-import { ago } from '@/pages/home/bots/ago';
-import { running } from '@/pages/home/bots/running';
+import { BotItem } from '@/pages/home/bots/Item';
+import { restoreUnsent } from '@/pages/home/bots/restore';
 import { newChat } from '@/pages/home/bots/start';
-import { describeSchedule } from '@/pages/settings/pages/tasks/schedule';
 import { active } from '@/spaces/active';
 import { useWorkspaces } from './spaces';
 import { APP_EVENTS } from '@/lib/events';
+import { useWindowState } from '@/components/app/navigationbar/hooks/useWindowState';
 import { IS_MAC } from '@/lib/platform';
 
 const COLLAPSED_KEY = 'bots-window-collapsed';
@@ -34,8 +35,10 @@ const storedCollapsed = (): string[] => {
 	}
 };
 
+const newest = ({ chats }: BotChats): BotChats['chats'][number] | undefined => chats.find((chat) => !chat.archived);
+
 const latest = (item: BotChats): number => {
-	const chat = item.chats[0];
+	const chat = newest(item);
 	return chat ? (chat.lastMessageAtMs ?? chat.updatedAtMs ?? chat.createdAtMs) : 0;
 };
 
@@ -49,10 +52,19 @@ export function List({
 	readonly onSelect: (bot: Bot, sessionId: string) => void;
 	readonly onLoaded: (list: BotChats[]) => void;
 }): ReactElement {
-	const { t, i18n } = useTranslation();
+	const { t } = useTranslation();
+	const { isFullScreen } = useWindowState();
 	const [items, setItems] = useState<BotChats[]>([]);
 	const [query, setQuery] = useState('');
+	const searchInput = useRef<HTMLInputElement>(null);
 	const [editing, setEditing] = useState(false);
+	// The window is not closed for good while a new bot's form is open, so what was written in it stays.
+	useEffect(() => {
+		if (!editing) return;
+		const keep = (event: BeforeUnloadEvent): void => event.preventDefault();
+		window.addEventListener('beforeunload', keep);
+		return () => window.removeEventListener('beforeunload', keep);
+	}, [editing]);
 	const workspaces = useWorkspaces();
 	// The workspace a new bot goes to.
 	const [space, setSpace] = useState(DEFAULT_WORKSPACE);
@@ -71,7 +83,10 @@ export function List({
 				const workspace = item.bot.workspace ?? DEFAULT_WORKSPACE;
 				await window.workspaces.select(workspace);
 				active.id = workspace;
-				const sessionId = chat ?? item.chats[0]?.id ?? (await newChat(item.bot));
+				let sessionId = chat ?? newest(item)?.id;
+				// The chat the window was closed on: one never sent is in no list, and opens again when something waits in it.
+				if (chat && !item.chats.some(({ id }) => id === chat) && !(await restoreUnsent(chat, item.bot.id))) sessionId = newest(item)?.id;
+				sessionId ??= await newChat(item.bot);
 				localStorage.setItem('bots-window-bot', item.bot.id);
 				setError('');
 				onSelect(item.bot, sessionId);
@@ -93,7 +108,7 @@ export function List({
 				if (restored.current) return;
 				restored.current = true;
 				const last = list.find((item) => item.bot.id === localStorage.getItem('bots-window-bot'));
-				if (last) void open(last);
+				if (last) void open(last, localStorage.getItem('bots-window-chat') ?? undefined);
 			})
 			.catch(() => setError(t('bots.errors.load', 'Bots could not be loaded.')));
 	}, [open, onLoaded, t]);
@@ -139,9 +154,11 @@ export function List({
 	return (
 		<>
 			<header
-				className={cn('flex h-12 shrink-0 items-center justify-end pr-2', IS_MAC ? 'pl-20' : 'pl-3')}
+				className={cn('flex h-12 shrink-0 items-center gap-2 pr-2', IS_MAC && !isFullScreen ? 'pl-20' : 'pl-4')}
 				style={{ WebkitAppRegion: 'drag' } as CSSProperties}
 			>
+				<h1 className="min-w-0 flex-1 truncate text-sm font-semibold">{t('bots.title', 'Bots')}</h1>
+				<Follow window="bots" />
 				<Tooltip>
 					<TooltipTrigger
 						render={
@@ -149,7 +166,6 @@ export function List({
 								type="button"
 								variant="ghost"
 								size="icon"
-								className="size-8 rounded-full"
 								style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}
 								aria-label={t('bots.new', 'New bot')}
 								onClick={() => {
@@ -157,23 +173,42 @@ export function List({
 									setEditing(true);
 								}}
 							>
-								<Plus className="size-4" strokeWidth={1.8} />
+								<Plus className="size-4" />
 							</Button>
 						}
 					/>
 					<TooltipContent side="bottom">{t('bots.new', 'New bot')}</TooltipContent>
 				</Tooltip>
 			</header>
-			<div className="relative mx-2 mb-2">
-				<Search className="pointer-events-none absolute top-1/2 left-2.5 z-10 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-				<Input
-					type="search"
-					value={query}
-					placeholder={t('common.search', 'Search')}
-					aria-label={t('common.search', 'Search')}
-					className="h-9 pl-8 [&::-webkit-search-cancel-button]:hidden"
-					onChange={(event) => setQuery(event.target.value)}
-				/>
+			<div className="px-2 pb-2">
+				<InputGroup>
+					<InputGroupInput
+						ref={searchInput}
+						type="search"
+						value={query}
+						placeholder={t('common.search', 'Search')}
+						aria-label={t('common.search', 'Search')}
+						className="h-full [&::-webkit-search-cancel-button]:hidden"
+						onChange={(event) => setQuery(event.target.value)}
+					/>
+					<InputGroupAddon>
+						<Search aria-hidden="true" />
+					</InputGroupAddon>
+					{query && (
+						<InputGroupAddon align="inline-end">
+							<InputGroupButton
+								size="icon-xs"
+								aria-label={t('common.clear', 'Clear')}
+								onClick={() => {
+									setQuery('');
+									searchInput.current?.focus();
+								}}
+							>
+								<X />
+							</InputGroupButton>
+						</InputGroupAddon>
+					)}
+				</InputGroup>
 			</div>
 			{error && (
 				<p role="alert" className="px-4 pb-1 text-xs text-destructive">
@@ -197,61 +232,39 @@ export function List({
 							<ChevronRight className="ml-auto size-3.5 shrink-0 transition-transform group-data-[panel-open]/workspace:rotate-90" aria-hidden="true" />
 						</CollapsibleTrigger>
 						<CollapsibleContent>
-						<ul className="flex flex-col gap-0.5">
-						{group.map((item) => {
-							const { bot, chats } = item;
-							const count = running(bot, chats);
-							const working = count > 0;
-							const failure = working ? undefined : bot.runs?.[0]?.error;
-							const scheduled = bot.tasks?.flatMap((task) => (task.trigger?.kind === 'schedule' ? [task.trigger.cron] : []))[0];
-							return (
-								<li key={bot.id}>
-									<button
-										type="button"
-										aria-current={bot.id === selected}
-										className={cn(
-											'flex w-full min-w-0 items-center gap-2.5 rounded-lg p-2 text-left outline-none transition-colors hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring',
-											bot.id === selected && 'bg-sidebar-accent'
-										)}
-										onClick={() => void open(item)}
-									>
-										<BotAvatarView avatar={bot.avatar} className="size-10 shrink-0" />
-										<span className="grid min-w-0 flex-1 gap-0.5">
-											<span className="flex items-baseline gap-2">
-												<span className="truncate text-sm font-medium">{bot.name}</span>
-												{chats[0] && <span className="ml-auto shrink-0 text-xs text-muted-foreground">{ago(latest(item), i18n.language)}</span>}
-											</span>
-											{working ? (
-												<TextShimmer duration={2} className="truncate text-sm" style={{ '--foreground': 'var(--sidebar-foreground)' } as CSSProperties}>
-													{bot.status?.task ?? t('bots.working', 'Working')}
-												</TextShimmer>
-											) : failure ? (
-												<span className="truncate text-sm text-destructive" title={failure}>
-													{t('bots.failedShort', 'Last run failed')}
-												</span>
-											) : (
-												<span className="truncate text-sm text-muted-foreground">
-													{bot.detail?.trim() || chats[0]?.title?.trim() || (scheduled ? describeSchedule(scheduled, t) : t('bots.noChats', 'No chats yet'))}
-												</span>
-											)}
-										</span>
-										{working && (
-											<span className="flex shrink-0 items-center gap-1 text-xs tabular-nums text-amber-500" title={t('bots.sessionsRunning', '{{count}} sessions running', { count })}>
-												{count}
-												<LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
-											</span>
-										)}
-									</button>
-								</li>
-							);
-						})}
-						</ul>
+							<ul className="flex min-w-0 flex-col gap-0.5">
+								{group.map((item) => (
+									<li key={item.bot.id}>
+										<BotItem
+											bot={item.bot}
+											chats={item.chats}
+											latest={newest(item)}
+											waiting={item.needs}
+											active={item.bot.id === selected}
+											onClick={() => void open(item)}
+										/>
+									</li>
+								))}
+							</ul>
 						</CollapsibleContent>
 					</Collapsible>
 				))}
 			</div>
+			<SidebarFooter className="shrink-0">
+				<SidebarMenuButton
+					type="button"
+					onClick={() => {
+						playSound('navigate');
+						window.win.showRoute('settings/general');
+					}}
+				>
+					<Settings className="size-4" />
+					{t('settings.title', 'Settings')}
+				</SidebarMenuButton>
+			</SidebarFooter>
 			<BotEdit
 				open={editing}
+				workspace={workspaces.find((item) => item.id === space)}
 				onOpenChange={setEditing}
 				top={
 					<div className="shrink-0 overflow-hidden rounded-xl bg-muted/50">
@@ -276,11 +289,7 @@ export function List({
 				onSaved={(bot, created) => {
 					setEditing(false);
 					if (!created) return load();
-					// The bot is made in the workspace this window is on, then moved to the chosen one.
-					void (space === (bot.workspace ?? DEFAULT_WORKSPACE) ? Promise.resolve() : window.bots.move(bot.id, space))
-						.then(() => open({ bot: { ...bot, workspace: space }, chats: [] }))
-						.catch(() => setError(t('bots.errors.start', 'The chat could not be started.')))
-						.finally(load);
+					void open({ bot, chats: [] }).finally(load);
 				}}
 			/>
 		</>

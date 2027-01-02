@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { AppWindow, Boxes, Folder, Hash, LoaderCircle, Plug, Tag, User } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { AppWindow, Boxes, Folder, Hash, LoaderCircle, Plug, Tag, User } from '@kucedr/icons';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { AvailablePlugin } from '@shared/plugin_types';
@@ -22,13 +22,16 @@ export default function MarketplacePage(): React.JSX.Element {
 	const [plugin, setPlugin] = useState<AvailablePlugin | null | undefined>(undefined);
 	const [installing, setInstalling] = useState(false);
 	const [error, setError] = useState('');
+	const shown = useRef<string | undefined>(undefined);
 
 	useEffect(() => {
 		let active = true;
+		shown.current = pluginId;
 		window.plugins
 			.available()
 			.then((plugins) => {
-				if (!active) return;
+				// The address changes before the page does: the user may be on another page already.
+				if (!active || !window.location.hash.endsWith(`/marketplace/${pluginId}`)) return;
 				const found = plugins.find((item) => item.id === pluginId);
 				// Already installed and up to date: its own page shows it.
 				if (!found) navigate(`/settings/plugins/${pluginId}`, { replace: true });
@@ -41,6 +44,7 @@ export default function MarketplacePage(): React.JSX.Element {
 			});
 		return () => {
 			active = false;
+			shown.current = undefined;
 		};
 	}, [navigate, pluginId]);
 
@@ -49,9 +53,10 @@ export default function MarketplacePage(): React.JSX.Element {
 		setError('');
 		try {
 			await window.plugins.installCatalog(id);
-			navigate(`/settings/plugins/${id}`, { replace: true });
+			if (shown.current === id) navigate(`/settings/plugins/${id}`, { replace: true });
+			else setInstalling(false);
 		} catch (caught) {
-			setError(caught instanceof Error ? caught.message : String(caught));
+			if (shown.current === id) setError(caught instanceof Error ? caught.message : String(caught));
 			setInstalling(false);
 		}
 	};
@@ -81,6 +86,8 @@ export default function MarketplacePage(): React.JSX.Element {
 		mcp: t('settings.integrations.plugin.mcp'),
 		providers: t('settings.integrations.plugin.providers'),
 		skills: t('settings.integrations.plugin.skills'),
+		scripts: t('settings.integrations.plugin.scripts'),
+		themes: t('settings.integrations.plugin.themes'),
 		channels: t('settings.channels.title'),
 	};
 	const details = [

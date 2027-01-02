@@ -1,11 +1,15 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import i18next from 'i18next';
+import { useTranslation } from 'react-i18next';
 import type { AccountUsage } from '@shared/auth_types';
-import { AlertCircle, LoaderCircle } from 'lucide-react';
+import { AlertCircle, LoaderCircle } from '@kucedr/icons';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
 import { SignIn } from '@/components/app/SignIn';
 import { Activity, type ActivityRange } from './Activity';
+import { Credits } from './Credits';
 import { ActivityHeader } from './Header';
+import { Plan } from './Plan';
 import {
 	SettingsNotice,
 	SettingsPageHeader,
@@ -17,6 +21,7 @@ import {
 } from '../../components';
 
 const AccountPage: React.FC = () => {
+	const { t } = useTranslation();
 	const { state, localOnly } = useAuth();
 	const [signInOpen, setSignInOpen] = useState(false);
 	const [sessionBusy, setSessionBusy] = useState(false);
@@ -24,87 +29,71 @@ const AccountPage: React.FC = () => {
 	const [activityRange, setActivityRange] = useState<ActivityRange>('untilToday');
 	const signedIn = state.status === 'signedIn' && !localOnly;
 	const [usage, setUsage] = useState<AccountUsage | null>(null);
-	useEffect(() => {
-		if (!signedIn) return setUsage(null);
+	const [usageError, setUsageError] = useState('');
+	const loadUsage = useCallback((): void => {
 		void window.auth
 			.usage()
-			.then(setUsage)
-			.catch((cause) => setError(cause instanceof Error ? cause.message : 'Could not load usage.'));
-	}, [signedIn]);
+			.then((next) => {
+				setUsage(next);
+				setUsageError('');
+			})
+			.catch((cause) => setUsageError(cause instanceof Error ? cause.message : i18next.t('settings.account.usageFailed', 'Could not load usage.')));
+	}, []);
+	useEffect(() => {
+		if (signedIn) return loadUsage();
+		setUsage(null);
+		setUsageError('');
+	}, [signedIn, loadUsage]);
 
 	return (
 		<SettingsPageShell>
 			<SettingsPageHeader
-				title="Account"
-				description="Manage your sign-in status."
+				title={t('settings.tabs.account', 'Account')}
+				description={t('settings.account.description', 'Manage your sign-in status.')}
 				action={
 					!signedIn ? (
 						<Button type="button" size="xs" onClick={() => setSignInOpen(true)}>
-							Login
+							{t('settings.account.login', 'Login')}
 						</Button>
 					) : undefined
 				}
 			/>
 			<SignIn open={signInOpen && !signedIn} onOpenChange={setSignInOpen} />
-			<section className="my-2 flex flex-col gap-4">
-				<ActivityHeader range={activityRange} onRangeChange={setActivityRange} />
-				<Activity range={activityRange} />
-			</section>
-			{error ? (
+			{error || usageError ? (
 				<SettingsNotice icon={AlertCircle} variant="destructive">
-					{error}
+					{error || usageError}
 				</SettingsNotice>
 			) : null}
 			{signedIn ? (
 				<>
-					<SettingsSection title="Identity">
+					{usage ? <Plan usage={usage} /> : null}
+					<Credits key={state.user?.id} balance={usage?.purchased} onRefresh={loadUsage} />
+				</>
+			) : null}
+			<section className="my-2 flex flex-col gap-4">
+				<ActivityHeader range={activityRange} onRangeChange={setActivityRange} />
+				<Activity range={activityRange} />
+			</section>
+			{signedIn ? (
+				<>
+					<SettingsSection title={t('settings.account.identity', 'Identity')}>
 						<SettingsPanel>
-							<SettingsRow title="Status">
-								<SettingsValue>Signed in</SettingsValue>
+							<SettingsRow title={t('settings.channels.status', 'Status')}>
+								<SettingsValue>{t('settings.coding.signedIn', 'Signed in')}</SettingsValue>
 							</SettingsRow>
-							<SettingsRow title="Email">
-								<SettingsValue>{state.user?.email ?? 'Unavailable'}</SettingsValue>
+							<SettingsRow title={t('start.auth.email', 'Email')}>
+								<SettingsValue>{state.user?.email ?? t('settings.permissions.sandboxUnavailable', 'Unavailable')}</SettingsValue>
 							</SettingsRow>
-							<SettingsRow title="Account ID">
-								<SettingsValue>{state.user?.id ?? 'Unavailable'}</SettingsValue>
+							<SettingsRow title={t('settings.account.id', 'Account ID')}>
+								<SettingsValue>{state.user?.id ?? t('settings.permissions.sandboxUnavailable', 'Unavailable')}</SettingsValue>
 							</SettingsRow>
 						</SettingsPanel>
 					</SettingsSection>
-					{usage ? (
-						<SettingsSection title="Plan & usage">
-							<SettingsPanel>
-								<SettingsRow title="Monthly tokens">
-									<SettingsValue>{usage.monthlyTokens.toLocaleString()}</SettingsValue>
-								</SettingsRow>
-								<SettingsRow title="Used this month">
-									<SettingsValue>{usage.used.toLocaleString()}</SettingsValue>
-								</SettingsRow>
-								<SettingsRow title="Remaining">
-									<SettingsValue>{usage.remaining.toLocaleString()}</SettingsValue>
-								</SettingsRow>
-								<SettingsRow title="Resets">
-									<SettingsValue>{new Date(usage.periodEnd).toLocaleDateString()}</SettingsValue>
-								</SettingsRow>
-								{(
-									[
-										['Chat', usage.byKind.llm],
-										['Voice', usage.byKind.tts],
-										['Transcription', usage.byKind.stt],
-										['Images', usage.byKind.image],
-									] as const
-								).map(([title, used]) => (
-									<SettingsRow key={title} title={title}>
-										<SettingsValue>{used.toLocaleString()}</SettingsValue>
-									</SettingsRow>
-								))}
-							</SettingsPanel>
-						</SettingsSection>
-					) : null}
-					<SettingsSection title="Session">
+					<SettingsSection title={t('settings.account.session', 'Session')}>
 						<SettingsPanel>
 							<SettingsRow
-								title="Sign out"
-								description="You can continue using Kucedr on this device after signing out."
+								title={t('settings.sidebar.signOut', 'Sign out')}
+								description={t('settings.account.signOutDescription', 'You can continue using Kucedr on this device after signing out.')}
 							>
 								<Button
 									type="button"
@@ -121,19 +110,19 @@ const AccountPage: React.FC = () => {
 												void window.auth
 													.signOut()
 													.catch((cause) =>
-														setError(cause instanceof Error ? cause.message : 'Could not sign out.')
+														setError(cause instanceof Error ? cause.message : t('settings.account.signOutFailed', 'Could not sign out.'))
 													)
 													.finally(() => setSessionBusy(false));
 											})
 											.catch((cause) =>
-												setError(cause instanceof Error ? cause.message : 'Could not sign out.')
+												setError(cause instanceof Error ? cause.message : t('settings.account.signOutFailed', 'Could not sign out.'))
 											);
 									}}
 								>
 									{sessionBusy ? (
 										<LoaderCircle className="animate-spin" aria-hidden="true" />
 									) : null}
-									Sign out
+									{t('settings.sidebar.signOut', 'Sign out')}
 								</Button>
 							</SettingsRow>
 						</SettingsPanel>

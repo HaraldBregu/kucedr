@@ -1,7 +1,8 @@
 import type { ReactElement } from 'react';
-import { ArrowUp, Square } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { ArrowUp, Square } from '@kucedr/icons';
 import { AnimatePresence, motion } from 'motion/react';
-import { Button } from '@/components/ui/button';
+import { InputGroupButton } from '@/components/ui/input-group';
 import { PromptInputAction } from '@/components/ui/prompt-input';
 
 export function PromptSubmit({
@@ -13,7 +14,8 @@ export function PromptSubmit({
 	readonly onAction: () => void;
 	readonly disabled?: boolean;
 }): ReactElement {
-	const label = isLoading ? 'Stop generation' : 'Send message';
+	const { t } = useTranslation();
+	const label = isLoading ? t('composer.stop', 'Stop generation') : t('composer.send', 'Send message');
 	const iconKey = isLoading ? 'stop' : 'send';
 	const icon = isLoading ? (
 		<Square className="size-4 fill-current" />
@@ -23,11 +25,11 @@ export function PromptSubmit({
 
 	return (
 		<PromptInputAction tooltip={label}>
-			<Button
+			<InputGroupButton
 				type="button"
 				variant="default"
-				size="icon"
-				className="size-8 overflow-hidden rounded-full bg-foreground text-background hover:bg-foreground/90"
+				size="icon-sm"
+				className="overflow-hidden rounded-full"
 				aria-label={label}
 				disabled={disabled}
 				onClick={onAction}
@@ -44,7 +46,7 @@ export function PromptSubmit({
 						{icon}
 					</motion.span>
 				</AnimatePresence>
-			</Button>
+			</InputGroupButton>
 		</PromptInputAction>
 	);
 }

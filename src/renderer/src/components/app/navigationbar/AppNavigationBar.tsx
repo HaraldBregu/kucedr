@@ -1,5 +1,6 @@
+import { useTranslation } from 'react-i18next';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { Menu } from 'lucide-react';
+import { Menu } from '@kucedr/icons';
 import type { AppNavigationBarButton as AppNavigationBarButtonDescriptor } from '@shared/window_types';
 import { Button } from '@/components/ui/button';
 import { NavigationBarContainer } from './NavigationBarContainer';
@@ -7,7 +8,7 @@ import { NavigationBarLeftContainer } from './NavigationBarLeftContainer';
 import { NavigationBarRightContainer } from './NavigationBarRightContainer';
 import { AppNavigationBarButton } from './AppNavigationBarButton';
 import { WindowControls } from './components/WindowControls';
-import { useAppWindowState } from './hooks/useAppWindowState';
+import { useWindowState } from './hooks/useWindowState';
 import { IS_MAC } from '@/lib/platform';
 
 interface AppNavigationBarProps {
@@ -19,11 +20,12 @@ export function AppNavigationBar({
 	leftButtons = [],
 	rightButtons = [],
 }: AppNavigationBarProps): React.JSX.Element {
-	const isMaximized = useAppWindowState();
+	const { t } = useTranslation();
+	const { isFullScreen, isMaximized } = useWindowState();
 
 	return (
 		<NavigationBarContainer>
-			<NavigationBarLeftContainer isMac={IS_MAC}>
+			<NavigationBarLeftContainer isMac={IS_MAC} isFullScreen={isFullScreen}>
 				{!IS_MAC ? (
 					<Tooltip>
 						<TooltipTrigger render={
@@ -33,12 +35,12 @@ export function AppNavigationBar({
 								size="icon"
 								className="ml-2 rounded-full"
 								onClick={() => window.win.popupMenu()}
-								aria-label="Application menu"
+								aria-label={t('navigationBar.applicationMenu', 'Application menu')}
 							>
-								<Menu strokeWidth={1.5} />
+								<Menu />
 							</Button>
 						} />
-						<TooltipContent side="bottom">{"Application menu"}</TooltipContent>
+						<TooltipContent side="bottom">{t('navigationBar.applicationMenu', 'Application menu')}</TooltipContent>
 					</Tooltip>
 				) : null}
 				{leftButtons.map((button) => (

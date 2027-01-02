@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { AppWindow, FileText, Home, Puzzle, Settings, type LucideIcon } from 'lucide-react';
+import { AppWindow, FileText, Home, Library, Puzzle, Settings, type IconComponent } from '@kucedr/icons';
 import type { WorkspaceTreeEntry } from '@shared/agent_types';
 import {
 	CommandDialog,
@@ -28,7 +28,11 @@ import { useOpenApp } from '@/hooks/app';
 import type { App } from '@shared/installed_app_types';
 import type { CatalogModel } from '@shared/model_types';
 import type { PluginInfo } from '@shared/plugin_types';
+import { isChatPath } from '@/chat/path';
 import { APP_EVENTS } from '@/lib/events';
+import { useChatSession } from '@/contexts/chat-session';
+import { openBrowser } from '@/pages/home/browser/open';
+import { revealBrowser } from '@/pages/home/browser/reveal';
 
 const CATEGORIES = ['all', 'files', 'plugins', 'apps', 'models', 'other'] as const;
 type Category = (typeof CATEGORIES)[number];
@@ -37,7 +41,7 @@ interface AppRouteItem {
 	readonly id: string;
 	readonly label: string;
 	readonly description?: string;
-	readonly icon: LucideIcon;
+	readonly icon: IconComponent;
 	readonly path: string;
 	readonly targetId?: string;
 	readonly searchValue: string;
@@ -48,14 +52,15 @@ interface StaticRouteDefinition {
 	readonly id: string;
 	readonly labelKey: string;
 	readonly descriptionKey: string;
-	readonly icon: LucideIcon;
+	readonly icon: IconComponent;
 	readonly path: string;
 	readonly keywords: string;
 }
 
 const MIN_SEARCH_LENGTH = 2;
+const MAX_FILE_ITEMS = 50;
 
-const WORD_SEPARATOR = /[\s/._:·-]+/;
+const WORD_SEPARATOR = /[\s/\\._:·-]+/;
 
 function filterCommandItem(value: string, query: string, keywords?: string[]): number {
 	const term = query.trim().toLowerCase();
@@ -67,6 +72,7 @@ function filterCommandItem(value: string, query: string, keywords?: string[]): n
 	if (label.includes(term)) return 0.6;
 	const tokens = term.split(/\s+/);
 	if (tokens.every((token) => labelWords.some((word) => word.startsWith(token)))) return 0.5;
+	if (WORD_SEPARATOR.test(term) && rest.some((text) => text.includes(term))) return 0.4;
 	const words = [...labelWords, ...rest.join(' ').split(WORD_SEPARATOR)];
 	return tokens.every((token) => words.some((word) => word.startsWith(token))) ? 0.2 : 0;
 }
@@ -79,6 +85,14 @@ const TOP_LEVEL_ROUTES: readonly StaticRouteDefinition[] = [
 		icon: Home,
 		path: '/home',
 		keywords: 'chat agent ai assistant kucedr',
+	},
+	{
+		id: 'route-library',
+		labelKey: 'library.title',
+		descriptionKey: 'settings.library.description',
+		icon: Library,
+		path: '/library',
+		keywords: 'files images documents uploads',
 	},
 	{
 		id: 'route-settings',
@@ -113,7 +127,7 @@ function createCommandItem({
 	};
 }
 
-function getSettingsRouteIcon(path: string): LucideIcon {
+function getSettingsRouteIcon(path: string): IconComponent {
 	return (
 		SETTINGS_NAVIGATION.find((item) => path === item.path || path.startsWith(`${item.path}/`))
 			?.icon ?? Settings
@@ -208,7 +222,7 @@ function ImageMenuItem({
 	readonly description?: string;
 	readonly icon?: string;
 	readonly iconDark?: string;
-	readonly fallbackIcon: LucideIcon;
+	readonly fallbackIcon: IconComponent;
 	readonly folder?: string;
 	readonly onSelect: () => void;
 }): React.JSX.Element {
@@ -253,6 +267,7 @@ export function CommandMenu({
 }: CommandMenuProps = {}): React.JSX.Element {
 	const navigate = useNavigate();
 	const location = useLocation();
+	const { sessionId, setSessionId } = useChatSession();
 	const { t } = useTranslation();
 	const [internalOpen, setInternalOpen] = useState(false);
 	const [search, setSearch] = useState('');
@@ -264,6 +279,15 @@ export function CommandMenu({
 	const listRef = useRef<HTMLDivElement>(null);
 	const { visibleItems, searchOnlyItems } = useMemo(() => buildCommandItems(t), [t]);
 	const isSearching = search.trim().length >= MIN_SEARCH_LENGTH;
+	const fileItems = useMemo(() => {
+		if (!isSearching) return category === 'files' ? files.slice(0, MAX_FILE_ITEMS) : [];
+		return files
+			.map((file) => ({ file, score: filterCommandItem(file.name, search, [file.name, file.path]) }))
+			.filter(({ score }) => score > 0)
+			.sort((left, right) => right.score - left.score)
+			.slice(0, MAX_FILE_ITEMS)
+			.map(({ file }) => file);
+	}, [category, files, isSearching, search]);
 	const routeItems = visibleItems.slice(
 		0,
 		TOP_LEVEL_ROUTES.length + SETTINGS_NAVIGATION.filter((item) => !item.comingSoon).length
@@ -273,16 +297,16 @@ export function CommandMenu({
 		...(isSearching ? searchOnlyItems : []),
 	];
 	const searchEnabled =
-		location.pathname === '/home' ||
+		isChatPath(location.pathname) ||
 		location.pathname.startsWith('/home/') ||
 		location.pathname === '/workspace' ||
+		location.pathname === '/library' ||
+		location.pathname.startsWith('/tasks') ||
+		location.pathname.startsWith('/channels') ||
 		location.pathname === '/code' ||
 		location.pathname.startsWith('/code/') ||
 		location.pathname === '/settings' ||
 		location.pathname.startsWith('/settings/');
-	const shortcutEnabled =
-		searchEnabled &&
-		!(location.pathname === '/workspace' && new URLSearchParams(location.search).has('file'));
 	const open = controlledOpen ?? internalOpen;
 	const setOpen = useCallback(
 		(nextOpen: boolean) => {
@@ -298,6 +322,17 @@ export function CommandMenu({
 	useEffect(() => {
 		listRef.current?.scrollTo({ top: 0 });
 	}, [search]);
+
+	useEffect(() => {
+		if (!open) return;
+		const close = (event: KeyboardEvent): void => {
+			if (event.key !== 'Escape') return;
+			event.stopPropagation();
+			setOpen(false);
+		};
+		window.addEventListener('keydown', close, true);
+		return () => window.removeEventListener('keydown', close, true);
+	}, [open, setOpen]);
 
 	const navigateTo = useCallback(
 		(path: string, targetId?: string) => {
@@ -342,7 +377,7 @@ export function CommandMenu({
 		},
 		{
 			category: 'files',
-			items: (isSearching || category === 'files' ? files : []).map((file) => (
+			items: fileItems.map((file) => (
 				<ImageMenuItem
 					key={`file:${file.path}`}
 					title={file.name}
@@ -411,7 +446,32 @@ export function CommandMenu({
 
 	useEffect(() => {
 		return window.app.onShortcut((shortcut) => {
-			if (shortcut === 'commandMenu' && shortcutEnabled) {
+			if (location.pathname === '/start') return;
+			if (document.activeElement?.closest('[data-browser-pane="page"]') && (shortcut === 'commandMenu' || shortcut === 'chatHistory'))
+				return;
+			if (shortcut.startsWith('browser')) {
+				if (!isChatPath(location.pathname) && location.pathname !== '/workspace' && !/^\/(tasks|channels)(\/|$)/.test(location.pathname)) {
+					revealBrowser();
+					navigateTo('/home');
+				}
+				if (document.querySelector('[data-browser-pane]')) return;
+				const reopened =
+					shortcut === 'browserReopenTab' ? window.browserPane.command({ command: 'reopen', focus: true }) : Promise.resolve();
+				const detail = shortcut === 'browserNewTab' ? '' : undefined;
+				void reopened
+					.then(() =>
+						window.dispatchEvent(new CustomEvent(APP_EVENTS.showBrowser, { detail, cancelable: true }))
+							? openBrowser(sessionId, detail)
+							: undefined
+					)
+					.catch(() => undefined);
+			} else if (shortcut === 'commandMenu' && searchEnabled) {
+				if (
+					location.pathname === '/workspace' &&
+					!open &&
+					!window.dispatchEvent(new Event(APP_EVENTS.findInFile, { cancelable: true }))
+				)
+					return;
 				playSound('navigate');
 				setOpen(true);
 			} else if (shortcut === 'settings') {
@@ -427,15 +487,20 @@ export function CommandMenu({
 					focusComposer: APP_EVENTS.focusComposer,
 					dictate: APP_EVENTS.dictate,
 				}[shortcut];
-				if (location.pathname !== '/home') {
-					navigateTo('/home');
-					window.setTimeout(() => window.dispatchEvent(new Event(eventName)), 0);
+				if (!isChatPath(location.pathname)) {
+					if (shortcut === 'newChat') setSessionId(crypto.randomUUID());
+					setOpen(false);
+					navigate('/home', {
+						state: { event: shortcut === 'newChat' ? APP_EVENTS.focusChatInput : eventName },
+					});
 				} else {
 					window.dispatchEvent(new Event(eventName));
+					// The new chat gets an entry of its own in the history.
+					if (shortcut === 'newChat') navigate('/home');
 				}
 			}
 		});
-	}, [location.pathname, navigateTo, setOpen, shortcutEnabled]);
+	}, [location.pathname, navigate, navigateTo, open, searchEnabled, sessionId, setOpen, setSessionId]);
 
 	return (
 		<CommandDialog
@@ -468,7 +533,9 @@ export function CommandMenu({
 				{sections.length === 0 ? (
 					<Empty className="border-0 py-6">
 						<EmptyHeader>
-							<EmptyDescription className="text-xs">{t('command.emptyCategory')}</EmptyDescription>
+							<EmptyDescription className="text-xs">
+								{t(isSearching ? 'command.empty' : 'command.emptyCategory')}
+							</EmptyDescription>
 						</EmptyHeader>
 					</Empty>
 				) : (

@@ -6,10 +6,11 @@ import { TypingLoader } from './loader';
 import { PromptInputControls } from './controls';
 import { PromptInputField } from './composer-field';
 import { cn } from '@/lib/utils';
-import { Check, LoaderCircle, Mic, MicOff, X } from 'lucide-react';
+import { Check, LoaderCircle, Mic, MicOff, X } from '@kucedr/icons';
 import { resize } from 'motion';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import React, { createContext, useContext, useLayoutEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { BarWaveAnimation } from './bar-wave-animation';
 
 type PromptInputContextType = {
@@ -65,8 +66,6 @@ export type PromptInputProps = {
 	actions?: React.ReactNode;
 	trailingAction?: React.ReactNode;
 	footerContent?: React.ReactNode;
-	belowContent?: React.ReactNode;
-	singleLine?: boolean;
 	detachedControls?: boolean;
 	disabled?: boolean;
 	textareaRef?: React.RefObject<HTMLTextAreaElement | null>;
@@ -170,6 +169,7 @@ function PromptInputVoicePanel({
 	onConfirm?: () => void;
 	onMutedChange?: (muted: boolean) => void;
 }) {
+	const { t } = useTranslation();
 	const promptInputContext = usePromptInput();
 	const transition = usePromptInputTransition();
 	const [localMuted, setLocalMuted] = useState(false);
@@ -244,28 +244,28 @@ function PromptInputVoicePanel({
 					<>
 						<button
 							type="button"
-							aria-label="Cancel dictation"
+							aria-label={t('composer.cancelDictation', 'Cancel dictation')}
 							disabled={disabled}
 							onClick={(event) => handleButtonClick(event, onCancel)}
 							className="flex size-8 items-center justify-center rounded-full border border-border bg-background/70 text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/55 disabled:pointer-events-none disabled:opacity-50"
 						>
-							<X className="size-4" strokeWidth={2.4} />
+							<X className="size-4" />
 						</button>
 						<button
 							type="button"
-							aria-label="Confirm dictation"
+							aria-label={t('composer.confirmDictation', 'Confirm dictation')}
 							disabled={disabled}
 							onClick={(event) => handleButtonClick(event, onConfirm)}
 							className="flex size-9 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/55 disabled:pointer-events-none disabled:opacity-50"
 						>
-							<Check className="size-4" strokeWidth={2.8} />
+							<Check className="size-4" />
 						</button>
 					</>
 				) : (
 					<>
 						<button
 							type="button"
-							aria-label={isMuted ? 'Unmute' : 'Mute'}
+							aria-label={isMuted ? t('composer.unmute', 'Unmute') : t('composer.mute', 'Mute')}
 							disabled={disabled}
 							onClick={(event) => {
 								event.stopPropagation();
@@ -279,20 +279,20 @@ function PromptInputVoicePanel({
 							)}
 						>
 							{isMuted ? (
-								<MicOff className="size-4" strokeWidth={2.4} />
+								<MicOff className="size-4" />
 							) : (
-								<Mic className="size-4" strokeWidth={2.2} />
+								<Mic className="size-4" />
 							)}
 						</button>
 						<button
 							type="button"
-							aria-label="End Voice"
+							aria-label={t('composer.endVoice', 'End Voice')}
 							disabled={disabled}
 							onClick={(event) => handleButtonClick(event, onEnd)}
 							className="flex h-9 w-16 items-center justify-center gap-1 rounded-full bg-primary text-sm font-semibold text-primary-foreground shadow-sm transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/55 disabled:pointer-events-none disabled:opacity-50"
 						>
 							<TypingLoader size="sm" />
-							<span>End</span>
+							<span>{t('composer.end', 'End')}</span>
 						</button>
 					</>
 				)}
@@ -321,8 +321,6 @@ function PromptInput({
 	actions,
 	trailingAction,
 	footerContent,
-	belowContent,
-	singleLine = false,
 	detachedControls = false,
 	disabled = false,
 	textareaRef: externalTextareaRef,
@@ -342,6 +340,7 @@ function PromptInput({
 	onClick,
 	...props
 }: PromptInputProps) {
+	const { t } = useTranslation();
 	const [internalValue, setInternalValue] = useState(value || '');
 	const internalTextareaRef = useRef<HTMLTextAreaElement>(null);
 	const fileInputRef = useRef<HTMLInputElement>(null);
@@ -379,7 +378,7 @@ function PromptInput({
 
 	const handleClick: React.MouseEventHandler<HTMLDivElement> = (e) => {
 		onClick?.(e);
-		if (!e.defaultPrevented) {
+		if (!e.defaultPrevented && !(e.target as Element).closest('button, input, [role="menu"]')) {
 			textareaRef.current?.focus();
 		}
 	};
@@ -461,7 +460,7 @@ function PromptInput({
 										>
 											<button
 												type="button"
-												aria-label="End Voice"
+												aria-label={t('composer.endVoice', 'End Voice')}
 												disabled={disabled}
 												onClick={(event) => {
 													event.stopPropagation();
@@ -469,7 +468,7 @@ function PromptInput({
 												}}
 												className="absolute right-3 top-3 z-10 flex size-8 items-center justify-center rounded-full border border-border bg-background/60 text-muted-foreground backdrop-blur-sm transition hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/55 disabled:pointer-events-none disabled:opacity-50"
 											>
-												<X className="size-4" strokeWidth={2.4} />
+												<X className="size-4" />
 											</button>
 										</motion.div>
 									) : (
@@ -477,8 +476,7 @@ function PromptInput({
 											{detached ? (
 												<PromptInputField
 													header={header}
-													className={cn(!singleLine && 'min-h-[98px]', inputClassName)}
-													singleLine={singleLine}
+													className={inputClassName}
 													controls={
 														<PromptInputControls
 														leadingAction={isDictationMode ? undefined : leadingAction}
@@ -502,7 +500,6 @@ function PromptInput({
 														fillActions={isDictationMode}
 													/>
 											}
-												expanded={!detached && isPromptExpanded}
 												>
 													{children}
 												</PromptInputField>
@@ -596,7 +593,6 @@ function PromptInput({
 								</div>
 							</div>
 						</motion.div>
-						{belowContent}
 					</div>
 				) : (
 					<div

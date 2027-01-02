@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router-dom';
-import { ChevronRight, Globe } from 'lucide-react';
+import { ChevronRight, Globe } from '@kucedr/icons';
 import type { BrowserConnections } from '@shared/browser';
 import type {
 	BrowserImportSummary,
@@ -22,6 +22,7 @@ import {
 	SettingsPanel,
 	SettingsRow,
 } from '../../components';
+import { SearchRow } from './Search';
 import VpnRow from './Vpn';
 import { IS_MAC } from '@/lib/platform';
 
@@ -33,6 +34,7 @@ export default function BrowserSettingsPage(): React.JSX.Element {
 	const { hash } = useLocation();
 	const connectionsRow = useRef<HTMLSpanElement>(null);
 	const [sources, setSources] = useState<BrowserSource[] | null>(null);
+	const [looking, setLooking] = useState(!IS_MAC);
 	const [skipped, setSkipped] = useState<string[]>([]);
 	// Sign-ins are asked for on purpose: they are the most sensitive part of another browser.
 	const [kinds, setKinds] = useState({ bookmarks: true, history: true, settings: true, signIns: false });
@@ -43,6 +45,7 @@ export default function BrowserSettingsPage(): React.JSX.Element {
 	const [busy, setBusy] = useState(false);
 	const [passwords, setPasswords] = useState<BrowserPasswordStatus | null>(null);
 	const [passwordAdded, setPasswordAdded] = useState<number | null>(null);
+	const [passwordError, setPasswordError] = useState('');
 	const [routes, setRoutes] = useState<BrowserConnections | null>(null);
 	const [torFound, setTorFound] = useState<string | null | undefined>(undefined);
 	const [routesNotice, setRoutesNotice] = useState<{ readonly error: boolean; readonly text: string } | null>(null);
@@ -55,15 +58,22 @@ export default function BrowserSettingsPage(): React.JSX.Element {
 			return template;
 		}
 	};
+	const look = useCallback((): void => {
+		setLooking(true);
+		void window.browserPane
+			.sources()
+			.then(setSources)
+			.finally(() => setLooking(false));
+	}, []);
 	useEffect(() => {
-		void window.browserPane.sources().then(setSources);
+		if (!IS_MAC) look();
 		void window.browserPane.library().then(setCounts);
 		void window.browserPane.passwordsStatus().then(setPasswords);
 		void window.browserPane.connections().then(setRoutes);
 		void window.browserPane.cursor().then(setCursor);
 		void window.browserPane.reopenTabs().then(setReopen);
 		void window.browserPane.agentProfile().then(setOldProfile);
-	}, []);
+	}, [look]);
 	const connectionsLoaded = routes !== null;
 	useEffect(() => {
 		if (connectionsLoaded && hash === '#connections') {
@@ -90,7 +100,9 @@ export default function BrowserSettingsPage(): React.JSX.Element {
 			setRoutesNotice({ error: true, text: cause instanceof Error ? cause.message : String(cause) });
 		}
 	};
-	const chosen = (sources ?? []).filter((source) => !skipped.includes(source.id)).map((source) => source.id);
+	const chosen = (sources ?? [])
+		.filter((source) => !source.closed && !skipped.includes(source.id))
+		.map((source) => source.id);
 	const noKinds = !Object.values(kinds).some(Boolean);
 	const run = async (work: () => Promise<BrowserImportSummary | null>): Promise<void> => {
 		setBusy(true);
@@ -116,22 +128,47 @@ export default function BrowserSettingsPage(): React.JSX.Element {
 			<SettingsPanel>
 				<SettingsRow
 					title={t('settings.browser.importTitle')}
-					description={t('settings.browser.importDescription')}
-					actionClassName="w-auto justify-end"
+					description={t(`settings.browser.${IS_MAC ? 'importDescriptionMac' : 'importDescription'}`)}
+					actionClassName="w-auto justify-end gap-2"
 					actions={
-						<Button
-							type="button"
-							disabled={busy || chosen.length === 0 || noKinds}
-							onClick={() => void run(() => window.browserPane.importData({ sources: chosen, ...kinds }))}
-						>
-							{busy ? t('settings.browser.importing') : t('settings.browser.import')}
-						</Button>
+						<>
+							{IS_MAC ? (
+								<Button type="button" variant="outline" disabled={busy || looking} onClick={look}>
+									{t('settings.browser.find')}
+								</Button>
+							) : null}
+							<Button
+								type="button"
+								disabled={busy || looking || chosen.length === 0 || noKinds}
+								onClick={() => void run(() => window.browserPane.importData({ sources: chosen, ...kinds }))}
+							>
+								{busy ? t('settings.browser.importing') : t('settings.browser.import')}
+							</Button>
+						</>
 					}
 				/>
-				{sources === null ? <SettingsLoadingRows rows={2} /> : null}
-				{sources?.length === 0 ? <SettingsEmptyState icon={Globe} title={t('settings.browser.noneTitle')} description={t('settings.browser.none')} /> : null}
+				{looking ? <SettingsLoadingRows rows={2} /> : null}
+				{!looking && sources?.length === 0 ? <SettingsEmptyState icon={Globe} title={t('settings.browser.noneTitle')} description={t('settings.browser.none')} /> : null}
 				{sources?.map((source) => {
 					const name = [source.app, source.profile].filter(Boolean).join(' — ');
+					if (source.closed)
+						return (
+							<SettingsRow
+								key={source.id}
+								title={name}
+								description={t('settings.browser.closed', { app: name })}
+								actionClassName="w-auto justify-end"
+								actions={
+									<Button
+										type="button"
+										variant="outline"
+										onClick={() => void window.app.openSystemPreference('FilesAndFolders')}
+									>
+										{t('settings.access.openMac')}
+									</Button>
+								}
+							/>
+						);
 					return (
 						<SettingsRow
 							key={source.id}
@@ -244,6 +281,7 @@ export default function BrowserSettingsPage(): React.JSX.Element {
 						.join(' ')}
 				</SettingsNotice>
 			) : null}
+			{passwordError ? <SettingsNotice variant="destructive">{passwordError}</SettingsNotice> : null}
 			<SettingsPanel>
 				<SettingsRow
 					title={t('settings.browser.passwords')}
@@ -258,12 +296,16 @@ export default function BrowserSettingsPage(): React.JSX.Element {
 							type="button"
 							variant="outline"
 							disabled={busy || !passwords?.available}
-							onClick={() =>
-								void window.browserPane.passwordsImport().then((added) => {
-									if (added !== null) setPasswordAdded(added);
-									void window.browserPane.passwordsStatus().then(setPasswords);
-								})
-							}
+							onClick={() => {
+								setPasswordError('');
+								void window.browserPane.passwordsImport().then(
+									(added) => {
+										if (added !== null) setPasswordAdded(added);
+										void window.browserPane.passwordsStatus().then(setPasswords);
+									},
+									(cause: unknown) => setPasswordError(cause instanceof Error ? cause.message : String(cause))
+								);
+							}}
 						>
 							{t('settings.browser.passwordsImport')}
 						</Button>
@@ -323,7 +365,6 @@ export default function BrowserSettingsPage(): React.JSX.Element {
 						description={t('settings.browser.storedDescription', {
 							bookmarks: counts.bookmarks,
 							history: counts.history,
-							host: host(counts.search),
 						})}
 						actionClassName="w-auto justify-end gap-2"
 						actions={
@@ -347,10 +388,29 @@ export default function BrowserSettingsPage(): React.JSX.Element {
 							</>
 						}
 					/>
+					<SettingsRow
+						title={t('settings.browser.siteData')}
+						description={t('settings.browser.siteDataDescription')}
+						actionClassName="w-auto justify-end"
+						actions={
+							<Button type="button" variant="outline" onClick={() => void window.browserPane.siteDataClear()}>
+								{t('settings.browser.clearSiteData')}
+							</Button>
+						}
+					/>
 				</SettingsPanel>
 			) : null}
 			{cursor !== null ? (
 				<SettingsPanel>
+					{counts ? (
+						<SearchRow
+							search={counts.search}
+							onChange={(search) => {
+								setCounts({ ...counts, search });
+								void window.browserPane.searchSet(search).catch(() => setCounts(counts));
+							}}
+						/>
+					) : null}
 					<SettingsRow
 						title={t('settings.browser.cursor')}
 						description={t('settings.browser.cursorDescription')}

@@ -3,14 +3,15 @@ import { inputDefault } from './defaults';
 import { speechResult } from './tts_audio';
 import { SpeechProviderAuthError, SpeechProviderRequestError } from './tts_errors';
 import type { SpeechAdapter, SpeechProviderSpec } from './tts_types';
+import { phrase } from '../../../phrase';
 
 export function createJobsSpeechAdapter(spec: SpeechProviderSpec): SpeechAdapter {
-	if (!spec.apiKey) throw new SpeechProviderAuthError(`${spec.name} API key not configured.`);
+	if (!spec.apiKey) throw new SpeechProviderAuthError(phrase('apiKeyMissing', { provider: spec.name }));
 	return {
 		async synthesize(request) {
 			const endpoint = request.metadata?.endpoint;
 			if (!endpoint)
-				throw new SpeechProviderRequestError(`${spec.name}: the model declares no endpoint.`);
+				throw new SpeechProviderRequestError(phrase('noEndpoint', { name: spec.name }));
 			const media = await generateJobMedia(
 				spec,
 				endpoint.replaceAll('{model}', request.metadata?.apiModelId ?? request.modelId),

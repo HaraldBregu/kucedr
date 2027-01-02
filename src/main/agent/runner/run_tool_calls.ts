@@ -5,6 +5,7 @@ import type { KeyedMutex } from '../mutex';
 import { TOOL_SEARCH_ID } from '../../../shared/agent_tools';
 import type { FileHistory } from '../history/types';
 import { mcpAuthorizationStopped } from './mcp_authorization_stopped';
+import { skipToolCalls } from './skip';
 import { together } from './together';
 import { mainCall } from '../../../shared/main_call';
 
@@ -49,5 +50,9 @@ export async function* runToolCalls(
 						Boolean(toolCall.result?.authorizationRequired))
 			)
 		) break;
+		if (group[0].name === 'workspace' && mainCall(group[0].name, group[0].args).input.action === 'switch') {
+			yield* skipToolCalls(toolCalls.slice(index), 'Not run: it came after the workspace switch. Call it again where it belongs if it is still needed.');
+			break;
+		}
 	}
 }

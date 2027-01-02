@@ -1,7 +1,6 @@
-import OpenAI from 'openai';
 import { loadModels } from '../../../models';
 import { getProvider } from '../../../settings_store';
-import { sdkFetch } from '../../../shared/sdk_fetch';
+import { openaiClient } from '../../../shared/openai_client';
 import type { JSONSchema, Tool } from '../../types';
 import { mcpToolName } from '../mcp/name';
 import { mcpInputParser } from '../mcp/schema';
@@ -38,7 +37,7 @@ export function modelTools(): Tool[] {
 					if (!apiKey) throw new Error(`${model.provider.name} API key not configured.`);
 					const baseURL = provider?.baseUrl && provider.baseUrl !== model.provider.baseUrl
 						? provider.baseUrl : model.url;
-					const client = new OpenAI({ apiKey, baseURL, maxRetries: 0, fetch: sdkFetch });
+					const client = openaiClient({ apiKey, baseURL, maxRetries: 0 });
 					return client.post(contract.endpoint, {
 						body: { ...input, model: model.id },
 						signal,

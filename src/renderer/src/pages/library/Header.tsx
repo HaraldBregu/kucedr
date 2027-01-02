@@ -1,5 +1,5 @@
 import React from 'react';
-import { Check, FolderOpen, FolderPlus, LayoutGrid, List, SquarePen, Upload } from 'lucide-react';
+import { Check, FolderOpen, FolderPlus, LayoutGrid, List, SquarePen, Upload } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { ButtonGroup } from '@/components/ui/button-group';
@@ -26,7 +26,7 @@ export function LibraryHeaderActions({
 }): React.JSX.Element {
 	const { t } = useTranslation();
 	return (
-		<TooltipProvider delay={400}>
+		<TooltipProvider>
 			<div className="flex items-center gap-2">
 				{view === 'list' && (
 					<Tooltip>

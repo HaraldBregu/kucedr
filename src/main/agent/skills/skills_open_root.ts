@@ -1,9 +1,8 @@
 import fs from 'node:fs';
-import { shell } from 'electron';
+import { openFolder } from '../../shared/open_folder';
 import { skillsRoot } from './skills_root';
 
 export async function openRoot(): Promise<void> {
 	fs.mkdirSync(skillsRoot, { recursive: true });
-	const error = await shell.openPath(skillsRoot);
-	if (error) throw new Error(error);
+	await openFolder(skillsRoot);
 }

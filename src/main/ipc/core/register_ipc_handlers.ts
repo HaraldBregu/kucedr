@@ -24,7 +24,7 @@ import { RealtimeVoiceIpc } from '../realtime_voice';
 import { CoderIpc } from '../coder';
 import { TerminalIpc } from '../terminal';
 import { BrowserIpc } from '../browser';
-import { ComputerIpc } from '../computer';
+import { DetachedBrowser } from '../../browser_window';
 import { MessagingIpc } from '../messaging';
 import { ChannelsIpc } from '../channels';
 import { AuthIpc } from '../auth';
@@ -40,9 +40,10 @@ export function registerIpcHandlers(
 	eventBus: EventBus,
 	options: {
 		openMain?: () => void;
-		showRoute?: (route: string) => void;
+		showRoute?: (route: string, workspaceId?: string) => void;
 		openStart?: () => void;
 		openBots?: () => void;
+		openChannels?: () => void;
 		openWorkspaceWindow?: (workspaceId: string) => void;
 		onWorkspacesChanged?: () => void;
 	} = {}
@@ -50,6 +51,8 @@ export function registerIpcHandlers(
 	const {
 		logger,
 		agentService,
+		botHarness,
+		chats,
 		codingService,
 		codingSessions,
 		realtimeVoiceManager,
@@ -93,7 +96,9 @@ export function registerIpcHandlers(
 	safeRegister('workspaces', () =>
 		new WorkspacesIpc().register(
 			{
-				agent: agentService,
+				chats,
+				bots: botHarness,
+				terminals: terminalManager,
 				windows: windowContextManager,
 				apps: appRegistry,
 				openWindow: options.openWorkspaceWindow,
@@ -113,8 +118,11 @@ export function registerIpcHandlers(
 			{
 				logger,
 				agent: agentService,
+				bots: botHarness,
+				chats,
 				windows: windowContextManager,
 				apps: appRegistry,
+				showRoute: options.showRoute,
 			},
 			eventBus
 		)
@@ -127,11 +135,11 @@ export function registerIpcHandlers(
 		})
 	);
 	safeRegister('bots', () =>
-		new BotsIpc().register({ windows: windowContextManager, apps: appRegistry, agent: agentService })
+		new BotsIpc().register({ windows: windowContextManager, apps: appRegistry, bots: botHarness })
 	);
 	safeRegister('coder', () =>
 		new CoderIpc().register(
-			{ coding: codingService, sessions: codingSessions, appRegistry, windows: windowContextManager },
+			{ coding: codingService, sessions: codingSessions, appRegistry, windows: windowContextManager, showRoute: options.showRoute },
 			eventBus
 		)
 	);
@@ -159,7 +167,6 @@ export function registerIpcHandlers(
 				voice: realtimeVoiceManager,
 				windows: windowContextManager,
 				apps: appRegistry,
-				openMain: options.openMain,
 			},
 			eventBus
 		)
@@ -211,7 +218,7 @@ export function registerIpcHandlers(
 	safeRegister('data', () =>
 		new DataIpc().register(
 			{
-				agent: agentService,
+				chats,
 				windows: windowContextManager,
 				apps: appRegistry,
 			},
@@ -227,6 +234,7 @@ export function registerIpcHandlers(
 				showRoute: options.showRoute,
 				openStart: options.openStart,
 				openBots: options.openBots,
+				openChannels: options.openChannels,
 			},
 			eventBus
 		)
@@ -243,16 +251,20 @@ export function registerIpcHandlers(
 		)
 	);
 	safeRegister('browser', () =>
-		new BrowserIpc().register({ windows: windowContextManager, apps: appRegistry }, eventBus)
-	);
-	safeRegister('computer', () =>
-		new ComputerIpc().register({ windows: windowContextManager, apps: appRegistry }, eventBus)
+		new BrowserIpc().register(
+			{
+				windows: windowContextManager,
+				apps: appRegistry,
+				detached: new DetachedBrowser(services.appState, windowFactory, windowContextManager),
+			},
+			eventBus
+		)
 	);
 	safeRegister('messaging', () =>
 		new MessagingIpc().register({ windows: windowContextManager, apps: appRegistry }, eventBus)
 	);
 	safeRegister('channels', () =>
-		new ChannelsIpc().register({ windows: windowContextManager, apps: appRegistry, agent: agentService }, eventBus)
+		new ChannelsIpc().register({ windows: windowContextManager, apps: appRegistry, agent: agentService, bots: botHarness }, eventBus)
 	);
 
 	logger.info('Bootstrap', 'Registered IPC modules');

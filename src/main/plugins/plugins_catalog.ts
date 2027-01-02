@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { pluginVersionSchema } from '../../shared/plugin_manifest';
 import { PLUGIN_KINDS, type CatalogPlugin, type PluginKind } from '../../shared/plugin_types';
+import { phrase } from '../phrase';
 
 export const PLUGINS_CATALOG_URL =
 	'https://raw.githubusercontent.com/Kucedr/plugins-registry/main/index.json';
@@ -71,9 +72,9 @@ async function readEntry(
 // ponytail: GitHub-hosted plugins only (built release asset per tag); add other hosts when one is registered
 export async function listCatalog(): Promise<CatalogPlugin[]> {
 	const response = await fetch(PLUGINS_CATALOG_URL);
-	if (!response.ok) throw new Error(`Unable to load the plugin catalog (HTTP ${response.status}).`);
+	if (!response.ok) throw new Error(phrase('catalogStatus', { status: response.status }));
 	const parsed = registrySchema.safeParse(await response.json());
-	if (!parsed.success) throw new Error('The plugin catalog is not valid.');
+	if (!parsed.success) throw new Error(phrase('catalogInvalid'));
 	const plugins = await Promise.all(parsed.data.plugins.map(readEntry));
 	return plugins.filter((plugin) => plugin !== undefined);
 }

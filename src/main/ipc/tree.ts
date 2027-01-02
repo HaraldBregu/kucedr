@@ -1,59 +1,39 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { WorkspaceTreeEntry } from '../../shared/agent_types';
-
-const ignoredWorkspaceEntryNames = new Set([
-	'.DS_Store',
-	'.LSOverride',
-	'.VolumeIcon.icns',
-	'Icon\r',
-	'Thumbs.db',
-	'ehthumbs.db',
-	'ehthumbs_vista.db',
-	'desktop.ini',
-]);
-const ignoredWorkspaceDirectoryNames = new Set([
-	'.AppleDouble',
-	'.DocumentRevisions-V100',
-	'.Spotlight-V100',
-	'.TemporaryItems',
-	'.Trashes',
-	'.fseventsd',
-	'$RECYCLE.BIN',
-	'System Volume Information',
-	'lost+found',
-	'.git',
-	'node_modules',
-]);
+import { LITTER_FILES, LITTER_FOLDERS } from '../shared/litter';
 
 export async function readWorkspaceTree(
 	root: string,
-	directory = root
+	excluded: readonly string[] = [],
+	directory = root,
+	skipped: ReadonlySet<string> = new Set(excluded.map((folder) => folder.normalize()))
 ): Promise<WorkspaceTreeEntry[]> {
 	const entries = await fs.readdir(directory, { withFileTypes: true });
 	const result: WorkspaceTreeEntry[] = [];
 
 	for (const entry of entries) {
+		const absolutePath = path.join(directory, entry.name);
 		if (
-			ignoredWorkspaceEntryNames.has(entry.name) ||
+			LITTER_FILES.has(entry.name) ||
 			entry.name.startsWith('._') ||
-			(entry.isDirectory() && ignoredWorkspaceDirectoryNames.has(entry.name))
+			(entry.isDirectory() && (LITTER_FOLDERS.has(entry.name) || skipped.has(absolutePath.normalize())))
 		) {
 			continue;
 		}
-		const absolutePath = path.join(directory, entry.name);
-		const relativePath = path.relative(root, absolutePath) || entry.name;
+		const relativePath = (path.relative(root, absolutePath) || entry.name).split(path.sep).join('/');
 		if (entry.isDirectory()) {
 			result.push({
 				name: entry.name,
 				path: relativePath,
 				type: 'directory',
-				children: await readWorkspaceTree(root, absolutePath),
+				children: await readWorkspaceTree(root, excluded, absolutePath, skipped).catch(() => []),
 			});
 			continue;
 		}
 		if (entry.isFile()) {
-			const stats = await fs.stat(absolutePath);
+			const stats = await fs.stat(absolutePath).catch(() => null);
+			if (!stats) continue;
 			result.push({
 				name: entry.name,
 				path: relativePath,

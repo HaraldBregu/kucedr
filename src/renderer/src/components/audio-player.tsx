@@ -1,5 +1,5 @@
 import { useEffect, useRef, type MouseEventHandler, type ReactElement } from 'react';
-import { Pause, Play, Volume, Volume1, Volume2, VolumeX } from 'lucide-react';
+import { Pause, Play, Volume, Volume1, Volume2, VolumeX } from '@kucedr/icons';
 import {
 	AudioPlayer as AudioPlayerRoot,
 	AudioPlayerPlay,

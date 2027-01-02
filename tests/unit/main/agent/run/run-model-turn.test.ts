@@ -3,6 +3,7 @@ import { LlmContextOverflowError } from '../../../../../src/main/models/adapters
 import { runModelTurn } from '../../../../../src/main/agent/runner/run_model_turn';
 import type { ModelTurnStream } from '../../../../../src/main/agent/runner/run_model_turn';
 import type { ResolvedProvider } from '../../../../../src/shared/provider_types';
+import { ExecutionBudget } from '../../../../../src/main/agent/execution/budget';
 import { KeyedLimiter } from '../../../../../src/main/agent/limiter';
 
 describe('runModelTurn', () => {
@@ -276,7 +277,7 @@ it.each([undefined, { inputTokens: 0, outputTokens: 0 }])('retains estimates whe
 
 it('keeps input and output within a catalog context window', async () => {
 	const find = jest.spyOn(catalog, 'findModel').mockReturnValue({
-		metadata: { contextWindow: 4096 },
+		metadata: { contextWindow: 4096, defaultOutputTokens: 8192 },
 	} as never);
 	const stream = jest.fn(async function* () {
 		yield { type: 'model_call_end' as const, model: 'catalog-model', usage: { inputTokens: 20, outputTokens: 1 } };
@@ -315,4 +316,125 @@ it.each([
 	} finally {
 		find.mockRestore();
 	}
+});
+
+describe('what a call may spend', () => {
+	const provider = { id: 'test', apiKey: '' } as ResolvedProvider;
+	const answer = async function* () {
+		yield { type: 'model_call_end' as const, model: 'model', usage: { inputTokens: 100, outputTokens: 10 } };
+	};
+	const turn = (
+		stream: ModelTurnStream['stream'],
+		{ budget, compact, signal = new AbortController().signal, limiter }: { budget?: ExecutionBudget; compact?: Parameters<typeof runModelTurn>[15]; signal?: AbortSignal; limiter?: KeyedLimiter } = {}
+	) =>
+		runModelTurn({ task: 'chat', message: 'hello' }, provider, 'model', 'system', [{ role: 'user', content: 'hello' }], [], signal, {}, { stream }, '', [], true, limiter, undefined, budget, compact);
+	const play = async (events: ReturnType<typeof runModelTurn>) => {
+		const types: string[] = [];
+		let next = await events.next();
+		for (; !next.done; next = await events.next()) types.push(next.value.type);
+		return { types, turn: next.value };
+	};
+
+	const limits = (stream: jest.Mock): unknown[] => stream.mock.calls.map(([request]) => request.maxTokens);
+
+	it('sends no limit for the answer when the model declares none, but for what the ceiling of the run leaves', async () => {
+		const stream = jest.fn(answer);
+		await play(turn(stream));
+		await play(turn(stream, { budget: new ExecutionBudget({}) }));
+		await play(turn(stream, { budget: new ExecutionBudget({ tokens: 1_000_000 }) }));
+		const [open, free, bounded] = limits(stream);
+		expect([open, free]).toEqual([undefined, undefined]);
+		expect(bounded).toBeGreaterThan(990_000);
+		expect(bounded).toBeLessThan(1_000_000);
+	});
+
+	it('goes again without a limit when the provider refuses the one it was sent, and gives no retry up for it', async () => {
+		const budget = new ExecutionBudget({ tokens: 1_000_000 });
+		const stream = jest.fn<ReturnType<ModelTurnStream['stream']>, []>(answer).mockImplementationOnce(async function* () {
+			throw Object.assign(new Error('max_tokens is too large'), { status: 400 });
+			yield* [];
+		});
+		const { types } = await play(turn(stream, { budget }));
+		expect(limits(stream)).toEqual([expect.any(Number), undefined]);
+		expect(types).not.toContain('model_retry');
+		expect(budget.usage).toEqual({ inputTokens: 100, outputTokens: 10 });
+		expect(budget.estimatedTokens).toBe(0);
+	});
+
+	it('is at the ceiling of the run only when the reply used up what was left, not when the model stopped at its own maximum', async () => {
+		const cut = (outputTokens?: number): ModelTurnStream['stream'] =>
+			async function* (request) {
+				yield { type: 'model_call_end' as const, model: 'model', stopReason: 'max_tokens', usage: { inputTokens: 1, outputTokens: outputTokens ?? request.maxTokens! } };
+			};
+		const own = new ExecutionBudget({ tokens: 1_000_000 });
+		expect((await play(turn(cut(4_096), { budget: own }))).turn).not.toHaveProperty('budgetCapped');
+		expect(own.exhausted).toBe(false);
+		const spent = new ExecutionBudget({ tokens: 1_000_000 });
+		expect((await play(turn(cut(), { budget: spent }))).turn).toHaveProperty('budgetCapped', true);
+		expect(spent.exhausted).toBe(true);
+	});
+
+	it('is refused before it goes out when the run has no room for it', async () => {
+		const stream = jest.fn(answer);
+		await expect(play(turn(stream, { budget: new ExecutionBudget({ tokens: 5_000 }) }))).rejects.toThrow('budget exhausted');
+		expect(stream).not.toHaveBeenCalled();
+	});
+
+	it('waits for a sibling to settle, without giving a retry up for it', async () => {
+		const budget = new ExecutionBudget({ tokens: 12_000 });
+		const settle = budget.reserveModel(5_000, 0);
+		const stream = jest.fn(answer);
+		const played = play(turn(stream, { budget, limiter: new KeyedLimiter(1) }));
+		await new Promise((resolve) => setImmediate(resolve));
+		expect(stream).not.toHaveBeenCalled();
+		settle({ inputTokens: 100, outputTokens: 0 });
+		const { types } = await played;
+		expect(stream).toHaveBeenCalledTimes(1);
+		expect(types).not.toContain('model_retry');
+		expect(budget.usage).toEqual({ inputTokens: 200, outputTokens: 10 });
+	});
+
+	it('ends with the run while it waits', async () => {
+		const budget = new ExecutionBudget({ tokens: 12_000 });
+		budget.reserveModel(5_000, 0);
+		const controller = new AbortController();
+		const stream = jest.fn(answer);
+		const played = play(turn(stream, { budget, signal: controller.signal }));
+		await new Promise((resolve) => setImmediate(resolve));
+		controller.abort(new Error('stopped'));
+		await expect(played).rejects.toThrow('stopped');
+		expect(stream).not.toHaveBeenCalled();
+	});
+
+	it('is not charged for a call the provider turned away, and is for one that broke off', async () => {
+		for (const [status, charged] of [[429, 0], [500, 1]] as const) {
+			const budget = new ExecutionBudget({});
+			const stream = jest
+				.fn<ReturnType<ModelTurnStream['stream']>, []>(answer)
+				.mockImplementationOnce(async function* () {
+					throw Object.assign(new Error('busy'), { status, headers: { 'retry-after': '0' } });
+					yield* [];
+				});
+			const { types } = await play(turn(stream, { budget }));
+			expect(types.filter((type) => type === 'model_retry')).toHaveLength(1);
+			expect([budget.unreportedModelCalls, budget.estimatedTokens > 0]).toEqual([charged, charged === 1]);
+			expect(budget.usage).toEqual({ inputTokens: 100, outputTokens: 10 });
+		}
+	});
+
+	it('goes again with a shorter chat when the provider finds it too long, and fails when it cannot be shortened', async () => {
+		const overflow = async function* () {
+			throw new LlmContextOverflowError('too long');
+			yield* [];
+		};
+		const messages = [{ role: 'summary' as const, content: 'Before' }, { role: 'user' as const, content: 'hello' }];
+		const stream = jest.fn<ReturnType<ModelTurnStream['stream']>, [{ messages: unknown }]>(answer as never).mockImplementationOnce(overflow);
+		const { types } = await play(turn(stream as never, { compact: async () => ({ summary: 'Before', userIndex: 0, messages }) }));
+		expect(types).toContain('history_compacted');
+		expect(stream.mock.calls.at(-1)?.[0].messages).toEqual(messages);
+
+		const failing = jest.fn(overflow);
+		await expect(play(turn(failing, { compact: async () => undefined }))).rejects.toThrow(LlmContextOverflowError);
+		expect(failing).toHaveBeenCalledTimes(1);
+	});
 });

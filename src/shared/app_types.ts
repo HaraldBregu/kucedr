@@ -40,10 +40,15 @@ export interface CameraPermissionSettings {
 
 export interface ScreenCapturePermissionSettings {
 	readonly systemStatus: MicrophoneSystemPermissionStatus;
-	readonly requiresRelaunch: boolean;
 }
 
-export type SystemPreferencePaneId = 'Accessibility' | 'ScreenCapture' | 'Camera' | 'Microphone';
+export type SystemPreferencePaneId =
+	| 'ScreenCapture'
+	| 'Camera'
+	| 'Microphone'
+	| 'Notifications'
+	| 'FilesAndFolders'
+	| 'LocalNetwork';
 
 export const APP_LANGUAGES = ['en', 'it'] as const;
 
@@ -90,7 +95,9 @@ export const APP_SETTING_DEFAULTS: {
 	readonly font: AppFont;
 	readonly updateChannel: UpdateChannel;
 	readonly soundFeedbackEnabled: boolean;
+	readonly chatFullWidth: boolean;
 	readonly chatOutline: boolean;
+	readonly iconStroke: number;
 } = {
 	language: 'en',
 	theme: 'dark',
@@ -98,8 +105,13 @@ export const APP_SETTING_DEFAULTS: {
 	font: 'inter',
 	updateChannel: 'stable',
 	soundFeedbackEnabled: false,
+	chatFullWidth: false,
 	chatOutline: true,
+	iconStroke: 1,
 };
+
+// The Stroke slider of the @kucedr/icons catalogue.
+export const ICON_STROKE = { min: 0.5, max: 3, step: 0.25 } as const;
 
 export type AppThemeColors = Record<string, string>;
 
@@ -154,8 +166,48 @@ export const SHORTCUTS = [
 	{ id: 'editorSave', area: 'workspace', labelKey: 'editorSave', tiptapKey: 'Mod-s', mac: '⌘S', win: 'Ctrl+S', linux: 'Ctrl+S' },
 	{ id: 'editorLink', area: 'workspace', labelKey: 'editorLink', tiptapKey: 'Mod-k', mac: '⌘K', win: 'Ctrl+K', linux: 'Ctrl+K' },
 	{ id: 'editorInsertFile', area: 'workspace', labelKey: 'editorInsertFile', tiptapKey: 'Mod-Shift-i', mac: '⌘⇧I', win: 'Ctrl+Shift+I', linux: 'Ctrl+Shift+I' },
+	{ id: 'browserNewTab', area: 'browser', target: 'tab', labelKey: 'browserNewTab', accelerator: 'CmdOrCtrl+T', mac: '⌘T', win: 'Ctrl+T', linux: 'Ctrl+T' },
+	{ id: 'browserCloseTab', area: 'browser', target: 'tab', labelKey: 'browserCloseTab', accelerator: 'CmdOrCtrl+W', mac: '⌘W', win: 'Ctrl+W', linux: 'Ctrl+W' },
+	{ id: 'browserReopenTab', area: 'browser', target: 'tab', labelKey: 'browserReopenTab', accelerator: 'CmdOrCtrl+Shift+T', mac: '⌘⇧T', win: 'Ctrl+Shift+T', linux: 'Ctrl+Shift+T' },
+	{ id: 'browserNextTab', area: 'browser', target: 'tab', labelKey: 'browserNextTab', accelerator: 'Ctrl+Tab', mac: '⌃⇥', win: 'Ctrl+Tab', linux: 'Ctrl+Tab' },
+	{ id: 'browserPreviousTab', area: 'browser', target: 'tab', labelKey: 'browserPreviousTab', accelerator: 'Ctrl+Shift+Tab', mac: '⌃⇧⇥', win: 'Ctrl+Shift+Tab', linux: 'Ctrl+Shift+Tab' },
+	{ id: 'browserSelectTab', area: 'browser', target: 'tab', labelKey: 'browserSelectTab', accelerator: 'CmdOrCtrl+Digit', mac: '⌘1 – ⌘9', win: 'Ctrl+1 – Ctrl+9', linux: 'Ctrl+1 – Ctrl+9' },
+	{ id: 'browserAddress', area: 'browser', target: 'tab', labelKey: 'browserAddress', accelerator: 'CmdOrCtrl+L', mac: '⌘L', win: 'Ctrl+L', linux: 'Ctrl+L' },
+	{ id: 'browserReload', area: 'browser', target: 'tab', labelKey: 'browserReload', accelerator: 'CmdOrCtrl+R', mac: '⌘R', win: 'Ctrl+R', linux: 'Ctrl+R' },
+	{ id: 'browserHardReload', area: 'browser', target: 'tab', labelKey: 'browserHardReload', accelerator: 'CmdOrCtrl+Shift+R', mac: '⌘⇧R', win: 'Ctrl+Shift+R', linux: 'Ctrl+Shift+R' },
+	{ id: 'browserInspect', area: 'browser', target: 'tab', labelKey: 'browserInspect', accelerator: 'F12', mac: 'F12', win: 'F12', linux: 'F12' },
+	{ id: 'browserFind', area: 'browser', target: 'page', labelKey: 'browserFind', accelerator: 'CmdOrCtrl+F', mac: '⌘F', win: 'Ctrl+F', linux: 'Ctrl+F' },
+	{ id: 'browserFindNext', area: 'browser', target: 'page', labelKey: 'browserFindNext', accelerator: 'CmdOrCtrl+G', mac: '⌘G', win: 'Ctrl+G', linux: 'Ctrl+G' },
+	{ id: 'browserFindPrevious', area: 'browser', target: 'page', labelKey: 'browserFindPrevious', accelerator: 'CmdOrCtrl+Shift+G', mac: '⌘⇧G', win: 'Ctrl+Shift+G', linux: 'Ctrl+Shift+G' },
+	{ id: 'browserBookmark', area: 'browser', target: 'page', labelKey: 'browserBookmark', accelerator: 'CmdOrCtrl+D', mac: '⌘D', win: 'Ctrl+D', linux: 'Ctrl+D' },
+	{ id: 'browserSave', area: 'browser', target: 'page', labelKey: 'browserSave', accelerator: 'CmdOrCtrl+S', mac: '⌘S', win: 'Ctrl+S', linux: 'Ctrl+S' },
+	{ id: 'browserPrint', area: 'browser', target: 'page', labelKey: 'browserPrint', accelerator: 'CmdOrCtrl+P', mac: '⌘P', win: 'Ctrl+P', linux: 'Ctrl+P' },
+	{ id: 'browserZoomIn', area: 'browser', target: 'page', labelKey: 'browserZoomIn', accelerator: 'CmdOrCtrl+Plus', mac: '⌘+', win: 'Ctrl++', linux: 'Ctrl++' },
+	{ id: 'browserZoomOut', area: 'browser', target: 'page', labelKey: 'browserZoomOut', accelerator: 'CmdOrCtrl+-', mac: '⌘−', win: 'Ctrl+-', linux: 'Ctrl+-' },
+	{ id: 'browserZoomReset', area: 'browser', target: 'page', labelKey: 'browserZoomReset', accelerator: 'CmdOrCtrl+0', mac: '⌘0', win: 'Ctrl+0', linux: 'Ctrl+0' },
 	{ id: 'browserMoveTabLeft', area: 'browser', labelKey: 'browserMoveTabLeft', tiptapKey: 'Mod-Shift-ArrowLeft', mac: '⌘⇧←', win: 'Ctrl+Shift+←', linux: 'Ctrl+Shift+←' },
 	{ id: 'browserMoveTabRight', area: 'browser', labelKey: 'browserMoveTabRight', tiptapKey: 'Mod-Shift-ArrowRight', mac: '⌘⇧→', win: 'Ctrl+Shift+→', linux: 'Ctrl+Shift+→' },
+	{ id: 'terminalToggle', area: 'terminal', labelKey: 'terminalToggle', mac: '⌃`', win: 'Ctrl+`', linux: 'Ctrl+`' },
+	{ id: 'terminalNew', area: 'terminal', command: 'new', labelKey: 'terminalNew', mac: '⌘T', win: 'Ctrl+Shift+T', linux: 'Ctrl+Shift+T' },
+	{ id: 'terminalClose', area: 'terminal', command: 'close', labelKey: 'terminalClose', mac: '⌘W', win: 'Ctrl+Shift+W', linux: 'Ctrl+Shift+W' },
+	{ id: 'terminalSplitRight', area: 'terminal', command: 'splitRight', labelKey: 'terminalSplitRight', mac: '⌘D', win: 'Ctrl+Shift+E', linux: 'Ctrl+Shift+E' },
+	{ id: 'terminalSplitDown', area: 'terminal', command: 'splitDown', labelKey: 'terminalSplitDown', mac: '⌘⇧D', win: 'Ctrl+Shift+O', linux: 'Ctrl+Shift+O' },
+	{ id: 'terminalMaximize', area: 'terminal', command: 'maximize', labelKey: 'terminalMaximize', mac: '⌘⇧↩', win: 'Ctrl+Shift+Enter', linux: 'Ctrl+Shift+Enter' },
+	{ id: 'terminalPanes', area: 'terminal', labelKey: 'terminalPanes', mac: '⌘⌥← → ↑ ↓', win: 'Ctrl+Alt+← → ↑ ↓', linux: 'Ctrl+Alt+← → ↑ ↓' },
+	{ id: 'terminalNext', area: 'terminal', command: 'nextTerminal', labelKey: 'terminalNext', mac: '⌘⇧]', win: 'Ctrl+PageDown', linux: 'Ctrl+PageDown' },
+	{ id: 'terminalPrevious', area: 'terminal', command: 'previousTerminal', labelKey: 'terminalPrevious', mac: '⌘⇧[', win: 'Ctrl+PageUp', linux: 'Ctrl+PageUp' },
+	{ id: 'terminalFind', area: 'terminal', command: 'find', labelKey: 'terminalFind', mac: '⌘F', win: 'Ctrl+Shift+F', linux: 'Ctrl+Shift+F' },
+	{ id: 'terminalPreviousCommand', area: 'terminal', command: 'previousCommand', labelKey: 'terminalPreviousCommand', mac: '⌘↑', win: 'Ctrl+↑', linux: 'Ctrl+↑' },
+	{ id: 'terminalNextCommand', area: 'terminal', command: 'nextCommand', labelKey: 'terminalNextCommand', mac: '⌘↓', win: 'Ctrl+↓', linux: 'Ctrl+↓' },
+	{ id: 'terminalRecent', area: 'terminal', command: 'recent', labelKey: 'terminalRecent', mac: '⌃⌥R', win: 'Ctrl+Alt+R', linux: 'Ctrl+Alt+R' },
+	{ id: 'terminalNewline', area: 'terminal', command: 'newline', labelKey: 'terminalNewline', mac: '⇧↩', win: 'Shift+Enter', linux: 'Shift+Enter' },
+	{ id: 'terminalCopy', area: 'terminal', command: 'copy', labelKey: 'terminalCopy', mac: '⌘C', win: 'Ctrl+Shift+C', linux: 'Ctrl+Shift+C' },
+	{ id: 'terminalPaste', area: 'terminal', command: 'paste', labelKey: 'terminalPaste', mac: '⌘V', win: 'Ctrl+V', linux: 'Ctrl+Shift+V' },
+	{ id: 'terminalClear', area: 'terminal', command: 'clear', labelKey: 'terminalClear', mac: '⌘K', win: 'Ctrl+Shift+K', linux: 'Ctrl+Shift+K' },
+	{ id: 'terminalZoomIn', area: 'terminal', command: 'zoomIn', labelKey: 'terminalZoomIn', mac: '⌘+', win: 'Ctrl++', linux: 'Ctrl++' },
+	{ id: 'terminalZoomOut', area: 'terminal', command: 'zoomOut', labelKey: 'terminalZoomOut', mac: '⌘−', win: 'Ctrl+-', linux: 'Ctrl+-' },
+	{ id: 'terminalZoomReset', area: 'terminal', command: 'zoomReset', labelKey: 'terminalZoomReset', mac: '⌘0', win: 'Ctrl+0', linux: 'Ctrl+0' },
+	{ id: 'terminalDictate', area: 'terminal', command: 'dictate', labelKey: 'terminalDictate', mac: '⌘⇧M', win: 'Ctrl+Shift+M', linux: 'Ctrl+Shift+M' },
 ] as const;
 
 export type ShortcutId = (typeof SHORTCUTS)[number]['id'];

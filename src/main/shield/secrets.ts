@@ -17,7 +17,7 @@ import { settingsLocation } from '../shared/settings_location';
 
 // Shorter values match ordinary text too often to be told apart from a key.
 const MIN_LENGTH = 16;
-const MCP_TOKENS = ['token', 'client_secret', 'refresh_token', 'tokens'] as const;
+const MCP_TOKENS = ['token', 'client_secret', 'refresh_token', 'tokens', 'settings'] as const;
 const ACCOUNT_TOKENS = ['access_token', 'refresh_token', 'provider_token', 'provider_refresh_token'] as const;
 
 const account = path.join(settingsLocation(), 'account.json');

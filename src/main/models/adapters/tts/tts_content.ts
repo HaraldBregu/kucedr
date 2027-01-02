@@ -3,6 +3,7 @@ import { ensureSpeechResponseOk, speechResult } from './tts_audio';
 import { SpeechProviderRequestError } from './tts_errors';
 import type { SpeechAdapter, SpeechAdapterRequest, SpeechProviderSpec } from './tts_types';
 import type { SpeechSynthesisResult } from '../../../../shared/speech_types';
+import { phrase } from '../../../phrase';
 
 const CONTENT_DEFAULT_SAMPLE_RATE = 24_000;
 const CONTENT_VOICE_PROTOCOL = 'generate-content-voice';
@@ -79,7 +80,7 @@ export function createContentSpeechAdapter(provider: SpeechProviderSpec): Speech
 				(part) => part.inlineData?.data
 			)?.inlineData;
 			if (!inlineData?.data) {
-				throw new SpeechProviderRequestError(`${provider.name}: response contained no audio.`);
+				throw new SpeechProviderRequestError(phrase('noAudio', { name: provider.name }));
 			}
 
 			const mimeType = inlineData.mimeType ?? '';

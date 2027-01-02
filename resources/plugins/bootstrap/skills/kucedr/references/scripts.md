@@ -106,5 +106,5 @@ Upkeep of a planning folder built around a `todo.md`.
     - [ ] Benchmark runner.
   ```
 - **Output:** the counts by status and the age of `todo.md`, then three lists: finished items not yet under "Done" (checked, status `done`, or every sub-item checked), stale items (in progress or blocked while `todo.md` has not changed for the given days), and items without a detail entry.
-- **Writes:** only with `--write`: the finished items move, with their sub-items, under `## Done` at the end of `todo.md`, checked and with the status `done`. The heading is added when missing. Nothing else in the file changes.
+- **Writes:** only with `--write`: the finished items move, with their sub-items and notes, under `## Done` at the end of `todo.md`, checked and with the status `done`. The heading is added when missing. Nothing else in the file changes.
 - **Example:** `node planning.mjs ~/work/planning --stale 14`

@@ -1,5 +1,6 @@
 import { isIP } from 'node:net';
 import { resolveMcpEndpoint } from './endpoint';
+import { phrase } from '../phrase';
 
 export function parseMcpUrl(value: string): URL {
 	const url = new URL(resolveMcpEndpoint(value, true));
@@ -10,5 +11,5 @@ export function parseMcpUrl(value: string): URL {
 		hostname === '::1' ||
 		(isIP(hostname) === 4 && hostname.startsWith('127.'));
 	if (url.protocol === 'http:' && loopback) return url;
-	throw new Error('Remote MCP servers must use HTTPS; HTTP is allowed only for loopback hosts.');
+	throw new Error(phrase('mcpHttps'));
 }

@@ -2,15 +2,17 @@ import type { AgentToolEffect } from '../../../shared/agent_types';
 import { NETWORK_BOT_ID } from '../../../shared/messaging';
 import { workspaceRoute } from '../../workspaces/route';
 import { workspaceScope } from '../../workspaces/scope';
-import { isAllowed } from '../../computer/allowed';
-import { executionScope } from './scope';
 
 export interface ToolCapability {
 	readonly effects: readonly AgentToolEffect[];
 	readonly approval?: boolean;
+	// The user can allow the tool for good from the prompt, and is then not asked for this again.
+	readonly liftable?: boolean;
+	// What the user is told with the call they approve, besides its input.
+	readonly asks?: Readonly<Record<string, unknown>>;
 }
 
-const READ = new Set(['read', 'ask', 'caller']);
+const READ = new Set(['read', 'ask', 'caller', 'notify', 'board_post', 'board_read', 'workspace']);
 const WRITE = new Set(['write', 'edit', 'patch']);
 const EXTERNAL = new Set(['search_web', 'fetch_web_page', 'knowledge']);
 const PAID = new Set(['media']);
@@ -23,7 +25,7 @@ export function builtinCapability(
 	const action = String(input.action);
 	if (READ.has(id)) return { effects: ['read'] };
 	if (WRITE.has(id)) return { effects: ['write'] };
-	if (id === 'memory') return { effects: ['write', 'persistence'] };
+	if (id === 'memory') return { effects: action === 'search' ? ['read'] : ['write', 'persistence'] };
 	if (id === 'profile') {
 		if (action === 'read') return { effects: ['read'] };
 		if (action === 'complete') return { effects: ['write'] };
@@ -44,20 +46,28 @@ export function builtinCapability(
 	}
 	if (EXTERNAL.has(id)) return { effects: ['read', 'external'] };
 	// Each sends case data to an outside service the case chose, so each call asks first.
-	if (id === 'subagent') return { effects: ['execute'] };
+	if (id === 'subagent' || id === 'terminal') return { effects: ['execute'] };
 	if (id === 'application') {
 		if (action === 'record_start') return { effects: ['sensor', 'write'], approval: true };
 		if (action === 'record_stop') return { effects: ['sensor'] };
 		return { effects: ['read'] };
 	}
+	if (id === 'channels') return { effects: action === 'list' || action === 'state' ? ['read'] : ['external'] };
 	if (id === 'setup') return { effects: action === 'show' ? ['read'] : ['write', 'persistence'] };
 	if (id === 'bot') {
-		// A made or changed bot runs on its own with its tools, so each change asks first.
-		if (['create', 'update', 'delete'].includes(action)) return { effects: ['write', 'persistence'], approval: true };
+		// A made or changed bot runs on its own with its tools, so each change asks first, until the user allows the tool for good.
+		if (['create', 'update', 'delete', 'task'].includes(action)) return { effects: ['write', 'persistence'], approval: true, liftable: true };
+		// Text that starts so is a command of the program itself in its terminal, which may run a shell or change what it asks for;
+		// so may a key that picks, switches or repeats something there. Enter only sends the text before it, and these two stop it.
+		if (action === 'type') {
+			const free = ['Escape', 'Ctrl+C', ...(input.text ? ['Enter', 'Return'] : [])];
+			const keys = Array.isArray(input.keys) ? input.keys : [];
+			return { effects: ['execute'], approval: /^[\s\p{C}]*[!/]/u.test(String(input.text ?? '')) || keys.some((key) => !free.includes(key)) };
+		}
 		// A task for another user's bot (a registry id) leaves the machine, so the send asks first.
 		if (action === 'send' && typeof input.name === 'string' && NETWORK_BOT_ID.test(input.name.trim()))
 			return { effects: ['external'], approval: true };
-		if (action === 'send' || action === 'stop') return { effects: ['execute'] };
+		if (['send', 'run', 'stop'].includes(action)) return { effects: ['execute'] };
 		return { effects: ['read'] };
 	}
 	if (PAID.has(id)) return { effects: ['paid', 'write'] };
@@ -66,14 +76,6 @@ export function builtinCapability(
 		return {
 			effects: ['list', 'log', 'poll'].includes(action) ? ['read'] : ['execute'],
 		};
-	// Listing apps needs no approval; seeing the screen or taking the mouse and keyboard asks once per chat.
-	if (id === 'use_computer') {
-		if (input.action === 'list_apps') return { effects: ['read'] };
-		return {
-			effects: input.action === 'screenshot' || input.action === 'wait' ? ['sensor'] : ['sensor', 'execute'],
-			approval: !isAllowed(executionScope.getStore()?.sessionId ?? ''),
-		};
-	}
 	if (id === 'use_web_browser') {
 		if (input.action === 'screenshot' || input.action === 'archive') return { effects: ['read', 'write'] };
 		if (input.action === 'pdf') return { effects: ['external', 'write'] };

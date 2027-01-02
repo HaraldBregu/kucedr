@@ -8,9 +8,9 @@ jest.mock('../../../../src/main/models/adapters/llm/metadata', () => ({
 }));
 
 it.each([true, false])('uses the model token field with streaming=%s', async (streaming) => {
-	const create = jest.fn().mockImplementation(async () => streaming
-		? (async function* () { yield { choices: [{ delta: { content: 'answer' }, finish_reason: 'stop' }] }; })()
-		: { choices: [{ message: { content: 'answer' }, finish_reason: 'stop' }], usage: {} });
+	const create = jest.fn().mockImplementation(async () => (async function* () {
+		yield { choices: [{ delta: { content: 'answer' }, finish_reason: 'stop' }] };
+	})());
 	const model = new LlmModel({ chatClientFactory: () => ({ chat: { completions: { create } } }) as never });
 	for (const modelId of ['modern', 'legacy']) {
 		for await (const _event of model.stream({

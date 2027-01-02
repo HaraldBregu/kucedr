@@ -68,6 +68,6 @@ export type ModelServiceState = {
 
 export type ModelServiceStateMap = Record<ModelServiceId, ModelServiceState>;
 
-export type SetupStep = 'modelProvider' | 'chat' | 'extras';
+export type SetupStep = 'modelProvider' | 'chat' | 'extras' | 'permissions';
 
 export type OnboardingStep = 'landing' | 'auth' | SetupStep;

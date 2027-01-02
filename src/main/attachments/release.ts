@@ -1,17 +1,21 @@
-import type { Message } from '../agent/types';
+import { loadMessagesBySessionId } from '../agent/session/session_load_messages_by_session_id';
+import { drafted } from './drafted';
 import { dropAttachment } from './drop';
+import { messageFiles } from './files';
+import { held } from './held';
+import { pickedFiles } from './picked';
+import { sharedFiles } from './shared';
 import { unpickFiles } from './unpick';
 
-export function releaseAttachments(messages: readonly Message[]): void {
-	const paths = messages.flatMap((message) =>
-		typeof message.content === 'string'
-			? []
-			: message.content.flatMap((block) =>
-					['text_file', 'image', 'document', 'file'].includes(block.type) && typeof block.path === 'string'
-						? [block.path]
-						: []
-				)
+export function releaseAttachments(sessionId: string, root: string, drafts = drafted()): void {
+	const files = [...new Set(messageFiles(loadMessagesBySessionId(sessionId, root, false)))].filter(
+		(file) => !drafts.includes(file)
 	);
-	unpickFiles(paths);
-	for (const filePath of paths) void dropAttachment(filePath).catch(() => undefined);
+	for (const file of files) void dropAttachment(file).catch(() => undefined);
+	const picked = files.filter((file) => pickedFiles().includes(file));
+	if (picked.length === 0) return;
+	const shared = sharedFiles(picked, sessionId, root);
+	const unused = picked.filter((file) => !shared.includes(file));
+	if (held.drafts) unpickFiles(unused);
+	else held.waiting.push(...unused.map((file) => ({ sessionId, file })));
 }

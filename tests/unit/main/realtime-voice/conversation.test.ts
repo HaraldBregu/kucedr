@@ -2,9 +2,13 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { loadMessagesBySessionId } from '../../../../src/main/agent/session/session_load_messages_by_session_id';
+import { deleteAnonymousSessions } from '../../../../src/main/agent/session/session_delete_anonymous_sessions';
+import { pendingAnonymous } from '../../../../src/main/agent/session/session_pending_anonymous';
+import { readSpendReport } from '../../../../src/main/agent/session/spend_report';
 import { realtimeVoiceConversationFactory } from '../../../../src/main/agent/realtime_voice/conversation';
 import { realtimeVoiceHistory } from '../../../../src/main/agent/realtime_voice/history';
 import { buildWorkspace } from '../../../../src/main/workspaces/build';
+import type { AgentSessionSummary } from '../../../../src/shared/agent_types';
 import type { MemoryService } from '../../../../src/shared/memory_types';
 
 const SESSION_ID = '11111111-1111-4111-8111-111111111111';
@@ -35,6 +39,40 @@ it('captures finalized realtime voice turns in their persisted order', () => {
 	}
 });
 
+it('keeps what was said in an anonymous chat out of the memory, and its chat with those deleted at the next start', () => {
+	const temporaryRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'kucedr-voice-anonymous-'));
+	const location = path.join(temporaryRoot, 'agent');
+	const workspace = buildWorkspace('default', temporaryRoot, location);
+	const capture = jest.fn(async () => undefined);
+	pendingAnonymous.add(SESSION_ID);
+	try {
+		const conversation = realtimeVoiceConversationFactory({ location, workspace }, undefined, { capture } as unknown as MemoryService)(SESSION_ID, 'model');
+		conversation.addAssistantTranscript('A secret.');
+		conversation.dispose?.();
+		expect(capture).not.toHaveBeenCalled();
+		expect(fs.readdirSync(workspace.sessions)).toHaveLength(1);
+		deleteAnonymousSessions(workspace);
+		expect(fs.readdirSync(workspace.sessions)).toEqual([]);
+	} finally {
+		pendingAnonymous.clear();
+		fs.rmSync(temporaryRoot, { recursive: true, force: true });
+	}
+});
+
+it('writes down what a voice chat cost', async () => {
+	const temporaryRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'kucedr-voice-spend-'));
+	const location = path.join(temporaryRoot, 'agent');
+	const workspace = buildWorkspace('default', temporaryRoot, location);
+	try {
+		const conversation = realtimeVoiceConversationFactory({ location, workspace })(SESSION_ID, 'model');
+		conversation.addUsage('openai', 'model', { inputTokens: 10, outputTokens: 5, costMicros: 2_000_000 });
+		const report = await readSpendReport(workspace.sessions, [{ id: conversation.persistenceSessionId! } as AgentSessionSummary]);
+		expect(report).toMatchObject({ totalCostUsd: 2, byProvider: [{ providerId: 'openai', costUsd: 2 }] });
+	} finally {
+		fs.rmSync(temporaryRoot, { recursive: true, force: true });
+	}
+});
+
 it('persists only finalized voice transcripts at their reserved turn position', () => {
 	const temporaryRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'kucedr-voice-conversation-'));
 	const location = path.join(temporaryRoot, 'agent');
@@ -43,13 +81,13 @@ it('persists only finalized voice transcripts at their reserved turn position', 
 		const conversation = realtimeVoiceConversationFactory(config)(SESSION_ID, 'model');
 		const voiceSessionId = conversation.persistenceSessionId;
 		expect(voiceSessionId).toBeDefined();
+		conversation.beginUserTurn('user-1');
+		conversation.addAssistantTranscript('First answer.');
 		expect(
 			JSON.parse(
 				fs.readFileSync(path.join(temporaryRoot, 'sessions', voiceSessionId!, 'info.json'), 'utf8')
 			)
 		).toEqual({ type: 'voice', workspace: 'default' });
-		conversation.beginUserTurn('user-1');
-		conversation.addAssistantTranscript('First answer.');
 		expect(loadMessagesBySessionId(voiceSessionId!, config.workspace.sessions)).toEqual([
 			expect.objectContaining({ role: 'assistant' }),
 		]);
@@ -70,6 +108,20 @@ it('persists only finalized voice transcripts at their reserved turn position', 
 		expect(messages[2].content).toBe('Second spoken message.');
 		expect(JSON.stringify(messages)).not.toContain('Voice message');
 		expect(realtimeVoiceConversationFactory(config)(SESSION_ID, 'model').history).toEqual([]);
+	} finally {
+		fs.rmSync(temporaryRoot, { recursive: true, force: true });
+	}
+});
+
+it('keeps no chat of a voice session in which nothing was said', () => {
+	const temporaryRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'kucedr-voice-silent-'));
+	const location = path.join(temporaryRoot, 'agent');
+	const config = { location, workspace: buildWorkspace('default', temporaryRoot, location) };
+	try {
+		const conversation = realtimeVoiceConversationFactory(config)(SESSION_ID, 'model');
+		conversation.beginUserTurn('user-1');
+		conversation.dispose?.();
+		expect(fs.existsSync(path.join(config.workspace.sessions, conversation.persistenceSessionId!))).toBe(false);
 	} finally {
 		fs.rmSync(temporaryRoot, { recursive: true, force: true });
 	}
@@ -137,10 +189,11 @@ it('bounds replay to the latest 64 messages and 48,000 characters', () => {
 	expect(characterBounded.at(-1)?.text).toBe('latest answer');
 });
 
-it('excludes legacy voice placeholders from provider history', () => {
+it('excludes legacy voice placeholders and what the app itself said from provider history', () => {
 	expect(
 		realtimeVoiceHistory([
 			{ role: 'user', content: 'Voice message' },
+			{ role: 'user', content: [{ type: 'text', text: 'Told by the app', internal: true }] },
 			{ role: 'user', content: 'Actual transcript' },
 		])
 	).toEqual([{ role: 'user', text: 'Actual transcript' }]);

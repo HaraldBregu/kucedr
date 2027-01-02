@@ -1,6 +1,6 @@
 import { useEffect, useState, type JSX } from 'react';
 import { useTranslation } from 'react-i18next';
-import { LoaderCircle, Search as SearchIcon } from 'lucide-react';
+import { LoaderCircle, Search as SearchIcon } from '@kucedr/icons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';

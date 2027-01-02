@@ -1,29 +1,31 @@
 import { useCallback, useContext, useEffect, useRef, useState, type ReactElement } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Check, ChevronRight, CircleAlert, LoaderCircle, Plus, Search, SlidersHorizontal, X } from 'lucide-react';
+import { Check, ChevronRight, LoaderCircle, Plus, Search, SlidersHorizontal, X } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import type { Bot, BotAvatar } from '@shared/bot';
 import type { AgentSessionSummary } from '@shared/agent_types';
 import { DEFAULT_WORKSPACE } from '@shared/workspaces_types';
 import { BotAvatarView } from '@/components/app/bots/avatar';
-import { TextShimmer } from '@/components/prompt-kit/text-shimmer';
 import { Button } from '@/components/ui/button';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible';
 import { useConfirmation } from '@/components/ui/confirmation';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card';
 import { Input } from '@/components/ui/input';
-import { SidebarContext, SidebarGroup, SidebarGroupLabel, SidebarMenuButton } from '@/components/ui/sidebar';
+import { SidebarContext, SidebarGroup, SidebarMenuButton } from '@/components/ui/sidebar';
 import { useChatSession } from '@/contexts/chat-session';
 import { playSound } from '@/lib/sounds/play';
 import { useSpaces } from '@/spaces/context';
+import { moveDrafts } from '@/spaces/drafts';
 import { cn } from '@/lib/utils';
 import { BotEdit } from './Edit';
-import { ago } from './ago';
+import { BotItem } from './Item';
+import { useStartedBot } from './current';
 import { running } from './running';
 import { newChat } from './start';
-import { describeSchedule } from '../../settings/pages/tasks/schedule';
+import { useFreshChat } from '@/chat/fresh';
+import { botPath, isChatPath } from '@/chat/path';
 import { APP_EVENTS } from '@/lib/events';
 
 const PREVIEWS: BotAvatar[] = [
@@ -35,17 +37,23 @@ const PREVIEWS: BotAvatar[] = [
 const ROW = 48;
 // The Bots section of the home sidebar: a row per bot, each opening its latest chat.
 export function Bots(): ReactElement {
-	const { t, i18n } = useTranslation();
+	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const location = useLocation();
 	const { confirm, dialog } = useConfirmation();
-	const { sessionId, setSessionId, setSessionTitle } = useChatSession();
+	const { sessionId, setSessionTitle } = useChatSession();
+	const freshChat = useFreshChat();
 	const { current, workspaces } = useSpaces();
 	const sidebar = useContext(SidebarContext);
 	const [bots, setBots] = useState<Bot[]>([]);
 	const [chats, setChats] = useState<Record<string, AgentSessionSummary[]>>({});
 	// The first chat of each bot, its background ones too, that waits for the user.
 	const [needs, setNeeds] = useState<Record<string, AgentSessionSummary | undefined>>({});
+	// When each bot was last written to or wrote, in a chat or in its background work.
+	const [recent, setRecent] = useState<Record<string, number>>({});
+	// The bot whose chat is open, its background ones too.
+	const [owner, setOwner] = useState<string>();
+	const started = useStartedBot(sessionId);
 	const [editing, setEditing] = useState(false);
 	const [copying, setCopying] = useState<Bot>();
 	const [error, setError] = useState('');
@@ -54,7 +62,7 @@ export function Bots(): ReactElement {
 	const [dismissed, setDismissed] = useState(() => localStorage.getItem('bots-intro-dismissed') === '1');
 	// Undefined while the search field is closed.
 	const [query, setQuery] = useState<string>();
-	const [sort, setSort] = useState(() => localStorage.getItem('bots-sort') ?? 'created');
+	const [sort, setSort] = useState(() => localStorage.getItem('bots-sort') ?? 'recent');
 	const [height, setHeight] = useState(() => Number(localStorage.getItem('bots-height')) || 3 * ROW - 2);
 	// The context hands a new setter on every render; a ref keeps it out of load's dependencies.
 	const titleRef = useRef(setSessionTitle);
@@ -69,10 +77,17 @@ export function Bots(): ReactElement {
 				setLoaded(true);
 				setError('');
 				// Only the chats the user has with the bot; its background work shows in the bot's history.
-				const all = await Promise.all(list.map(async (bot) => [bot.id, await window.bots.sessions(bot.id)] as const));
-				const entries = all.map(([id, items]) => [id, items.filter((chat) => !chat.delegatedBy)] as const);
+				const sessions = await window.bots.sessions();
+				const all = list.map((bot) => [bot.id, sessions.filter((chat) => chat.bot === bot.id)] as const);
+				const entries = all.map(([id, items]) => [id, items.filter((chat) => !chat.delegatedBy && !chat.channelId && (!chat.archived || chat.id === sessionId))] as const);
 				setChats(Object.fromEntries(entries));
+				setOwner(all.find(([, items]) => items.some((chat) => chat.id === sessionId))?.[0]);
 				setNeeds(Object.fromEntries(all.map(([id, items]) => [id, items.find((chat) => chat.needs)])));
+				setRecent(
+					Object.fromEntries(
+						all.map(([id, items]) => [id, Math.max(0, ...items.filter((chat) => !chat.archived).map((chat) => chat.lastMessageAtMs ?? chat.updatedAtMs ?? chat.createdAtMs))])
+					)
+				);
 				// The open chat keeps its title, also after switching workspace and back.
 				const chat = entries.flatMap(([, list]) => list).find((item) => item.id === sessionId);
 				if (chat?.title?.trim()) titleRef.current?.(chat.title.trim(), chat.id);
@@ -97,10 +112,10 @@ export function Bots(): ReactElement {
 		return () => window.removeEventListener(APP_EVENTS.newBot, create);
 	}, []);
 
-	const show = (id: string, title: string): void => {
-		setSessionId(id);
+	const show = (bot: Bot, id: string, title: string): void => {
+		const path = botPath(bot.id, id);
 		setSessionTitle?.(title, id);
-		navigate('/home');
+		navigate(path, { replace: path === location.pathname });
 		window.dispatchEvent(new Event(APP_EVENTS.showChat));
 	};
 
@@ -108,7 +123,7 @@ export function Bots(): ReactElement {
 		playSound('navigate');
 		void newChat(bot)
 			.then((id) => {
-				show(id, bot.name);
+				show(bot, id, bot.name);
 				window.dispatchEvent(new Event(APP_EVENTS.focusChatInput));
 			})
 			.catch(() => setError(t('bots.errors.start', 'The chat could not be started.')));
@@ -117,7 +132,7 @@ export function Bots(): ReactElement {
 	// A bot that waits for the user opens the chat it waits in.
 	const openBot = (bot: Bot): void => {
 		const chat = needs[bot.id] ?? chats[bot.id]?.[0];
-		if (chat) show(chat.id, chat.title?.trim() || t('settings.chatHistory.untitled', 'Untitled'));
+		if (chat) show(bot, chat.id, chat.title?.trim() || t('settings.chatHistory.untitled', 'Untitled'));
 		else startChat(bot);
 	};
 
@@ -137,6 +152,7 @@ export function Bots(): ReactElement {
 				name: bot.name,
 				defaultValue: 'Delete {{name}}? Its chats move to your main chat list.',
 			}),
+			phrase: bot.name,
 			confirmLabel: t('common.delete', 'Delete'),
 		}).then((confirmed) => {
 			if (!confirmed) return;
@@ -181,18 +197,27 @@ export function Bots(): ReactElement {
 						.then(load)
 						.catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)));
 				if (action === 'edit') {
+					localStorage.setItem('bot-panel-hidden', '0');
 					const chat = chats[bot.id]?.[0];
-					if (chat) show(chat.id, chat.title?.trim() || t('settings.chatHistory.untitled', 'Untitled'));
+					if (chat) show(bot, chat.id, chat.title?.trim() || t('settings.chatHistory.untitled', 'Untitled'));
 					else startChat(bot);
 					window.dispatchEvent(new Event(APP_EVENTS.botSetup));
 				}
 				if (action === 'copy') setCopying(bot);
 				if (action?.startsWith('move:'))
-					void window.bots
-						.sessions(bot.id)
-						.then(async (moved) => {
+					void window.agent
+						.getSessionSnapshot(sessionId)
+						.catch(() => undefined)
+						.then(async (open) => {
+							if (
+								workspaces.find((workspace) => workspace.id === current)?.sealed &&
+								!(await window.win.confirmSwitch(t('bots.confirmMoveCase', { name: bot.name }), t('bots.confirmMoveCaseDetail'), t('spaces.confirmMove')))
+							)
+								return;
+							const own = (await window.bots.sessions()).filter((chat) => chat.bot === bot.id).map((chat) => chat.id);
 							await window.bots.move(bot.id, action.slice(5));
-							if (moved.some((chat) => chat.id === sessionId)) setSessionId(crypto.randomUUID());
+							moveDrafts(own, current, action.slice(5));
+							if (open?.bot?.id === bot.id) freshChat();
 							load();
 						})
 						.catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)));
@@ -204,6 +229,16 @@ export function Bots(): ReactElement {
 			});
 	};
 
+	useEffect(() => {
+		const open = (event: Event): void => {
+			const bot = bots.find((item) => item.id === (event as CustomEvent<string>).detail);
+			if (bot) menu(bot);
+		};
+		window.addEventListener(APP_EVENTS.botMenu, open);
+		return () => window.removeEventListener(APP_EVENTS.botMenu, open);
+	});
+
+	// Second in a fragment in every branch below, so what is typed in it stays when the sidebar folds or the first bot comes.
 	const edit = (
 		<BotEdit
 			open={editing || Boolean(copying)}
@@ -254,7 +289,7 @@ export function Bots(): ReactElement {
 									localStorage.setItem('bots-intro-dismissed', '1');
 								}}
 							>
-								<X />
+								<X className="size-4.5" />
 							</Button>
 							{error && (
 								<p role="alert" className="text-xs text-destructive">
@@ -273,7 +308,7 @@ export function Bots(): ReactElement {
 								</div>
 							</div>
 							<Button type="button" size="sm" variant="outline" className="w-full" onClick={() => setEditing(true)}>
-								<Plus />
+								<Plus className="size-4.5" />
 								{t('bots.new', 'New bot')}
 							</Button>
 						</div>,
@@ -284,11 +319,8 @@ export function Bots(): ReactElement {
 		);
 	}
 
-	const latest = (bot: Bot): number => {
-		const chat = chats[bot.id]?.[0];
-		return chat ? (chat.lastMessageAtMs ?? chat.updatedAtMs ?? chat.createdAtMs) : 0;
-	};
-	const search = bots.length > 3 ? query?.trim().toLowerCase() : undefined;
+	const latest = (bot: Bot): number => recent[bot.id] ?? 0;
+	const search = bots.length > 10 ? query?.trim().toLowerCase() : undefined;
 	const shown = bots.filter((bot) => !search || bot.name.toLowerCase().includes(search));
 	if (sort === 'name') shown.sort((a, b) => a.name.localeCompare(b.name));
 	if (sort === 'recent') shown.sort((a, b) => latest(b) - latest(a));
@@ -303,95 +335,43 @@ export function Bots(): ReactElement {
 	};
 
 	const rows = (height: number): ReactElement => (
-			<ul className={cn('flex min-w-0 flex-col gap-0.5', shown.length > 3 && 'overflow-y-auto')} style={shown.length > 3 ? { maxHeight: height } : undefined}>
+			<ul className={cn('flex min-w-0 flex-col gap-0.5 group-data-[collapsible=icon]:gap-1', shown.length > 3 && 'overflow-y-auto')} style={shown.length > 3 ? { maxHeight: height } : undefined}>
 					{shown.map((bot) => {
 						const list = chats[bot.id] ?? [];
-						const count = running(bot, list);
-						const working = count > 0;
-						const failure = working ? undefined : bot.runs?.[0]?.error;
-						const waiting = needs[bot.id];
-						const scheduled = bot.tasks?.flatMap((task) => (task.trigger?.kind === 'schedule' ? [task.trigger.cron] : []))[0];
 						return (
 							<li key={bot.id}>
-								<div
-									className={cn(
-										'group/item relative flex min-w-0 items-center rounded-lg transition-colors hover:bg-sidebar-accent',
-										list.some((chat) => chat.id === sessionId) && 'bg-sidebar-accent'
-									)}
-								>
-									<SidebarMenuButton
-										type="button"
-										size="lg"
-										tooltip={bot.name}
-										className="relative h-auto min-w-0 flex-1 gap-2 rounded-lg p-1.5 hover:bg-transparent hover:text-inherit group-data-[collapsible=icon]:justify-center"
-										onClick={() => openBot(bot)}
-										onContextMenu={(event) => {
-											event.preventDefault();
-											menu(bot);
-										}}
-									>
-										<BotAvatarView avatar={bot.avatar} className="size-8 shrink-0" />
-										<span className="grid min-w-0 flex-1 gap-0.5 group-data-[collapsible=icon]:hidden">
-											<span className="flex items-baseline gap-2">
-												<span className="truncate text-xs font-medium text-sidebar-foreground">{bot.name}</span>
-												{list[0] && (
-													<span className="ml-auto shrink-0 text-xs text-muted-foreground">
-														{ago(list[0].lastMessageAtMs ?? list[0].updatedAtMs ?? list[0].createdAtMs, i18n.language)}
-													</span>
-												)}
-											</span>
-											{/* What the bot is doing, how its last own run ended, its detail, its latest chat, or when it runs next. */}
-											{waiting ? (
-												<span className="flex min-w-0 items-center gap-1 text-xs text-amber-500" title={waiting.needs}>
-													<CircleAlert className="size-3 shrink-0" aria-hidden="true" />
-													<span className="truncate">{t('bots.needsYou', 'Needs you')}</span>
-												</span>
-											) : working ? (
-												<TextShimmer
-													duration={2}
-													className="truncate text-xs"
-													style={{ '--foreground': 'var(--muted-foreground)' } as React.CSSProperties}
-												>
-													{bot.status?.task ?? t('bots.working', 'Working')}
-												</TextShimmer>
-											) : failure ? (
-												<span className="truncate text-xs text-destructive" title={failure}>
-													{t('bots.failedShort', 'Last run failed')}
-												</span>
-											) : (
-												<span className="truncate text-xs text-muted-foreground">
-													{bot.detail?.trim() || list[0]?.title?.trim() || (scheduled ? describeSchedule(scheduled, t) : t('bots.noChats', 'No chats yet'))}
-												</span>
-											)}
-										</span>
-										{working && (
-											<span className="flex shrink-0 items-center gap-1 text-xs tabular-nums text-amber-500 group-data-[collapsible=icon]:absolute group-data-[collapsible=icon]:top-0 group-data-[collapsible=icon]:right-0 group-data-[collapsible=icon]:rounded-full group-data-[collapsible=icon]:bg-background" title={t('bots.sessionsRunning', '{{count}} sessions running', { count })}>
-												<span className="group-data-[collapsible=icon]:hidden">{count}</span>
-												<LoaderCircle className="size-4 animate-spin motion-reduce:animate-none group-data-[collapsible=icon]:size-3" aria-hidden="true" />
-											</span>
-										)}
-										<ChevronRight className="size-4 shrink-0 text-sidebar-foreground group-data-[collapsible=icon]:hidden" />
-									</SidebarMenuButton>
-									</div>
+								<BotItem
+									bot={bot}
+									chats={list}
+									latest={list[0]}
+									at={latest(bot) || undefined}
+									waiting={needs[bot.id]?.needs}
+									active={isChatPath(location.pathname) && (owner ?? started?.id) === bot.id}
+									onClick={() => openBot(bot)}
+									onContextMenu={(event) => {
+										event.preventDefault();
+										menu(bot);
+									}}
+								/>
 							</li>
 						);
 					})}
 				</ul>
 	);
 
-	if (sidebar?.state === 'collapsed' && !sidebar.isMobile && bots.length > 3) {
+	if (sidebar?.state === 'collapsed' && !sidebar.isMobile && (bots.length > 3 || (collapsed && bots.length > 1))) {
 		// The bot whose chat is open, or else the one used last.
 		const front =
 			bots.find((bot) => chats[bot.id]?.some((chat) => chat.id === sessionId)) ??
 			bots.reduce((last, bot) => (latest(bot) > latest(last) ? bot : last));
-		return (
-			<SidebarGroup>
+		const group = (
+			<SidebarGroup className="mt-1">
 				{dialog}
 				<HoverCard>
 					<HoverCardTrigger
 						render={<SidebarMenuButton type="button" size="lg" aria-label={t('bots.title', 'Bots')} className="relative group-data-[collapsible=icon]:justify-center" />}
 					>
-						<BotAvatarView avatar={front.avatar} className="size-8 shrink-0" />
+						<BotAvatarView avatar={front.avatar} className="size-5.5 shrink-0" />
 						{bots.some((bot) => running(bot, chats[bot.id] ?? []) > 0) && (
 							<span className="absolute top-0 right-0 rounded-full bg-background text-amber-500">
 								<LoaderCircle className="size-3 animate-spin motion-reduce:animate-none" aria-hidden="true" />
@@ -399,17 +379,28 @@ export function Bots(): ReactElement {
 						)}
 					</HoverCardTrigger>
 					<HoverCardContent side="right" align="end" className="w-72 p-1">
+						<div className="flex items-center justify-between py-0.5 pr-0.5 pl-2.5">
+							<span className="text-xs font-medium text-muted-foreground">{t('bots.title', 'Bots')}</span>
+							<Button type="button" variant="ghost" size="icon-xs" className="text-muted-foreground" aria-label={t('bots.new', 'New bot')} onClick={() => setEditing(true)}>
+								<Plus className="size-4.5" />
+							</Button>
+						</div>
 						{rows(most)}
 					</HoverCardContent>
 				</HoverCard>
-				{edit}
 			</SidebarGroup>
+		);
+		return (
+			<>
+				{group}
+				{edit}
+			</>
 		);
 	}
 
 	// A single bot always shows; there is nothing to fold away.
 	const folded = collapsed && bots.length > 1;
-	return (
+	const group = (
 		<Collapsible
 			open={!folded}
 			disabled={bots.length === 1}
@@ -417,7 +408,7 @@ export function Bots(): ReactElement {
 				setCollapsed(!next);
 				localStorage.setItem('bots-collapsed', next ? '0' : '1');
 			}}
-			className="group/collapsible"
+			className="group/collapsible group-data-[collapsible=icon]:mt-1"
 			render={<SidebarGroup />}
 		>
 			{dialog}
@@ -431,7 +422,7 @@ export function Bots(): ReactElement {
 					aria-valuemin={least}
 					aria-valuemax={most}
 					aria-valuenow={visible}
-					className="relative h-2 w-full cursor-row-resize touch-none outline-none group-data-[collapsible=icon]:hidden after:absolute after:inset-x-2 after:top-1/2 after:h-px after:-translate-y-1/2 hover:after:bg-sidebar-border focus-visible:after:bg-ring"
+					className="absolute inset-x-0 -top-1 z-10 h-2 cursor-row-resize touch-none outline-none group-data-[collapsible=icon]:hidden after:absolute after:inset-x-2 after:top-1/2 after:h-px after:-translate-y-1/2 hover:after:bg-sidebar-border focus-visible:after:bg-ring"
 					onKeyDown={(event) => {
 						if (event.key === 'ArrowUp') resize(visible + ROW);
 						if (event.key === 'ArrowDown') resize(visible - ROW);
@@ -468,7 +459,7 @@ export function Bots(): ReactElement {
 							...(bots.length > 1
 								? [
 										{ type: 'separator' as const },
-										...(bots.length > 3 ? [{ id: 'search', label: t('common.search', 'Search') }] : []),
+										...(bots.length > 10 ? [{ id: 'search', label: t('common.search', 'Search') }] : []),
 										{ id: 'fold', label: folded ? t('bots.expand', 'Expand') : t('bots.collapse', 'Collapse') },
 									]
 								: []),
@@ -488,45 +479,44 @@ export function Bots(): ReactElement {
 						});
 				}}
 			>
-				<CollapsibleTrigger
-					nativeButton={folded}
-					render={folded ? <SidebarMenuButton size="lg" className="h-10 pr-9" /> : <SidebarGroupLabel className="mb-1 px-2 text-sm font-semibold" />}
+				<SidebarMenuButton
+					type="button"
+					size="lg"
+					tooltip={t('bots.title', 'Bots')}
+					className={cn('h-9 py-1.5 pl-2.5 text-sm hover:bg-transparent hover:text-sidebar-foreground group-data-[collapsible=icon]:hover:bg-sidebar-accent group-data-[collapsible=icon]:justify-center', !folded && 'group-data-[collapsible=icon]:hidden', !folded && bots.length > 10 ? 'pr-30' : 'pr-16')}
+					aria-expanded={!folded}
+					onClick={() => {
+						if (bots.length === 1) return;
+						setCollapsed(!folded);
+						localStorage.setItem('bots-collapsed', folded ? '0' : '1');
+					}}
 				>
-					{folded ? (
-						<>
-							<span className="flex min-w-0 shrink-0 -space-x-2 overflow-hidden">
-								{bots.slice(0, 5).map((bot) => (
-									<BotAvatarView key={bot.id} avatar={bot.avatar} className="size-6 shrink-0 border-2 border-sidebar" />
-								))}
-								{bots.length > 5 && (
-									<span className="flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full border-2 border-sidebar bg-muted px-1 text-[10px] font-medium text-muted-foreground">
-										+{bots.length - 5}
-									</span>
-								)}
-							</span>
-							<span className="min-w-0 flex-1 truncate text-left text-sm font-medium group-data-[collapsible=icon]:hidden">{t('bots.title', 'Bots')}</span>
-						</>
-					) : (
-						<span className="truncate">{t('bots.title', 'Bots')}</span>
+					{folded && <BotAvatarView avatar={bots.reduce((last, bot) => (latest(bot) > latest(last) ? bot : last)).avatar} className="size-5.5 shrink-0" />}
+					<span className="truncate group-data-[collapsible=icon]:hidden">{t('bots.title', 'Bots')}</span>
+					{bots.length > 1 && (
+						<ChevronRight
+							className={cn('pointer-events-none absolute top-2.5 right-2.5 size-4.5 text-muted-foreground transition-transform group-data-[collapsible=icon]:hidden', !folded && 'rotate-90')}
+						/>
 					)}
-				</CollapsibleTrigger>
-				<div className={cn('absolute right-1 flex items-center -space-x-2 text-sidebar-foreground group-data-[collapsible=icon]:hidden', folded ? 'inset-y-0' : 'top-0')}>
-					{!folded && bots.length > 3 && (
+				</SidebarMenuButton>
+				<div className={cn('absolute top-1 flex items-center text-muted-foreground group-data-[collapsible=icon]:hidden', bots.length > 1 ? 'right-7' : 'right-1')}>
+					{!folded && bots.length > 10 && (
 						<>
 							<Button
 								type="button"
 								variant="ghost"
-								size="icon" className="size-8 rounded-full"
+								size="icon-sm"
+								className="hover:bg-sidebar-accent hover:text-sidebar-accent-foreground dark:hover:bg-sidebar-accent"
 								aria-label={t('common.search', 'Search')}
 								aria-pressed={query !== undefined}
 								onClick={() => setQuery(query === undefined ? '' : undefined)}
 							>
-								<Search className="size-4" strokeWidth={1.8} />
+								<Search className="size-4.5" />
 							</Button>
 							<DropdownMenu>
 								<DropdownMenuTrigger asChild>
-									<Button type="button" variant="ghost" size="icon" className="size-8 rounded-full" aria-label={t('bots.sort', 'Sort')}>
-										<SlidersHorizontal className="size-4" strokeWidth={1.8} />
+									<Button type="button" variant="ghost" size="icon-sm" className="hover:bg-sidebar-accent hover:text-sidebar-accent-foreground dark:hover:bg-sidebar-accent" aria-label={t('bots.sort', 'Sort')}>
+										<SlidersHorizontal className="size-4.5" />
 									</Button>
 								</DropdownMenuTrigger>
 								<DropdownMenuContent align="end" className="w-44">
@@ -550,9 +540,11 @@ export function Bots(): ReactElement {
 							</DropdownMenu>
 						</>
 					)}
-					<Button type="button" variant="ghost" size="icon" className="size-8 rounded-full" aria-label={t('bots.new', 'New bot')} onClick={() => setEditing(true)}>
-						<Plus className="size-4" strokeWidth={1.8} />
-					</Button>
+					{!folded && (
+						<Button type="button" variant="ghost" size="icon-sm" className="hover:bg-sidebar-accent hover:text-sidebar-accent-foreground dark:hover:bg-sidebar-accent" aria-label={t('bots.new', 'New bot')} onClick={() => setEditing(true)}>
+							<Plus className="size-4.5" />
+						</Button>
+					)}
 				</div>
 			</div>
 			{error && (
@@ -560,10 +552,10 @@ export function Bots(): ReactElement {
 					{error}
 				</p>
 			)}
-			<CollapsibleContent>
-				{query !== undefined && bots.length > 3 && (
+			<CollapsibleContent className="pt-1 group-data-[collapsible=icon]:pt-0">
+				{query !== undefined && bots.length > 10 && (
 					<div className="relative mb-1 group-data-[collapsible=icon]:hidden">
-						<Search className="pointer-events-none absolute top-1/2 left-2.5 z-10 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+						<Search className="pointer-events-none absolute top-1/2 left-2.5 z-10 size-4.5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
 						<Input
 							autoFocus
 							type="search"
@@ -578,7 +570,12 @@ export function Bots(): ReactElement {
 				)}
 				{rows(visible)}
 			</CollapsibleContent>
-			{edit}
 		</Collapsible>
+	);
+	return (
+		<>
+			{group}
+			{edit}
+		</>
 	);
 }

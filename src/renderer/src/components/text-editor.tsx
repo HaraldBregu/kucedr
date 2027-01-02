@@ -1,9 +1,15 @@
 import { useEffect, useRef, type ReactElement } from 'react';
 import { Placeholder } from '@tiptap/extensions';
 import { Markdown } from '@tiptap/markdown';
+import { Fragment, Slice } from '@tiptap/pm/model';
+import { TextSelection } from '@tiptap/pm/state';
 import { EditorContent, useEditor, type Editor } from '@tiptap/react';
-import StarterKit from '@tiptap/starter-kit';
+import { composerKit } from '@/lib/composer';
+import { lines } from '@/lib/lines';
+import { editorMarked } from '@/lib/marked';
 import { openMention } from '@/lib/mention';
+import { plainText } from '@/lib/plain';
+import { restoreText } from '@/lib/restore';
 import { cn } from '@/lib/utils';
 
 export type TextEditorProps = {
@@ -56,12 +62,16 @@ function TextEditor({
 
 	const editor = useEditor({
 		extensions: [
-			StarterKit,
-			Placeholder.configure({ placeholder }),
-			Markdown,
+			composerKit,
+			Placeholder.configure({
+				placeholder: ({ editor: current }) =>
+					(current.options.editorProps.attributes as Record<string, string>)['aria-placeholder'] ?? '',
+			}),
+			Markdown.configure({ marked: editorMarked }),
 		],
 		content: value ?? '',
 		contentType: 'markdown',
+		enablePasteRules: false,
 		editable: !disabled,
 		onCreate: ({ editor: createdEditor }) => {
 			createdEditor.commands.setTextSelection(createdEditor.state.doc.content.size);
@@ -78,12 +88,26 @@ function TextEditor({
 				role: 'textbox',
 				'aria-multiline': 'true',
 				...(ariaLabel ? { 'aria-label': ariaLabel } : {}),
-				class: 'outline-none',
+				...(placeholder ? { 'aria-placeholder': placeholder } : {}),
+				class: 'outline-none [&>p+p]:mt-[1lh]',
 			},
 			handleClick: (_view, _pos, event) => openMention((event.target as HTMLElement).closest('a')?.getAttribute('href')),
+			clipboardTextParser: (text, $context, _plain, view) =>
+				Slice.maxOpen(Fragment.from(lines(view.state.schema, text, $context.marks()))),
+			handlePaste: (view, event) => {
+				const text = plainText(event.clipboardData);
+				return text !== '' && view.pasteText(text);
+			},
 			handleDrop: (view, event) => {
 				const files = Array.from(event.dataTransfer?.files ?? []);
-				if (files.length === 0) return false;
+				if (files.length === 0) {
+					const text = plainText(event.dataTransfer);
+					const target = text ? view.posAtCoords({ left: event.clientX, top: event.clientY }) : null;
+					if (!target) return false;
+					view.dispatch(view.state.tr.setSelection(TextSelection.near(view.state.doc.resolve(target.pos))));
+					view.focus();
+					return view.pasteText(text);
+				}
 				const paths = files
 					.map((file) => window.app.getPathForFile(file))
 					.filter((path) => path.length > 0);
@@ -111,7 +135,8 @@ function TextEditor({
 					const nodeName = $from.node(depth).type.name;
 					if (nodeName === 'listItem' || nodeName === 'codeBlock') return false;
 				}
-				onSubmitRef.current?.();
+				// A key held down sends once: the prompt is empty by the next repeat, which would stop the reply.
+				if (!event.repeat) onSubmitRef.current?.();
 				return true;
 			},
 		},
@@ -124,10 +149,7 @@ function TextEditor({
 			editor.getMarkdown() === (value ?? '')
 		)
 			return;
-		const chain = editor.chain().setContent(value ?? '', {
-			emitUpdate: false,
-			contentType: 'markdown',
-		});
+		const chain = editor.chain().setContent(restoreText(editor, value ?? ''), { emitUpdate: false });
 		if (editor.isFocused) chain.focus('end');
 		chain.run();
 		lastEditorValueRef.current = value ?? '';

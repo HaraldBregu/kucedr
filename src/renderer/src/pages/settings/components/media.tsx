@@ -1,5 +1,5 @@
 import React from 'react';
-import { Camera, ChevronRight, Mic, MonitorUp, type LucideIcon } from 'lucide-react';
+import { Camera, ChevronRight, Mic, MonitorUp, type IconComponent } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { SettingsPanel, SettingsRow } from './index';
@@ -10,7 +10,7 @@ function MediaRow({
 	description,
 	detailPath,
 }: {
-	readonly icon: LucideIcon;
+	readonly icon: IconComponent;
 	readonly title: string;
 	readonly description: string;
 	readonly detailPath: string;

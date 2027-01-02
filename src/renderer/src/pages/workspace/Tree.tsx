@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { File, Folder, FolderOpen } from 'lucide-react';
+import { File, Folder, FolderOpen } from '@kucedr/icons';
 import type { WorkspaceTreeEntry } from '@shared/agent_types';
 import { WorkspaceRenameInput } from './RenameInput';
 import { fileIcon } from './icon';
@@ -45,11 +45,35 @@ export function WorkspaceTree({ entries, parentPath = '', creating, onCreate, on
 		revealed.current = selectedPath;
 		setOpenDirectories((current) => (ancestors.every((path) => current.has(path)) ? current : new Set([...current, ...ancestors])));
 	}, [entries, selectedPath]);
+	const dropInto = (folder: string): Pick<React.HTMLAttributes<HTMLElement>, 'onDragOver' | 'onDragLeave' | 'onDrop'> => {
+		const mark = (target: HTMLElement, over: boolean): void => {
+			target.closest('details')?.querySelector(':scope > summary')?.toggleAttribute('data-drop-target', over);
+		};
+		return {
+			onDragOver: (event) => {
+				if (!event.dataTransfer.types.includes(workspacePathDrag) && !event.dataTransfer.types.includes('Files')) return;
+				event.preventDefault();
+				event.stopPropagation();
+				mark(event.currentTarget, true);
+			},
+			onDragLeave: (event) => mark(event.currentTarget, false),
+			onDrop: (event) => {
+				mark(event.currentTarget, false);
+				const source = event.dataTransfer.getData(workspacePathDrag);
+				const files = Array.from(event.dataTransfer.files, (file) => window.app.getPathForFile(file)).filter(Boolean);
+				if (!source && files.length === 0) return;
+				event.preventDefault();
+				event.stopPropagation();
+				if (source) onMove(source.split('\n'), folder);
+				else onImport(files, folder);
+			},
+		};
+	};
 	return (
-		<ul className="flex min-w-0 flex-col gap-1">
+		<ul className="flex min-w-0 flex-col gap-1" {...(parentPath ? dropInto(parentPath) : {})}>
 			{creating?.parentPath === parentPath ? (
 				<li className="flex min-h-8 min-w-0 items-center gap-2 rounded-md px-2.5 text-sm">
-					{creating.kind === 'create-folder' ? <Folder className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.8} /> : <File className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.8} />}
+					{creating.kind === 'create-folder' ? <Folder className="size-4 shrink-0 text-muted-foreground" /> : <File className="size-4 shrink-0 text-muted-foreground" />}
 					<WorkspaceRenameInput name="" busy={renameBusy} onCancel={onCreateCancel} onConfirm={onCreate} />
 				</li>
 			) : null}
@@ -59,7 +83,7 @@ export function WorkspaceTree({ entries, parentPath = '', creating, onCreate, on
 						<div className="flex min-h-8 items-center gap-2 rounded-md px-2.5 text-sm">
 							{entry.type === 'directory' ? <span aria-hidden="true" className="flex size-5 shrink-0 items-center justify-center rounded bg-border/50 text-xs font-medium uppercase text-muted-foreground dark:bg-sidebar-accent/50">{Array.from(entry.name)[0]}</span> : (() => {
 									const Icon = fileIcon(entry.path);
-									return <Icon className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.8} />;
+									return <Icon className="size-4 shrink-0 text-muted-foreground" />;
 								})()}
 							<WorkspaceRenameInput name={entry.name} busy={renameBusy} onCancel={onRenameCancel} onConfirm={onRename} />
 						</div>
@@ -75,27 +99,11 @@ export function WorkspaceTree({ entries, parentPath = '', creating, onCreate, on
 								return next;
 							});
 						}}>
-						<summary draggable data-path={entry.path} onPointerDown={() => { pressedAt = performance.now(); }} className="group/row flex min-h-8 cursor-pointer items-center gap-2 rounded-md px-2.5 text-sm text-sidebar-foreground/70 hover:bg-sidebar-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring data-[drop-target]:bg-sidebar-accent data-[drop-target]:ring-2 data-[drop-target]:ring-sidebar-ring" onDragStart={(event) => {
+						<summary draggable data-path={entry.path} onPointerDown={() => { pressedAt = performance.now(); }} className="group/row flex min-h-8 cursor-pointer items-center gap-2 rounded-md px-2.5 text-sm text-sidebar-foreground/70 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring data-[drop-target]:bg-sidebar-accent data-[drop-target]:ring-2 data-[drop-target]:ring-sidebar-ring" onDragStart={(event) => {
 							event.stopPropagation();
 							if (performance.now() - pressedAt < dragHoldMs) return event.preventDefault();
 							event.dataTransfer.setData(workspacePathDrag, entry.path);
-						}} onDragOver={(event) => {
-							if (!event.dataTransfer.types.includes(workspacePathDrag) && !event.dataTransfer.types.includes('Files')) return;
-							event.preventDefault();
-							event.stopPropagation();
-							event.currentTarget.dataset.dropTarget = '';
-						}} onDragLeave={(event) => {
-							delete event.currentTarget.dataset.dropTarget;
-						}} onDrop={(event) => {
-							delete event.currentTarget.dataset.dropTarget;
-							const source = event.dataTransfer.getData(workspacePathDrag);
-							const files = Array.from(event.dataTransfer.files, (file) => window.app.getPathForFile(file)).filter(Boolean);
-							if (!source && files.length === 0) return;
-							event.preventDefault();
-							event.stopPropagation();
-							if (source) onMove(source.split('\n'), entry.path);
-							else onImport(files, entry.path);
-						}} onDoubleClick={(event) => {
+						}} {...dropInto(entry.path)} onDoubleClick={(event) => {
 							event.preventDefault();
 							onRenameStart(entry);
 						}} onContextMenu={(event) => {
@@ -104,8 +112,8 @@ export function WorkspaceTree({ entries, parentPath = '', creating, onCreate, on
 							onEntryContextMenu(entry);
 						}}>
 								{expanded || openDirectories.has(entry.path)
-									? <FolderOpen aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.8} />
-									: <Folder aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.8} />}
+									? <FolderOpen aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+									: <Folder aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />}
 								<span className="truncate" title={entry.path}>{entry.name}</span>
 							</summary>
 							{creating?.parentPath === entry.path || ((expanded || openDirectories.has(entry.path)) && entry.children?.length) ? (
@@ -118,7 +126,7 @@ export function WorkspaceTree({ entries, parentPath = '', creating, onCreate, on
 						<button
 							type="button"
 							aria-current={selectedPath === entry.path ? 'page' : undefined}
-							className="flex min-h-8 w-full items-center gap-2 rounded-md px-2.5 text-left text-sm text-sidebar-foreground/70 hover:bg-sidebar-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring aria-[current=page]:font-medium aria-[current=page]:text-sidebar-foreground data-[selected]:text-sidebar-foreground"
+							className="flex min-h-8 w-full items-center gap-2 rounded-md px-2.5 text-left text-sm text-sidebar-foreground/70 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring aria-[current=page]:font-medium aria-[current=page]:text-sidebar-foreground data-[selected]:text-sidebar-foreground"
 							title={entry.path}
 							data-path={entry.path}
 							data-selected={selection.has(entry.path) || undefined}
@@ -140,7 +148,7 @@ export function WorkspaceTree({ entries, parentPath = '', creating, onCreate, on
 						>
 							{(() => {
 								const Icon = fileIcon(entry.path);
-								return <Icon className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.8} />;
+								return <Icon className="size-4 shrink-0 text-muted-foreground" />;
 							})()}
 							<span className="truncate">{entry.name}</span>
 						</button>

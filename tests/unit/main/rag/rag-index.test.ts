@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { mkdtemp, mkdir, realpath, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
@@ -41,6 +42,8 @@ jest.mock('../../../../src/main/plugins/plugins_providers', () => ({
 import { indexRag } from '../../../../src/main/agent/knowledge/rag/rag_index';
 import { authorizeRagDisclosure } from '../../../../src/main/agent/knowledge/rag/disclosure';
 import { SqliteVectorStore } from '../../../../src/main/agent/knowledge/rag/sqlite';
+import { ragLocation } from '../../../../src/main/agent/knowledge/rag/rag_location';
+import { readRagManifest } from '../../../../src/main/agent/knowledge/rag/rag_manifest';
 
 const embed = jest.fn();
 const upload = jest.fn();
@@ -295,6 +298,52 @@ it.each([
 	).rejects.toThrow(/Invalid/);
 	expect(upload).not.toHaveBeenCalled();
 	expect(publish).not.toHaveBeenCalled();
+});
+
+it('deletes the copy on the remote database before the local index once no file is left', async () => {
+	const store = new SqliteVectorStore(':memory:');
+	const run = () => indexRag([root], 'knowledge-base', { embeddings: { embed }, vectors: store, mirror });
+	try {
+		await run();
+		const generation = upload.mock.calls[0][1];
+		await rm(path.join(root, 'guide.md'));
+		discard.mockRejectedValueOnce(new Error('unreachable'));
+		await expect(run()).rejects.toThrow('unreachable');
+		expect(store.getIndex('knowledge-base')).toMatchObject({ generation });
+		await expect(run()).resolves.toMatchObject({ files: 0, vectors: 0 });
+		expect(discard.mock.calls.map(([index, namespace]) => [index, namespace])).toEqual([
+			['knowledge-base', generation],
+			['knowledge-base', generation],
+		]);
+		expect(store.getIndex('knowledge-base')).toBeUndefined();
+	} finally {
+		store.close();
+	}
+});
+
+it.each([true, false])('deletes what the index kept under an earlier name (files left: %s)', async (left) => {
+	const store = new SqliteVectorStore(':memory:');
+	const run = () => indexRag([root], configuration.indexName, { embeddings: { embed }, vectors: store, mirror });
+	const file = path.join(ragLocation(), 'index-knowledge-base.json');
+	try {
+		await run();
+		const manifest = writeRagManifest.mock.calls[0][0];
+		await writeFile(file, JSON.stringify(manifest));
+		jest.mocked(readRagManifest).mockImplementation((name) => (name === 'knowledge-base' ? manifest : undefined));
+		configuration = authorizeRagDisclosure({
+			...configuration,
+			indexName: 'second-name',
+			mirrorConsent: { indexName: 'second-name', version: 1 },
+		});
+		if (!left) await rm(path.join(root, 'guide.md'));
+		await run();
+		expect(store.getIndex('knowledge-base')).toBeUndefined();
+		expect(existsSync(file)).toBe(false);
+		expect(Boolean(store.getIndex('second-name'))).toBe(left);
+	} finally {
+		store.close();
+		await rm(file, { force: true });
+	}
 });
 
 it('clears local evidence when the last source file is deleted after a successful scan', async () => {

@@ -1,6 +1,6 @@
 ---
 name: watch
-description: Watch a web page for changes with a scheduled task. Use when the user wants to know when a price drops, a product is back in stock, a job or listing appears, a changelog or status page updates, or any part of a page changes. Reads the page once to agree what is tracked, saves a baseline under ~/.kucedr/watch, and creates a scheduled task that compares each run with the baseline and logs only real changes. Also lists, pauses and removes existing watches.
+description: Watch a web page for changes with a scheduled task. Use when the user wants to know when a price drops, a product is back in stock, a job or listing appears, a changelog or status page updates, or any part of a page changes. Reads the page once to agree what is tracked, saves a baseline in the workspace, and creates a scheduled task that compares each run with the baseline and logs only real changes. Also lists, pauses and removes existing watches.
 version: 1.0.0
 harnesses: [kucedr]
 license: MIT
@@ -38,10 +38,10 @@ Pick a slug from the site and the value: lowercase letters, digits and hyphens, 
 ## 3. Save the baseline
 
 ```bash
-mkdir -p ~/.kucedr/watch/<slug> && cd ~/.kucedr/watch/<slug> && pwd && ls
+mkdir -p watch/<slug> && cd watch/<slug> && pwd && ls
 ```
 
-Use the absolute path that `pwd` prints (`<dir>` below) everywhere, including in the task prompt. If the folder already holds `last.txt`, a watch with this slug exists: read it and ask whether to replace it.
+`bash` starts in the workspace, so the folder is inside it; the task can write there without asking. Use the absolute path that `pwd` prints (`<dir>` below) everywhere, including in the task prompt. If the folder already holds `last.txt`, a watch with this slug exists: read it and ask whether to replace it.
 
 With `write`, create:
 
@@ -77,17 +77,17 @@ Then call `task` (action `list`) and confirm the task shows the intended name, s
 
 Tell the user:
 
-- The task is saved disabled. Only they can enable it, in Settings > Tasks.
+- The task is saved disabled and without tools. In Settings > Tasks they open it, tick Fetch web page, Read file and Write file (and Use web browser when the watch needs it), save, and then enable it. Without those tools every run fails.
 - Each run's reply is in the task's run history, and every change is logged in `<dir>/changes.md`.
 - The app sends a notification when a run fails, not when a change is found. Check the log or the run history.
-- If they later edit the task in the task form, they must keep `fetch_web_page`, `read` and `write` ticked, plus `use_web_browser` when the watch needs it.
+- If they later edit the task in the task form, they must keep those tools ticked.
 
 ## Managing watches
 
 - **List**: call `task` (action `list`) and keep the tasks whose name starts with `Watch `. For each, show the schedule, whether it is enabled, and the last line of its `changes.md`.
 - **Pause**: `task` (action `update`) with `{"action": "update", "taskId": "<id>", "request": {"enabled": false}}`.
 - **Change** the schedule or the rule: `task` (action `update`) with only the changed `cronExpression` or `prompt`. Tell the user this pauses the task until they enable it again.
-- **Remove**: `task` (action `delete`) after confirmation. Leave the `~/.kucedr/watch/<slug>` folder in place unless the user asks for it to be removed.
+- **Remove**: `task` (action `delete`) after confirmation. Leave the `watch/<slug>` folder in place unless the user asks for it to be removed.
 
 ## Output format
 
@@ -96,6 +96,6 @@ Watching <address>
 Tracks: <extraction rule>
 Current value: <value>
 Schedule: <schedule in words> (<cron>)
-Task: Watch <slug>, saved disabled; enable it in Settings > Tasks
+Task: Watch <slug>, saved disabled; tick its tools and enable it in Settings > Tasks
 Log: <dir>/changes.md
 ```

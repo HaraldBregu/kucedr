@@ -1,0 +1,63 @@
+import { useEffect, useState, type ReactElement } from 'react';
+import { FolderOpen } from '@kucedr/icons';
+import { useTranslation } from 'react-i18next';
+import { Button } from '@/components/ui/button';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+
+export function Folder({ sessionId }: { readonly sessionId: string }): ReactElement | null {
+	const { t } = useTranslation();
+	const [folder, setFolder] = useState<string>();
+	const [error, setError] = useState('');
+
+	useEffect(() => {
+		let active = true;
+		const load = (): void =>
+			void window.agent
+				.getFolder(sessionId)
+				.then((path) => active && setFolder(path))
+				.catch(() => active && setFolder(undefined));
+		setError('');
+		load();
+		const offSessions = window.agent.onSessionsChanged(load);
+		const offWorkspaces = window.workspaces.onChanged(load);
+		return () => {
+			active = false;
+			offSessions();
+			offWorkspaces();
+		};
+	}, [sessionId]);
+
+	if (!folder) return null;
+	return (
+		<div className="-mb-2 mt-1 flex min-w-6 items-center gap-2">
+			<Tooltip>
+				<TooltipTrigger
+					render={
+						<Button
+							type="button"
+							variant="ghost"
+							size="xs"
+							className="min-w-0 max-w-56 shrink justify-start px-1.5 text-[10px] font-normal text-muted-foreground"
+							aria-label={`${t('settings.workspaces.reveal')}: ${folder}`}
+							onClick={() => {
+								setError('');
+								void window.agent.openFolder(sessionId).catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)));
+							}}
+						/>
+					}
+				>
+					<FolderOpen aria-hidden="true" />
+					<span className="min-w-0 truncate">../{folder.split(/[\\/]/).filter(Boolean).pop()}</span>
+				</TooltipTrigger>
+				<TooltipContent className="break-all">
+					{t('settings.workspaces.reveal')}: {folder}
+				</TooltipContent>
+			</Tooltip>
+			{error && (
+				<span role="alert" className="truncate text-xs text-destructive">
+					{error}
+				</span>
+			)}
+		</div>
+	);
+}

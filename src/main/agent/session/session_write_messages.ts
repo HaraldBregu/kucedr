@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { constants, copyFileSync, existsSync, renameSync, rmSync, statSync } from 'node:fs';
 import path from 'node:path';
+import { VaultError } from '../../vault/error';
 import { readSealed } from '../../vault/read';
 import { atomicWriteFile } from './session_atomic_write';
 import { parseMessages } from './session_parse_messages';
@@ -21,8 +22,12 @@ export function writeMessagesFile(filePath: string, backupPath: string, content:
 				if (existsSync(temporaryPath)) rmSync(temporaryPath, { force: true });
 			}
 		} else {
-			const current = readSealed(filePath);
-			if (parseMessages(current) !== undefined) atomicWriteFile(backupPath, current);
+			try {
+				const current = readSealed(filePath);
+				if (parseMessages(current) !== undefined) atomicWriteFile(backupPath, current);
+			} catch (error) {
+				if (!(error instanceof VaultError && error.damaged)) throw error;
+			}
 		}
 	}
 	atomicWriteFile(filePath, content);

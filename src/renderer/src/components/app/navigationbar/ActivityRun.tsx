@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { MessageSquare, ScrollText, Square } from 'lucide-react';
+import { MessageSquare, ScrollText, Square } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import type { ScriptRun } from '@shared/run_types';
 import { formatDuration } from '@/components/prompt-kit/duration';

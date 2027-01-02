@@ -68,6 +68,7 @@ export async function readSpendReport(
 				const event = row.event;
 				if (!event || typeof event.type !== 'string') continue;
 				if (event.type === 'run_started') {
+					if (run) commit(run, session.id, true);
 					run = {
 						providerId: typeof event.providerId === 'string' ? event.providerId : 'unknown',
 						month: monthOf(row.timestamp),
@@ -81,7 +82,7 @@ export async function readSpendReport(
 					continue;
 				}
 				if (event.type === 'model_call_end' && event.usage && typeof event.usage === 'object') {
-					const extra = event.purpose === 'compaction' || event.purpose === 'subagent' || event.purpose === 'memory' || event.purpose === 'media';
+					const extra = event.purpose === 'compaction' || event.purpose === 'subagent' || event.purpose === 'memory' || event.purpose === 'media' || event.purpose === 'voice';
 					const call: Run | undefined = extra
 						? {
 								providerId: typeof event.providerId === 'string' ? event.providerId : (run?.providerId ?? 'unknown'),
@@ -111,6 +112,7 @@ export async function readSpendReport(
 				commit(run, session.id, true);
 				run = undefined;
 			}
+			if (run) commit(run, session.id, true);
 		} finally {
 			lines.close();
 			await handle.close();

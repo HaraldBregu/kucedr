@@ -9,8 +9,9 @@ import {
 	Layers,
 	Mic,
 	Network,
+	Workflow,
 	Wrench,
-} from 'lucide-react';
+} from '@kucedr/icons';
 import { Switch } from '@/components/ui/switch';
 import { DEFAULT_WORKSPACE } from '@shared/workspaces_types';
 import {
@@ -26,6 +27,7 @@ import { AgentMediaModelConfiguration } from './media';
 import { CHAT_MEDIA_MODELS, type ChatMediaModel } from './mediamodels';
 import { useChatModel } from './chatmodel';
 import { CompactSelect } from './compact';
+import { SubagentSelect } from './subagent';
 import { Budgets } from './budgets';
 
 const AssistantPage: React.FC = () => {
@@ -76,7 +78,7 @@ const AssistantPage: React.FC = () => {
 								onCheckedChange={(checked) =>
 									void (checked
 										? window.agent.clearModel()
-										: window.agent.setModelId(state.modelId)
+										: window.agent.getModelId().then((id) => window.agent.setModelId(id ?? state.modelId))
 									).then(refresh)
 								}
 							/>
@@ -108,6 +110,13 @@ const AssistantPage: React.FC = () => {
 							<ChevronRight className="size-4 text-muted-foreground" />
 						</>
 					}
+				/>
+
+				<SettingsRow
+					title={t('settings.modelServices.subagentModel')}
+					icon={Workflow}
+					description={t('settings.modelServices.subagentModelDescription')}
+					actions={<SubagentSelect model={model} />}
 				/>
 
 				{mediaRow('voice')}

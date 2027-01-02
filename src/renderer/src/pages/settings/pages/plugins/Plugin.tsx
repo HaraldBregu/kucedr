@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
 	ChevronRight,
 	CircleAlert,
@@ -15,7 +15,7 @@ import {
 	Tag,
 	Trash2,
 	User,
-} from 'lucide-react';
+} from '@kucedr/icons';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { CatalogModel } from '@shared/model_types';
@@ -85,6 +85,13 @@ export default function PluginPage(): React.JSX.Element {
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState('');
 	const [confirming, setConfirming] = useState(false);
+	const shown = useRef<string | undefined>(undefined);
+	useEffect(() => {
+		shown.current = pluginId;
+		return () => {
+			shown.current = undefined;
+		};
+	}, [pluginId]);
 	const [settingDraft, setSettingDraft] = useState('');
 	const [editingSetting, setEditingSetting] = useState<string | null>(null);
 	const [savedSettings, setSavedSettings] = useState<Record<string, string>>({});
@@ -503,7 +510,7 @@ export default function PluginPage(): React.JSX.Element {
 					{account ? (
 						<SettingsPanel>
 							<SettingsRow
-								title="Kucedr account"
+								title={t('settings.integrations.authTypes.account', 'Kucedr account')}
 								description={t(signedIn ? 'settings.providers.configured' : 'settings.providers.notConfigured')}
 							>
 								{!signedIn && (
@@ -540,7 +547,7 @@ export default function PluginPage(): React.JSX.Element {
 													variant="ghost"
 													size="icon-sm"
 													disabled={busy}
-													aria-label="Options for EU Login"
+													aria-label={t('settings.providers.options', { name: 'EU Login' })}
 												>
 													<MoreHorizontal className="size-4" />
 												</Button>
@@ -553,12 +560,12 @@ export default function PluginPage(): React.JSX.Element {
 														})
 													}
 												>
-													Sign in again
+													{t('settings.providers.signInAgain', 'Sign in again')}
 												</DropdownMenuItem>
 												<DropdownMenuItem
 													onSelect={() => void run(() => window.provider.remove(signIn.id, 'models'))}
 												>
-													Reset
+													{t('settings.providers.reset', 'Reset')}
 												</DropdownMenuItem>
 											</DropdownMenuContent>
 										</DropdownMenu>
@@ -667,7 +674,7 @@ export default function PluginPage(): React.JSX.Element {
 															setEditingSetting(key);
 														}}
 													>
-														Connect
+														{t('settings.searchEngine.connect', 'Connect')}
 													</Button>
 												) : (
 													<DropdownMenu>
@@ -676,7 +683,7 @@ export default function PluginPage(): React.JSX.Element {
 																variant="ghost"
 																size="icon-sm"
 																disabled={busy}
-																aria-label={`Options for ${setting.title ?? key}`}
+																aria-label={t('settings.providers.options', { name: setting.title ?? key })}
 															>
 																<MoreHorizontal className="size-4" />
 															</Button>
@@ -688,10 +695,10 @@ export default function PluginPage(): React.JSX.Element {
 																	setEditingSetting(key);
 																}}
 															>
-																Edit API key
+																{t('settings.providers.editApiKey', 'Edit API key')}
 															</DropdownMenuItem>
 															<DropdownMenuItem onSelect={() => void saveSetting(key, null)}>
-																Reset
+																{t('settings.providers.reset', 'Reset')}
 															</DropdownMenuItem>
 														</DropdownMenuContent>
 													</DropdownMenu>
@@ -753,7 +760,9 @@ export default function PluginPage(): React.JSX.Element {
 					setConfirming(false);
 					void run(
 						() => window.plugins.remove(plugin.id),
-						() => navigate('/settings/plugins')
+						() => {
+							if (shown.current === plugin.id) navigate('/settings/plugins');
+						}
 					);
 				}}
 			/>

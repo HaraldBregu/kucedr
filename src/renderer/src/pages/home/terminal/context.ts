@@ -6,11 +6,11 @@ interface ShellsValue {
 	readonly setOpen: (open: boolean | ((open: boolean) => boolean)) => void;
 	// Starts the current workspace's drawer, once its holder is shown.
 	readonly start: () => void;
-	// Whether the drawer fills the page, the chat and sidebars hidden.
-	readonly full: boolean;
+	// Goes to the current workspace's drawer, on the terminal last shown in it, or a first one.
+	readonly show: () => void;
 }
 
-export const ShellsContext = createContext<ShellsValue>({ open: false, setOpen: () => undefined, start: () => undefined, full: false });
+export const ShellsContext = createContext<ShellsValue>({ open: false, setOpen: () => undefined, start: () => undefined, show: () => undefined });
 
 export function useShells(): ShellsValue {
 	return useContext(ShellsContext);

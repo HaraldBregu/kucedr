@@ -44,6 +44,10 @@ export function waitForToolPermission(
 	});
 }
 
+export function awaitsToolPermission(approvalId: string): boolean {
+	return pending.has(approvalId);
+}
+
 export function respondToolPermission(
 	scope: string | AgentToolPermissionScope,
 	decision: AgentToolPermissionDecision,

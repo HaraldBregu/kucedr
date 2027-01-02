@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { workspaceImages } from './images';
 import { workspaceEntry } from './entry';
+import { phrase } from '../phrase';
 
 export function setWorkspaceImage(id: string, source?: string): void {
 	const { record, save } = workspaceEntry(id);
@@ -10,7 +11,7 @@ export function setWorkspaceImage(id: string, source?: string): void {
 	const previous = record.image;
 	delete record.image;
 	if (source) {
-		if (statSync(source).size > 5 * 1024 * 1024) throw new Error('Choose an image up to 5 MB.');
+		if (statSync(source).size > 5 * 1024 * 1024) throw new Error(phrase('imageSize'));
 		const head = Buffer.alloc(12);
 		const descriptor = openSync(source, 'r');
 		try {
@@ -25,7 +26,7 @@ export function setWorkspaceImage(id: string, source?: string): void {
 				: head.toString('latin1', 0, 4) === 'RIFF' && head.toString('latin1', 8, 12) === 'WEBP'
 					? 'webp'
 					: undefined;
-		if (!extension) throw new Error('Choose a PNG, JPEG or WebP image.');
+		if (!extension) throw new Error(phrase('imageFormat'));
 		record.image = `${randomUUID()}.${extension}`;
 		mkdirSync(directory, { recursive: true, mode: 0o700 });
 		copyFileSync(source, path.join(directory, record.image));

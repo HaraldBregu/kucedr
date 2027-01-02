@@ -1,5 +1,5 @@
 import React from 'react';
-import { Download, Ellipsis, SquarePen, Trash2, X } from 'lucide-react';
+import { Download, Ellipsis, SquarePen, Trash2, X } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import {

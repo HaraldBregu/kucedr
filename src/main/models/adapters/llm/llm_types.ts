@@ -9,10 +9,12 @@ export interface LlmRequest {
 	model: string;
 	effort?: ModelReasoningEffort;
 	options?: Record<string, unknown>;
-	maxTokens: number;
+	maxTokens?: number;
 	tools?: Tool[];
 	signal?: AbortSignal;
 	streaming?: boolean;
+	/** Called for every piece the provider sends, also the ones no event is made of. */
+	alive?: () => void;
 	sessionId?: string;
 }
 
@@ -42,7 +44,7 @@ export type LlmEvent =
 	| { type: 'model_call_delta'; delta: string }
 	| {
 			type: 'model_provider_item';
-			provider: 'openai' | 'deepseek' | 'anthropic';
+			provider: 'openai' | 'deepseek' | 'anthropic' | 'google';
 			item: unknown;
 	  }
 	| { type: 'model_tool_call_start'; id: string; name: string }
@@ -81,7 +83,7 @@ export type LlmProviderEvent =
 	| { type: 'response_created'; id: string }
 	| {
 			type: 'reasoning_item';
-			provider?: 'openai' | 'deepseek' | 'anthropic';
+			provider?: 'openai' | 'deepseek' | 'anthropic' | 'google';
 			item: unknown;
 	  }
 	| { type: 'text_delta'; text: string }
@@ -117,12 +119,12 @@ export type LlmProviderEvent =
 			status?: string;
 			item?: unknown;
 	  }
-	| { type: 'message_end'; stopReason: string; usage: LlmUsage };
+	| { type: 'message_end'; stopReason?: string; usage: LlmUsage };
 
 export type LlmContentBlock =
 	| { type: 'text'; text: string }
 	| { type: 'reasoning'; provider: 'openai' | 'deepseek' | 'anthropic'; item: unknown }
-	| { type: 'provider_item'; provider: 'openai' | 'anthropic'; item: unknown }
+	| { type: 'provider_item'; provider: 'openai' | 'anthropic' | 'google'; item: unknown }
 	| {
 			type: 'tool_use';
 			toolUseId: string;
@@ -180,9 +182,11 @@ export interface LlmStreamRequest {
 	inputItems?: unknown[];
 	previousResponseId?: string;
 	tools: LlmToolSpec[];
-	maxTokens: number;
+	maxTokens?: number;
 	signal?: AbortSignal;
 	streaming?: boolean;
+	/** Called for every piece the provider sends, also the ones no event is made of. */
+	alive?: () => void;
 	sessionId?: string;
 }
 

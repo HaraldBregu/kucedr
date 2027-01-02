@@ -1,13 +1,17 @@
+import { isAnonymous } from '../../agent/session/session_is_anonymous';
+import { currentWorkspace } from '../../workspaces/current';
 import { pluginScripts } from './plugin_script_list';
 import { pluginScriptSettings } from './plugin_script_settings';
 import { spawnPluginScript } from './plugin_script_spawn';
 
-/** Runs every enabled, set-up hook script of `type` with the event and its saved settings; failures are only logged. */
+/** Runs every enabled, set-up hook script of `type` with the event and its saved settings, except in sealed cases and anonymous chats; failures are only logged. */
 export async function runPluginHooks(
 	type: 'PRE_TOOL_USE' | 'POST_TOOL_USE' | 'PRE_MODEL_TURN' | 'POST_MODEL_TURN',
 	event: Record<string, unknown>
 ): Promise<void> {
 	try {
+		const workspace = currentWorkspace();
+		if (workspace.case || isAnonymous(workspace.sessions, String(event.sessionId))) return;
 		const results = await Promise.allSettled(
 			pluginScripts(type).flatMap((script) => {
 				const properties = script.settings?.inputSchema.properties ?? {};

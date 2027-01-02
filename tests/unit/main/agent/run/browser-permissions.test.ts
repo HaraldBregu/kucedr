@@ -25,7 +25,7 @@ it.each(['interactive', 'task', 'child'] as const)(
 					expect((await events.next()).value).toMatchObject({
 						type: 'tool_call_end', permissionOutcome: 'allow', output: 'completed', isError: undefined,
 					});
-					expect(run).toHaveBeenLastCalledWith(expect.objectContaining({ action }), expect.any(AbortSignal));
+					expect(run).toHaveBeenLastCalledWith(expect.objectContaining({ action }), expect.any(AbortSignal), { id: action });
 				} finally {
 					await events.return();
 				}

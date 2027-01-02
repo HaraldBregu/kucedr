@@ -3,6 +3,7 @@ import { copyFile, mkdir, realpath, stat } from 'node:fs/promises';
 import path from 'node:path';
 import type { LibraryFile } from '../../shared/library_types';
 import { currentWorkspace } from '../workspaces/current';
+import { phrase } from '../phrase';
 
 export async function addLibraryFile(
 	sourcePath: string,
@@ -11,7 +12,7 @@ export async function addLibraryFile(
 	await mkdir(root, { recursive: true });
 	const source = await realpath(sourcePath);
 	const sourceMetadata = await stat(source);
-	if (!sourceMetadata.isFile()) throw new Error('Only files can be added to the library.');
+	if (!sourceMetadata.isFile()) throw new Error(phrase('libraryFilesOnly'));
 
 	const resolvedRoot = await realpath(root);
 	if (source.startsWith(`${resolvedRoot}${path.sep}`)) {

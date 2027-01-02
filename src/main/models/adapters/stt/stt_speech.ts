@@ -11,6 +11,7 @@ import type {
 	SttRealtimeEventHandler,
 } from './stt_types';
 import type { SttTranscriptionResult } from '../../../../shared/stt_transcription';
+import { phrase } from '../../../phrase';
 
 const SPEECH_STT_PATH = 'speech-to-text';
 const SPEECH_REALTIME_STT_PATH = 'speech-to-text/realtime';
@@ -36,7 +37,7 @@ export interface SpeechSttAdapterOptions extends SttProviderSpec {
 }
 
 export function createSpeechSttAdapter(opts: SpeechSttAdapterOptions): SttAdapter {
-	if (!opts.apiKey) throw new SttProviderAuthError(`${opts.name} API key not configured.`);
+	if (!opts.apiKey) throw new SttProviderAuthError(phrase('apiKeyMissing', { provider: opts.name }));
 	const provider = opts;
 	const fetcher = opts.fetchFactory ?? fetch;
 
@@ -102,16 +103,18 @@ function createSpeechRealtimeConnection(
 	emit: SttRealtimeEventHandler
 ): SttRealtimeConnection {
 	let closed = false;
+	let finishing = false;
+	let committed = 0;
 	let partial = '';
 
 	const emitError = (message: string): void => {
 		if (!closed) emit({ type: 'error', sessionId: request.sessionId, message });
 	};
 
-	const emitClosed = (): void => {
+	const emitClosed = (code?: number, reason?: Buffer): void => {
 		if (closed) return;
 		closed = true;
-		emit({ type: 'closed', sessionId: request.sessionId });
+		emit({ type: 'closed', sessionId: request.sessionId, code, reason });
 	};
 
 	const handleMessage = (message: string): void => {
@@ -122,42 +125,36 @@ function createSpeechRealtimeConnection(
 			return;
 		}
 
+		const item = {
+			sessionId: request.sessionId,
+			itemId: `${request.sessionId}-${committed}`,
+			contentIndex: 0,
+		};
 		if (data.message_type === 'partial_transcript' && data.text) {
-			const delta = data.text.startsWith(partial)
-				? data.text.slice(partial.length)
-				: data.text;
+			if (data.text.startsWith(partial))
+				emit({ type: 'delta', ...item, delta: data.text.slice(partial.length) });
+			else emit({ type: 'completed', ...item, transcript: data.text });
 			partial = data.text;
-			emit({
-				type: 'delta',
-				sessionId: request.sessionId,
-				itemId: request.sessionId,
-				contentIndex: 0,
-				delta,
-			});
 			return;
 		}
 		if (
-			(data.message_type === 'committed_transcript' ||
-				data.message_type === 'committed_transcript_with_timestamps') &&
-			(data.transcript || data.text)
+			data.message_type === 'committed_transcript' ||
+			data.message_type === 'committed_transcript_with_timestamps'
 		) {
-			emit({
-				type: 'completed',
-				sessionId: request.sessionId,
-				itemId: request.sessionId,
-				contentIndex: 0,
-				transcript: data.transcript ?? data.text ?? '',
-			});
-			socket.close(1000, 'completed');
+			emit({ type: 'completed', ...item, transcript: data.transcript || data.text || '' });
+			committed += 1;
+			partial = '';
+			if (finishing) socket.close(1000, 'completed');
 			return;
 		}
-		if (data.message_type === 'error') {
-			emitError(data.error ?? `${request.providerName} realtime transcription error.`);
+		if (data.error || data.message_type === 'error') {
+			emitError(data.error ?? phrase('sttRealtimeError', { providerName: request.providerName }));
+			if (finishing) socket.close(1000, 'completed');
 		}
 	};
 
 	socket.on('message', (data) => handleMessage(data.toString()));
-	socket.once('close', () => emitClosed());
+	socket.once('close', emitClosed);
 	socket.once('error', (error) => emitError(error.message));
 
 	return {
@@ -172,6 +169,7 @@ function createSpeechRealtimeConnection(
 		},
 
 		async finish(): Promise<void> {
+			finishing = true;
 			socket.send(
 				JSON.stringify({
 					message_type: SPEECH_INPUT_AUDIO_CHUNK_MESSAGE,

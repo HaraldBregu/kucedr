@@ -1,18 +1,22 @@
 import { useState, type FormEvent, type ReactElement } from 'react';
 import {
 	ArrowUp,
+	ChevronDown,
 	Copy,
 	CornerDownRight,
 	Pencil,
 	X,
-} from 'lucide-react';
+} from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
+import { trimMessage } from '@shared/trim';
 import { Button } from '@/components/ui/button';
 import { Markdown } from '@/components/prompt-kit/markdown';
 import { Message, MessageActions } from '@/components/prompt-kit/message';
 import { Textarea } from '@/components/ui/textarea';
+import { cn } from '@/lib/utils';
 import type { UserAttachment } from '../context/state';
 import { Attachments } from './Attachments';
+import { useFold } from './fold';
 import { Hidden } from './Hidden';
 import { userMarkdownComponents } from './markdown';
 import { messageTime } from './time';
@@ -36,8 +40,12 @@ export function UserMessage({
 	const [isSaving, setIsSaving] = useState(false);
 	const [draft, setDraft] = useState(content);
 	const [editError, setEditError] = useState<string | null>(null);
-	const { t } = useTranslation();
+	const [open, setOpen] = useState(false);
+	// A long message folds to its first lines inside its bubble, with a button that shows it whole; measured again once an edit closes.
+	const [text, long] = useFold(!isEditing);
+	const { t, i18n } = useTranslation();
 	if (!content.trim() && attachments.length === 0) return null;
+	const folded = long && !open;
 
 	const copyMessage = (): void => {
 		void (async () => {
@@ -63,7 +71,7 @@ export function UserMessage({
 
 	const submitEdit = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
 		event.preventDefault();
-		const nextContent = draft.trim();
+		const nextContent = trimMessage(draft);
 		if (!nextContent || isSaving || !onEdit) return;
 		if (nextContent === content) {
 			setIsEditing(false);
@@ -74,9 +82,9 @@ export function UserMessage({
 		setEditError(null);
 		try {
 			if (await onEdit(nextContent)) setIsEditing(false);
-			else setEditError('Could not save changes.');
+			else setEditError(t('chat.message.saveFailed', 'Could not save changes.'));
 		} catch {
-			setEditError('Could not save changes.');
+			setEditError(t('chat.message.saveFailed', 'Could not save changes.'));
 		} finally {
 			setIsSaving(false);
 		}
@@ -98,13 +106,13 @@ export function UserMessage({
 				{isEditing ? (
 					<form
 						className="w-[min(36rem,75vw)] max-w-full rounded-xl border border-input bg-background p-2 shadow-sm"
-						aria-label="Edit message"
+						aria-label={t('chat.message.edit', 'Edit message')}
 						onSubmit={(event) => void submitEdit(event)}
 					>
 						<Textarea
 							autoFocus
 							value={draft}
-							aria-label="Edit message text"
+							aria-label={t('chat.message.editText', 'Edit message text')}
 							className="max-h-60 min-h-24 resize-y border-0 bg-transparent shadow-none focus-visible:border-transparent focus-visible:ring-0 focus-visible:outline-none! dark:bg-transparent"
 							disabled={isSaving}
 							onChange={(event) => setDraft(event.target.value)}
@@ -122,8 +130,8 @@ export function UserMessage({
 									type="button"
 									variant="ghost"
 									size="icon-sm"
-									aria-label="Cancel edit"
-									title="Cancel edit"
+									aria-label={t('chat.message.cancelEdit', 'Cancel edit')}
+									title={t('chat.message.cancelEdit', 'Cancel edit')}
 									disabled={isSaving}
 									onClick={() => {
 										setDraft(content);
@@ -137,9 +145,9 @@ export function UserMessage({
 									type="submit"
 									size="icon-sm"
 									className="rounded-full"
-									aria-label="Submit edit"
-									title="Submit edit"
-									disabled={isSaving || !draft.trim()}
+									aria-label={t('chat.message.submitEdit', 'Submit edit')}
+									title={t('chat.message.submitEdit', 'Submit edit')}
+									disabled={isSaving || !canEdit || !draft.trim()}
 								>
 									<ArrowUp className="size-4" />
 								</Button>
@@ -151,13 +159,23 @@ export function UserMessage({
 						data-slot="user-message-content"
 						className="relative min-w-0 w-fit max-w-full overflow-hidden rounded-[18px] rounded-br-sm bg-primary"
 					>
-						<Markdown
-							className="min-w-0 max-w-full break-words px-[1em] py-[0.55em] text-(length:--chat-text-size) font-medium leading-[1.55] text-primary-foreground [overflow-wrap:anywhere] selection:bg-primary-foreground selection:text-primary"
-							components={userMarkdownComponents}
-						>
-							{content}
-						</Markdown>
+						<div className={cn(folded && 'max-h-40 overflow-hidden mask-b-from-40%')}>
+							<div ref={text}>
+								<Markdown
+									className="min-w-0 max-w-full break-words px-[1em] py-[0.55em] text-(length:--chat-text-size) font-medium leading-[1.55] text-primary-foreground [overflow-wrap:anywhere] selection:bg-primary-foreground selection:text-primary"
+									components={userMarkdownComponents}
+								>
+									{content}
+								</Markdown>
+							</div>
+						</div>
 					</div>
+				) : null}
+				{long && !isEditing ? (
+					<Button type="button" variant="ghost" size="sm" className="text-muted-foreground" aria-expanded={open} onClick={() => setOpen(!open)}>
+						{open ? t('chat.message.showLess', 'Show less') : t('chat.message.showMore', 'Show more')}
+						<ChevronDown className={cn('transition-transform', open && 'rotate-180')} aria-hidden="true" />
+					</Button>
 				) : null}
 				{!isEditing ? (
 					<MessageActions className="gap-1">
@@ -166,8 +184,8 @@ export function UserMessage({
 							variant="ghost"
 							size="icon-xs"
 							className="text-muted-foreground hover:text-foreground"
-							aria-label="Copy message"
-							title="Copy message"
+							aria-label={t('chat.message.copy', 'Copy message')}
+							title={t('chat.message.copy', 'Copy message')}
 							disabled={!content.trim()}
 							onClick={copyMessage}
 						>
@@ -178,8 +196,8 @@ export function UserMessage({
 							variant="ghost"
 							size="icon-xs"
 							className="text-muted-foreground hover:text-foreground"
-							aria-label="Edit message"
-							title="Edit message"
+							aria-label={t('chat.message.edit', 'Edit message')}
+							title={t('chat.message.edit', 'Edit message')}
 							disabled={!canEdit || !onEdit || !content.trim()}
 							onClick={() => {
 								setDraft(content);
@@ -191,7 +209,7 @@ export function UserMessage({
 						</Button>
 						<Hidden text={content} />
 						{createdAtMs !== undefined && (
-							<span className="text-[11px] tabular-nums">{messageTime(createdAtMs)}</span>
+							<span className="text-[11px] whitespace-nowrap tabular-nums">{messageTime(createdAtMs, i18n.language)}</span>
 						)}
 					</MessageActions>
 				) : null}

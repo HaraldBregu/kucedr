@@ -27,6 +27,7 @@ export function EditDialog({
 	description,
 	fields,
 	values,
+	action,
 	onClose,
 	onSave,
 }: {
@@ -34,6 +35,7 @@ export function EditDialog({
 	readonly description?: string;
 	readonly fields: readonly EditField[];
 	readonly values: Record<string, string> | null;
+	readonly action?: string;
 	readonly onClose: () => void;
 	readonly onSave: (values: Record<string, string>) => Promise<void>;
 }): React.JSX.Element {
@@ -104,7 +106,7 @@ export function EditDialog({
 							{t('common.cancel')}
 						</Button>
 						<Button type="submit" disabled={saving}>
-							{t('common.save')}
+							{action ?? t('common.save')}
 						</Button>
 					</DialogFooter>
 				</form>

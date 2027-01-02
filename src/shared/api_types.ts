@@ -74,6 +74,7 @@ import type {
 	AgentUserInputScope,
 	WorkspaceChangeEvent,
 	WorkspaceTreeEntry,
+	ModelReasoningEffort,
 } from './agent_types';
 import type {
 	AgentToolConfiguration,
@@ -133,6 +134,8 @@ import type { WorkspaceAsset } from './workspace';
 import type { AppStorageApi, AppStoreValue } from './app_store_types';
 import type { SandboxStatus } from './sandbox';
 import type {
+	ChatHarness,
+	ChatModel,
 	CoderHarness,
 	CodingAuthEvent,
 	CodingAuthStatus,
@@ -158,6 +161,8 @@ export interface WindowApi {
 	openStart: () => void;
 	// Shows the window with only the bots.
 	openBots: () => void;
+	// Shows the window with only the channels.
+	openChannels: () => void;
 	popupMenu: () => void;
 	showContextMenu: (items: ContextMenuDescriptor[]) => Promise<string | null>;
 	confirmSignOut: () => Promise<boolean>;
@@ -201,10 +206,28 @@ export interface AgentApi {
 	) => Promise<boolean>;
 	getPromptInputCapabilities: (model?: { providerId: string; modelId: string } | { harness: string }) => Promise<AgentPromptInputCapabilities | null>;
 	getContextWindow: () => Promise<{ providerId: string; modelId: string; contextWindow?: number }>;
-	listSessions: (includeAll?: boolean) => Promise<AgentSessionSummary[]>;
+	// elsewhere: the channel chats of every other workspace that is not a sealed case.
+	listSessions: (includeAll?: boolean, elsewhere?: boolean) => Promise<AgentSessionSummary[]>;
 	getRunInsights: (sessionId: string, run: string | number) => Promise<AgentRunInsights | null>;
 	getSpendReport: () => Promise<import('./agent_types').AgentSpendReport>;
 	getSpendSummary: () => Promise<import('./agent_types').AgentSpendSummary>;
+	getCredits: (sessionId: string) => Promise<number>;
+	getFolder: (sessionId: string) => Promise<string | undefined>;
+	openFolder: (sessionId: string) => Promise<void>;
+	// The git repository of the folder a chat works in.
+	getRepository: (sessionId: string) => Promise<import('./git').GitRepository | undefined>;
+	getPullRequest: (sessionId: string) => Promise<import('./git').GitPullRequest | undefined>;
+	// A new chat, with the same bot, in the branch's worktree; a branch without one gets it, and a new name becomes a branch.
+	startWorktree: (sessionId: string, branch: string) => Promise<{ sessionId: string; botId?: string }>;
+	// Switches the chat's folder to the branch, for every chat that works there; a new name becomes a branch.
+	switchBranch: (sessionId: string, branch: string) => Promise<void>;
+	// Adds files to the next commit or takes them out again; every changed file without paths.
+	stageFiles: (sessionId: string, staged: boolean, paths?: readonly string[]) => Promise<void>;
+	commitFiles: (sessionId: string, message: string) => Promise<void>;
+	fetchBranch: (sessionId: string) => Promise<void>;
+	// Fetches, then moves the branch on to its remote when it has no commits of its own.
+	pullBranch: (sessionId: string) => Promise<void>;
+	pushBranch: (sessionId: string) => Promise<void>;
 	searchSessions: (query: string) => Promise<AgentSessionSearchResult[]>;
 	viewSession: (sessionId: string | null) => Promise<void>;
 	onOpenSession: (
@@ -216,8 +239,9 @@ export interface AgentApi {
 	openSessionFolder: (sessionId: string) => Promise<void>;
 	renameSession: (sessionId: string, title: string) => Promise<void>;
 	pinSession: (sessionId: string, pinned: boolean) => Promise<void>;
-	getSessionModel: (sessionId: string) => Promise<{ providerId: string; modelId: string } | undefined>;
-	setSessionModel: (sessionId: string, model: { providerId: string; modelId: string }) => Promise<boolean>;
+	// harness: the coding agent that answers in the chat in place of the model; agents: one can be picked for it.
+	getSessionModel: (sessionId: string) => Promise<(ChatModel & { effort?: ModelReasoningEffort; agents?: boolean }) | undefined>;
+	setSessionModel: (sessionId: string, model: { providerId: string; modelId: string } | { harness: ChatHarness }) => Promise<boolean>;
 	moveSession: (sessionId: string, workspaceId: string) => Promise<void>;
 	categorizeSession: (sessionId: string, category: string | null) => Promise<void>;
 	getCategories: (workspaceId?: string) => Promise<ChatCategories | null>;
@@ -235,14 +259,16 @@ export interface AgentApi {
 	clearMessages: (sessionId: string) => Promise<void>;
 	deleteSession: (sessionId: string) => Promise<void>;
 	getWorkspaceLocation: () => Promise<string>;
-	listWorkspaceFiles: () => Promise<WorkspaceTreeEntry[]>;
+	listWorkspaceFiles: (bot?: string) => Promise<WorkspaceTreeEntry[]>;
 	onWorkspaceChanged: (callback: (event: WorkspaceChangeEvent) => void) => () => void;
-	readWorkspaceFile: (filePath: string) => Promise<string>;
+	readWorkspaceFile: (filePath: string, workspaceId?: string) => Promise<string>;
 	readPromptFile: (filePath: string) => Promise<Uint8Array>;
 	savePromptFile: (name: string, data: Uint8Array, sessionId: string) => Promise<string>;
 	dropPromptFile: (filePath: string) => Promise<void>;
+	holdPromptFiles: (drafts: Record<string, string[]>, anonymous: Record<string, string[]>) => void;
 	readWorkspaceAsset: (filePath: string) => Promise<WorkspaceAsset>;
-	writeWorkspaceFile: (filePath: string, content: string) => Promise<void>;
+	writeWorkspaceFile: (filePath: string, content: string, workspaceId?: string) => Promise<void>;
+	leaveWorkspaceFile: (filePath: string, content: string, expected: string, workspaceId?: string) => boolean;
 	writeWorkspaceMarkdown: (filePath: string, content: string) => Promise<void>;
 	importWorkspaceAsset: (documentPath: string, name: string, data: Uint8Array) => Promise<string>;
 	cleanWorkspaceAssets: (documentPath: string) => Promise<number>;
@@ -269,6 +295,10 @@ export interface AgentApi {
 	setRunBudget: (budget: import('./agent_types').AgentRunBudget) => Promise<import('./agent_types').AgentRunBudget>;
 	getCompactModel: () => Promise<import('./agent_types').AgentMediaModelSettings>;
 	setCompactModel: (
+		settings: import('./agent_types').AgentMediaModelSettings
+	) => Promise<import('./agent_types').AgentMediaModelSettings>;
+	getSubagentModel: () => Promise<import('./agent_types').AgentMediaModelSettings>;
+	setSubagentModel: (
 		settings: import('./agent_types').AgentMediaModelSettings
 	) => Promise<import('./agent_types').AgentMediaModelSettings>;
 	getToolModel: (
@@ -313,7 +343,7 @@ export interface CodingApi {
 	listHarnesses: (versions?: boolean) => Promise<CodingHarnessInfo[]>;
 	getSettings: (runtime?: CoderHarness) => Promise<CodingSettings>;
 	saveSettings: (settings: CodingSettings) => Promise<CodingSettings>;
-	listModels: (runtime?: CoderHarness) => Promise<CodingCatalog>;
+	listModels: (runtime?: CoderHarness, terminal?: boolean) => Promise<CodingCatalog>;
 	listCommands: (runtime?: CoderHarness) => Promise<import('./coding_types').CodingCommand[]>;
 	connect: (
 		onEvent?: (event: CodingAuthEvent) => void,
@@ -322,6 +352,7 @@ export interface CodingApi {
 	cancelLogin: () => Promise<boolean>;
 	answerLogin: (answer: string, provider?: string) => Promise<boolean>;
 	disconnect: (runtime?: CoderHarness, account?: string) => Promise<void>;
+	onAccountChanged: (listener: (runtime: string) => void) => () => void;
 	activity: () => Promise<import('./coding_types').CodingActivity>;
 	onActivityChanged: (listener: () => void) => () => void;
 	respondActivity: (requestId: string, approved: boolean) => Promise<boolean>;
@@ -344,24 +375,19 @@ export interface TaskApi {
 	discardProposal: (scheduleId: string, proposalId: string) => Promise<TaskProposal>;
 	inspectProposal: (scheduleId: string, proposalId: string, file: string) => Promise<string>;
 	runNow: (scheduleId: string) => Promise<TaskScheduledTask>;
-	isRunning: (scheduleId: string) => Promise<boolean>;
 	stop: (scheduleId: string) => Promise<void>;
 	delete: (scheduleId: string) => Promise<void>;
-	setEnabled: (scheduleId: string, enabled: boolean) => Promise<TaskSchedule>;
+	approve: (scheduleId: string, seen: string) => Promise<TaskSchedule>;
 	getRuntime: () => Promise<TaskRuntime | undefined>;
 	setRuntime: (
 		providerId: string,
 		modelId: string,
 		options?: Record<string, unknown>
 	) => Promise<TaskRuntime>;
-	configureCapabilities: (
-		scheduleId: string,
-		enabled: boolean,
-		toolsAllow: string[]
-	) => Promise<TaskSchedule>;
 	webhookGenerate: (scheduleId: string) => Promise<{ token: string; port?: number }>;
 	webhookRemove: (scheduleId: string) => Promise<void>;
 	webhookPort: () => Promise<number | undefined>;
+	webhookRead: (scheduleId: string) => Promise<{ port: number; token: string }>;
 }
 
 export interface SkillsApi {
@@ -656,17 +682,19 @@ export interface AppApi extends AppStorageApi {
 	getLaunchState: () => Promise<AppLaunchState>;
 	onTrayEnabledChanged: (callback: (enabled: boolean) => void) => () => void;
 	getPrivacy: () => Promise<import('./privacy').PrivacyState>;
-	computerStatus: () => Promise<import('./computer').ComputerStatus>;
-	computerSet: (enabled: boolean) => Promise<import('./computer').ComputerStatus>;
-	computerAskAccessibility: () => Promise<import('./computer').ComputerStatus>;
 	messagingStatus: () => Promise<import('./messaging').MessagingStatus>;
 	messagingSet: (enabled: boolean) => Promise<import('./messaging').MessagingStatus>;
 	channelsState: () => Promise<import('./channel').ChannelsState>;
-	channelsTools: (tools: string[]) => Promise<import('./channel').ChannelsState>;
 	// Switching a channel on again restarts it, which is how a changed setting takes effect.
 	channelsEnable: (id: string, enabled: boolean) => Promise<import('./channel').ChannelsState>;
 	channelsCode: (id: string) => Promise<string>;
 	channelsUnlink: (id: string, sender: string) => Promise<import('./channel').ChannelsState>;
+	// Another channel of the plugin's chat app, for another account; only such an added one can be removed.
+	channelsAdd: (plugin: string) => Promise<import('./channel').ChannelsState>;
+	channelsRemove: (id: string) => Promise<import('./channel').ChannelsState>;
+	channelsPicks: (id: string, picks: import('./channel').ChannelPicks) => Promise<import('./channel').ChannelsState>;
+	// The bot an added channel talks to in place of the main agent, or none; another bot starts a new chat.
+	channelsBot: (id: string, bot: string | null) => Promise<import('./channel').ChannelsState>;
 	onChannelsChanged: (callback: () => void) => () => void;
 	setPrivacy: (enabled: boolean) => Promise<import('./privacy').PrivacyState>;
 	onPrivacyChanged: (callback: (state: import('./privacy').PrivacyState) => void) => () => void;
@@ -678,9 +706,15 @@ export interface AppApi extends AppStorageApi {
 	onUpdateAvailable: (callback: (version: string | null) => void) => () => void;
 	setUpdateChannel: (channel: import('./app_types').UpdateChannel) => Promise<void>;
 	getUpdateChannel: () => Promise<import('./app_types').UpdateChannel>;
+	setChatFullWidth: (enabled: boolean) => Promise<void>;
+	getChatFullWidth: () => Promise<boolean>;
+	onChatFullWidthChanged: (callback: (enabled: boolean) => void) => () => void;
 	setKeepAwake: (enabled: boolean) => Promise<void>;
 	getKeepAwake: () => Promise<boolean>;
 	onKeepAwakeChanged: (callback: (enabled: boolean) => void) => () => void;
+	setFollows: (window: import('./follows').FollowingWindow, enabled: boolean) => Promise<void>;
+	getFollows: (window: import('./follows').FollowingWindow) => Promise<boolean>;
+	onFollowsChanged: (callback: (follows: import('./follows').Follows) => void) => () => void;
 	getLock: () => Promise<import('./lock').LockState>;
 	setLock: (update: import('./lock').LockUpdate) => Promise<import('./lock').LockState>;
 	remoteImage: (url: string) => Promise<string>;
@@ -715,6 +749,7 @@ export interface AppApi extends AppStorageApi {
 	getNotificationsEnabled: () => Promise<boolean>;
 	setChatOutline: (enabled: boolean) => Promise<void>;
 	getChatOutline: () => Promise<boolean>;
+	onChatOutlineChanged: (callback: (enabled: boolean) => void) => () => void;
 	setAnonymousMode: (sessionId: string, enabled: boolean) => Promise<void>;
 	getAnonymousMode: (sessionId: string) => Promise<boolean>;
 	setChatTextSize: (size: import('./app_types').ChatTextSize) => Promise<void>;
@@ -725,6 +760,9 @@ export interface AppApi extends AppStorageApi {
 	setFont: (font: import('./app_types').AppFont) => Promise<void>;
 	getFont: () => Promise<import('./app_types').AppFont>;
 	onFontChanged: (callback: (font: import('./app_types').AppFont) => void) => () => void;
+	setIconStroke: (stroke: number) => Promise<void>;
+	getIconStroke: () => Promise<number>;
+	onIconStrokeChanged: (callback: (stroke: number) => void) => () => void;
 	setZoomFactor: (factor: import('./app_types').ZoomFactor) => Promise<void>;
 	getZoomFactor: () => Promise<import('./app_types').ZoomFactor>;
 	onZoomFactorChanged: (
@@ -762,17 +800,19 @@ export interface AppApi extends AppStorageApi {
 	 * Returns a cleanup function to remove the listener.
 	 */
 	onThemeModeChanged: (callback: (theme: AppThemeData) => void) => () => void;
+	onMicrophoneInputChanged: (callback: (inputId: string) => void) => () => void;
 	getMicrophoneInputId: () => Promise<string>;
 	setMicrophoneInputId: (inputId: string) => Promise<void>;
 	getMicrophonePermission: () => Promise<MicrophonePermissionSettings>;
-	setMicrophoneEnabled: (enabled: boolean) => Promise<MicrophonePermissionSettings>;
 	requestMicrophonePermission: () => Promise<MicrophonePermissionSettings>;
 	openSystemPreference: (pane: SystemPreferencePaneId) => Promise<void>;
 	getCameraPermission: () => Promise<CameraPermissionSettings>;
-	setCameraEnabled: (enabled: boolean) => Promise<CameraPermissionSettings>;
 	requestCameraPermission: () => Promise<CameraPermissionSettings>;
 	getScreenCapturePermission: () => Promise<ScreenCapturePermissionSettings>;
 	requestScreenCapturePermission: () => Promise<ScreenCapturePermissionSettings>;
+	requestNotificationPermission: () => Promise<'unknown'>;
+	requestLocalNetworkPermission: () => Promise<'unknown'>;
+	asksForLocalNetwork: boolean;
 	openVideo: (path: string) => Promise<void>;
 	showImageContextMenu: (path: string) => Promise<void>;
 	showVideoContextMenu: (path: string) => Promise<void>;

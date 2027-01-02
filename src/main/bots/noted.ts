@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
 const LINES = 200;
-const BYTES = 25_000;
+const BYTES = process.platform === 'win32' ? 8_000 : 25_000;
 
 // The text of a bot's notes folder for an agent's prompt: the start of MEMORY.md, as Claude Code loads it, and sessions.md
 // without the line of the session it is for. index: false leaves MEMORY.md out, for Claude Code, which loads it itself.

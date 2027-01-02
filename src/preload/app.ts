@@ -9,16 +9,16 @@ import type { AppStoreValue } from '../shared/app_store_types';
 export const app: AppApi = {
 	onShortcut: (callback) => typedOn(AppChannels.shortcut, callback),
 	getPrivacy: () => typedInvokeUnwrap(AppChannels.getPrivacy),
-	computerStatus: () => typedInvokeUnwrap(AppChannels.computerStatus),
-	computerSet: (enabled) => typedInvokeUnwrap(AppChannels.computerSet, enabled),
-	computerAskAccessibility: () => typedInvokeUnwrap(AppChannels.computerAskAccessibility),
 	messagingStatus: () => typedInvokeUnwrap(AppChannels.messagingStatus),
 	messagingSet: (enabled) => typedInvokeUnwrap(AppChannels.messagingSet, enabled),
 	channelsState: () => typedInvokeUnwrap(AppChannels.channelsState),
-	channelsTools: (tools) => typedInvokeUnwrap(AppChannels.channelsTools, tools),
 	channelsEnable: (id, enabled) => typedInvokeUnwrap(AppChannels.channelsEnable, id, enabled),
 	channelsCode: (id) => typedInvokeUnwrap(AppChannels.channelsCode, id),
 	channelsUnlink: (id, sender) => typedInvokeUnwrap(AppChannels.channelsUnlink, id, sender),
+	channelsAdd: (plugin) => typedInvokeUnwrap(AppChannels.channelsAdd, plugin),
+	channelsRemove: (id) => typedInvokeUnwrap(AppChannels.channelsRemove, id),
+	channelsPicks: (id, picks) => typedInvokeUnwrap(AppChannels.channelsPicks, id, picks),
+	channelsBot: (id, bot) => typedInvokeUnwrap(AppChannels.channelsBot, id, bot),
 	onChannelsChanged: (callback) => typedOn(AppChannels.channelsChanged, callback),
 	setPrivacy: (enabled) => typedInvokeUnwrap(AppChannels.setPrivacy, enabled),
 	onPrivacyChanged: (callback) => typedOn(AppChannels.privacyChanged, callback),
@@ -106,6 +106,15 @@ export const app: AppApi = {
 	},
 	setUpdateChannel: (channel) => typedInvokeUnwrap(AppChannels.setUpdateChannel, channel),
 	getUpdateChannel: () => typedInvokeUnwrap(AppChannels.getUpdateChannel),
+	setChatFullWidth: (enabled: boolean): Promise<void> => {
+		return typedInvokeUnwrap(AppChannels.setChatFullWidth, enabled);
+	},
+	getChatFullWidth: (): Promise<boolean> => {
+		return typedInvokeUnwrap(AppChannels.getChatFullWidth);
+	},
+	onChatFullWidthChanged: (callback: (enabled: boolean) => void): (() => void) => {
+		return typedOn(AppChannels.chatFullWidthChanged, callback);
+	},
 	setKeepAwake: (enabled: boolean): Promise<void> => {
 		return typedInvokeUnwrap(AppChannels.setKeepAwake, enabled);
 	},
@@ -115,6 +124,9 @@ export const app: AppApi = {
 	onKeepAwakeChanged: (callback: (enabled: boolean) => void): (() => void) => {
 		return typedOn(AppChannels.keepAwakeChanged, callback);
 	},
+	setFollows: (window, enabled) => typedInvokeUnwrap(AppChannels.setFollows, window, enabled),
+	getFollows: (window) => typedInvokeUnwrap(AppChannels.getFollows, window),
+	onFollowsChanged: (callback) => typedOn(AppChannels.followsChanged, callback),
 	getLock: () => typedInvokeUnwrap(AppChannels.getLock),
 	setLock: (update) => typedInvokeUnwrap(AppChannels.setLock, update),
 	remoteImage: (url) => typedInvokeUnwrap(AppChannels.remoteImage, url),
@@ -160,6 +172,9 @@ export const app: AppApi = {
 	getChatOutline: (): Promise<boolean> => {
 		return typedInvokeUnwrap(AppChannels.getChatOutline);
 	},
+	onChatOutlineChanged: (callback: (enabled: boolean) => void): (() => void) => {
+		return typedOn(AppChannels.chatOutlineChanged, callback);
+	},
 	setAnonymousMode: (sessionId, enabled) => typedInvokeUnwrap(AppChannels.setAnonymousMode, sessionId, enabled),
 	getAnonymousMode: (sessionId) => typedInvokeUnwrap(AppChannels.getAnonymousMode, sessionId),
 	setChatTextSize: (size) => typedInvokeUnwrap(AppChannels.setChatTextSize, size),
@@ -168,6 +183,9 @@ export const app: AppApi = {
 	setFont: (font) => typedInvokeUnwrap(AppChannels.setFont, font),
 	getFont: () => typedInvokeUnwrap(AppChannels.getFont),
 	onFontChanged: (callback) => typedOn(AppChannels.fontChanged, callback),
+	setIconStroke: (stroke) => typedInvokeUnwrap(AppChannels.setIconStroke, stroke),
+	getIconStroke: () => typedInvokeUnwrap(AppChannels.getIconStroke),
+	onIconStrokeChanged: (callback) => typedOn(AppChannels.iconStrokeChanged, callback),
 	onLanguageChanged: (callback) => typedOn(AppChannels.languageChanged, callback),
 	setZoomFactor: (factor) => typedInvokeUnwrap(AppChannels.setZoomFactor, factor),
 	getZoomFactor: () => typedInvokeUnwrap(AppChannels.getZoomFactor),
@@ -223,6 +241,7 @@ export const app: AppApi = {
 	onThemeModeChanged: (callback: (theme: AppThemeData) => void): (() => void) => {
 		return typedOn(AppChannels.themeModeChanged, callback);
 	},
+	onMicrophoneInputChanged: (callback) => typedOn(AppChannels.microphoneInputChanged, callback),
 	getMicrophoneInputId: () => {
 		return typedInvokeUnwrap(AppChannels.getMicrophoneInputId);
 	},
@@ -231,9 +250,6 @@ export const app: AppApi = {
 	},
 	getMicrophonePermission: () => {
 		return typedInvokeUnwrap(AppChannels.getMicrophonePermission);
-	},
-	setMicrophoneEnabled: (enabled: boolean) => {
-		return typedInvokeUnwrap(AppChannels.setMicrophoneEnabled, enabled);
 	},
 	requestMicrophonePermission: () => {
 		return typedInvokeUnwrap(AppChannels.requestMicrophonePermission);
@@ -244,9 +260,6 @@ export const app: AppApi = {
 	getCameraPermission: () => {
 		return typedInvokeUnwrap(AppChannels.getCameraPermission);
 	},
-	setCameraEnabled: (enabled: boolean) => {
-		return typedInvokeUnwrap(AppChannels.setCameraEnabled, enabled);
-	},
 	requestCameraPermission: () => {
 		return typedInvokeUnwrap(AppChannels.requestCameraPermission);
 	},
@@ -256,6 +269,14 @@ export const app: AppApi = {
 	requestScreenCapturePermission: () => {
 		return typedInvokeUnwrap(AppChannels.requestScreenCapturePermission);
 	},
+	requestNotificationPermission: () => {
+		return typedInvokeUnwrap(AppChannels.requestNotificationPermission);
+	},
+	requestLocalNetworkPermission: () => {
+		return typedInvokeUnwrap(AppChannels.requestLocalNetworkPermission);
+	},
+	asksForLocalNetwork:
+		process.platform === 'darwin' && Number.parseInt(process.getSystemVersion(), 10) >= 15,
 	openVideo: (path: string): Promise<void> => {
 		const normalizedPath = optionalTrimmedString(path);
 		if (!normalizedPath) throw new Error('Invalid video path.');

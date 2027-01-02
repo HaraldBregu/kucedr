@@ -3,9 +3,7 @@ import { conflictingMemories } from '../../../../../src/main/memory/conflicts';
 import { expiredMemories } from '../../../../../src/main/memory/expire';
 import { parseMemories } from '../../../../../src/main/memory/parse';
 import { promptMemory } from '../../../../../src/main/memory/prompt';
-import { scrubRunContext } from '../../../../../src/main/agent/session/session_scrub_run_context';
-
-jest.mock('../../../../../src/main/agent/session/session_persist', () => ({ persist: jest.fn() }));
+import { retireMemories } from '../../../../../src/main/memory/retire';
 
 const id = (fact: string): string => parseMemories(`- ${fact}`)[0].id;
 
@@ -25,6 +23,12 @@ it('retires a replaced record and deletes and suppresses a removed one', () => {
 	expect(removed.suppressed).toEqual([id('Has a cat.')]);
 });
 
+it('leaves a retired record as it is, with the day it was retired', () => {
+	const retired = retireMemories('- Lives in Rome.', new Map([[id('Lives in Rome.'), 'expired']]), new Date('2026-01-01'));
+	expect(retired).toContain('kucedr:retired:2026-01-01');
+	expect(retireMemories(retired, new Map([[parseMemories(retired)[0].id, 'superseded']]), new Date('2026-12-01'))).toBe(retired);
+});
+
 it('expires dated plans and old awaiting items only', () => {
 	const store = [
 		'## Plans',
@@ -40,6 +44,19 @@ it('expires dated plans and old awaiting items only', () => {
 	]);
 });
 
+it('keeps a plan through its last day and never expires chat logs or what the user asked to remember', () => {
+	const store = [
+		'## Plans',
+		'- Fair from 2026-03-01 to 2026-03-05.',
+		'- Session on 2026-01-01 about plans.',
+		'- Dentist on 2026-03-05. <!-- kucedr:retired:2026-03-01T00:00:00.000Z --> <!-- kucedr:reason:expired -->',
+		'## Remembered',
+		'- Waiting for the passport of 2026-01-01.',
+	].join('\n');
+	expect(expiredMemories(store, new Date('2026-03-05T23:59:59.000Z'))).toEqual([]);
+	expect(expiredMemories(store, new Date('2026-03-06T00:00:00.000Z'))).toEqual([id('Fair from 2026-03-01 to 2026-03-05.')]);
+});
+
 it('flags two values for the same statement', () => {
 	const entries = parseMemories('## Facts\n- Lives in Rome.\n- Lives in Lisbon.\n- Has a cat.');
 	expect([...conflictingMemories(entries).keys()]).toHaveLength(2);
@@ -47,34 +64,15 @@ it('flags two values for the same statement', () => {
 
 it('keeps the newest and remembered records within the chat budget, without retired ones', () => {
 	const old = Array.from(
-		{ length: 30 },
+		{ length: 300 },
 		(_, i) => `- Old note ${i}. <!-- kucedr:created:2026-01-01T00:00:00.000Z -->`
 	);
 	const store = `## Facts\n${old.join('\n')}\n- New note. <!-- kucedr:created:2026-06-01T00:00:00.000Z -->\n- Gone. <!-- kucedr:retired:2026-06-01T00:00:00.000Z --> <!-- kucedr:reason:expired -->\n## Remembered\n- Pinned note.`;
 	const prompt = promptMemory(store, 'hello');
-	expect(prompt.split('\n').filter((line) => line.startsWith('- '))).toHaveLength(20);
+	const records = prompt.split('\n').filter((line) => line.startsWith('- '));
+	expect(records.join('').length).toBeLessThanOrEqual(6000);
+	expect(records.length).toBeLessThan(old.length);
 	expect(prompt).toContain('Pinned note');
 	expect(prompt).toContain('New note');
 	expect(prompt).not.toContain('Gone');
-});
-
-it('drops forgotten records from stored run contexts and leaves other sections', () => {
-	const context =
-		'# Run context\n\n## Memory\nIntro.\n- Lives in Rome.\n- Has a cat.\n\n## Background work\n- task 1: running';
-	const state = {
-		messages: [
-			{
-				role: 'user',
-				content: [{ type: 'text', internal: true, runContext: true, text: context }],
-			},
-		],
-	};
-	scrubRunContext(
-		state as never,
-		'## Facts\n- Has a cat. <!-- kucedr:created:2026-01-01T00:00:00.000Z -->'
-	);
-	const text = (state.messages[0].content[0] as { text: string }).text;
-	expect(text).toContain('Has a cat.');
-	expect(text).toContain('- task 1: running');
-	expect(text).not.toContain('Rome');
 });

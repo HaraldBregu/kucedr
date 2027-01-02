@@ -6,7 +6,8 @@ jest.mock('react-i18next', () => ({
 	useTranslation: () => ({ t: mockTranslate }),
 }));
 
-const mockTranslate = (key: string): string => key;
+const mockTranslate = (key: string, fallback?: string | { defaultValue?: string }): string =>
+	(typeof fallback === 'string' ? fallback : fallback?.defaultValue) ?? key;
 const prefix = 'settings.modelServices.agentTools.mcp';
 const registry = jest.fn();
 const inspect = jest.fn();

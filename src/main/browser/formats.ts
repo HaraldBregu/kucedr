@@ -17,6 +17,8 @@ export const PROFILE_FILES: Readonly<Record<string, readonly Kind[]>> = {
 // A folder with this file keeps one profile per sub-folder, or is a profile itself.
 export const PROFILES_ROOT_FILE = 'Local State';
 
+export const PROFILES_LIST_FILE = 'profiles.ini';
+
 // A folder with one of these files is a profile on its own.
 export const PROFILE_MARKERS: readonly string[] = ['places.sqlite'];
 

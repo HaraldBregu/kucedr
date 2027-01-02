@@ -186,6 +186,31 @@ test('turning encryption off opens them again with the content that was written'
 	expect(snapshot(unmanaged(app))).toEqual(others);
 });
 
+test('covers what was set aside or left over beside the stores, and the kept copies of web pages', () => {
+	const app = start();
+	const bot = path.join(data, 'memory', 'bots', BOT);
+	const covered = [
+		path.join(data, 'browser', 'history.json.damaged-2026-12-30T10-00-00-000Z'),
+		path.join(data, 'browser', CASE, 'passwords.json.4711.tmp'),
+		path.join(data, 'browser', CASE, 'forms.json.bak'),
+		path.join(data, 'coder', 'sessions', 'activity.json.corrupt'),
+		path.join(data, 'task-pages', `${SESSION}.json`),
+		path.join(bot, 'pages', `${SESSION}.json`),
+		path.join(bot, 'earlier-1767085200000', 'MEMORY.md'),
+		path.join(bot, 'earlier-1767085200000', 'pages', `${SESSION}.json`),
+	];
+	const plain = [path.join(bot, 'earlier-1767085200000', 'notes', 'MEMORY.md'), path.join(data, 'browser', 'downloads.txt')];
+	for (const file of [...covered, ...plain]) {
+		mkdirSync(path.dirname(file), { recursive: true });
+		writeFileSync(file, MARKER);
+	}
+	app.setVault(true);
+	expect(covered.filter((file) => !isSealed(app, file) || readFileSync(file, 'latin1').includes(MARKER))).toEqual([]);
+	expect(plain.map((file) => readFileSync(file, 'utf8'))).toEqual([MARKER, MARKER]);
+	app.setVault(false);
+	for (const file of [...covered, ...plain]) expect(readFileSync(file, 'utf8')).toBe(MARKER);
+});
+
 test('with encryption already on, files left plain are still read and the next conversion seals them', async () => {
 	const off = start();
 	await seed(off);
@@ -230,7 +255,7 @@ test('a conversion stopped partway leaves every file whole and finishes at the n
 	const rename = fs.renameSync;
 	let renamed = 0;
 	jest.spyOn(fs, 'renameSync').mockImplementation((from, to) => {
-		if (path.basename(String(to)) !== 'vault.json' && ++renamed === 4) throw new Error('Interrupted.');
+		if (path.basename(String(to)) !== 'vault.json' && ++renamed >= 4) throw new Error('Interrupted.');
 		rename(from, to);
 	});
 

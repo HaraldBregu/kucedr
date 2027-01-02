@@ -25,7 +25,7 @@ export const profileTool = tool({
 			.optional()
 			.describe('The complete markdown file for write. It replaces the current file.'),
 	}),
-	access: ({ action }) => (action === 'complete' ? { write: [path.join(agentLocation(), BOOTSTRAP_FILE)] } : {}),
+	access: ({ action }) => (action === 'complete' ? { write: [path.join(agentLocation(), BOOTSTRAP_FILE)], managed: true } : {}),
 	execute: async ({ action, kind, content }) => {
 		if (action === 'complete') {
 			const { missing } = await profileStatus();

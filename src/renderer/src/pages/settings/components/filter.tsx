@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { Search, SearchX, X } from 'lucide-react';
+import { Search, SearchX, X } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';

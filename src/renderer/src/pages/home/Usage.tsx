@@ -1,101 +1,110 @@
-import type { ReactElement } from 'react';
+import { useEffect, useMemo, useState, type ReactElement } from 'react';
+import { Coins, Database, Gauge } from '@kucedr/icons';
+import { useTranslation } from 'react-i18next';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import type { HomeChatMessage } from './context/state';
 import { contextTokens } from './tokens';
-import { cachedPercent } from './cached';
+import { chatMetrics } from './metrics';
 
 export function Usage({
+	sessionId,
 	providerId,
 	modelId,
 	contextWindow,
 	messages,
 	draft,
 	hasAttachments,
-	className,
-	ringOnly = false,
 }: {
+	sessionId: string;
 	providerId: string;
 	modelId: string;
 	contextWindow?: number;
 	messages: readonly HomeChatMessage[];
 	draft: string;
 	hasAttachments: boolean;
-	className?: string;
-	ringOnly?: boolean;
 }): ReactElement {
+	const { t, i18n } = useTranslation();
 	const usage = contextTokens(messages, providerId, modelId, draft);
-	const cached = cachedPercent(messages);
+	const { turns, steps, speed, tokens, last, session } = useMemo(() => chatMetrics(messages), [messages]);
+	const locale = i18n?.language;
+	const [credits, setCredits] = useState(0);
+	useEffect(() => {
+		let active = true;
+		void window.agent.getCredits(sessionId).then(
+			(value) => active && setCredits(value),
+			() => active && setCredits(0)
+		);
+		return () => {
+			active = false;
+		};
+	}, [sessionId, tokens]);
 	const limit = contextWindow ?? usage.contextWindow;
 	const percent = limit ? Math.min(100, Math.round((usage.tokens / limit) * 100)) : undefined;
 	const estimated = usage.estimated || hasAttachments;
 	const label = limit
-		? `${estimated ? 'Estimated context' : 'Context'}: ${usage.tokens.toLocaleString()} / ${limit.toLocaleString()} tokens (${percent}% used)`
-		: 'Context window unavailable';
+		? t(estimated ? 'chat.usage.estimated' : 'chat.usage.context', {
+				used: usage.tokens.toLocaleString(),
+				limit: limit.toLocaleString(),
+				percent,
+				defaultValue: `${estimated ? 'Estimated context' : 'Context'}: {{used}} / {{limit}} tokens ({{percent}}% used)`,
+			})
+		: t('chat.usage.unavailable', 'Context window unavailable');
 	return (
-		<Tooltip>
-			<TooltipTrigger
-				render={<button type="button" aria-label={label} />}
-				className={cn('flex h-9 shrink-0 items-center gap-1.5 rounded-full px-2 text-xs text-muted-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring', className)}
-			>
-				<svg
-					viewBox="0 0 24 24"
+		<div className="-mb-2 flex min-h-4 flex-wrap items-center justify-end gap-x-2 gap-y-0.5 px-1 pt-2 sm:gap-x-5 text-[10px] leading-4 tabular-nums text-muted-foreground">
+			{turns > 0 && (
+				<span className="inline-flex items-center gap-1 whitespace-nowrap">
+					<Gauge aria-hidden className="size-3" />
+					{t('chat.usage.turns', { count: turns, defaultValue: '{{count}} turns' })}
+					{' '}{t('toolActivity.steps', { count: steps, defaultValue: '{{count}} steps' })}
+					{speed !== undefined && <span>· {speed.toLocaleString(locale, { maximumFractionDigits: speed < 1 ? 1 : 0 })} tok/s</span>}
+				</span>
+			)}
+			{tokens > 0 && (
+				<span className="inline-flex items-center gap-1 whitespace-nowrap">
+					<Database aria-hidden className="size-3" />
+					{tokens.toLocaleString(locale, { notation: 'compact', maximumFractionDigits: 1 })} tok
+					{session !== undefined && <span>· {t('chat.usage.hit', 'Cache hit')} {session}%</span>}
+				</span>
+			)}
+			{credits > 0 && (
+				<span className="inline-flex items-center gap-1 whitespace-nowrap">
+					<Coins aria-hidden className="size-3" />
+					{t('chat.usage.credits', { count: credits, amount: credits.toLocaleString(locale) })}
+				</span>
+			)}
+			<Tooltip>
+				<TooltipTrigger
+					render={<button type="button" aria-label={label} />}
 					className={cn(
-						'size-5 -rotate-90',
-						percent !== undefined && percent >= 95
-							? 'text-destructive'
-							: percent !== undefined && percent >= 80
-								? 'text-muted-foreground'
-								: 'text-muted-foreground'
+						'h-4 rounded-full px-1 outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring',
+						percent !== undefined && percent >= 95 && 'text-destructive'
 					)}
-					role="progressbar"
-					aria-label="Context window used"
-					aria-valuemin={0}
-					aria-valuemax={100}
-					aria-valuenow={percent}
-					aria-valuetext={label}
 				>
-					<circle
-						cx="12"
-						cy="12"
-						r="9"
-						fill="none"
-						stroke="currentColor"
-						strokeWidth="2.5"
-						className="opacity-20"
-					/>
-					<circle
-						cx="12"
-						cy="12"
-						r="9"
-						fill="none"
-						stroke="currentColor"
-						strokeWidth="2.5"
-						pathLength="100"
-						strokeDasharray={`${limit ? Math.min(100, (usage.tokens / limit) * 100) : 0} 100`}
-						strokeLinecap="round"
-					/>
-				</svg>
-				{ringOnly ? null : <span>{percent === undefined ? '—' : `${percent}%`}</span>}
-			</TooltipTrigger>
-			<TooltipContent className="flex-col items-start gap-1">
-				<span>{label}</span>
-				{cached.last !== undefined ? (
-					<span>
-						Cached {cached.last}% of input last turn, {cached.session}% this chat
-					</span>
-				) : null}
-				{!usage.measured ? (
-					<span>
-						Estimate of conversation and draft; instructions and tools are included when a request
-						starts.
-					</span>
-				) : null}
-				{hasAttachments ? (
-					<span>Attachment tokens are counted after the provider processes them.</span>
-				) : null}
-				{!limit ? <span>The provider has not reported a context limit for this model.</span> : null}
-			</TooltipContent>
-		</Tooltip>
+					{t('chat.usage.label', 'Context')} {percent === undefined ? '—' : `${percent}%`}
+				</TooltipTrigger>
+				<TooltipContent className="flex-col items-start gap-1">
+					<span>{label}</span>
+					{last !== undefined ? (
+						<span>
+							{t('chat.usage.cached', {
+								last,
+								session,
+								defaultValue: 'Cached {{last}}% of input last turn, {{session}}% this chat',
+							})}
+						</span>
+					) : null}
+					{!usage.measured ? (
+						<span>
+							{t('chat.usage.estimateNote', 'Estimate of conversation and draft; instructions and tools are included when a request starts.')}
+						</span>
+					) : null}
+					{hasAttachments ? (
+						<span>{t('chat.usage.attachmentsNote', 'Attachment tokens are counted after the provider processes them.')}</span>
+					) : null}
+					{!limit ? <span>{t('chat.usage.noLimit', 'The provider has not reported a context limit for this model.')}</span> : null}
+				</TooltipContent>
+			</Tooltip>
+		</div>
 	);
 }

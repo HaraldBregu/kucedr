@@ -1,9 +1,12 @@
+import path from 'node:path';
 import { runToolCall } from '../../../../../src/main/agent/runner/run_tool_call';
+import { KeyedMutex } from '../../../../../src/main/agent/mutex';
 import { jsonTool } from '../../../../../src/main/agent/tools/tool';
 import type { ToolCall } from '../../../../../src/main/agent/types';
 import { requestUserInputTool } from '../../../../../src/main/agent/tools/system/ask';
 import { applicationTool } from '../../../../../src/main/agent/tools/application/application';
 import { respondUserInput } from '../../../../../src/main/agent/user_input/user_input_pending';
+import { getPermissions, resetPermissions, setPermissions } from '../../../../../src/main/agent/agent_store';
 
 describe('runToolCall', () => {
 	it('propagates cancellation to the tool and stops waiting', async () => {
@@ -61,7 +64,7 @@ describe('runToolCall', () => {
 			events.push(event);
 		}
 
-		expect(run).toHaveBeenCalledWith({ value: 'one' }, expect.any(AbortSignal));
+		expect(run).toHaveBeenCalledWith({ value: 'one' }, expect.any(AbortSignal), { id: 'tool-2' });
 		expect(events).not.toContainEqual(expect.objectContaining({ type: 'tool_permission_request' }));
 		expect(call.result).toMatchObject({ content: 'done', isError: undefined });
 	});
@@ -249,9 +252,42 @@ describe('runToolCall', () => {
 		});
 	});
 
+	it('shows no picker in a voice conversation, and has the user asked aloud', async () => {
+		const call: ToolCall = {
+			id: 'spoken-source',
+			name: 'application',
+			args: { source: 'screen', action: 'record_select_source', sources: [{ id: 'screen:1', name: 'Display 1', type: 'screen' }] },
+		};
+		const events: string[] = [];
+		for await (const event of runToolCall(applicationTool(), call, new AbortController().signal, undefined, { runId: 'run', windowId: 7, toolProfile: 'voice' }))
+			events.push(event.type);
+		expect(events).toEqual(['tool_call_start', 'tool_call_end']);
+		expect(call.result).toMatchObject({ isError: true });
+		expect(call.result?.content).toContain('Ask the user aloud');
+	});
+
+	it('watches a command without holding up its folder, while one that works in it waits', async () => {
+		const resources = new KeyedMutex();
+		const project = path.resolve('/project');
+		const release = await resources.acquire([project]);
+		const call = async (id: string): Promise<string> => {
+			const run = { ...jsonTool({ id, category: 'core', name: id, description: id, capability: { effects: ['execute'] }, schema: { type: 'object' }, execute: async () => 'ran' }), access: () => ({ exec: [project], managed: true }) };
+			const made: ToolCall = { id: `${id}-call`, name: id, args: {} };
+			for await (const event of runToolCall(run, made, undefined, undefined, { runId: 'run', granted: true }, resources)) void event;
+			return String(made.result?.content);
+		};
+		const order: string[] = [];
+		const working = call('bash').then((text) => order.push(`bash ${text}`));
+		order.push(`process ${await call('process')}`);
+		release();
+		await working;
+		expect(order).toEqual(['process ran', 'bash ran']);
+	});
+
 	describe('a folder a writing coding session holds', () => {
 		const held = { session: 'session-1', folder: '/project' };
-		const coding = { holder: (_workspace: string, targets: readonly string[]) => (targets.some((target) => target === '/project' || target.startsWith('/project/')) ? held : undefined) };
+		const project = path.resolve('/project');
+		const coding = { holder: (_workspace: string, targets: readonly string[]) => (targets.map((target) => path.resolve(target)).some((target) => target === project || target.startsWith(`${project}${path.sep}`)) ? held : undefined) };
 		const fileTool = (id: string, access: Record<string, string[]>, run: jest.Mock) => ({
 			...jsonTool({ id, name: id, description: id, capability: { effects: ['read'] }, schema: { type: 'object' }, execute: run }),
 			access: () => access,
@@ -272,11 +308,16 @@ describe('runToolCall', () => {
 		});
 
 		it('still allows reads inside it', async () => {
-			const run = jest.fn().mockResolvedValue('content');
-			const call: ToolCall = { id: 'read-held', name: 'read', args: {} };
-			await drain(runToolCall(fileTool('read', { read: ['/project/src/a.ts'] }, run), call, undefined, undefined, { runId: 'run', windowId: 1, coding }));
-			expect(run).toHaveBeenCalled();
-			expect(call.result).toMatchObject({ content: 'content', isError: undefined });
+			setPermissions({ ...getPermissions(), read: { allow: [{ root: path.resolve('/project'), recursive: true }], deny: [] } });
+			try {
+				const run = jest.fn().mockResolvedValue('content');
+				const call: ToolCall = { id: 'read-held', name: 'read', args: {} };
+				await drain(runToolCall(fileTool('read', { read: ['/project/src/a.ts'] }, run), call, undefined, undefined, { runId: 'run', windowId: 1, coding }));
+				expect(run).toHaveBeenCalled();
+				expect(call.result).toMatchObject({ content: 'content', isError: undefined });
+			} finally {
+				resetPermissions();
+			}
 		});
 
 		it('asks before bash runs inside it, without offering a standing grant', async () => {

@@ -2,6 +2,9 @@ import { cn } from '@/lib/utils';
 import { useIsDark } from '@/hooks/use-is-dark';
 import React, { useEffect, useState } from 'react';
 
+// Code that is still being written is coloured when it pauses, not again for every piece.
+const PAUSE_MS = 150;
+
 export type CodeBlockProps = {
 	children?: React.ReactNode;
 	className?: string;
@@ -38,14 +41,17 @@ function CodeBlockCode({ code, language = 'tsx', theme, className, ...props }: C
 	useEffect(() => {
 		if (!code) return;
 		let cancelled = false;
-		void import('shiki')
-			.then(({ codeToHtml }) => codeToHtml(code, { lang: language, theme: activeTheme }))
-			.then((html) => {
-				if (!cancelled) setHighlighted({ key: highlightKey, html });
-			})
-			.catch(() => undefined);
+		const timer = setTimeout(() => {
+			void import('./highlight')
+				.then(({ highlight }) => highlight(code, language, activeTheme))
+				.then((html) => {
+					if (!cancelled) setHighlighted({ key: highlightKey, html });
+				})
+				.catch(() => undefined);
+		}, PAUSE_MS);
 		return () => {
 			cancelled = true;
+			clearTimeout(timer);
 		};
 	}, [activeTheme, code, highlightKey, language]);
 

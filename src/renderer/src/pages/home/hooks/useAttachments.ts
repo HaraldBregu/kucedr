@@ -1,8 +1,10 @@
+import i18next from 'i18next';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AgentPromptInputCapabilities } from '@shared/agent_types';
 import { attachmentLimitError } from '@shared/attachment_limit';
 import type { LibraryFile } from '@shared/library_types';
 import { workspaceFileType } from '@shared/workspace';
+import { active as activeWorkspace } from '@/spaces/active';
 import { accepts } from '../attachments/accepts';
 import { appendDraftAttachments } from '../attachments/append';
 import { keepAttachment } from '../attachments/keep';
@@ -28,6 +30,9 @@ function filesToAttachments(files: File[]): PromptAttachment[] {
 		path: attachmentPath(file) || undefined,
 	}));
 }
+
+// Gives files back to the prompt on show: the one that sent them is gone after a visit to another page.
+let giveFiles: ((sessionId: string, files: readonly PromptAttachment[]) => void) | undefined;
 
 // The files attached to a chat's prompt: kept with its draft, checked against what the model takes, and sent with the message.
 export function useAttachments({
@@ -96,6 +101,11 @@ export function useAttachments({
 	useEffect(() => {
 		if (attachmentsSessionId === sessionId) saveDraftAttachments(sessionId, attachments);
 	}, [attachments, attachmentsSessionId, sessionId]);
+	useEffect(() => {
+		giveFiles = (id, files) => {
+			if (sessionRef.current === id) setAttachments((current) => [...files, ...current]);
+		};
+	}, []);
 	const [attachmentError, setAttachmentError] = useState<string | null>(null);
 
 	const removeAttachment = useCallback((id: string): void => {
@@ -128,13 +138,17 @@ export function useAttachments({
 			const limitError =
 				attachmentLimitError(
 					[...attachments.map((attachment) => attachment.file), ...accepted],
-					capabilities?.rules ?? []
+					capabilities?.rules ?? [],
+					(key, values) => i18next.t(`mainProcess.${key}`, values ?? {})
 				) ?? largeAttachmentError(accepted, capabilities?.rules ?? []);
 			if (sessionRef.current === movedDraft(sessionId, moves))
 				setAttachmentError(
 					[
 						rejected.length > 0
-							? `${rejected.map((file) => file.name).join(', ')} can't be attached to this model.`
+							? i18next.t('attachments.unsupported', {
+									names: rejected.map((file) => file.name).join(', '),
+									defaultValue: "{{names}} can't be attached to this model.",
+								})
 							: undefined,
 						limitError,
 					]
@@ -170,7 +184,7 @@ export function useAttachments({
 				);
 			} catch {
 				if (sessionRef.current === movedDraft(sessionId, moves))
-					setAttachmentError('Could not attach Library files. Please try again.');
+					setAttachmentError(i18next.t('attachments.libraryFailed', 'Could not attach Library files. Please try again.'));
 			}
 		},
 		[addFiles, sessionId, moves]
@@ -178,8 +192,8 @@ export function useAttachments({
 
 	const send = async (agent: Pick<ReturnType<typeof useHomeAgent>, 'isLoading' | 'input' | 'handleSubmit'>, onSent?: () => void): Promise<void> => {
 		if (agent.isLoading) {
-			if (agent.input.trim().length > 0 && attachments.length > 0) {
-				setAttachmentError('Wait for the reply to finish to send files.');
+			if (attachments.length > 0) {
+				setAttachmentError(i18next.t('attachments.waitForReply', 'Wait for the reply to finish to send files.'));
 				return;
 			}
 			await agent.handleSubmit();
@@ -189,7 +203,8 @@ export function useAttachments({
 		const limitError =
 			attachmentLimitError(
 				attachments.map((attachment) => attachment.file),
-				capabilities?.rules ?? []
+				capabilities?.rules ?? [],
+				(key, values) => i18next.t(`mainProcess.${key}`, values ?? {})
 			) ?? largeAttachmentError(
 				attachments.map((attachment) => attachment.file),
 				capabilities?.rules ?? []
@@ -197,20 +212,25 @@ export function useAttachments({
 		if (unsupported.length > 0 || limitError) {
 			setAttachmentError(
 				unsupported.length > 0
-					? `${unsupported.map((attachment) => attachment.file.name).join(', ')} can't be sent to this model. Remove it to send.`
+					? i18next.t('attachments.unsendable', {
+							names: unsupported.map((attachment) => attachment.file.name).join(', '),
+							defaultValue: "{{names}} can't be sent to this model. Remove it to send.",
+						})
 					: (limitError ?? null)
 			);
 			return;
 		}
 		const submitted = attachments;
 		const submittedFiles = attachments.map((attachment) => attachment.file);
+		const workspace = activeWorkspace.id;
 		setAttachmentError(null);
 		onSent?.();
 		saveDraftAttachments(sessionId, []);
 		clearAttachments();
-		await agent.handleSubmit(submittedFiles, () =>
-			setAttachments((current) => [...submitted, ...current])
-		);
+		await agent.handleSubmit(submittedFiles, (shown) => {
+			appendDraftAttachments(sessionId, submitted, workspace);
+			if (shown) giveFiles?.(sessionId, submitted);
+		});
 	};
 
 	return { attachments, error: attachmentError, setError: setAttachmentError, accept: filesAccept, add: addFiles, addLibrary: addLibraryFiles, remove: removeAttachment, send };

@@ -49,7 +49,8 @@ export type AgentRunStopReason =
 	| 'budget_exhausted'
 	| 'timeout'
 	| 'error'
-	| 'cancelled';
+	| 'cancelled'
+	| 'moved';
 
 export type AgentToolResultStatus = 'ok' | 'error' | 'blocked' | 'rejected';
 
@@ -129,7 +130,10 @@ export interface AgentRunOptions {
 	runId?: string;
 	sessionId?: string;
 	workspaceId?: string;
+	// The bot the message was written to; it goes to no one else when the chat is no longer that bot's.
+	bot?: string;
 	reuseLastUserMessage?: boolean;
+	draft?: boolean;
 	replyTo?: string;
 	providerId?: string;
 	model?: string;
@@ -268,6 +272,7 @@ export type AgentHistoryContentBlock =
 	  };
 
 export interface AgentHistoryMessage {
+	id?: string;
 	compaction?: { summary: string };
 	runId?: string;
 	role: 'user' | 'agent' | 'assistant' | 'tool' | 'summary';
@@ -279,7 +284,6 @@ export interface AgentHistoryMessage {
 	toolUseId?: string;
 	isError?: boolean;
 	status?: AgentToolResultStatus;
-	output?: unknown;
 	usage?: AgentTokenUsage;
 	model?: string;
 	skillIds?: readonly string[];
@@ -305,11 +309,22 @@ export interface AgentSessionSummary {
 	archived?: boolean;
 	category: AgentSessionCategory;
 	runStatus?: 'queued' | 'running' | 'cancelling';
+	// Work the user paused in a bot's chat, until they let it go on.
+	paused?: true;
 	// Who started this bot chat when it was not the user: "main", a bot id, "remote:" and an account, or what started the bot's own run.
 	// Such chats show only in the bot's history and cannot be written in, unless they run in a terminal.
 	delegatedBy?: string;
-	// The coding agent's program a bot's terminal chat runs.
-	program?: import('./terminal').TerminalProgram;
+	bot?: string;
+	channel?: string;
+	channelId?: string;
+	// The account a channel's chat runs on, such as a Telegram bot's @name.
+	account?: string;
+	// Set on a chat listed from a workspace other than the window's: that workspace's id.
+	workspace?: string;
+	// The coding agent's program a bot's terminal chat runs, or the user's own shell.
+	program?: import('./terminal').ChatProgram;
+	// The coding agent that answers in the chat in place of a model, by its id.
+	harness?: string;
 	// What the chat waits on the user for: a permission or a question of its coding agent, or of a bot it handed work to.
 	needs?: string;
 }
@@ -353,19 +368,20 @@ export interface AgentSessionSearchResult {
 
 export interface AgentSessionSnapshot {
 	messages: AgentHistoryMessage[];
+	channel?: boolean;
 	// Set for a bot chat the user did not start; see AgentSessionSummary.
 	delegatedBy?: string;
 	// Such a chat can be written in while a coding agent waits on an answer from it.
 	asking?: boolean;
 	// The coding agent that answers in this chat, when its bot runs on one; the chat's model is not used then.
-	// folder is where it works: the bot's own, else the workspace files; terminal shows its own program in place of the chat,
-	// program being the one the chat was started with when the bot has moved to another agent since.
+	// folder is where it works: the bot's own, else the workspace files; terminal shows program, which the chat was started with, in
+	// place of the chat, on a bot on a model too.
 	harness?: { id: string; name: string; modelId?: string; folder?: string; terminal?: boolean; program?: string };
 	// The bot the chat belongs to.
-	bot?: { id: string; name: string; avatar: BotAvatar; transcription?: { providerId: string; modelId: string } };
+	bot?: { id: string; name: string; avatar: BotAvatar; folder?: string; transcription?: { providerId: string; modelId: string }; skills?: readonly string[] };
 	activeRun?: {
 		runId: string;
-		message: string;
+		message?: string;
 		status: 'queued' | 'running' | 'cancelling';
 		events: AgentResponseEvent[];
 	};
@@ -382,6 +398,18 @@ export interface AgentToolCapabilitySummary {
 	displayName?: string;
 	serviceKind: AgentCapabilityServiceKind;
 	serviceId?: string;
+}
+
+// Where one subagent of a running subagent call is: its status, how many tool calls it made and the tool it uses now.
+export interface AgentSubagentProgress {
+	status: 'working' | 'completed' | 'cancelled' | 'failed' | 'exhausted';
+	toolCalls: number;
+	tool?: string;
+}
+
+export interface AgentSubagentUpdate extends AgentSubagentProgress {
+	toolCallId: string;
+	taskId: string;
 }
 
 export interface AgentSelectedSkillSummary {
@@ -527,6 +555,7 @@ export type AgentRunStreamEvent =
 			detail?: string;
 			spoken?: boolean;
 	  }
+	| { type: 'tool_permission_result'; toolCallId: string }
 	| {
 			type: 'user_input_request';
 			requestId: string;
@@ -556,11 +585,13 @@ export type AgentRunStreamEvent =
 			grant?: 'timed' | 'standing';
 			errorText?: string;
 	  } & AgentToolCapabilitySummary)
+	| ({ type: 'subagent_progress' } & AgentSubagentUpdate)
 	| {
 			type: 'run_finished';
 			stopReason: AgentRunStopReason;
 			outputChars: number;
 			usage?: AgentTokenUsage;
+			unsaved?: boolean;
 	  };
 
 export type AgentResponseEvent = AgentRunStreamEvent & {

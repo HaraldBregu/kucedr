@@ -36,7 +36,8 @@ function save(file: string, forms: Forms): void {
 }
 
 export function formValues(origin: string, field: string): string[] {
-	return load().forms[origin]?.[field] ?? [];
+	const site = load().forms[origin];
+	return site && Object.hasOwn(site, field) ? site[field] : [];
 }
 
 export function rememberForm(origin: string, captured: readonly (readonly [string, string])[]): void {
@@ -51,7 +52,7 @@ export function rememberForm(origin: string, captured: readonly (readonly [strin
 	delete forms[origin];
 	forms[origin] = site;
 	for (const [field, value] of entries) {
-		const values = [value, ...(site[field] ?? []).filter((item) => item !== value)].slice(0, PER_FIELD);
+		const values = [value, ...(Object.hasOwn(site, field) ? site[field] : []).filter((item) => item !== value)].slice(0, PER_FIELD);
 		delete site[field];
 		site[field] = values;
 	}

@@ -1,24 +1,8 @@
-import { marked, type Token } from 'marked';
-
-function collectPlainText(tokens: readonly Token[]): string[] {
-	const parts: string[] = [];
-	for (const token of tokens) {
-		if (token.type === 'code' || token.type === 'space') continue;
-		if ('tokens' in token && Array.isArray(token.tokens) && token.tokens.length > 0) {
-			parts.push(...collectPlainText(token.tokens));
-			continue;
-		}
-		if ('items' in token && Array.isArray(token.items)) {
-			parts.push(...collectPlainText(token.items));
-			continue;
-		}
-		if ('text' in token && typeof token.text === 'string') {
-			parts.push(token.text);
-		}
-	}
-	return parts;
-}
-
-export function markdownToPlainText(markdown: string): string {
-	return collectPlainText(marked.lexer(markdown)).join(' ').replace(/\s+/g, ' ').trim();
+// What the prompt takes over as the plain text it is: a copied table too, as the prompt has none of its own to put it in, and a
+// word or part of a line from VS Code, whose lines become a code block.
+export function plainText(data: DataTransfer | null): string {
+	if (!data) return '';
+	if (data.getData('vscode-editor-data')) return /[\r\n]/.test(data.getData('text/plain')) ? '' : data.getData('text/plain');
+	const html = data.getData('text/html').trim();
+	return html && !/<table[\s>]/i.test(html) ? '' : data.getData('text/plain');
 }

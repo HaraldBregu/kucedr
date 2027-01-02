@@ -134,6 +134,7 @@ it.each(['exchange', 'refresh', 'discovery failure', 'browser failure', 'port bu
 			expect(auth).toHaveBeenLastCalledWith(provider, {
 				serverUrl: 'https://generic.example/mcp',
 				authorizationCode: 'verified-code',
+				fetchFn: expect.any(Function),
 			});
 			const window = jest.mocked(BrowserWindow.fromWebContents).mock.results[0].value;
 			expect(window.show).toHaveBeenCalled();

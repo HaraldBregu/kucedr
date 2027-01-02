@@ -5,7 +5,7 @@ import path from 'node:path';
 import { launchMain } from './helpers';
 import { closeApp } from './close';
 
-test('context ring keeps custom limits unavailable and resolves catalog limits', async () => {
+test('context label keeps custom limits unavailable and resolves catalog limits', async () => {
 	const server = createServer((request, response) => {
 		if (request.url === '/v1/models') {
 			response.setHeader('content-type', 'application/json');
@@ -14,7 +14,7 @@ test('context ring keeps custom limits unavailable and resolves catalog limits',
 			response.setHeader('content-type', 'text/event-stream');
 			for (const chunk of [
 				{ choices: [{ index: 0, delta: { role: 'assistant', content: 'Context tracking verified.' }, finish_reason: null }] },
-				{ choices: [{ index: 0, delta: {}, finish_reason: 'stop' }], usage: { prompt_tokens: 16000, completion_tokens: 384 } },
+				{ choices: [{ index: 0, delta: {}, finish_reason: 'stop' }], usage: { prompt_tokens: 16000, completion_tokens: 384, prompt_tokens_details: { cached_tokens: 8000 } } },
 			]) response.write(`data: ${JSON.stringify(chunk)}\n\n`);
 			response.end('data: [DONE]\n\n');
 		} else {
@@ -42,40 +42,48 @@ test('context ring keeps custom limits unavailable and resolves catalog limits',
 			metadata: { protocol: 'chat-completions', contextWindow: 400_000, promptAttachments: [] },
 		}));
 		await page.evaluate(() => window.plugins.setEnabled('context-fixture', true));
-		const ring = page.getByRole('progressbar', { name: 'Context window used' });
+		const usage = page.locator('[data-slot="home-composer-shell"]').getByRole('button', { name: /^(Estimated context|Context)/ });
 		const editor = page.locator('[data-slot="home-composer-shell"] [role="textbox"]');
+		await expect(usage).toHaveCSS('font-size', '10px');
+		const field = editor.locator('xpath=ancestor::*[@data-slot="input-group"][1]');
+		const bounds = await field.boundingBox();
+		expect((await usage.boundingBox())!.y).toBeGreaterThanOrEqual(bounds!.y + bounds!.height);
 		await editor.fill('Please say hello.');
 		await editor.press('Enter');
 		await expect(page.getByText('Context tracking verified.', { exact: true })).toBeVisible();
-		await expect(ring).not.toHaveAttribute('aria-valuenow');
-		await expect(ring).toHaveAttribute('aria-valuetext', 'Context window unavailable');
+		const stats = usage.locator('..');
+		await expect(stats).toContainText('1 turn');
+		await expect(stats).toContainText('0 steps');
+		await expect(stats).toContainText('16.4K tok');
+		await expect(stats).toContainText('Cache hit 50%');
+		await expect(usage).toHaveText('Context —');
+		await expect(usage).toHaveAttribute('aria-label', 'Context window unavailable');
 		await expect(page.getByRole('button', { name: 'Stop generation' })).toHaveCount(0);
 		await editor.focus();
 		for (
 			let index = 0;
 			index < 12 &&
-			!(await ring.locator('..').evaluate((element) => element === document.activeElement));
+			!(await usage.evaluate((element) => element === document.activeElement));
 			index += 1
 		)
 			await page.keyboard.press('Tab');
-		await expect(ring.locator('..')).toBeFocused();
+		await expect(usage).toBeFocused();
 		await expect(
 			page.locator('[data-slot="tooltip-content"]').filter({ hasText: 'The provider has not reported a context limit for this model.' })
 		).toBeVisible();
 		await editor.fill('x'.repeat(3000));
-		await expect(ring).toHaveAttribute('aria-valuetext', 'Context window unavailable');
+		await expect(usage).toHaveAttribute('aria-label', 'Context window unavailable');
 		await editor.fill('');
 		await page.reload();
-		await expect(ring).not.toHaveAttribute('aria-valuenow');
-		await expect(ring).toHaveAttribute('aria-valuetext', 'Context window unavailable');
+		await expect(usage).toHaveText('Context —');
+		await expect(usage).toHaveAttribute('aria-label', 'Context window unavailable');
 		await page.getByRole('button', { name: 'Change model' }).click();
-		await page.getByRole('button', { name: 'Context fixture' }).click();
 		await page.getByRole('menuitemradio', { name: 'Fixture' }).click();
-		await expect(ring).toHaveAttribute('aria-valuetext', /400[,.]000 tokens/);
-		await expect(ring).toHaveAttribute('aria-valuetext', /^Estimated context/);
-		await expect(ring).toHaveAttribute('aria-valuenow', '0');
+		await expect(usage).toHaveAttribute('aria-label', /400[,.]000 tokens/);
+		await expect(usage).toHaveAttribute('aria-label', /^Estimated context/);
+		await expect(usage).toHaveText('Context 0%');
 		await editor.fill('x'.repeat(3000));
-		await expect(ring).toHaveAttribute('aria-valuetext', /^Estimated context: 1[,.]?0\d{2} \/ 400[,.]000 tokens/);
+		await expect(usage).toHaveAttribute('aria-label', /^Estimated context: 1[,.]?0\d{2} \/ 400[,.]000 tokens/);
 		await expect(page.getByText('This page crashed')).toHaveCount(0);
 	} finally {
 		await closeApp(app, userDataDir);

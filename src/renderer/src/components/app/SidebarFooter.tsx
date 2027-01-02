@@ -1,17 +1,20 @@
 import {
 	Bot,
+	Boxes,
+	ChartNoAxesColumnIncreasing,
+	CircleHelp,
 	Download,
 	Gauge,
 	HardDrive,
+	Keyboard,
 	Layers,
 	Lock,
 	LogOut,
 	Plug,
 	Search,
 	Settings,
-	SquareTerminal,
 	UserRound,
-} from 'lucide-react';
+} from '@kucedr/icons';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -38,11 +41,11 @@ import { useApp } from '@/contexts';
 import { useAuth } from '@/contexts/AuthContext';
 import { useCommandMenu } from '@/contexts/command-menu';
 import { useLock } from '@/hooks/lock';
-import { APP_EVENTS } from '@/lib/events';
 import { playSound } from '@/lib/sounds/play';
 import { getShortcutLabel } from '@shared/app_types';
 import type { AccountUsage } from '@shared/auth_types';
 import { platform } from '@/lib/platform';
+import { isChatPath } from '@/chat/path';
 import { useSpaces } from '@/spaces/context';
 
 export function AppSidebarFooter(): React.JSX.Element {
@@ -50,11 +53,12 @@ export function AppSidebarFooter(): React.JSX.Element {
 	const { state: authState, localOnly } = useAuth();
 	const { open: openCommandMenu } = useCommandMenu();
 	const navigate = useNavigate();
-	const location = useLocation();
+	const { pathname } = useLocation();
 	const { theme, setTheme } = useApp();
 	const { state: lockState } = useLock();
 	const [updateVersion, setUpdateVersion] = useState<string | null>(null);
 	const [updating, setUpdating] = useState(false);
+	const [updateFailed, setUpdateFailed] = useState(false);
 	const [usage, setUsage] = useState<AccountUsage | null>(null);
 	const { current } = useSpaces();
 	// ponytail: refreshed on session changes, which creating or deleting a bot sets off
@@ -78,7 +82,9 @@ export function AppSidebarFooter(): React.JSX.Element {
 	};
 	const menuItems = [
 		{ path: '/settings/account', label: t('settings.tabs.account'), icon: UserRound },
+		{ path: '/settings/usage', label: t('settings.usage.title'), icon: ChartNoAxesColumnIncreasing },
 		{ path: '/settings/cloud', label: t('settings.tabs.storage'), icon: HardDrive },
+		{ path: '/settings/models', label: t('settings.tabs.models'), icon: Boxes },
 		{ path: '/settings/apps', label: t('settings.tabs.apps'), icon: Layers },
 		{ path: '/settings/plugins', label: t('settings.tabs.plugins'), icon: Plug },
 	];
@@ -93,20 +99,26 @@ export function AppSidebarFooter(): React.JSX.Element {
 							type="button"
 							size="sm"
 							className="w-full group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:px-0"
-							title={t('settings.sidebar.update', { version: updateVersion })}
+							title={updateFailed ? t('settings.sidebar.updateFailed') : t('settings.sidebar.update', { version: updateVersion })}
 							disabled={updating}
 							onClick={() => {
 								setUpdating(true);
-								void window.app.installUpdate().finally(() => setUpdating(false));
+								setUpdateFailed(false);
+								void window.app.installUpdate().catch(() => setUpdateFailed(true)).finally(() => setUpdating(false));
 							}}
 						>
-							<Download />
+							<Download className="size-4.5" />
 							<span className="group-data-[collapsible=icon]:hidden">
 								{updating
 									? t('settings.sidebar.updating')
 									: t('settings.sidebar.update', { version: updateVersion })}
 							</span>
 						</Button>
+						{updateFailed ? (
+							<p role="alert" className="px-2 pt-1 text-xs text-destructive group-data-[collapsible=icon]:hidden">
+								{t('settings.sidebar.updateFailed')}
+							</p>
+						) : null}
 					</SidebarMenuItem>
 				) : null}
 				<SidebarMenuItem className="group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:gap-1">
@@ -116,9 +128,9 @@ export function AppSidebarFooter(): React.JSX.Element {
 								size="lg"
 								tooltip={accountItem.title}
 								aria-label={t('settings.sidebar.accountMenu', { name: accountItem.title })}
-								className="h-10 pr-20data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground group-data-[collapsible=icon]:justify-center"
+								className="h-10 pr-20 data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground group-data-[collapsible=icon]:justify-center"
 							>
-								<accountItem.icon className="size-4 shrink-0" strokeWidth={1.8} />
+								<accountItem.icon className="size-4.5 shrink-0" />
 								<span className="min-w-0 flex-1 truncate text-left text-sm font-medium group-data-[collapsible=icon]:hidden">
 									{accountItem.title}
 								</span>
@@ -130,35 +142,17 @@ export function AppSidebarFooter(): React.JSX.Element {
 							type="button"
 							variant="ghost"
 							size="icon"
-							className={`absolute ${showUsage ? 'right-11' : 'right-2'} top-1 z-10 shrink-0 rounded-md hover:bg-sidebar-primary hover:text-sidebar-primary-foreground group-data-[collapsible=icon]:static group-data-[collapsible=icon]:size-8 dark:hover:bg-sidebar-primary`}
+							className={`absolute ${showUsage ? 'right-11' : 'right-2'} top-1 z-10 shrink-0 rounded-md group-data-[collapsible=icon]:static group-data-[collapsible=icon]:size-8 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground dark:hover:bg-sidebar-accent`}
 							aria-label={t('settings.title')}
 							onClick={() => {
 								playSound('navigate');
 								navigate('/settings/general');
 							}}
 						>
-							<Settings className="size-4" strokeWidth={1.8} />
+							<Settings className="size-4.5" />
 						</Button>
 						} />
 						<TooltipContent>{t('settings.title')}</TooltipContent>
-						</Tooltip>
-						<Tooltip>
-						<TooltipTrigger render={
-						<Button
-							type="button"
-							variant="ghost"
-							size="icon"
-							className={`absolute ${showUsage ? 'right-20' : 'right-11'} top-1 z-10 shrink-0 rounded-md hover:bg-sidebar-primary hover:text-sidebar-primary-foreground group-data-[collapsible=icon]:static group-data-[collapsible=icon]:size-8 dark:hover:bg-sidebar-primary`}
-							aria-label={t('terminal.title', 'Terminal')}
-							onClick={() => {
-								if (location.pathname === '/home') window.dispatchEvent(new Event(APP_EVENTS.toggleTerminal));
-								else navigate('/home', { state: { terminal: true } });
-							}}
-						>
-							<SquareTerminal className="size-4" strokeWidth={1.8} />
-						</Button>
-						} />
-						<TooltipContent>{t('terminal.title', 'Terminal')} (Ctrl+`)</TooltipContent>
 						</Tooltip>
 						{showUsage ? (
 							<Tooltip
@@ -171,14 +165,14 @@ export function AppSidebarFooter(): React.JSX.Element {
 									type="button"
 									variant="ghost"
 									size="icon"
-									className="absolute right-2 top-1 z-10 shrink-0 rounded-md hover:bg-sidebar-primary hover:text-sidebar-primary-foreground group-data-[collapsible=icon]:static group-data-[collapsible=icon]:size-8 dark:hover:bg-sidebar-primary"
+									className="absolute right-2 top-1 z-10 shrink-0 rounded-md group-data-[collapsible=icon]:static group-data-[collapsible=icon]:size-8 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground dark:hover:bg-sidebar-accent"
 									aria-label={t('settings.sidebar.usage')}
 									onClick={() => {
 										playSound('navigate');
 										navigate('/settings/account');
 									}}
 								>
-									<Gauge className="size-4" strokeWidth={1.8} />
+									<Gauge className="size-4.5" />
 								</Button>
 								} />
 								<TooltipContent className="block w-56 space-y-1.5">
@@ -206,6 +200,9 @@ export function AppSidebarFooter(): React.JSX.Element {
 													total: usage.monthlyTokens.toLocaleString(),
 												})}
 											</div>
+											{usage.purchased > 0 ? (
+												<div>{t('settings.sidebar.usageCredits', { credits: usage.purchased.toLocaleString() })}</div>
+											) : null}
 											<div className="opacity-70">
 												{t('settings.sidebar.usageResets', {
 													date: new Date(usage.periodEnd).toLocaleDateString(),
@@ -223,14 +220,14 @@ export function AppSidebarFooter(): React.JSX.Element {
 							type="button"
 							variant="ghost"
 							size="icon"
-							className={`absolute ${showUsage ? 'right-29' : 'right-20'} top-1 z-10 shrink-0 rounded-md group-has-[#sidebar-footer-slot:not(:empty)]/footer:hidden hover:bg-sidebar-primary hover:text-sidebar-primary-foreground group-data-[collapsible=icon]:static group-data-[collapsible=icon]:size-8 dark:hover:bg-sidebar-primary`}
+							className={`absolute ${showUsage ? 'right-29' : 'right-20'} top-1 z-10 shrink-0 rounded-md group-has-[#sidebar-footer-slot:not(:empty)]/footer:hidden  group-data-[collapsible=icon]:static group-data-[collapsible=icon]:size-8 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground dark:hover:bg-sidebar-accent`}
 							aria-label={t('bots.new', 'New bot')}
 							onClick={() => {
 								playSound('navigate');
-								navigate('/home', { state: { newBot: true } });
+								navigate(isChatPath(pathname) ? pathname : '/home', { state: { newBot: true } });
 							}}
 						>
-							<Bot className="size-4" strokeWidth={1.8} />
+							<Bot className="size-4.5" />
 						</Button>
 						} />
 						<TooltipContent>{t('bots.new', 'New bot')}</TooltipContent>
@@ -238,8 +235,9 @@ export function AppSidebarFooter(): React.JSX.Element {
 						)}
 						<DropdownMenuContent
 							className="w-(--radix-dropdown-menu-trigger-width) min-w-56"
-							side="top"
-							align="start"
+							side="right"
+							align="end"
+							sideOffset={4}
 						>
 							<DropdownMenuLabel className="p-0 font-normal">
 								<div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
@@ -292,6 +290,19 @@ export function AppSidebarFooter(): React.JSX.Element {
 									{t('settings.theme.title')}
 									<ThemeSwitcher value={theme} onChange={setTheme} />
 								</div>
+							</DropdownMenuGroup>
+							<DropdownMenuSeparator />
+							<DropdownMenuGroup>
+								<DropdownMenuItem asChild>
+									<Link to="/settings/shortcuts">
+										<Keyboard />
+										{t('settings.shortcuts.title')}
+									</Link>
+								</DropdownMenuItem>
+								<DropdownMenuItem onSelect={() => void window.app.openExternalUrl(__APP_LINKS__.help)}>
+									<CircleHelp />
+									{t('settings.sidebar.getHelp')}
+								</DropdownMenuItem>
 							</DropdownMenuGroup>
 							{authenticatedUser ? (
 								<>

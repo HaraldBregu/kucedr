@@ -2,9 +2,10 @@ import { privacyWebSocket } from '../../../privacy/websocket';
 import { createAudioFile } from './stt_audio';
 import { SttProviderAuthError, SttProviderRequestError } from './stt_errors';
 import type { SttAdapter, SttProviderSpec } from './stt_types';
+import { phrase } from '../../../phrase';
 
 export function createWebsocketSttAdapter(provider: SttProviderSpec): SttAdapter {
-	if (!provider.apiKey) throw new SttProviderAuthError(`${provider.name} API key not configured.`);
+	if (!provider.apiKey) throw new SttProviderAuthError(phrase('apiKeyMissing', { provider: provider.name }));
 	const baseURL = `${provider.baseURL}/`;
 	return {
 		async transcribe(request) {
@@ -54,10 +55,10 @@ export function createWebsocketSttAdapter(provider: SttProviderSpec): SttAdapter
 			const socket = privacyWebSocket(endpoint, { headers: { 'X-API-Key': provider.apiKey } });
 			let transcript = '';
 			let closed = false;
-			const emitClosed = (): void => {
+			const emitClosed = (code?: number, reason?: Buffer): void => {
 				if (!closed) {
 					closed = true;
-					emit({ type: 'closed', sessionId: request.sessionId });
+					emit({ type: 'closed', sessionId: request.sessionId, code, reason });
 				}
 			};
 			socket.on('message', (message) => {
@@ -91,7 +92,7 @@ export function createWebsocketSttAdapter(provider: SttProviderSpec): SttAdapter
 					emit({
 						type: 'error',
 						sessionId: request.sessionId,
-						message: data.message ?? `${request.providerName} transcription failed.`,
+						message: data.message ?? phrase('sttFailed', { providerName: request.providerName }),
 					});
 			});
 			socket.once('close', emitClosed);

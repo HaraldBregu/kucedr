@@ -1,3 +1,4 @@
+import type { FollowingWindow } from '../shared/follows';
 import { DEFAULT_WORKSPACE } from '../shared/workspaces_types';
 import { withinWorkspace } from './workspaces/within';
 import { z } from 'zod';
@@ -10,12 +11,14 @@ import type {
 	StoredProviderKind,
 } from '../shared/provider_types';
 import { accountToken } from './cloud/token';
+import { speak } from './speak';
 import { migrateStorageSettings } from './backup/store';
 import { migrateMcpStoreFromProviders } from './mcp/mcp_store_state';
 import { getTaskState, setTaskState, taskStorePath } from './tasks/tasks_store';
 import type { PersistedTaskState } from './tasks/tasks_types';
 import {
 	UPDATE_CHANNELS,
+	APP_LANGUAGES,
 	type AppLanguage,
 	type AppLaunchState,
 	type AppTheme,
@@ -29,6 +32,7 @@ import {
 	APP_FONTS,
 	APP_SETTING_DEFAULTS,
 	type AppFont,
+	ICON_STROKE,
 	ZOOM_FACTORS,
 	type ZoomFactor,
 } from '../shared/app_types';
@@ -52,18 +56,22 @@ import { settingsLocation } from './shared/settings_location';
 export type AppSettingsState = {
 	trayEnabled: boolean;
 	lastWorkspace: string;
+	terminalWorkspace: string;
+	botsFollows: boolean;
+	terminalFollows: boolean;
 	keepAwake: boolean;
 	soundFeedbackEnabled: boolean;
 	notificationsEnabled: boolean;
+	chatFullWidth: boolean;
 	chatOutline: boolean;
 	agentCursor: boolean;
 	reopenTabs: boolean;
-	computerUse: boolean;
 	agentMessaging: boolean;
 	keepLess: boolean;
 	updateChannel: UpdateChannel;
 	chatTextSize: ChatTextSize;
 	font: AppFont;
+	iconStroke: number;
 	zoomFactor: ZoomFactor;
 	workspaceWideContent: boolean;
 	sidebarTranslucency: boolean;
@@ -85,11 +93,13 @@ const DEFAULT_APP_SETTINGS: AppSettingsState = {
 	...APP_SETTING_DEFAULTS,
 	trayEnabled: true,
 	lastWorkspace: '',
+	terminalWorkspace: '',
+	botsFollows: false,
+	terminalFollows: false,
 	keepAwake: false,
-	notificationsEnabled: true,
+	notificationsEnabled: process.platform !== 'darwin',
 	agentCursor: true,
 	reopenTabs: true,
-	computerUse: false,
 	agentMessaging: false,
 	keepLess: false,
 	zoomFactor: 1,
@@ -113,6 +123,7 @@ const store = openStore<AppSettingsState>({
 	accessPropertiesByDotNotation: false,
 	defaults: DEFAULT_APP_SETTINGS,
 });
+speak(getLanguage());
 
 type LegacyAppSettingsState = AppSettingsState & {
 	cloud?: unknown;
@@ -187,7 +198,25 @@ export function getLastWorkspace(): string {
 }
 
 export function setLastWorkspace(id: string): void {
-	store.set('lastWorkspace', id);
+	if (getLastWorkspace() !== id) store.set('lastWorkspace', id);
+}
+
+// The workspace the terminal window shows, apart from the one the main window was on last.
+export function getTerminalWorkspace(): string {
+	return store.get('terminalWorkspace');
+}
+
+export function setTerminalWorkspace(id: string): void {
+	if (getTerminalWorkspace() !== id) store.set('terminalWorkspace', id);
+}
+
+// Whether a window stays above the others and shows on every desktop.
+export function getFollows(window: FollowingWindow): boolean {
+	return store.get(`${window}Follows`);
+}
+
+export function setFollows(window: FollowingWindow, enabled: boolean): void {
+	store.set(`${window}Follows`, enabled);
 }
 
 export function getKeepAwake(): boolean {
@@ -216,6 +245,15 @@ export function setNotificationsEnabled(enabled: boolean): void {
 	store.set('notificationsEnabled', enabled);
 }
 
+export function getChatFullWidth(): boolean {
+	return store.get('chatFullWidth');
+}
+
+export function setChatFullWidth(enabled: boolean): void {
+	if (typeof enabled !== 'boolean') throw new Error('Invalid chat width setting.');
+	store.set('chatFullWidth', enabled);
+}
+
 export function getChatOutline(): boolean {
 	return store.get('chatOutline');
 }
@@ -241,15 +279,6 @@ export function getReopenTabs(): boolean {
 export function setReopenTabs(enabled: boolean): void {
 	if (typeof enabled !== 'boolean') throw new Error('Invalid reopen tabs setting.');
 	store.set('reopenTabs', enabled);
-}
-
-export function getComputerUse(): boolean {
-	return store.get('computerUse');
-}
-
-export function setComputerUse(enabled: boolean): void {
-	if (typeof enabled !== 'boolean') throw new Error('Invalid computer use setting.');
-	store.set('computerUse', enabled);
 }
 
 export function getAgentMessaging(): boolean {
@@ -301,6 +330,19 @@ export function setFont(font: AppFont): void {
 	store.set('font', font);
 }
 
+const validIconStroke = (stroke: unknown): stroke is number =>
+	typeof stroke === 'number' && stroke >= ICON_STROKE.min && stroke <= ICON_STROKE.max && Number.isInteger((stroke - ICON_STROKE.min) / ICON_STROKE.step);
+
+export function getIconStroke(): number {
+	const stroke = store.get('iconStroke');
+	return validIconStroke(stroke) ? stroke : DEFAULT_APP_SETTINGS.iconStroke;
+}
+
+export function setIconStroke(stroke: number): void {
+	if (!validIconStroke(stroke)) throw new Error('Invalid icon stroke setting.');
+	store.set('iconStroke', stroke);
+}
+
 export function getZoomFactor(): ZoomFactor {
 	const factor = store.get('zoomFactor');
 	return ZOOM_FACTORS.includes(factor) ? factor : 1;
@@ -339,11 +381,13 @@ export function setWorkspaceReader(reader: WorkspaceReader): void {
 }
 
 export function getLanguage(): AppLanguage {
-	return store.get('language');
+	const language = store.get('language');
+	return APP_LANGUAGES.includes(language) ? language : DEFAULT_APP_SETTINGS.language;
 }
 
 export function setLanguage(language: AppLanguage): void {
 	store.set('language', language);
+	speak(getLanguage());
 }
 
 export function getTheme(): AppTheme {

@@ -60,8 +60,14 @@ export interface Tool {
 	readonly access?: (input: Record<string, unknown>) => import('./permissions').ToolAccess;
 	readonly policy?: AgentToolReference;
 	readonly deferred?: boolean;
+	readonly upfront?: boolean;
 	parseInput(input: unknown): Record<string, unknown>;
-	run(input: Record<string, unknown>, signal?: AbortSignal): Promise<unknown> | unknown;
+	// call: the model's call this run answers.
+	run(input: Record<string, unknown>, signal?: AbortSignal, call?: ToolCallInfo): Promise<unknown> | unknown;
+}
+
+export interface ToolCallInfo {
+	readonly id: string;
 }
 
 export type ToolConfig<T extends z.ZodType> = {
@@ -73,11 +79,11 @@ export type ToolConfig<T extends z.ZodType> = {
 	timeoutMs?: number;
 	maxOutputBytes?: number;
 	readOnly?: boolean;
-	capability?: import('./execution/capability').ToolCapability;
+	capability?: Tool['capability'];
 	access?: (input: z.infer<T>) => import('./permissions').ToolAccess;
 	policy?: AgentToolReference;
 	inputSchema: T;
-	execute: (input: z.infer<T>, signal?: AbortSignal) => Promise<unknown> | unknown;
+	execute: (input: z.infer<T>, signal?: AbortSignal, call?: ToolCallInfo) => Promise<unknown> | unknown;
 };
 
 export type JsonToolConfig = {
@@ -93,7 +99,7 @@ export type JsonToolConfig = {
 	policy?: AgentToolReference;
 	parseInput?: (input: unknown) => Record<string, unknown>;
 	schema: JSONSchema;
-	execute: (input: Record<string, unknown>, signal?: AbortSignal) => Promise<unknown> | unknown;
+	execute: (input: Record<string, unknown>, signal?: AbortSignal, call?: ToolCallInfo) => Promise<unknown> | unknown;
 };
 
 export interface MessageContentBlock {
@@ -104,6 +110,7 @@ export interface MessageContentBlock {
 export type MessageContent = string | MessageContentBlock[];
 
 export interface Message {
+	id?: string;
 	compaction?: { summary: string };
 	runId?: string;
 	role: MessageRole;
@@ -176,22 +183,6 @@ type RuntimeInputBase = Pick<
 	contextMode: 'minimal' | 'workspace';
 	toolProfile?: AgentToolProfileId;
 	toolsDeny?: string[];
-	// A bot's name and system prompt, added to the system prompt as its role.
-	botPrompt?: string;
-	// What the bot's other sessions are doing now, for the run's context; a bot on a coding agent gets its own note.
-	botNote?: string;
-	// The bot works on a task from another user's bot: nothing it would have to ask for is allowed.
-	botRemote?: boolean;
-	// The skills a bot may load; unset leaves every skill.
-	botSkills?: readonly string[];
-	// The tools a bot asks the user for first.
-	botAsk?: readonly string[];
-	// A chat that came from a channel: the tools selected for channels are its only tools, and they run without asking.
-	granted?: boolean;
-	// The MCP tools a bot may use, each as mcp__<server id>__<tool name>; left out for a run that is not a bot's.
-	botMcp?: readonly string[];
-	// The coding agent a bot runs on in place of a model.
-	botHarness?: import('../../shared/bot').Bot['harness'];
 	approvalWindowId?: number;
 	explicitSkill?: string;
 	unloadSkill?: string;

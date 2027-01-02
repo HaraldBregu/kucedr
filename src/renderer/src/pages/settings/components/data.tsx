@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, Download, Trash2 } from 'lucide-react';
+import { AlertTriangle, Download, Trash2 } from '@kucedr/icons';
 import { Button } from '@/components/ui/button';
 import type { DataScope } from '../../../../../shared/data_types';
 import { SettingsNotice, SettingsPanel, SettingsRow } from './index';
@@ -16,6 +16,7 @@ export type DataControlKind =
 
 interface DataControlsProps {
 	readonly kinds: readonly DataControlKind[];
+	readonly onPurged?: () => void;
 }
 
 const DATA_CONTROL_ITEMS = {
@@ -54,7 +55,7 @@ const DATA_CONTROL_ITEMS = {
 	{ readonly titleKey: string; readonly descriptionKey: string; readonly exportable: boolean }
 >;
 
-export function DataControls({ kinds }: DataControlsProps): React.JSX.Element {
+export function DataControls({ kinds, onPurged }: DataControlsProps): React.JSX.Element {
 	const { t } = useTranslation();
 	const [scopes, setScopes] = useState<DataScope[] | null>(null);
 	const [action, setAction] = useState<string | null>(null);
@@ -77,8 +78,8 @@ export function DataControls({ kinds }: DataControlsProps): React.JSX.Element {
 		};
 	}, [t]);
 
-	const scopeFor = (kind: DataControlKind): DataScope | undefined => {
-		return scopes?.find((scope) => {
+	const scopeFor = (kind: DataControlKind, listed = scopes): DataScope | undefined => {
+		return listed?.find((scope) => {
 				if (kind === 'memory' || kind === 'sessions') {
 				return scope.kind === kind;
 			}
@@ -90,16 +91,21 @@ export function DataControls({ kinds }: DataControlsProps): React.JSX.Element {
 		kind: DataControlKind,
 		nextAction: 'export' | 'purge'
 	): Promise<void> => {
-		const scope = scopeFor(kind);
-		if (!scope) return;
 		setAction(`${kind}:${nextAction}`);
 		setError(null);
 		try {
+			const listed = await window.dataControls.listScopes();
+			setScopes(listed);
+			const scope = scopeFor(kind, listed);
+			if (!scope) return;
 			if (nextAction === 'export') await window.dataControls.export(scope);
 			else {
 				const preview = await window.dataControls.previewPurge(scope);
 				const purged = await window.dataControls.purge(scope, preview.confirmationId);
-				if (purged) setScopes(await window.dataControls.listScopes());
+				if (purged) {
+					onPurged?.();
+					setScopes(await window.dataControls.listScopes());
+				}
 			}
 		} catch (actionError) {
 			setError(firstErrorMessage(actionError, t('settings.dataControls.actionError')));

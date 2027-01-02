@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useParams } from 'react-router-dom';
 import McpPage from '../../../src/renderer/src/pages/settings/pages/mcp/Page';
@@ -104,5 +104,64 @@ describe('MCP settings', () => {
 			})
 		);
 		expect(screen.queryByText('Detail: remote')).not.toBeInTheDocument();
+	});
+
+	it('adds a service of a plugin only once it is switched on', async () => {
+		const user = userEvent.setup();
+		const provider = { id: 'notion', name: 'Notion', baseUrl: '' };
+		jest.mocked(window.app.mcps).mockResolvedValue([
+			{ id: 'notion', name: 'Notion', type: 'mcp', url: 'https://mcp.notion.test', provider },
+			{ id: 'docs-again', name: 'Docs again', type: 'mcp', url: 'https://mcp.test', provider },
+		] as never);
+		mcpApi.test.mockRejectedValue(new Error('Sign in first.'));
+		renderPage();
+
+		const added = await screen.findByRole('switch', { name: 'Enable Notion' });
+		expect(screen.queryByText('Docs again')).not.toBeInTheDocument();
+		expect(mcpApi.upsert).not.toHaveBeenCalled();
+		await user.click(added);
+		await waitFor(() => expect(mcpApi.test).toHaveBeenCalledWith('notion'));
+		expect(mcpApi.upsert.mock.calls).toEqual([['notion', { type: 'http', name: 'Notion', url: 'https://mcp.notion.test', enabled: true }]]);
+	});
+
+	it('asks for the organisation of a Microsoft service before it is added', async () => {
+		const user = userEvent.setup();
+		const id = '01234567-89ab-cdef-0123-456789abcdef';
+		jest.mocked(window.app.mcps).mockResolvedValue([
+			{ id: 'mail', name: 'Outlook', type: 'mcp', url: 'https://mcp.microsoft.test/{tenantId}/mail', provider: { id: 'ms', name: 'Microsoft', baseUrl: '' } },
+		] as never);
+		mcpApi.test.mockResolvedValue(undefined);
+		renderPage();
+
+		await user.click(await screen.findByRole('switch', { name: 'Enable Outlook' }));
+		const dialog = within(await screen.findByRole('dialog'));
+		const connect = dialog.getByRole('button', { name: 'settings.integrations.microsoft.add' });
+		const [tenant, client] = dialog.getAllByRole('textbox');
+		await user.type(tenant, 'evil.test/x?');
+		await user.type(client, id);
+		expect(connect).toBeDisabled();
+		await user.clear(tenant);
+		await user.type(tenant, id);
+		await user.click(connect);
+		await waitFor(() =>
+			expect(mcpApi.upsert).toHaveBeenCalledWith('mail', { type: 'http', name: 'Outlook', url: `https://mcp.microsoft.test/${id}/mail`, client_id: id, enabled: true })
+		);
+		await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+	});
+
+	it('keeps a server off and says why when it cannot be saved', async () => {
+		const user = userEvent.setup();
+		mcpApi.configureLocal.mockRejectedValue(new Error('The command is not allowed.'));
+		mcpApi.registry.mockResolvedValue({
+			servers: [{ id: 'local', source: 'local', path: '/local', data: { type: 'stdio', name: 'Local files', command: 'node', args: [], enabled: false } }],
+			diagnostics: [],
+		});
+		renderPage();
+
+		await user.click(await screen.findByRole('switch', { name: 'Enable Local files' }));
+		expect(await screen.findByText('The command is not allowed.')).toBeInTheDocument();
+		expect(screen.getByRole('switch', { name: 'Enable Local files' })).not.toBeChecked();
+		expect(mcpApi.test).not.toHaveBeenCalled();
+		expect(mcpApi.upsert).not.toHaveBeenCalled();
 	});
 });

@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import { workspaceFileType, type WorkspaceFileKind } from '../../shared/workspace';
 import { atomicWrite } from '../shared/atomic_write';
 import { resolveWorkspaceFile } from './workspace';
+import { phrase } from '../phrase';
 
 const editableKinds = new Set<WorkspaceFileKind>([
 	'markdown',
@@ -19,9 +20,12 @@ export async function writeWorkspaceFile(
 ): Promise<void> {
 	const resolvedPath = await resolveWorkspaceFile(root, filePath);
 	const stats = await fs.stat(resolvedPath);
-	if (!stats.isFile()) throw new Error('Workspace path is not a file.');
+	if (!stats.isFile()) throw new Error(phrase('notFile'));
 	if (!editableKinds.has(workspaceFileType(resolvedPath).kind)) {
-		throw new Error('Workspace file type cannot be edited.');
+		throw new Error(phrase('typeNotEditable'));
 	}
-	await atomicWrite(resolvedPath, content, undefined, stats.mode & 0o7777);
+	const handle = await fs.open(resolvedPath);
+	const { buffer } = await handle.read(Buffer.alloc(3), 0, 3, 0).finally(() => handle.close());
+	const mark = buffer.equals(Buffer.from('\ufeff')) ? '\ufeff' : '';
+	await atomicWrite(resolvedPath, `${mark}${content}`, undefined, stats.mode & 0o7777, stats);
 }

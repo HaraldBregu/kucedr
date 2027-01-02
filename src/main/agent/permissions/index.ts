@@ -7,6 +7,7 @@ export {
 export { resolvePermission } from './resolve_permission';
 export { permissionsView } from './permissions_view';
 export {
+	awaitsToolPermission,
 	rejectPendingToolPermissions,
 	respondToolPermission,
 	settleSpokenPermission,

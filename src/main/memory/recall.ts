@@ -1,9 +1,11 @@
+import { dated } from './dated';
 import { generic } from './generic';
 import { privateContent } from './private';
 import { related } from './related';
 import { sameWord } from './word';
 
-export function recall(markdown: string, query: string): string {
+// search: only what matches the query, with dates, instead of a start for a conversation.
+export function recall(markdown: string, query: string, search = false): string {
 	const terms = [...new Set(query.toLocaleLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? [])]
 		.filter((term) => !generic.has(term))
 		.map(related);
@@ -23,7 +25,7 @@ export function recall(markdown: string, query: string): string {
 			.replace(/^\s*[-*]\s+/, '')
 			.toLocaleLowerCase()
 			.replace(/\s+/g, ' ');
-		const core = /\b(profile|preference|preferences|profilo|preferenze)\b/.test(section);
+		const core = !search && /\b(profile|preference|preferences|profilo|preferenze)\b/.test(section);
 		const words = normalized.match(/[\p{L}\p{N}]+/gu) ?? [];
 		const score = terms.reduce(
 			(total, group) =>
@@ -53,8 +55,8 @@ export function recall(markdown: string, query: string): string {
 					left.index - right.index
 			)
 	).slice(0, 12 - core.length);
-	return [...core, ...relevant]
-		.map(({ line }) => line)
-		.join('\n')
-		.slice(0, 4000);
+	const text = [...core, ...relevant]
+		.map(({ line, created }) => (search ? dated(line, created) : line))
+		.join('\n');
+	return text.slice(0, search && text.length > 4000 ? text.lastIndexOf('\n', 4000) : 4000);
 }

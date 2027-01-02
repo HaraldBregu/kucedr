@@ -1,9 +1,10 @@
 import { requestInteraction } from '../interactions/interaction';
 import { SttProviderAuthError, SttProviderRequestError } from './stt_errors';
 import type { SttAdapter, SttProviderSpec } from './stt_types';
+import { phrase } from '../../../phrase';
 
 export function createInteractionsSttAdapter(spec: SttProviderSpec): SttAdapter {
-	if (!spec.apiKey) throw new SttProviderAuthError(`${spec.name} API key not configured.`);
+	if (!spec.apiKey) throw new SttProviderAuthError(phrase('apiKeyMissing', { provider: spec.name }));
 	return {
 		async transcribe(request) {
 			const content = await requestInteraction(

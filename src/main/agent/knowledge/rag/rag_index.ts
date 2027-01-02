@@ -4,8 +4,12 @@ import { createRagMirror } from './mirror';
 import { assertRagConsent } from './consent';
 import { assertRagCurrent } from './current';
 import { validateVector } from './validate';
+import { adoptRagManifest } from './adopt';
 import { ragRecipient } from './recipient';
+import { ragService } from './service';
+import { identifyRagSource } from './identify';
 import { purgeRagManifest } from './rag_manifest_purge';
+import { dropRenamedIndexes } from './renamed';
 import { isLocalRagDatabase } from '../../../../shared/rag_database';
 import type { RagSkipped } from '../../../../shared/rag_status';
 import {
@@ -29,6 +33,7 @@ import type {
 	VectorReuse,
 	VectorSource,
 } from './types';
+import { phrase } from '../../../phrase';
 
 const BATCH_SIZE = 64;
 const SKIPPED_LISTED = 200;
@@ -41,25 +46,24 @@ export async function indexRag(
 ): Promise<RagIndexResult> {
 	const selectedIndexName = normalizeRagIndexName(indexName);
 	const sources = [...new Set(folders.map((folder) => folder.trim()).filter(Boolean))];
-	if (sources.length === 0) throw new Error('Choose at least one source folder before indexing.');
+	if (sources.length === 0) throw new Error(phrase('knowledgeChooseFolder'));
 
 	const configuration = getRagConfiguration();
-	if (!configuration.enabled) throw new Error('Enable Knowledge before indexing.');
+	if (!configuration.enabled) throw new Error(phrase('knowledgeEnableIndex'));
 	if (configuration.indexName !== selectedIndexName)
-		throw new Error('Select the Knowledge index before indexing.');
+		throw new Error(phrase('knowledgeSelectIndexing'));
 	const providerId = configuration.embeddingProviderId.trim();
 	const modelId = configuration.embeddingModelId.trim();
 	if (!providerId || !modelId) {
-		throw new Error('Select an embedding provider and model before indexing.');
+		throw new Error(phrase('knowledgeModelFirst'));
 	}
 	assertRagConsent(configuration, providerId, modelId, selectedIndexName, true);
-	const embeddingRecipient = ragRecipient(
-		'embedding',
-		providerId,
-		modelId,
-		selectedIndexName,
-		configuration
-	);
+	const embeddingRecipient = ragService(providerId, modelId);
+	const previous = adoptRagManifest(configuration);
+	const seed =
+		previous?.embeddingRecipient === embeddingRecipient && previous.seed
+			? previous.seed
+			: embeddingRecipient;
 
 	const mirror = isLocalRagDatabase(configuration)
 		? undefined
@@ -80,7 +84,7 @@ export async function indexRag(
 	const pending: Omit<VectorRecord, 'vector'>[] = [];
 	const sending: Promise<void>[] = [];
 	const skipped: RagSkipped[] = [];
-	const stamp = `${VERSION}\0${embeddingRecipient}`;
+	const stamp = `${VERSION}\0${seed}`;
 	const active = vectorStore.getIndex(selectedIndexName);
 	const concurrency = Math.max(
 		1,
@@ -116,7 +120,7 @@ export async function indexRag(
 		);
 		signal.throwIfAborted();
 		if (embedded.providerId !== providerId || embedded.modelId !== modelId) {
-			throw new Error('Embedding provider did not use the selected provider and model.');
+			throw new Error(phrase('knowledgeWrongModel'));
 		}
 		vectorValues += embedded.embeddings.reduce((count, vector) => count + vector.length, 0);
 		if (
@@ -129,10 +133,10 @@ export async function indexRag(
 					vector.length !== embedded.dimensions || vector.some((value) => !Number.isFinite(value))
 			)
 		)
-			throw new Error('Invalid or excessive embedding vectors.');
+			throw new Error(phrase('knowledgeVectorsInvalid'));
 		dimensions ??= embedded.dimensions;
 		if (embedded.dimensions !== dimensions) {
-			throw new Error('Embedding dimensions changed while indexing.');
+			throw new Error(phrase('knowledgeDimensionsChanged'));
 		}
 		for (const vector of embedded.embeddings) validateVector(vector, dimensions);
 		for (const [offset, record] of batch.entries())
@@ -144,10 +148,8 @@ export async function indexRag(
 			planned <= KNOWLEDGE_MAX_RECORDS && (!width || planned * width <= KNOWLEDGE_MAX_VECTOR_VALUES)
 		);
 	};
-	const identify = (source: string, file: string): string =>
-		createHash('sha256').update(path.resolve(source)).update('\0').update(file).digest('hex');
 	const unchanged = (source: string, file: string, size: number, modified: number): boolean => {
-		const sourceId = identify(source, file);
+		const sourceId = identifyRagSource(source, file);
 		const stored = vectorStore.source(selectedIndexName, sourceId);
 		if (stored?.size !== size || stored.modified !== modified || stored.stamp !== stamp)
 			return false;
@@ -181,7 +183,7 @@ export async function indexRag(
 		)) {
 			signal.throwIfAborted();
 			const shown = path.join(path.basename(source), file);
-			const sourceId = identify(source, file);
+			const sourceId = identifyRagSource(source, file);
 			const chunks = (segments ?? []).flatMap((segment) =>
 				chunkSpans(segment.text).map((chunk) => ({
 					...chunk,
@@ -192,7 +194,7 @@ export async function indexRag(
 			const sourceFingerprint = segments
 				? createHash('sha256')
 						.update(`${VERSION}\0`)
-						.update(embeddingRecipient)
+						.update(seed)
 						.update('\0')
 						.update(shown)
 						.update('\0')
@@ -204,7 +206,7 @@ export async function indexRag(
 				: (known.get(sourceId)?.count ?? 0);
 			if (count > 0 && active) {
 				if (!fits(count, dimensions ?? active.dimensions)) {
-					skipped.push({ path: shown, reason: 'limit' });
+					skipped.push({ path: shown, source, reason: 'limit' });
 					continue;
 				}
 				vectorValues += count * active.dimensions;
@@ -227,7 +229,7 @@ export async function indexRag(
 			}
 			if (!segments) continue;
 			if (!fits(chunks.length)) {
-				skipped.push({ path: shown, reason: 'limit' });
+				skipped.push({ path: shown, source, reason: 'limit' });
 				continue;
 			}
 			stamps.push({ sourceId, size, modified, stamp, fingerprint: sourceFingerprint });
@@ -254,8 +256,11 @@ export async function indexRag(
 			signal.throwIfAborted();
 			assertRagCurrent(configuration);
 			assertRagConsent(getRagConfiguration(), providerId, modelId, selectedIndexName, true);
+			// First, as only the local index and the manifest say where the copy is: a run that cannot delete it leaves them for the next.
+			if (mirror && active) await mirror.discard(selectedIndexName, active.generation, AbortSignal.timeout(15_000));
 			vectorStore.purge(selectedIndexName);
 			purgeRagManifest(selectedIndexName);
+			dropRenamedIndexes(vectorStore, selectedIndexName);
 			return result(0);
 		}
 		signal.throwIfAborted();
@@ -263,6 +268,29 @@ export async function indexRag(
 		assertRagConsent(configuration, providerId, modelId, selectedIndexName, true);
 		assertRagCurrent(configuration);
 		assertRagConsent(getRagConfiguration(), providerId, modelId, selectedIndexName, true);
+		const mirrorRecipient = mirror
+			? ragRecipient('mirror', providerId, modelId, selectedIndexName, configuration)
+			: undefined;
+		const manifest = dependencies.scheduled ? previous : undefined;
+		if (
+			active &&
+			manifest?.activeNamespace === active.generation &&
+			manifest.embeddingRecipient === embeddingRecipient &&
+			(!mirror || manifest.mirrorRecipient === mirrorRecipient) &&
+			JSON.stringify(manifest.folders) === JSON.stringify(sources) &&
+			records.length === 0 &&
+			vectorStore.summary(selectedIndexName).chunks === reusedChunks &&
+			stamps.every(({ sourceId, size, modified }) => {
+				const stored = vectorStore.source(selectedIndexName, sourceId);
+				return stored?.size === size && stored.modified === modified;
+			})
+		) {
+			const completedAt = new Date().toISOString();
+			vectorStore.touch(selectedIndexName, completedAt);
+			writeRagManifest({ ...manifest, completedAt });
+			dropRenamedIndexes(vectorStore, selectedIndexName);
+			return result(reusedChunks);
+		}
 		if (mirror) {
 			uploadStarted = true;
 			await mirror.upload(
@@ -299,6 +327,8 @@ export async function indexRag(
 			dimensions,
 			completedAt,
 			embeddingRecipient,
+			seed,
+			mirrorRecipient,
 			folders: [...sources],
 		});
 		if (mirror && active && active.generation !== generation)
@@ -307,6 +337,7 @@ export async function indexRag(
 				.catch((error: unknown) =>
 					console.warn('RAG', `Could not delete the previous mirrored namespace ${active.generation}`, error)
 				);
+		dropRenamedIndexes(vectorStore, selectedIndexName);
 		return result(records.length + reusedChunks);
 	} catch (error) {
 		if (mirror && uploadStarted && !published) {
@@ -315,7 +346,7 @@ export async function indexRag(
 			} catch (cleanupError) {
 				throw new AggregateError(
 					[error, cleanupError],
-					'RAG indexing failed; its staging namespace cleanup also failed: ' + generation,
+					phrase('knowledgeCleanup', { generation }),
 					{ cause: cleanupError }
 				);
 			}

@@ -13,10 +13,11 @@ export const searchKey = new PluginKey<SearchState>('workspaceSearch');
 function findMatches(doc: Node, query: string): SearchState['matches'] {
 	const matches: SearchState['matches'] = [];
 	if (!query) return matches;
-	const needle = query.toLocaleLowerCase();
+	const lower = (text: string): string => text.replaceAll('İ', 'i').toLocaleLowerCase();
+	const needle = lower(query);
 	doc.descendants((node, pos) => {
 		if (!node.isTextblock) return true;
-		const text = node.textBetween(0, node.content.size, undefined, '￼').toLocaleLowerCase();
+		const text = lower(node.textBetween(0, node.content.size, undefined, '￼'));
 		for (let index = text.indexOf(needle); index !== -1; index = text.indexOf(needle, index + needle.length)) {
 			matches.push({ from: pos + 1 + index, to: pos + 1 + index + needle.length });
 		}

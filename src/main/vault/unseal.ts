@@ -8,11 +8,12 @@ export function unseal(raw: Buffer): Buffer {
 	const iv = MAGIC.length;
 	const tag = iv + 12;
 	const data = tag + 16;
+	const key = vaultKey();
 	try {
-		const decipher = createDecipheriv('aes-256-gcm', vaultKey(), raw.subarray(iv, tag));
+		const decipher = createDecipheriv('aes-256-gcm', key, raw.subarray(iv, tag));
 		decipher.setAuthTag(raw.subarray(tag, data));
 		return Buffer.concat([decipher.update(raw.subarray(data)), decipher.final()]);
 	} catch {
-		throw new VaultError();
+		throw new VaultError(true);
 	}
 }

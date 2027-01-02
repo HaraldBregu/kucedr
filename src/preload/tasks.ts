@@ -36,26 +36,20 @@ export const tasks: TaskApi = {
 	runNow: (scheduleId: string) => {
 		return typedInvokeUnwrap(TaskChannels.runNow, scheduleId);
 	},
-	isRunning: (scheduleId: string) => {
-		return typedInvokeUnwrap(TaskChannels.isRunning, scheduleId);
-	},
 	stop: (scheduleId: string) => {
 		return typedInvokeUnwrap(TaskChannels.stop, scheduleId);
 	},
 	delete: (scheduleId: string) => {
 		return typedInvokeUnwrap(TaskChannels.delete, scheduleId);
 	},
-	setEnabled: (scheduleId: string, enabled: boolean) => {
-		return typedInvokeUnwrap(TaskChannels.setEnabled, scheduleId, enabled);
+	approve: (scheduleId: string, seen: string) => {
+		return typedInvokeUnwrap(TaskChannels.approve, scheduleId, seen);
 	},
 	getRuntime: () => {
 		return typedInvokeUnwrap(TaskChannels.getRuntime);
 	},
 	setRuntime: (providerId: string, modelId: string, options?: Record<string, unknown>) => {
 		return typedInvokeUnwrap(TaskChannels.setRuntime, providerId, modelId, options);
-	},
-	configureCapabilities: (scheduleId: string, enabled: boolean, toolsAllow: string[]) => {
-		return typedInvokeUnwrap(TaskChannels.configureCapabilities, scheduleId, enabled, toolsAllow);
 	},
 	webhookGenerate: (scheduleId: string) => {
 		return typedInvokeUnwrap(TaskChannels.webhookGenerate, scheduleId);
@@ -65,5 +59,8 @@ export const tasks: TaskApi = {
 	},
 	webhookPort: () => {
 		return typedInvokeUnwrap(TaskChannels.webhookPort);
+	},
+	webhookRead: (scheduleId: string) => {
+		return typedInvokeUnwrap(TaskChannels.webhookRead, scheduleId);
 	},
 };

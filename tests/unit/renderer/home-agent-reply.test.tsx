@@ -1,18 +1,20 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
+import { readDraft } from '../../../src/renderer/src/pages/home/draft/read';
 import { useHomeAgent } from '../../../src/renderer/src/pages/home/hooks/useHomeAgent';
 
 const mockDispatch = jest.fn();
 const mockSetMode = jest.fn();
 const mockSetSessionId = jest.fn();
 let mockSessionId = 'chat-one';
+let mockMessages: { id: string; role: 'user' | 'agent'; content: string }[] = [];
 const send = jest.fn();
 const editUserMessage = jest.fn();
 const firstMessage = { id: 'assistant-one', content: 'First suggestion.\nMore details.' };
 const secondMessage = { id: 'assistant-two', content: 'Another suggestion.' };
 
 jest.mock('../../../src/renderer/src/pages/home/context', () => ({
-	useHomeAgentContext: () => ({ chatState: { messages: [] }, dispatchChat: mockDispatch }),
-	historyToChatMessages: () => [],
+	useHomeAgentContext: () => ({ chatState: { messages: mockMessages }, dispatchChat: mockDispatch }),
+	historyToChatMessages: () => mockMessages,
 }));
 
 jest.mock('../../../src/renderer/src/contexts/chat-session', () => ({
@@ -44,12 +46,16 @@ jest.mock('../../../src/renderer/src/lib/providers', () => ({
 
 beforeEach(() => {
 	mockSessionId = 'chat-one';
+	mockMessages = [];
 	send.mockReset();
 	editUserMessage.mockReset();
 	mockDispatch.mockClear();
 	mockSetMode.mockClear();
 	mockSetSessionId.mockClear();
-	send.mockResolvedValue('Assistant response');
+	send.mockImplementation(async (_message, { runId, sessionId }, onEvent) => {
+		onEvent({ type: 'run_started', agentId: 'main', runId, sessionId });
+		return 'Assistant response';
+	});
 	editUserMessage.mockResolvedValue(true);
 	Object.defineProperty(window, 'agent', {
 		configurable: true,
@@ -61,6 +67,7 @@ beforeEach(() => {
 			getSessionModel: jest.fn().mockResolvedValue(undefined),
 			onResponse: jest.fn(() => () => undefined),
 			onRunStarted: jest.fn(() => () => undefined),
+			onSessionsChanged: jest.fn(() => () => undefined),
 		},
 	});
 	Object.defineProperty(window, 'app', {
@@ -70,10 +77,15 @@ beforeEach(() => {
 });
 
 it('resubmits an edited user message without adding it to the session twice', async () => {
+	mockMessages = [
+		{ id: 'user-1', role: 'user', content: 'Question' },
+		{ id: 'agent-1', role: 'agent', content: 'Answer' },
+		{ id: 'user-2', role: 'user', content: 'Next question' },
+	];
 	const { result } = renderHook(() => useHomeAgent({ setMode: mockSetMode }));
 
 	await act(async () => {
-		expect(await result.current.editUserMessage('user-1', 1, 'Updated question')).toBe(true);
+		expect(await result.current.editUserMessage('user-1', 'Updated question')).toBe(true);
 	});
 
 	expect(editUserMessage).toHaveBeenCalledWith('chat-one', 1, 'Updated question');
@@ -221,4 +233,45 @@ it('does not send an outdated OpenRouter effort that the model no longer support
 	await act(async () => { await result.current.handleSubmit(); });
 	expect(send.mock.calls[0][1].effort).toBeUndefined();
 	localStorage.clear();
+});
+
+it('gives a message with a file back when its run failed before it was saved, to its own chat also when another one is open by then', async () => {
+	const file = Object.assign(new File(['notes'], 'notes.txt', { type: 'text/plain' }), { arrayBuffer: async () => new ArrayBuffer(3) });
+	let fail!: () => void;
+	send.mockImplementation((_message, { runId, sessionId }, onEvent) => {
+		onEvent({ type: 'run_started', agentId: 'main', runId, sessionId });
+		return new Promise((_resolve, reject) => {
+			fail = () => {
+				onEvent({ type: 'run_finished', agentId: 'main', runId, sessionId, stopReason: 'error', unsaved: true });
+				reject(new Error('Too large for the model'));
+			};
+		});
+	});
+	const { result, rerender } = renderHook(() => useHomeAgent({ setMode: mockSetMode }));
+	const onUnsent = jest.fn();
+	const submit = async (leave: boolean): Promise<void> => {
+		let sent!: Promise<boolean>;
+		await act(async () => void (sent = result.current.handleSubmit([file], onUnsent)));
+		await waitFor(() => expect(fail).toBeDefined());
+		expect(result.current.input).toBe('');
+		if (leave) {
+			mockSessionId = 'chat-two';
+			rerender();
+		}
+		await act(async () => {
+			fail();
+			await sent;
+		});
+	};
+
+	act(() => result.current.setInput('Read this'));
+	await submit(false);
+	expect(result.current.input).toBe('Read this');
+	expect(onUnsent).toHaveBeenLastCalledWith(true);
+
+	fail = undefined as never;
+	await submit(true);
+	expect(result.current.input).toBe('');
+	expect(onUnsent).toHaveBeenLastCalledWith(false);
+	expect(readDraft('chat-one')).toBe('Read this');
 });

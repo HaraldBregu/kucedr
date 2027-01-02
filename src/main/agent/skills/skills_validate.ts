@@ -4,6 +4,7 @@ import { frontMatter } from './skills_front_matter';
 import { SKILL_HARNESSES } from '../../../shared/skills_types';
 import type { SkillValidationIssue, SkillValidationResult } from '../../../shared/skills_types';
 import { SKILL_FILE, SKILL_MAX_BYTES } from './skills_limits';
+import { phrase } from '../../phrase';
 
 const NAME_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const STANDARD_FIELDS = new Set([
@@ -22,7 +23,7 @@ export function validateSkill(folder: string): SkillValidationResult {
 	const issues: SkillValidationIssue[] = [];
 	const skillPath = path.join(folder, SKILL_FILE);
 	if (!fs.existsSync(skillPath)) {
-		issues.push({ code: 'missing-skill-md', message: `${SKILL_FILE} not found in ${folder}.` });
+		issues.push({ code: 'missing-skill-md', message: phrase('skillFileMissing', { SKILL_FILE, folder }) });
 		return { valid: false, issues };
 	}
 	let canonicalFolder: string;
@@ -35,7 +36,7 @@ export function validateSkill(folder: string): SkillValidationResult {
 	} catch {
 		return {
 			valid: false,
-			issues: [{ code: 'unreadable-skill', message: `${SKILL_FILE} could not be resolved.` }],
+			issues: [{ code: 'unreadable-skill', message: phrase('skillFileUnresolved', { SKILL_FILE }) }],
 		};
 	}
 	const relativePath = path.relative(canonicalFolder, canonicalSkillPath);
@@ -49,7 +50,7 @@ export function validateSkill(folder: string): SkillValidationResult {
 			issues: [
 				{
 					code: 'skill-path-escape',
-					message: `${SKILL_FILE} resolves outside its skill folder.`,
+					message: phrase('skillFileOutside', { SKILL_FILE }),
 				},
 			],
 		};
@@ -60,7 +61,7 @@ export function validateSkill(folder: string): SkillValidationResult {
 			issues: [
 				{
 					code: 'skill-too-large',
-					message: `${SKILL_FILE} exceeds the ${SKILL_MAX_BYTES}-byte limit.`,
+					message: phrase('skillFileLimit', { SKILL_FILE, SKILL_MAX_BYTES }),
 				},
 			],
 		};
@@ -74,7 +75,7 @@ export function validateSkill(folder: string): SkillValidationResult {
 				issues: [
 					{
 						code: 'skill-too-large',
-						message: `${SKILL_FILE} exceeds the ${SKILL_MAX_BYTES}-byte limit.`,
+						message: phrase('skillFileLimit', { SKILL_FILE, SKILL_MAX_BYTES }),
 					},
 				],
 			};
@@ -83,37 +84,37 @@ export function validateSkill(folder: string): SkillValidationResult {
 	} catch {
 		return {
 			valid: false,
-			issues: [{ code: 'invalid-skill-md', message: `${SKILL_FILE} could not be parsed.` }],
+			issues: [{ code: 'invalid-skill-md', message: phrase('skillFileUnparsed', { SKILL_FILE }) }],
 		};
 	}
 	if (typeof data.name !== 'string' || data.name.trim() === '') {
-		issues.push({ code: 'missing-name', message: 'SKILL.md frontmatter is missing "name".' });
+		issues.push({ code: 'missing-name', message: phrase('skillNoName') });
 	} else if (data.name.length > 64 || !NAME_PATTERN.test(data.name)) {
 		issues.push({
 			code: 'invalid-name',
 			message:
-				'"name" must be 1-64 lowercase alphanumeric characters and hyphens, without leading, trailing, or consecutive hyphens.',
+				phrase('skillNameRule'),
 		});
 	}
 	if (typeof data.name === 'string' && data.name !== path.basename(canonicalFolder)) {
 		issues.push({
 			code: 'name-folder-mismatch',
-			message: `"name" must match the parent directory name "${path.basename(canonicalFolder)}".`,
+			message: phrase('skillNameFolder', { canonicalFolder: path.basename(canonicalFolder) }),
 		});
 	}
 	if (typeof data.description !== 'string' || data.description.trim() === '') {
 		issues.push({
 			code: 'missing-description',
-			message: 'SKILL.md frontmatter is missing "description".',
+			message: phrase('skillNoDescription'),
 		});
 	} else if (data.description.length > 1024) {
 		issues.push({
 			code: 'invalid-description',
-			message: '"description" must be at most 1024 characters.',
+			message: phrase('skillDescriptionLimit'),
 		});
 	}
 	if (data.license !== undefined && typeof data.license !== 'string') {
-		issues.push({ code: 'invalid-license', message: '"license" must be a string.' });
+		issues.push({ code: 'invalid-license', message: phrase('skillLicense') });
 	}
 	if (
 		data.compatibility !== undefined &&
@@ -123,7 +124,7 @@ export function validateSkill(folder: string): SkillValidationResult {
 	) {
 		issues.push({
 			code: 'invalid-compatibility',
-			message: '"compatibility" must be a non-empty string of at most 500 characters.',
+			message: phrase('skillCompatibility'),
 		});
 	}
 	if (
@@ -137,7 +138,7 @@ export function validateSkill(folder: string): SkillValidationResult {
 	) {
 		issues.push({
 			code: 'invalid-metadata',
-			message: '"metadata" must map string keys to string, number, or boolean values.',
+			message: phrase('skillMetadata'),
 		});
 	}
 	if (
@@ -146,11 +147,11 @@ export function validateSkill(folder: string): SkillValidationResult {
 	) {
 		issues.push({
 			code: 'invalid-allowed-tools',
-			message: '"allowed-tools" must be a non-empty space-separated string.',
+			message: phrase('skillAllowedTools'),
 		});
 	}
 	if (data.version !== undefined && !['string', 'number'].includes(typeof data.version)) {
-		issues.push({ code: 'invalid-version', message: '"version" must be a string or a number.' });
+		issues.push({ code: 'invalid-version', message: phrase('skillVersionType') });
 	}
 	if (
 		data.harnesses !== undefined &&
@@ -160,14 +161,14 @@ export function validateSkill(folder: string): SkillValidationResult {
 	) {
 		issues.push({
 			code: 'invalid-harnesses',
-			message: `"harnesses" must be a non-empty list of: ${HARNESSES.join(', ')}.`,
+			message: phrase('skillHarnesses', { HARNESSES: HARNESSES.join(', ') }),
 		});
 	}
 	const warnings = Object.keys(data)
 		.filter((key) => !STANDARD_FIELDS.has(key))
 		.map((key) => ({
 			code: 'unknown-field',
-			message: `Unsupported SKILL.md frontmatter field "${key}" is ignored.`,
+			message: phrase('skillFieldIgnored', { key }),
 		}));
 	return { valid: issues.length === 0, issues, ...(warnings.length > 0 ? { warnings } : {}) };
 }

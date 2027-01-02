@@ -1,6 +1,9 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter, useLocation } from 'react-router-dom';
+import { Provider } from '../../../src/renderer/src/components/app/base/page/Provider';
 import Page from '../../../src/renderer/src/pages/home/Page';
+import { SpacesContext } from '../../../src/renderer/src/spaces/context';
+import { flush } from './flush';
 
 const handleSubmit = jest.fn();
 const setInput = jest.fn();
@@ -11,23 +14,16 @@ const triggerFileUpload = jest.fn();
 jest.mock('../../../src/renderer/src/pages/home/Outline', () => ({ ChatOutline: () => null }));
 jest.mock('@/contexts', () => ({ useApp: () => ({ chatOutline: false }) }));
 jest.mock('../../../src/renderer/src/pages/home/Details', () => ({ ChatDetails: ({ open }: { open: boolean }) => <aside id="chat-information" aria-label="Chat information" hidden={!open}><input aria-label="Details search" /></aside> }));
-jest.mock('../../../src/renderer/src/pages/home/Microphone', () => ({ Microphone: () => null }));
 jest.mock('../../../src/renderer/src/pages/home/Model', () => ({ Model: () => null }));
 jest.mock('../../../src/renderer/src/pages/home/Voice', () => ({ VoicePanel: () => null }));
 jest.mock('../../../src/renderer/src/pages/home/bots/Panel', () => ({ BotPanel: () => null }));
-jest.mock('../../../src/renderer/src/pages/home/terminal/Fold', () => ({ Fold: () => null }));
+jest.mock('../../../src/renderer/src/pages/home/Sidebar', () => ({ HomeSidebar: () => null }));
+jest.mock('../../../src/renderer/src/pages/home/terminal/Terminal', () => ({ Terminal: () => null }));
 let replyTo: { id: string; content: string } | null = null;
 let input = '';
 let messages: { id: string; role: string; content: string; tools?: [] }[] = [
 	{ id: 'agent-welcome', role: 'agent', content: '', tools: [] },
 ];
-
-jest.mock('react-i18next', () => ({
-	useTranslation: () => ({
-		t: (key: string) => key,
-	}),
-	initReactI18next: { type: '3rdParty', init: () => undefined },
-}));
 
 jest.mock('@/lib/html', () => ({ html: jest.fn() }));
 
@@ -90,6 +86,7 @@ jest.mock('@/components/audio-player', () => ({
 	AudioPlayer: () => <div />,
 }));
 
+jest.mock('react-markdown', () => ({ defaultUrlTransform: (url: string) => url }));
 jest.mock('@/components/prompt-kit/markdown', () => ({
 	Markdown: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
 }));
@@ -159,7 +156,8 @@ jest.mock('@/components/prompt-editor', () => ({
 		value,
 		onValueChange,
 		header,
-		belowContent,
+		leadingAction,
+		footerContent,
 		trailingAction,
 		onFilesChange,
 		filesAccept,
@@ -167,7 +165,8 @@ jest.mock('@/components/prompt-editor', () => ({
 		value: string;
 		onValueChange: (value: string) => void;
 		header?: React.ReactNode;
-		belowContent?: React.ReactNode;
+		leadingAction?: React.ReactNode;
+		footerContent?: React.ReactNode;
 		trailingAction?: React.ReactNode;
 		onFilesChange?: (files: File[]) => void;
 		filesAccept?: string;
@@ -182,7 +181,8 @@ jest.mock('@/components/prompt-editor', () => ({
 				onChange={(event) => onFilesChange?.(Array.from(event.target.files ?? []))}
 			/>
 			<textarea value={value} onChange={(event) => onValueChange(event.target.value)} />
-			{belowContent}
+			{leadingAction}
+			{footerContent}
 			{trailingAction}
 		</div>
 	),
@@ -191,7 +191,9 @@ jest.mock('@/components/prompt-editor', () => ({
 function renderPage(): void {
 	render(
 		<MemoryRouter>
-			<Page />
+			<Provider>
+				<Page />
+			</Provider>
 		</MemoryRouter>
 	);
 }
@@ -234,11 +236,15 @@ describe('Home prompt attachments', () => {
 		Object.defineProperty(window, 'agent', {
 			configurable: true,
 			value: {
+				getRepository: jest.fn(async () => undefined),
 				readPromptFile: jest.fn(async () => new Uint8Array([112, 110, 103])),
 				dropPromptFile: jest.fn(async () => undefined),
 				getPromptInputCapabilities: jest.fn(() => new Promise(() => undefined)),
 				getWorkspaceLocation: jest.fn(async () => '/tmp/workspace'),
 				listWorkspaceFiles: jest.fn(async () => []),
+				onWorkspaceChanged: jest.fn(() => () => undefined),
+				onSessionsChanged: jest.fn(() => () => undefined),
+				getFolder: jest.fn(async () => '/tmp/workspace'),
 				listSessions: jest.fn(async () => [
 					{
 						id: 'session-1',
@@ -249,6 +255,10 @@ describe('Home prompt attachments', () => {
 					},
 				]),
 			},
+		});
+		Object.defineProperty(window, 'workspaces', {
+			configurable: true,
+			value: { onChanged: jest.fn(() => () => undefined) },
 		});
 		Object.defineProperty(window, 'coder', {
 			configurable: true,
@@ -290,6 +300,33 @@ describe('Home prompt attachments', () => {
 		messages = [{ id: 'agent-welcome', role: 'agent', content: '', tools: [] }];
 	});
 
+	it.each([
+		['/work/site/docs/plan.md', '/workspace?file=docs%2Fplan.md'],
+		['/work/site-old/plan.md', '/'],
+		['/work/other.md', '/'],
+		['/work/site/tool.exe', '/'],
+	])('opens %s in the viewer only when it is a file of the workspace that can be shown', async (path, shown) => {
+		const Place = (): React.JSX.Element => {
+			const { pathname, search } = useLocation();
+			return <output>{pathname + search}</output>;
+		};
+		render(
+			<MemoryRouter>
+				<SpacesContext.Provider value={{ current: 'site', workspaces: [{ id: 'site', name: 'Site', folder: '/work/site' }] as never, select: jest.fn() }}>
+					<Provider>
+						<Page />
+						<Place />
+					</Provider>
+				</SpacesContext.Provider>
+			</MemoryRouter>
+		);
+		await flush();
+		const event = new CustomEvent('kucedr:open-file', { detail: path, cancelable: true });
+		act(() => void window.dispatchEvent(event));
+		expect(screen.getByText(shown, { selector: 'output' })).toBeInTheDocument();
+		expect(event.defaultPrevented).toBe(shown !== '/');
+	});
+
 	it('shows the discovery rows only for an empty chat', () => {
 		messages = [{ id: 'user-message', role: 'user', content: '' }];
 		renderPage();
@@ -308,13 +345,13 @@ describe('Home prompt attachments', () => {
 		);
 	});
 
-	it('keeps the picker available and hides Send with an empty prompt', async () => {
+	it('keeps the picker available and disables Send with an empty prompt', async () => {
 		renderPage();
 		await waitFor(() =>
 			expect(screen.getByRole('button', { name: 'Add attachment' })).toBeEnabled()
 		);
 		expect(screen.getByRole('button', { name: 'Add attachment' })).toBeEnabled();
-		expect(screen.queryByRole('button', { name: 'Send message' })).not.toBeInTheDocument();
+		expect(screen.getByRole('button', { name: 'Send message' })).toBeDisabled();
 	});
 
 	it('offers Library and computer sources from the attachment button', async () => {
@@ -395,7 +432,7 @@ describe('Home prompt attachments', () => {
 
 		const card = (await screen.findByText('diagram.png')).closest('[data-slot="attachment"]');
 		expect(card).toHaveAttribute('data-state', 'done');
-		expect(picker.parentElement).not.toContainElement(card);
+		expect(picker.parentElement).toContainElement(card);
 		expect(card?.compareDocumentPosition(picker) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 		expect(card?.querySelector('[data-slot="attachment-media"]')).toBeInTheDocument();
 		expect(screen.getByText('PNG · 3 B')).toBeInTheDocument();

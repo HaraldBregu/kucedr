@@ -28,7 +28,7 @@ Settings → Skills lists a folder whose `SKILL.md` is invalid, with the error c
 | `large-instructions` warning | Body over 500 lines or 15,000 bytes | Cut what the reader already knows; move the rest to `references/`. |
 | `skipped-resources` warning | A link in the folder leaves it or points at a directory | Replace the link with the file. |
 | Offered inside a coding agent and failing there | `harnesses` missing or set to `all` | Set `harnesses: [kucedr]`. |
-| A bot cannot load it | Not picked in the bot's settings, or the bot runs on a coding agent | Pick it for the bot; a coding-agent bot uses that agent's skills. |
+| A bot cannot load it | Not picked in the bot's settings, or the chat runs on a coding agent | Pick it for the bot; a chat on a coding agent uses that agent's skills. |
 
 ## Edits have no effect
 
@@ -59,5 +59,5 @@ Settings → Skills lists a folder whose `SKILL.md` is invalid, with the error c
 | Network errors, hosts unreachable | The sandbox has no network unless the host is named | Add the hosts to `allowHosts` in the step, and name them in `SKILL.md`. |
 | Hangs until the timeout | It waits for input | Take every value as a flag; never prompt. |
 | "command not found" | The program is not installed | Check with `command -v` first and tell the user what to install. |
-| Output cut off | Over about 90,000 characters | Write to a file and print a summary. |
+| The start of the output is missing | Over 2,000 lines or 50 KB, stdout and stderr together | Read the file the result names, or write to a file and print a summary. |
 | Missing credentials | Saved sign-ins are hidden from the sandbox | Run that one command with `elevated: true`. |

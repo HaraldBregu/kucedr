@@ -72,6 +72,8 @@ beforeEach(() => {
 				notifyKeepAwake = callback;
 				return jest.fn();
 			}),
+			getFollows: jest.fn().mockResolvedValue(false),
+			onFollowsChanged: jest.fn(() => jest.fn()),
 			getZoomFactor: jest.fn().mockResolvedValue(1),
 			onZoomFactorChanged: jest.fn(() => jest.fn()),
 		},

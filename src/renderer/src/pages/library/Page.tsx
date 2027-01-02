@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
-import { AlertTriangle, FileImage, FileVideo, Folder, Library, Upload } from 'lucide-react';
+import { AlertTriangle, FileImage, FileVideo, Folder, Library, Upload } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import type { LibraryFile } from '@shared/library_types';
@@ -70,6 +70,7 @@ const LibraryPage: React.FC = () => {
 		},
 		[files, currentFolder, query, filter]
 	);
+	const narrowed = query.trim() !== '' || filter !== 'all';
 	const orderedFiles = useMemo(() => sortLibraryFiles(currentFiles, sort), [currentFiles, sort]);
 	const collections = useMemo(() => {
 		const result = new Map<string, { count: number; covers: LibraryFile[] }>();
@@ -185,6 +186,7 @@ const LibraryPage: React.FC = () => {
 			const uploaded = await window.library.select(currentFolder);
 			if (uploaded) await loadFiles();
 		} catch {
+			await loadFiles();
 			setErrorMessage(t('settings.library.uploadError'));
 		} finally {
 			setUploading(false);
@@ -242,8 +244,8 @@ const LibraryPage: React.FC = () => {
 			setFiles((current) => current.filter((file) => !selectedPaths.has(file.relativePath)));
 			setSelectedPaths(new Set());
 		} catch {
-			setErrorMessage(t('settings.library.deleteError'));
 			await loadFiles();
+			setErrorMessage(t('settings.library.deleteError'));
 		} finally {
 			setSelectionBusy(false);
 		}
@@ -286,6 +288,7 @@ const LibraryPage: React.FC = () => {
 				await window.library.add(paths, currentFolder);
 				await loadFiles();
 			} catch {
+				await loadFiles();
 				setErrorMessage(t('settings.library.uploadError'));
 			} finally {
 				setUploading(false);
@@ -321,12 +324,13 @@ const LibraryPage: React.FC = () => {
 					current && includesDeleted(current.relativePath) ? null : current
 				);
 			} catch {
+				await loadFiles();
 				setErrorMessage(t('settings.library.deleteError'));
 			} finally {
 				setDeletingPath(null);
 			}
 		},
-		[confirm, t]
+		[confirm, loadFiles, t]
 	);
 
 	const openFile = useCallback(
@@ -347,7 +351,7 @@ const LibraryPage: React.FC = () => {
 								{ type: 'separator' },
 								{
 									id: 'delete',
-									label: t('settings.library.delete', { name: file.name }),
+									label: t('settings.library.delete', { name: file.name.slice(0, 80) }),
 									enabled: deletingPath !== file.relativePath && !uploading,
 								},
 							]
@@ -357,7 +361,7 @@ const LibraryPage: React.FC = () => {
 								{ type: 'separator' },
 								{
 									id: 'delete',
-									label: t('settings.library.delete', { name: file.name }),
+									label: t('settings.library.delete', { name: file.name.slice(0, 80) }),
 									enabled: deletingPath !== file.relativePath && !uploading,
 								},
 							]
@@ -463,11 +467,19 @@ const LibraryPage: React.FC = () => {
 						<SettingsPanel>
 							<SettingsEmptyState
 								icon={currentFolder ? Folder : Library}
-								title={currentFolder ? t('settings.library.emptyFolder') : t('library.empty')}
+								title={
+									narrowed
+										? t('command.empty')
+										: currentFolder
+											? t('settings.library.emptyFolder')
+											: t('library.empty')
+								}
 								description={
-									currentFolder
-										? t('settings.library.emptyFolderDescription')
-										: t('settings.library.emptyDescription')
+									narrowed
+										? undefined
+										: currentFolder
+											? t('settings.library.emptyFolderDescription')
+											: t('settings.library.emptyDescription')
 								}
 							/>
 						</SettingsPanel>

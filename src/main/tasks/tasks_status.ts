@@ -1,5 +1,4 @@
 import { held } from './tasks_held';
-import { DISARM_AFTER_FAILURES } from './tasks_limits';
 import { listSchedules } from './tasks_list_schedules';
 import { running, tasks } from './tasks_module_state';
 import { spend } from './tasks_spend';
@@ -13,7 +12,6 @@ export function listStatus(): TaskStatus[] {
 			...schedule,
 			spend: spend(schedule),
 			running: running.has(schedule.id),
-			disarmed: !schedule.enabled && (schedule.failures ?? 0) >= DISARM_AFTER_FAILURES,
 			...(nextRun ? { nextRun } : {}),
 			...(hold ? { held: hold } : {}),
 		};

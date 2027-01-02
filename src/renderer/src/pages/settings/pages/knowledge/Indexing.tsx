@@ -1,7 +1,7 @@
 import { useEffect, useState, type JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { ChevronRight, Clock3, LoaderCircle, Play, Square } from 'lucide-react';
+import { ChevronRight, Clock3, LoaderCircle, Play, Square } from '@kucedr/icons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {

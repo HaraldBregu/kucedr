@@ -42,6 +42,7 @@ export function init(
 	const additions = sanitizeMessages(input.messages ?? []);
 	if (input.message || (input.files?.length ?? 0) > 0) {
 		additions.push({
+			...(input.runId ? { id: input.runId } : {}),
 			role: 'user',
 			content: toUserContent(input.message, input.files ?? []),
 			createdAtMs: Date.now(),
@@ -54,7 +55,7 @@ export function init(
 		state.messages.push(...additions);
 	}
 	state.model = input.model ?? 'default';
-	state.maxTurns = input.maxTurns ?? input.maxIterations ?? 32;
+	state.maxTurns = input.maxTurns ?? input.maxIterations ?? 100;
 	state.toolCalls = [];
 	state.usage = { inputTokens: 0, outputTokens: 0 };
 	state.numTurns = 0;

@@ -1,12 +1,12 @@
 import type { StorageSyncSettings } from '../../shared/storage_types';
 import type { StorageOperations } from './operations';
-import { backupPaths } from './paths';
 import type { StorageSyncLogger } from './types';
+import { phrase } from '../phrase';
 
 export function isAutoSyncable(storage: StorageSyncSettings): boolean {
 	return (
 		Boolean(storage.serviceId && storage.providerId) &&
-		backupPaths(storage).length > 0 &&
+		(storage.paths.length > 0 || storage.includeWorkspaces === true) &&
 		storage.syncEnabled
 	);
 }
@@ -23,7 +23,7 @@ export async function runStorageSync(
 		}
 		logger.info('Storage', 'Auto sync started');
 		const result = await operations.wait(started.operationId);
-		if (!result) throw new Error('Storage operation status was lost.');
+		if (!result) throw new Error(phrase('backupStatusLost'));
 		if (result.state === 'stopped') {
 			logger.info('Storage', 'Auto sync stopped');
 			return;

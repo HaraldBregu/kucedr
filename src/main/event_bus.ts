@@ -12,10 +12,14 @@ export interface AppEvents {
 	'error:critical': { error: Error; context: string };
 	'window:created': { windowId: number; type: string };
 	'window:closed': { windowId: number };
+	'microphone:changed': { inputId: string };
 	'tray:set-enabled': { enabled: boolean };
+	'window:follows': import('../shared/follows').Follows;
 	'updates:changed': { channel: import('../shared/app_types').UpdateChannel };
 	'main:opened': Record<string, never>;
 	'plugins:changed': Record<string, never>;
+	'plugins:restored': Record<string, never>;
+	'theme:changed': Record<string, never>;
 	'language:changed': { language: import('../shared/app_types').AppLanguage };
 	'work:event': import('../shared/event_types').WorkEvent;
 }

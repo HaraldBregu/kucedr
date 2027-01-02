@@ -1,5 +1,6 @@
 import { fingerprint } from './fingerprint';
 import type { SourceSession } from './types';
+import { phrase } from '../phrase';
 
 export function snapshotSource(sessionId: string, markdown: string): SourceSession {
 	const legacy = markdown.startsWith(
@@ -11,7 +12,7 @@ export function snapshotSource(sessionId: string, markdown: string): SourceSessi
 			`^# Session ${sessionId}\\n\\n\\*\\*Date:\\*\\* \\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z\\n`
 		).test(markdown)
 	)
-		throw new Error('A memory session file could not be read; memory processing will retry.');
+		throw new Error(phrase('memorySessionFile'));
 	const pattern = legacy
 		? /<!-- kucedr-message:(user|assistant) -->\n([\s\S]*?)\n<!-- \/kucedr-message -->/g
 		: /\*\*(User|Assistant):\*\*\n((?:>[^\n]*(?:\n|$))+)/g;
@@ -28,7 +29,7 @@ export function snapshotSource(sessionId: string, markdown: string): SourceSessi
 	while ((match = pattern.exec(markdown))) {
 		const lines = match[2].replace(/\n$/, '').split('\n');
 		if (lines.some((line) => line !== '>' && !line.startsWith('> ')))
-			throw new Error('A memory session file could not be read; memory processing will retry.');
+			throw new Error(phrase('memorySessionFile'));
 		const text = lines.map((line) => (line === '>' ? '' : line.slice(2))).join('\n');
 		if (!text.trim()) continue;
 		const role = match[1].toLowerCase() as 'user' | 'assistant';
@@ -51,6 +52,6 @@ export function snapshotSource(sessionId: string, markdown: string): SourceSessi
 					`^# Session ${sessionId}\\n\\n\\*\\*Date:\\*\\* \\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z(?:\\n\\*\\*Model:\\*\\* \\S+ [^\\n]+)?$`
 				).test(stripped)
 	)
-		throw new Error('A memory session file could not be read; memory processing will retry.');
+		throw new Error(phrase('memorySessionFile'));
 	return source;
 }

@@ -1,3 +1,5 @@
+import { setTimeout as sleep } from 'node:timers/promises';
+import type { Rectangle } from 'electron';
 import type { BrowserRoute } from '../../../../../shared/browser';
 import { wake } from '../../../../browser/wake';
 import { matchLogins } from '../../../../browser/passwords';
@@ -10,12 +12,13 @@ import { createTab } from './create';
 import { cursor } from './cursor';
 import { dismissAutofill } from './dismiss';
 import { loaded } from './loaded';
+import { answerLogin } from './login';
 import { locate } from './locate';
 import { connectedVia } from './prepare';
 import { saveCapture, type CaptureKind } from './record';
 import { findTab } from './find';
 import { workspaceTabs } from './local';
-import { acting, pane, type BrowserTab } from './pane';
+import { acting, pane, paneDownloads, type BrowserTab } from './pane';
 import { settle } from './settle';
 import { shown } from './shown';
 import { SNAPSHOT_SCRIPT } from './snapshot';
@@ -58,7 +61,7 @@ interface Capture {
 	data: string;
 }
 
-export async function run(params: BrowserRun, signal?: AbortSignal): Promise<string> {
+export async function run(params: BrowserRun, signal?: AbortSignal, watch?: (tab: BrowserTab) => void): Promise<string> {
 	const scope = executionScope.getStore();
 	const mine = (tab: BrowserTab): boolean => tab.chat === scope?.sessionId;
 	const free = (tab: BrowserTab): boolean => mine(tab) || !(tab.chat && acting.has(tab.chat));
@@ -101,9 +104,17 @@ export async function run(params: BrowserRun, signal?: AbortSignal): Promise<str
 			tab.owner = scope.runId;
 			tab.chat = scope.sessionId;
 		}
+		watch?.(tab);
+		if (tab.view.webContents.isCrashed() && params.action !== 'navigate' && params.action !== 'focus')
+			throw new Error('This page crashed. Use action "navigate" with reload first.');
 		tab.passed = undefined;
 		tab.order = ++pane.order;
+		answerLogin(tab, null);
+		const rested = tab.resting;
 		await wake(tab);
+		// A page often brings itself up to date, or loads again, once it counts as seen; a screenshot sent just before that is never
+		// answered. The page of a dev server that is starting tries again every second, so this ends between two tries.
+		if (rested) await sleep(1500, undefined, { signal });
 		return tab;
 	};
 	const page = async (): Promise<BrowserTab> => {
@@ -118,12 +129,23 @@ export async function run(params: BrowserRun, signal?: AbortSignal): Promise<str
 			title: tab.view.webContents.getTitle(),
 			...(tab.route === 'direct' ? {} : { route: tab.route }),
 			...(tab.blocked.length ? { blocked: tab.blocked.slice(-10) } : {}),
+			...(paneDownloads.some((download) => download.targetId === tab.id && download.state === 'asking')
+				? { note: 'A download from this tab waits for the user to agree in the browser pane. Tell the user, and keep this tab open: closing it cancels the download.' }
+				: {}),
 		});
-	const capture = (tab: BrowserTab, options: object = {}): Promise<Capture> =>
-		tab.view.webContents.debugger.sendCommand('Page.captureScreenshot', {
+	const capture = (tab: BrowserTab, clip?: Rectangle): Promise<Capture> => {
+		const contents = tab.view.webContents;
+		const zoom = contents.getZoomFactor();
+		return contents.debugger.sendCommand('Page.captureScreenshot', {
 			format: 'png',
-			...options,
+			...(clip
+				? {
+						clip: { x: clip.x * zoom, y: clip.y * zoom, width: clip.width * zoom, height: clip.height * zoom, scale: 1 },
+						captureBeyondViewport: true,
+					}
+				: {}),
 		}) as Promise<Capture>;
+	};
 	const save = async (tab: BrowserTab, kind: CaptureKind, base64: string): Promise<string> => {
 		const contents = tab.view.webContents;
 		const saved = await saveCapture(
@@ -241,19 +263,16 @@ export async function run(params: BrowserRun, signal?: AbortSignal): Promise<str
 				const clip = (await tab.view.webContents.executeJavaScript(
 					`(() => {
 						const rect = document.querySelector('[data-agent-ref="${params.ref}"]').getBoundingClientRect();
-						return { x: rect.left + scrollX, y: rect.top + scrollY, width: rect.width, height: rect.height, scale: 1 };
+						return { x: rect.left + scrollX, y: rect.top + scrollY, width: rect.width, height: rect.height };
 					})()`,
 					true
-				)) as object;
-				shot = await capture(tab, { clip, captureBeyondViewport: true });
+				)) as Rectangle;
+				shot = await capture(tab, clip);
 			} else if (params.fullPage) {
 				const { cssContentSize } = (await tab.view.webContents.debugger.sendCommand(
 					'Page.getLayoutMetrics'
 				)) as { cssContentSize: { width: number; height: number } };
-				shot = await capture(tab, {
-					clip: { x: 0, y: 0, width: cssContentSize.width, height: cssContentSize.height, scale: 1 },
-					captureBeyondViewport: true,
-				});
+				shot = await capture(tab, { x: 0, y: 0, width: cssContentSize.width, height: cssContentSize.height });
 			} else shot = await capture(tab);
 			return save(tab, params.ref ? 'screenshot-element' : params.fullPage ? 'screenshot-full' : 'screenshot', shot.data);
 		}
@@ -289,14 +308,19 @@ export async function run(params: BrowserRun, signal?: AbortSignal): Promise<str
 		// Kucedr fills a login the user saved, after the user approved the call; the model gets the
 		// username only, never the password, and scripts are blocked on the page afterwards.
 		case 'sign_in': {
+			if (!params.url) throw new Error('sign_in requires url, the address of the sign-in page.');
+			const site = new URL(address(params.url)).origin;
 			const tab = await current();
 			if (tab.route !== 'direct') throw new Error('Saved logins are used in normal tabs only, not in private, Tor or proxy tabs.');
-			const logins = matchLogins(tab.view.webContents.getURL());
+			const shownUrl = tab.view.webContents.getURL();
+			const logins = matchLogins(shownUrl);
 			if (!logins.length)
 				throw new Error('No saved login for this site. Ask the user to sign in in the pane, or to save the login first.');
+			if (new URL(shownUrl).origin !== site)
+				throw new Error(`This tab is on ${new URL(shownUrl).origin}, not on ${site}. Pass the address of the page the tab shows.`);
 			const login = params.username ? logins.find((item) => item.username === params.username) : logins[0];
 			if (!login)
-				throw new Error(`No saved login with that username here. Saved: ${logins.map((item) => item.username || '(no username)').join(', ')}.`);
+				throw new Error('No saved login with that username here. Leave username out to use the first saved login, or ask the user which one to use.');
 			await dismissAutofill(tab);
 			await fillOrUnlock(tab, login.id).finally(() => dismissAutofill(tab));
 			return JSON.stringify({
@@ -304,7 +328,9 @@ export async function run(params: BrowserRun, signal?: AbortSignal): Promise<str
 				username: login.username,
 				filled: !tab.pendingFill,
 				note: tab.pendingFill
-					? 'The saved passwords are locked; the user was asked for the primary password, and the login is filled once they enter it.'
+					? tab.pendingFill.asked
+						? 'The saved passwords are locked; the user was asked for the primary password, and the login is filled once they enter it.'
+						: 'The saved passwords are locked, and no window shows this tab now. The user is asked for the primary password as soon as the browser shows it, so tell them to open the browser on this tab; the login is filled once they enter the password.'
 					: 'Filled by Kucedr. Submit the form with act (click the sign-in button or press Enter).',
 			});
 		}

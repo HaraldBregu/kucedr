@@ -4,6 +4,7 @@ import { userDataLocation } from '../shared/user_data_location';
 import { mockKey, readChromiumCookies, readChromiumLogins } from './chromium';
 import { addSignIns } from './cookies';
 import { addLogins } from './passwords';
+import { phrase } from '../phrase';
 
 // The Chrome profile the agent browser used before the pane, at ~/.kucedr/agent-browser.
 export function oldAgentProfile(): string | undefined {
@@ -15,9 +16,9 @@ export function oldAgentProfile(): string | undefined {
 // with a known key on macOS and Linux; on Windows the key sat with the system and cannot be read.
 export async function carryOver(): Promise<{ logins: number; signIns: number }> {
 	const directory = oldAgentProfile();
-	if (!directory) throw new Error('There is no earlier agent browser profile.');
+	if (!directory) throw new Error(phrase('agentProfileNone'));
 	if (process.platform === 'win32')
-		throw new Error('The earlier agent browser kept its sign-ins with Windows, so they cannot be brought over.');
+		throw new Error(phrase('agentProfileWindows'));
 	const profile = path.join(directory, 'Default');
 	const key = mockKey();
 	return {

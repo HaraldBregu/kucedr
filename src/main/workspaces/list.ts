@@ -35,6 +35,7 @@ export function listWorkspaces(): WorkspaceInfo[] {
 			missing: !existsSync(record.folder),
 			route: workspaceRoute(record.id),
 			...(record.sealed ? { sealed: true } : {}),
+			...(record.excluded?.length ? { excluded: record.excluded } : {}),
 			...(record.preset ? { preset: record.preset } : {}),
 			...(record.shape ? { shape: record.shape } : {}),
 			...imageUrl(record.image),

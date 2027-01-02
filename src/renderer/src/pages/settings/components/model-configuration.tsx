@@ -1,6 +1,6 @@
 import React, { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, Bot, ChevronRight } from 'lucide-react';
+import { AlertTriangle, Bot, ChevronRight } from '@kucedr/icons';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { ModelProviderSelect, toModelProviderGroups } from '@/components/model-provider-select';
 import { SettingsItemMedia } from './item-media';
@@ -9,7 +9,7 @@ import { ProviderAvatar } from '@/components/provider-avatar';
 import { getProviderCatalogItem } from '../../start/setupConstants';
 import { SettingsAutoDismiss, SettingsLoadingRows, SettingsNotice, SettingsRow } from './index';
 import type { ModelConfigurationState } from './model-configuration-state';
-import type { LucideIcon } from 'lucide-react';
+import type { IconComponent } from '@kucedr/icons';
 
 interface ModelProviderConfigurationProps {
 	readonly configState: ModelConfigurationState;
@@ -19,7 +19,7 @@ interface ModelProviderConfigurationProps {
 	readonly triggerDescription?: ReactNode;
 	readonly showInlineError?: boolean;
 	readonly showIcon?: boolean;
-	readonly icon?: LucideIcon;
+	readonly icon?: IconComponent;
 	readonly pluginItemStyle?: boolean;
 	readonly showFieldLabel?: boolean;
 	readonly grouped?: boolean;

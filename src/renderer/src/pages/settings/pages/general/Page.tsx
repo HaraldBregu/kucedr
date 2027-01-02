@@ -20,14 +20,19 @@ import {
 	AppWindow,
 	Layers,
 	ListTree,
+	MoveHorizontal,
+	PenLine,
 	ZoomIn,
-} from 'lucide-react';
+	Bot as BotIcon,
+	SquareTerminal,
+} from '@kucedr/icons';
 import { DEFAULT_WINDOW_SIZE, WINDOW_SIZES, type WindowSize } from '../../../../../../shared/window_size';
 import type { PluginTheme } from '@shared/plugin_types';
 import {
 	APP_FONTS,
 	APP_LANGUAGES,
 	APP_SETTING_DEFAULTS,
+	ICON_STROKE,
 	UPDATE_CHANNELS,
 	ZOOM_FACTORS,
 	type AppFont,
@@ -42,6 +47,7 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from '@/components/ui/select';
+import { useFollows } from '@/hooks/follows';
 import { Switch } from '@/components/ui/switch';
 import { CHAT_TEXT_SIZES, useApp, type AppLanguage, type ChatTextSize } from '@/contexts';
 import {
@@ -81,10 +87,13 @@ const GeneralPage: React.FC = () => {
 		setSoundFeedbackEnabled,
 		chatTextSize,
 		setChatTextSize,
+		chatFullWidth,
 		chatOutline,
 		setChatOutline,
 		font,
 		setFont,
+		iconStroke,
+		setIconStroke,
 	} = useApp();
 	const [themes, setThemes] = useState<PluginTheme[]>([]);
 	const [selectedTheme, setSelectedTheme] = useState<{ pluginId: string; themeId: string } | null>(
@@ -92,6 +101,8 @@ const GeneralPage: React.FC = () => {
 	);
 	const [trayEnabled, setTrayEnabled] = useState(true);
 	const [keepAwake, setKeepAwake] = useState(false);
+	const [botsFollow, setBotsFollow] = useFollows('bots');
+	const [terminalFollows, setTerminalFollows] = useFollows('terminal');
 	const [notificationsEnabled, setNotificationsEnabled] = useState(true);
 	const [updateChannel, setUpdateChannel] = useState<UpdateChannel>(APP_SETTING_DEFAULTS.updateChannel);
 	const [windowSize, setWindowSize] = useState<WindowSize>(DEFAULT_WINDOW_SIZE);
@@ -300,6 +311,32 @@ const GeneralPage: React.FC = () => {
 						}
 					/>
 					<SettingsRow
+						title={t('settings.application.botsFollows')}
+						description={t('settings.application.botsFollowsDescription')}
+						media={<BotIcon className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />}
+						actionClassName="w-auto justify-end"
+						actions={
+							<Switch
+								checked={botsFollow}
+								onCheckedChange={setBotsFollow}
+								aria-label={t('settings.application.botsFollows')}
+							/>
+						}
+					/>
+					<SettingsRow
+						title={t('settings.application.terminalFollows')}
+						description={t('settings.application.terminalFollowsDescription')}
+						media={<SquareTerminal className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />}
+						actionClassName="w-auto justify-end"
+						actions={
+							<Switch
+								checked={terminalFollows}
+								onCheckedChange={setTerminalFollows}
+								aria-label={t('settings.application.terminalFollows')}
+							/>
+						}
+					/>
+					<SettingsRow
 						title={t('settings.application.keepAwake')}
 						description={t('settings.application.keepAwakeDescription')}
 						media={<Coffee className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />}
@@ -445,6 +482,20 @@ const GeneralPage: React.FC = () => {
 						}
 					/>
 					<SettingsRow
+						title={t('settings.application.chatFullWidth')}
+						id="settings-chat-full-width"
+						description={t('settings.application.chatFullWidthDescription')}
+						media={<MoveHorizontal className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />}
+						actionClassName="w-auto justify-end"
+						actions={
+							<Switch
+								checked={chatFullWidth}
+								onCheckedChange={window.app.setChatFullWidth}
+								aria-label={t('settings.application.chatFullWidth')}
+							/>
+						}
+					/>
+					<SettingsRow
 						title={t('settings.application.chatOutline')}
 						id="settings-chat-outline"
 						description={t('settings.application.chatOutlineDescription')}
@@ -481,6 +532,19 @@ const GeneralPage: React.FC = () => {
 									))}
 								</SelectContent>
 							</Select>
+						}
+					/>
+					<SettingsRow
+						title={t('settings.application.iconStroke.title')}
+						id="settings-icon-stroke"
+						description={t('settings.application.iconStroke.description')}
+						media={<PenLine className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />}
+						actionClassName="w-auto justify-end"
+						actions={
+							<div className="flex items-center gap-2">
+								<input type="range" min={ICON_STROKE.min} max={ICON_STROKE.max} step={ICON_STROKE.step} value={iconStroke} aria-label={t('settings.application.iconStroke.title')} className="w-40 accent-primary" onChange={(event) => setIconStroke(Number(event.target.value))} />
+								<span className="w-9 text-right text-xs tabular-nums text-muted-foreground">{iconStroke}</span>
+							</div>
 						}
 					/>
 					<SettingsRow

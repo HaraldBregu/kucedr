@@ -61,7 +61,7 @@ export function readLogins(text: string): CsvLogin[] {
 	if (rows.length < 2) return [];
 	const headers = rows[0].map((header) => header.trim().toLowerCase());
 	const urlAt = column(headers, ['url', 'login_uri', 'origin', 'website', 'hostname'], ['url', 'origin', 'site'], ['action']);
-	const userAt = column(headers, ['username', 'login', 'user', 'email', 'login_username'], ['user', 'email'], []);
+	const userAt = column(headers, ['username', 'login', 'login name', 'user', 'email', 'login_username'], ['user', 'email'], []);
 	const passAt = column(headers, ['password', 'login_password'], ['password'], []);
 	if (urlAt < 0 || passAt < 0) return [];
 	return rows

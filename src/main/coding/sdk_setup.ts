@@ -2,6 +2,7 @@ import { modelsFor } from '../models';
 import { getProvider, listProviders } from '../settings_store';
 import type { SdkSetup } from './harness/types';
 import type { CodingAgent } from './harnesses';
+import { phrase } from '../phrase';
 
 // Connects an agent plugin to the providers and keys saved in Settings > Providers.
 export function sdkSetup(agent: CodingAgent): SdkSetup {
@@ -16,7 +17,7 @@ export function sdkSetup(agent: CodingAgent): SdkSetup {
 			if (!settings.modelId || !allowed(settings.providerId)) return undefined;
 			const provider = getProvider(settings.providerId);
 			if (!provider?.apiKey)
-				throw new Error(`Add an API key for ${settings.providerId} in Settings > Providers.`);
+				throw new Error(phrase('harnessProviderKey', { providerId: settings.providerId }));
 			return {
 				provider: settings.providerId,
 				id: settings.modelId,

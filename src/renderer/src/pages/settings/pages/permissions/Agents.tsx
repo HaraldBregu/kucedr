@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, Bot, History } from 'lucide-react';
+import { AlertTriangle, Bot, History } from '@kucedr/icons';
 import { AGENT_TOOL_PROFILE_IDS, type AgentToolProfileId } from '@shared/agent_tools';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -37,6 +37,11 @@ const Agents: React.FC = () => {
 				setError(cause instanceof Error ? cause.message : String(cause));
 			});
 	}, []);
+
+	const toolName = (id: string): string => {
+		const name = NAMES.get(id);
+		return name ? t(`agentTools.names.${name}`, { defaultValue: name }) : id;
+	};
 
 	const revoke = (profileId: AgentToolProfileId): void => {
 		setRevoking(true);
@@ -76,7 +81,7 @@ const Agents: React.FC = () => {
 													.map(({ tool, expiresAt, workspace }) =>
 														[
 															tool.kind === 'builtin'
-																? (NAMES.get(tool.id) ?? tool.id)
+																? toolName(tool.id)
 																: `${tool.serverId}: ${tool.toolName}`,
 															...(expiresAt
 																? [
@@ -121,7 +126,7 @@ const Agents: React.FC = () => {
 						{uses.map((use, index) => (
 							<SettingsRow
 								key={`${use.time}:${index}`}
-								title={[NAMES.get(use.tool) ?? use.tool, ...(use.action ? [use.action] : [])].join(
+								title={[toolName(use.tool), ...(use.action ? [use.action] : [])].join(
 									' · '
 								)}
 								description={

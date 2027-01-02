@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { MapPin, Pencil, Trash2 } from 'lucide-react';
+import { MapPin, Pencil, Trash2 } from '@kucedr/icons';
 import { ADDRESS_FIELDS, type BrowserAddress } from '@shared/browser_import';
 import { Button } from '@/components/ui/button';
 import {

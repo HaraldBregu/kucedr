@@ -11,6 +11,8 @@ const cloudEnv = { ...loadEnv('production', __dirname, 'SUPABASE_'), ...process.
 
 export default defineConfig({
 	main: {
+		// V8 keeps a file with any other character at two bytes each.
+		esbuild: { charset: 'ascii' },
 		// Inline cloud config from the build environment, falling back to the root
 		// .env file so packaged builds (which never read .env) stay configured.
 		define: {
@@ -47,8 +49,6 @@ export default defineConfig({
 			rollupOptions: {
 				input: {
 					index: resolve(__dirname, 'src/main/index.ts'),
-					// The desktop driver runs in a utility process of its own (src/main/computer/driver.ts).
-					computer: resolve(__dirname, 'src/main/computer/worker.ts'),
 					// Coding-agent SDKs run in a utility process per turn (src/main/coding/harness/sdk.ts).
 					coder: resolve(__dirname, 'src/main/coding/host/worker.ts'),
 					// The agents daemon keeps bot chats' programs running apart from the app (src/main/daemon/client.ts).
@@ -74,6 +74,7 @@ export default defineConfig({
 		},
 	},
 	renderer: {
+		esbuild: { charset: 'ascii' },
 		// Keep Vite's dep pre-bundling cache outside the OneDrive-synced project
 		// tree, otherwise OneDrive locks node_modules/.vite/deps files and Vite
 		// fails to unlink them on startup (EBUSY: resource busy or locked).
@@ -124,12 +125,18 @@ export default defineConfig({
 			},
 		],
 		build: {
+			minify: 'esbuild',
 			rollupOptions: {
 				input: {
 					index: resolve(__dirname, 'src/renderer/index.html'),
 					app: resolve(__dirname, 'src/renderer/app.html'),
 					bots: resolve(__dirname, 'src/renderer/bots.html'),
+					browser: resolve(__dirname, 'src/renderer/browser.html'),
+					channels: resolve(__dirname, 'src/renderer/channels.html'),
+					terminal: resolve(__dirname, 'src/renderer/terminal.html'),
 				},
+				// Its regular expressions hold characters that would keep the large file it lands in at two bytes each.
+				output: { manualChunks: (id) => (id.includes('/@tiptap/') ? 'tiptap' : undefined) },
 			},
 		},
 	},

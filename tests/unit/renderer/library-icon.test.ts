@@ -7,7 +7,7 @@ import {
 	FileSpreadsheet,
 	FileText,
 	FileVideo,
-} from 'lucide-react';
+} from '@kucedr/icons';
 import { libraryFileIcon } from '../../../src/renderer/src/pages/library/icon';
 
 it.each([

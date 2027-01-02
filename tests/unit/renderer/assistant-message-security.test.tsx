@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import '@/i18n';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { AssistantMessage } from '../../../src/renderer/src/pages/home/components/AssistantMessage';
 import type { AgentMessage } from '../../../src/renderer/src/pages/home/context';
 import { historyToChatMessages } from '../../../src/renderer/src/pages/home/context/reducer';
@@ -126,6 +127,14 @@ it('does not load an arbitrary absolute image path from assistant Markdown', () 
 	expect(screen.getByRole('img', { name: 'private' })).not.toHaveAttribute('src');
 });
 
+it.each([
+	['/tmp/100% done/a%20b.png', 'local-resource://file/tmp/100%25%20done/a%2520b.png'],
+	['images/100% done.png', 'local-resource://agent/images/100%25%20done.png'],
+])('shows a generated picture whose path has a percent sign: %s', (path, src) => {
+	render(<AssistantMessage message={message('', [{ toolCallId: 'image-1', type: 'media', input: { kind: 'image' }, state: 'output-available', output: { path } }])} />);
+	expect(screen.getByRole('img', { name: 'Generated image' })).toHaveAttribute('src', src);
+});
+
 it('encodes reserved pathname characters in generated media URLs', () => {
 	render(
 		<AssistantMessage
@@ -193,6 +202,24 @@ it('shows a generated image picker and switches its selected image', () => {
 		'brightness-50'
 	);
 	expect(screen.getByText(/Here are two choices/)).toBeInTheDocument();
+});
+
+it('pages in the viewer through the pictures of the reply only, not to the picture of the bot', () => {
+	const bot = { id: 'ada', name: 'Ada', avatar: { from: '#112233', to: '#112233', angle: 0, shadow: 'none', file: 'ada.png' } };
+	const { container } = render(
+		<AssistantMessage
+			message={message('![Chart](data:image/png;base64,QQ==)')}
+			bot={bot as never}
+			showHeader
+		/>
+	);
+	const avatar = container.querySelector<HTMLImageElement>('img[src*="ada.png"]')!;
+	fireEvent.click(avatar);
+	expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+	fireEvent.click(screen.getByRole('img', { name: 'Chart' }));
+	expect(within(screen.getByRole('dialog')).getByRole('img', { name: 'Chart' })).toBeInTheDocument();
+	expect(screen.queryByRole('button', { name: 'Next image' })).not.toBeInTheDocument();
+	expect(screen.queryByRole('button', { name: 'Previous image' })).not.toBeInTheDocument();
 });
 
 it('groups images from separate image tool calls into one picker', () => {

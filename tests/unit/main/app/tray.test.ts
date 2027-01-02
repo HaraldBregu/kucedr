@@ -6,6 +6,7 @@ jest.mock('electron', () => ({
 	Tray: class {
 		on = trayOn;
 		setToolTip = jest.fn();
+		setContextMenu = jest.fn();
 		popUpContextMenu = jest.fn();
 		destroy = jest.fn();
 	},
@@ -13,6 +14,7 @@ jest.mock('electron', () => ({
 	nativeImage: {
 		createFromPath: jest.fn(() => ({
 			resize: jest.fn(() => ({ setTemplateImage: jest.fn() })),
+			setTemplateImage: jest.fn(),
 		})),
 	},
 }));
@@ -48,11 +50,11 @@ it('lists microphone inputs and checks the persisted selection', async () => {
 	const tray = new Tray({
 		onToggleChat: jest.fn(),
 		onOpenBots: jest.fn(),
+		onOpenTerminal: jest.fn(),
+		getFollows: () => false,
+		onFollowsChange: jest.fn(),
+		onOpenSettings: jest.fn(),
 		onQuit: jest.fn(),
-		isComputerUseEnabled: () => false,
-		onComputerUseChange: jest.fn(),
-		isComputerHeld: () => false,
-		onStopComputerUse: jest.fn(),
 		getMicrophoneInputs: async () => [
 			{ id: 'built-in', label: 'Built-in microphone' },
 			{ id: 'usb', label: 'USB microphone' },
@@ -64,8 +66,8 @@ it('lists microphone inputs and checks the persisted selection', async () => {
 	});
 
 	tray.create();
-	await Promise.resolve();
-	tray.updateContextMenu();
+	trayHandler('right-click')();
+	await new Promise(setImmediate);
 
 	const template = buildFromTemplate.mock.calls.at(-1)?.[0] as MenuEntry[];
 	const microphone = template.find((entry) => entry.label === 'Microphone');
@@ -87,11 +89,11 @@ it('toggles the chat on a left click and opens the tray menu on a right click', 
 	const tray = new Tray({
 		onToggleChat,
 		onOpenBots: jest.fn(),
+		onOpenTerminal: jest.fn(),
+		getFollows: () => false,
+		onFollowsChange: jest.fn(),
+		onOpenSettings: jest.fn(),
 		onQuit: jest.fn(),
-		isComputerUseEnabled: () => false,
-		onComputerUseChange: jest.fn(),
-		isComputerHeld: () => false,
-		onStopComputerUse: jest.fn(),
 	});
 
 	tray.create();

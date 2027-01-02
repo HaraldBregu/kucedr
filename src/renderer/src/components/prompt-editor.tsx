@@ -1,5 +1,6 @@
 import { useRef, useState, type KeyboardEvent, type ReactElement } from 'react';
 import type { Editor } from '@tiptap/react';
+import { escapeMarkdown } from '@/lib/escape';
 import {
 	PromptInput,
 	usePromptInput,
@@ -16,6 +17,8 @@ export type PromptEditorProps = Omit<PromptInputProps, 'children'> & {
 	readonly skills?: readonly string[];
 	// The coding agent that answers in this chat; the slash menu then lists its commands.
 	readonly harness?: { readonly id: string; readonly name: string };
+	// The bot this chat talks to; "@" then lists the files of the folder it works in.
+	readonly bot?: string;
 	readonly hideEditor?: boolean;
 	readonly history?: readonly string[];
 	readonly onEditorReady?: (editor: Editor) => void;
@@ -28,6 +31,7 @@ function PromptEditorArea({
 	skillIds,
 	skills,
 	harness,
+	bot,
 	history,
 	onEditorReady,
 }: {
@@ -37,6 +41,7 @@ function PromptEditorArea({
 	readonly skillIds?: readonly string[];
 	readonly skills?: readonly string[];
 	readonly harness?: { readonly id: string; readonly name: string };
+	readonly bot?: string;
 	readonly history?: readonly string[];
 	readonly onEditorReady?: (editor: Editor) => void;
 }): ReactElement {
@@ -47,14 +52,14 @@ function PromptEditorArea({
 	const handleHistoryKey = (event: KeyboardEvent<HTMLDivElement>): void => {
 		if (!history || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')) return;
 		if (event.shiftKey || event.altKey || event.metaKey || event.ctrlKey) return;
-		const browsing = value !== '' && value === history[historyIndexRef.current];
+		const browsing = value !== '' && value === escapeMarkdown(history[historyIndexRef.current] ?? '');
 		if (!browsing && (value !== '' || event.key === 'ArrowDown')) return;
 		const index = browsing
 			? historyIndexRef.current + (event.key === 'ArrowUp' ? -1 : 1)
 			: history.length - 1;
 		if (index < 0) return;
 		historyIndexRef.current = index;
-		setValue(history[index] ?? '');
+		setValue(escapeMarkdown(history[index] ?? ''));
 		event.preventDefault();
 	};
 
@@ -81,7 +86,7 @@ function PromptEditorArea({
 
 	return skillIds ? (
 		<PromptSlash skillIds={skillIds} allowed={skills} harness={harness}>
-			<PromptFolders editor={ready}>
+			<PromptFolders editor={ready} bot={bot}>
 				{editor}
 			</PromptFolders>
 		</PromptSlash>
@@ -96,6 +101,7 @@ function PromptEditor({
 	skillIds,
 	skills,
 	harness,
+	bot,
 	expanded,
 	value,
 	hideEditor,
@@ -119,6 +125,7 @@ function PromptEditor({
 				skillIds={skillIds}
 				skills={skills}
 				harness={harness}
+				bot={bot}
 				history={history}
 				onEditorReady={onEditorReady}
 			/>}

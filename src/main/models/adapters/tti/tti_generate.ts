@@ -3,6 +3,7 @@ import { ImageProviderUnsupportedError } from './tti_errors';
 import type { CatalogModel } from '../../../../shared/model_types';
 import type { ImageSource } from '../../../../shared/image_types';
 import type { ImageGenerationResult } from './tti_types';
+import { phrase } from '../../../phrase';
 
 export interface GenerateImageOptions {
 	model: CatalogModel;
@@ -22,7 +23,7 @@ export async function generateImage(options: GenerateImageOptions): Promise<Imag
 		baseURL: model.url ?? '',
 	});
 	if (options.source && !metadata?.promptAttachments?.some((rule) => rule.kind === 'image')) {
-		throw new ImageProviderUnsupportedError(`${model.name} does not support source-image editing.`);
+		throw new ImageProviderUnsupportedError(phrase('noImageEditing', { name: model.name }));
 	}
 	const modelId = metadata?.apiModelId ?? model.id;
 	const merged = { ...metadata?.requestDefaults, ...options.options };

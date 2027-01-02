@@ -20,6 +20,7 @@ import type {
 	LlmTranscriptEntry,
 	LlmUserContentBlock,
 } from './llm_types';
+import { phrase } from '../../../phrase';
 
 type ReasoningContentBlock = Extract<LlmContentBlock, { type: 'reasoning' }>;
 
@@ -106,7 +107,7 @@ function toUserContent(content: Message['content']): string | LlmUserContentBloc
 			) {
 				const name = typeof block.name === 'string' ? block.name : 'unnamed attachment';
 				if (block.mimeType !== 'application/pdf') {
-					throw new Error(`${name}: only PDF document attachments can be serialized.`);
+					throw new Error(phrase('pdfOnly', { name }));
 				}
 				return {
 					type: 'document',
@@ -129,14 +130,14 @@ function toDataUrl(mimeType: string, base64: string): string {
 
 function requireSupportedImageMimeType(value: unknown, label: string): string {
 	if (typeof value !== 'string' || !SUPPORTED_IMAGE_MIME_TYPES.has(value)) {
-		throw new Error(`${label}: unsupported image MIME type ${String(value)}.`);
+		throw new Error(phrase('imageType', { label, value: String(value) }));
 	}
 	return value;
 }
 
 function requirePdfDocument(block: Extract<LlmUserContentBlock, { type: 'document' }>): void {
 	if (block.mimeType !== 'application/pdf') {
-		throw new Error(`${block.name}: only application/pdf documents can be serialized.`);
+		throw new Error(phrase('pdfTypeOnly', { name: block.name }));
 	}
 }
 
@@ -148,7 +149,9 @@ function toAssistantContent(content: Message['content']): LlmContentBlock[] {
 				return { type: 'text', text: block.text };
 			if (
 				block.type === 'provider_item' &&
-				(block.provider === 'openai' || block.provider === 'anthropic')
+				(block.provider === 'openai' ||
+					block.provider === 'anthropic' ||
+					block.provider === 'google')
 			) {
 				return { type: 'provider_item', provider: block.provider, item: block.item };
 			}
@@ -314,7 +317,7 @@ export function llmBuildMessages(
 		if (entry.role === 'assistant') {
 			const blocks: Array<Anthropic.Messages.ContentBlockParam> = [];
 			for (const b of entry.content) {
-				if (b.type === 'text' && b.text) {
+				if (b.type === 'text' && b.text.trim()) {
 					blocks.push({ type: 'text', text: b.text });
 				} else if (b.type === 'provider_item' && b.provider === 'anthropic') {
 					blocks.push(b.item as Anthropic.Messages.ContentBlockParam);
@@ -334,31 +337,31 @@ export function llmBuildMessages(
 		}
 		if (entry.role === 'tool') {
 			const isError = entry.status ? entry.status !== 'ok' : entry.isError === true;
+			const loaded =
+				toolNames.get(entry.toolUseId) === TOOL_SEARCH_ID ? references(entry.content, deferred) : [];
 			const blocks: Anthropic.Messages.ToolResultBlockParam[] = [
 				{
 					type: 'tool_result',
 					tool_use_id: entry.toolUseId,
-					content: [
-						...entry.content.map((c) =>
-							c.type === 'text'
-								? { type: 'text' as const, text: c.text }
-								: {
-										type: 'image' as const,
-										source: {
-											type: 'base64' as const,
-											media_type: (c.mimeType ?? 'image/png') as
-												| 'image/png'
-												| 'image/jpeg'
-												| 'image/gif'
-												| 'image/webp',
-											data: c.base64 ?? '',
-										},
-									}
-						),
-						...(toolNames.get(entry.toolUseId) === TOOL_SEARCH_ID
-							? references(entry.content, deferred)
-							: []),
-					],
+					content:
+						loaded.length > 0
+							? loaded
+							: entry.content.map((c) =>
+									c.type === 'text'
+										? { type: 'text' as const, text: c.text }
+										: {
+												type: 'image' as const,
+												source: {
+													type: 'base64' as const,
+													media_type: (c.mimeType ?? 'image/png') as
+														| 'image/png'
+														| 'image/jpeg'
+														| 'image/gif'
+														| 'image/webp',
+													data: c.base64 ?? '',
+												},
+											}
+								),
 					is_error: isError ? true : undefined,
 				},
 			];
@@ -399,6 +402,7 @@ export function llmBuildChatMessages(
 	options: {
 		includeReasoningContent?: boolean;
 		model?: ModelMetadata;
+		modelId?: string;
 		cacheSystem?: boolean;
 	} = {}
 ): OpenAI.ChatCompletionMessageParam[] {
@@ -432,6 +436,7 @@ export function llmBuildChatMessages(
 					id: b.toolUseId,
 					type: 'function' as const,
 					function: { name: b.toolName, arguments: JSON.stringify(b.toolArgs ?? {}) },
+					...extraContent(entry.content, b.toolUseId, options.modelId),
 				}));
 			const msg: OpenAI.ChatCompletionAssistantMessageParam = {
 				role: 'assistant',
@@ -468,6 +473,20 @@ export function llmBuildChatMessages(
 	return msgs;
 }
 
+function extraContent(
+	content: LlmContentBlock[],
+	toolUseId: string,
+	modelId: string | undefined
+): { extra_content?: unknown } {
+	for (const block of content) {
+		if (block.type !== 'provider_item' || block.provider !== 'google') continue;
+		if (!llmIsRecord(block.item)) continue;
+		const { id, model, extra_content } = block.item;
+		if (id === toolUseId && model === modelId) return { extra_content };
+	}
+	return {};
+}
+
 function toChatUserContent(
 	content: string | LlmUserContentBlock[],
 	documentPart: string | undefined
@@ -484,7 +503,7 @@ function toChatUserContent(
 		}
 		requirePdfDocument(block);
 		if (!documentPart) {
-			throw new Error(`${block.name}: this chat adapter does not support document attachments.`);
+			throw new Error(phrase('noDocuments', { name: block.name }));
 		}
 		if (documentPart === 'file') {
 			return {

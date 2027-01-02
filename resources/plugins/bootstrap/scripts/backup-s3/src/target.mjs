@@ -7,10 +7,14 @@ export async function target(root, key, prefix) {
 	const segments = relativeKey.split('/');
 	if (
 		!relativeKey ||
-		relativeKey.includes('\\') ||
+		(process.platform === 'win32' && relativeKey.includes('\\')) ||
 		segments.some(
 			(segment) =>
-				!segment || segment === '.' || segment === '..' || segment === '.kucedr-recovery' || /[. ]$/.test(segment)
+				!segment ||
+				segment === '.' ||
+				segment === '..' ||
+				segment === '.kucedr-recovery' ||
+				(process.platform === 'win32' && /[. ]$/.test(segment))
 		)
 	) {
 		throw new Error(`Unsafe storage object key: ${key}`);
@@ -18,7 +22,7 @@ export async function target(root, key, prefix) {
 	const resolvedRoot = path.resolve(root);
 	const resolved = path.resolve(resolvedRoot, ...segments);
 	const relative = path.relative(resolvedRoot, resolved);
-	if (!relative || relative.startsWith('..') || path.isAbsolute(relative)) {
+	if (!relative || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) {
 		throw new Error(`Storage object escapes the selected folder: ${key}`);
 	}
 	let current = resolvedRoot;

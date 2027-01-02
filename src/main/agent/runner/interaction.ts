@@ -3,13 +3,14 @@ import { waitForToolPermission } from '../permissions/permissions_pending';
 import { inputFingerprint } from '../permissions/input_fingerprint';
 import type { RuntimeEvent } from '../types';
 import { waitForUserInput } from '../user_input/user_input_pending';
+import { phrase } from '../../phrase';
 
-// What a coding agent asks while it answers in a bot's chat, put to the user in that chat: an approval as the chat's own
+// What a coding agent asks while it answers in a chat, put to the user in that chat: an approval as the chat's own
 // approval card, a question as the chat's own question card. An approval left alone for two minutes is declined, a question after ten.
 export async function* interaction(
 	request: CoderInteraction,
 	runId: string,
-	windowId: number,
+	windowId: number | undefined,
 	signal: AbortSignal
 ): AsyncGenerator<RuntimeEvent, CoderInteractionResponse> {
 	const toolCallId = crypto.randomUUID();
@@ -19,7 +20,7 @@ export async function* interaction(
 		if (!request.questions?.length || request.questions.some((question) => question.secret)) return { approved: false };
 		const questions = request.questions.map((question) => ({
 			id: question.id,
-			header: 'Question',
+			header: phrase('agentQuestion'),
 			question: question.question,
 			options: (question.options ?? []).map((label) => ({ label, description: '' })),
 		}));

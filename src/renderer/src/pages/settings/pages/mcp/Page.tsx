@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, ChevronRight, Globe, HardDrive, Plug, PlugZap } from 'lucide-react';
+import { AlertTriangle, ChevronRight, Globe, HardDrive, Plug, PlugZap } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import type { McpData, McpRegistry, McpServerInfo } from '@shared/mcp_types';
@@ -92,6 +92,7 @@ const McpPage = (): React.JSX.Element => {
 				enabled: true,
 			});
 			await window.mcp.test(service.id).catch(() => undefined);
+			await load();
 			return true;
 		} catch {
 			return false;
@@ -116,8 +117,12 @@ const McpPage = (): React.JSX.Element => {
 				await window.mcp.configureLocal(server.id, { ...server.data, enabled });
 				await load();
 			} else await save(server.id, { ...server.data, enabled });
-		} catch {
-			// The card keeps its previous state when saving fails.
+			if (enabled) {
+				await window.mcp.test(server.id);
+				await load();
+			}
+		} catch (caught) {
+			setError(caught instanceof Error ? caught.message : String(caught));
 		} finally {
 			setSavingId(null);
 		}
@@ -126,8 +131,8 @@ const McpPage = (): React.JSX.Element => {
 	return (
 		<SettingsPageShell>
 			<SettingsPageHeader
-				title="MCP servers"
-				description="Manage remote services and local MCP server packages."
+				title={t('settings.integrations.plugin.mcp', 'MCP servers')}
+				description={t('settings.mcp.pageDescription', 'Manage remote services and local MCP server packages.')}
 			/>
 
 			<SettingsFilter filter={filter} />
@@ -146,8 +151,8 @@ const McpPage = (): React.JSX.Element => {
 			{!loading && servers.length === 0 && (
 				<SettingsEmptyState
 					icon={PlugZap}
-					title="No MCP servers"
-					description="No MCP servers are available."
+					title={t('settings.mcp.empty', 'No MCP servers')}
+					description={t('settings.mcp.noneAvailable', 'No MCP servers are available.')}
 				/>
 			)}
 
@@ -194,6 +199,15 @@ const McpPage = (): React.JSX.Element => {
 														)}
 														{t(`settings.filter.categories.${categoryOf(server)}`)}
 													</span>
+													{enabled && (
+														<span>
+															{savingId === server.id
+																? t('settings.mcp.loadingTools', 'Loading tools')
+																: server.toolCount === undefined
+																	? t('settings.mcp.noToolsLoaded', 'No tools loaded')
+																	: t('settings.mcp.toolCount', { count: server.toolCount, defaultValue: '{{count}} tools' })}
+														</span>
+													)}
 													{server.plugin && (
 														<span className="flex items-center gap-1">
 															<Plug className="size-3" aria-hidden="true" />
@@ -201,6 +215,9 @@ const McpPage = (): React.JSX.Element => {
 														</span>
 													)}
 												</div>
+												{enabled && server.diagnostic && (
+													<p className="line-clamp-2 break-words text-xs text-destructive">{server.diagnostic}</p>
+												)}
 											</div>
 											<Switch
 												checked={enabled}
@@ -208,7 +225,7 @@ const McpPage = (): React.JSX.Element => {
 												onClick={(event) => event.stopPropagation()}
 												onKeyDown={(event) => event.stopPropagation()}
 												onCheckedChange={(checked) => void setEnabled(server, checked)}
-												aria-label={`${enabled ? 'Disable' : 'Enable'} ${title}`}
+												aria-label={t(enabled ? 'settings.mcp.disableNamed' : 'settings.mcp.enableNamed', { name: title, defaultValue: `${enabled ? 'Disable' : 'Enable'} {{name}}` })}
 											/>
 											<ChevronRight className="size-4 shrink-0 text-muted-foreground" />
 										</CardHeader>

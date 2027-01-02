@@ -1,6 +1,6 @@
 ---
 name: webapp-testing
-description: Tests a locally running web app by driving a real Chrome browser with use_web_browser. Starts the dev server in the background, waits until it responds, walks a user flow step by step, checks the browser console and failed requests, captures screenshots as evidence, reports pass or fail for each step, and stops the server afterwards. Use when the user asks to test, verify, smoke-test, or reproduce a bug in a web app or page on localhost, or to confirm that a frontend change works in the browser.
+description: Tests a locally running web app by driving a real browser with use_web_browser. Starts the dev server in the background, waits until it responds, walks a user flow step by step, checks the browser console and failed requests, captures screenshots as evidence, reports pass or fail for each step, and stops the server afterwards. Use when the user asks to test, verify, smoke-test, or reproduce a bug in a web app or page on localhost, or to confirm that a frontend change works in the browser.
 version: 1.0.0
 harnesses: [kucedr]
 license: MIT
@@ -13,12 +13,12 @@ Run the app, perform the flow the way a user would, and report what happened at 
 ## What the tools can and cannot do
 
 - `bash` starts the server. `process` only manages a session that `bash` already started (`poll`, `log`, `kill`); it cannot start one.
-- `use_web_browser` drives Google Chrome, which must be installed. In a normal chat the window is visible and `localhost` is allowed. In background or scheduled runs the browser is headless and blocks local and private addresses, so this skill does not work there; say so and stop.
+- In a chat, `use_web_browser` drives the browser pane beside the chat: it needs no Google Chrome and opens `localhost`. In background or scheduled runs it drives a headless Google Chrome that blocks local and private addresses, so this skill does not work there; say so and stop.
 - Element refs such as `e12` come from `snapshot` and are reassigned on every snapshot. Take a new snapshot after any navigation or change to the page before using a ref.
 - `snapshot` lists visible interactive elements and the page text, cut at 4,000 characters unless you raise `maxChars`.
 - `console` returns the latest messages for a tab (50 by default, 100 kept). There is no network inspection action; use the `evaluate` checks below.
 - There is no action to resize the window or emulate a device.
-- `screenshot` saves a PNG and returns only its `path`. You cannot view the image; it is evidence for the user. Base every pass or fail on `snapshot`, `console`, and `evaluate`. `pdf` is unavailable in a visible browser.
+- `screenshot` saves a PNG and returns only its `path`. You cannot view the image; it is evidence for the user. Base every pass or fail on `snapshot`, `console`, and `evaluate`. `pdf` saves the page as a PDF the same way.
 - Actions time out after 15 seconds unless you pass `timeoutMs`.
 
 ## Step 1: Plan the flow
@@ -38,8 +38,8 @@ Take the steps from the user's request. If they did not say what to test, read t
 1. Find the start command and port: `read` `package.json` scripts, the README, or the framework configuration. Install dependencies only if they are missing, and tell the user.
 2. Check whether the app is already running: `bash` with `curl -sS -o /dev/null -w "%{http_code}" http://localhost:<port>`. If it answers, use it and do not start or stop anything; note that the server was not yours.
 3. Otherwise start it with `bash`, setting `background: true` and `workdir` to the project folder. Keep the returned `sessionId`.
-4. Wait for readiness: call `process` with `action: "poll"`, the `sessionId`, and `timeout: 15000`. Read `stdout` and `stderr` for the "ready" or "listening" line and the actual URL; the port may differ from the one you expected. Poll again until it appears, for at most about 90 seconds in total.
-5. If `exited` is true or the output shows an error, stop. Report the last lines of `stderr` as the result; do not go on to the browser.
+4. Wait for readiness: call `process` with `action: "poll"`, the `sessionId`, and `timeout: 15000`. Read `output` for the "ready" or "listening" line and the actual URL; the port may differ from the one you expected. Poll again until it appears, for at most about 90 seconds in total.
+5. If `exited` is true or the output shows an error, stop. Report the last lines of `output` as the result; do not go on to the browser.
 6. Confirm with the `curl` command from point 2 that the URL responds.
 
 ## Step 3: Walk the flow

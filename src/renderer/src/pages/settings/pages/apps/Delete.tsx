@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Trash2, Unlink } from 'lucide-react';
+import { Trash2, Unlink } from '@kucedr/icons';
 import { Button } from '@/components/ui/button';
 import type { App } from '../../../../../../shared/installed_app_types';
 
