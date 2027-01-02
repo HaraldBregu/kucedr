@@ -119,7 +119,7 @@
 		"playwright-core": "^1.66.1",
 		"socks-proxy-agent": "^10.1.0",
 		"tar": "^8.1.12",
-		"tldts": "^6.1.86",
+		"tldts": "^7.6.10",
 		"undici": "^8.14.1",
 		"unzipper": "^0.12.5",
 		"ws": "^8.23.4",
