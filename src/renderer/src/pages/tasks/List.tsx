@@ -38,20 +38,21 @@ export function TaskList({
 						<li key={task.id} className="min-w-0">
 							<button
 								type="button"
-								className={cn(SPLIT_ITEM_CLASS, 'h-auto py-1.5', task.id === picked && SPLIT_ITEM_ACTIVE_CLASS)}
+								className={cn(SPLIT_ITEM_CLASS, 'min-w-0', task.id === picked && SPLIT_ITEM_ACTIVE_CLASS)}
 								aria-current={task.id === picked ? 'page' : undefined}
 								onClick={() => onOpen(task.id)}
 							>
 								<Icon className="text-muted-foreground" aria-hidden="true" />
-								<span className="grid min-w-0 flex-1">
+								<span className="min-w-0 flex-1 truncate text-left">
 									{task.running ? (
 										<TextShimmer duration={2} className="truncate">
 											{task.name}
 										</TextShimmer>
 									) : (
-										<span className={cn(task.disabled && 'text-muted-foreground')}>{task.name}</span>
+										<span className={cn('block truncate', task.disabled && 'text-muted-foreground')}>{task.name}</span>
 									)}
-									<span className={cn('text-xs font-normal text-muted-foreground', !task.running && !task.disabled && !task.pending && task.lastRun?.error && 'text-destructive')}>
+								</span>
+								<span className={cn('max-w-[40%] shrink truncate text-xs font-normal text-muted-foreground', !task.running && !task.disabled && !task.pending && task.lastRun?.error && 'text-destructive')} title={state(task) || starts(task)}>
 										{state(task) || starts(task)}
 									</span>
 								</span>

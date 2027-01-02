@@ -137,13 +137,13 @@ export function TasksPanel({
 			{list &&
 				createPortal(
 					<div className="flex h-full min-h-0">
-						<div className={cn('min-h-0 overflow-y-auto', picked ? 'w-70 shrink-0' : 'flex-1')}>
+						<div className={cn('min-h-0 overflow-y-auto', picked ? 'w-60 shrink-0 border-r border-border' : 'flex-1')}>
 							{!selected && alert}
 							{tasks && <TaskList tasks={tasks} picked={picked} starts={starts} state={state} onOpen={(id) => navigate(taskPath(id))} />}
 						</div>
 						{selected && (
 							<section id="task-panel" aria-label={selected.name} className="min-h-0 min-w-0 flex-1 overflow-y-auto">
-								<SettingsPageShell className="mx-0 max-w-2xl p-3 sm:p-3 [&_[data-slot=bot-row]]:rounded-lg">
+								<SettingsPageShell className="mx-0 max-w-2xl p-4 sm:p-4">
 									{alert}
 									<TaskDetails
 										key={selected.id}

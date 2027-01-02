@@ -7,6 +7,7 @@ import { Switch } from '@/components/ui/switch';
 import type { Task } from '@/hooks/tasks';
 import { cn } from '@/lib/utils';
 import { BotRow } from '@/pages/home/bots/Row';
+import { BotSection } from '@/pages/home/bots/Section';
 import { describeSpend } from '@/pages/settings/pages/tasks/spend';
 import TaskForm from './Form';
 
@@ -37,7 +38,7 @@ export function TaskDetails({
 	const runLabel = task.running ? t('settings.cron.actions.stop') : t('settings.cron.actions.run');
 
 	return (
-		<div className="flex flex-col gap-2">
+		<div className="flex flex-col gap-4">
 			<header className="px-3">
 				<div className="min-w-0 space-y-0.5">
 					<h1 className="truncate text-lg font-medium leading-7 text-foreground">{task.name}</h1>
@@ -54,7 +55,7 @@ export function TaskDetails({
 					</p>
 				</div>
 			</header>
-			<div>
+			<BotSection id="task-overview" bare title={t('settings.cron.detail.overview', 'Overview')}>
 				<BotRow
 					title={
 						task.running ? (
@@ -85,10 +86,10 @@ export function TaskDetails({
 						{task.running ? <Square className="fill-current" /> : <Play className="fill-current" />}
 					</Button>
 				</BotRow>
-			</div>
 			<BotRow title={t('settings.cron.detail.enabled')} hint={t('settings.cron.detail.enabledDescription')}>
 				<Switch aria-label={t('settings.cron.detail.enabled')} checked={!task.disabled} onCheckedChange={(checked) => onDisable(!checked)} />
 			</BotRow>
+			</BotSection>
 			{sessions}
 			<TaskForm
 				key={task.id}
@@ -97,9 +98,11 @@ export function TaskDetails({
 				spent={<BotRow title={t('settings.cron.ceilings.spent')} hint={describeSpend(task.spend, t, i18n.language)} />}
 				onShown={setSeen}
 			/>
+			<div className="border-t border-border pt-2">
 			<BotRow title={<span className="text-destructive">{t('settings.cron.actions.remove')}</span>} onClick={onRemove}>
 				<Trash2 className="size-4 shrink-0 text-destructive" aria-hidden="true" />
 			</BotRow>
+			</div>
 		</div>
 	);
 }
