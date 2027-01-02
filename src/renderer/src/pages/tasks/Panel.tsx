@@ -145,8 +145,8 @@ export function TasksPanel({
 							<>
 								<ResizableHandle aria-label={t('settings.cron.detail.resizeList')} className="bg-transparent" />
 								<ResizablePanel id="task-details" minSize={240} className="min-w-0">
-								<section id="task-panel" aria-label={selected.name} className="h-full min-h-0 min-w-0 overflow-y-auto">
-									<SettingsPageShell className="mx-0 max-w-2xl p-4 sm:p-4">
+								<section id="task-panel" aria-label={selected.name} className="h-full min-h-0 min-w-0 overflow-auto">
+									<SettingsPageShell className="mx-0 w-[40rem] max-w-none p-4 sm:p-4">
 										{alert}
 										<TaskDetails
 											key={selected.id}
