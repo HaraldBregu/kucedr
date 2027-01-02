@@ -55,6 +55,8 @@ import { settingsLocation } from './shared/settings_location';
 export type AppSettingsState = {
 	trayEnabled: boolean;
 	lastWorkspace: string;
+	terminalWorkspace: string;
+	terminalFollows: boolean;
 	keepAwake: boolean;
 	soundFeedbackEnabled: boolean;
 	notificationsEnabled: boolean;
@@ -89,6 +91,8 @@ const DEFAULT_APP_SETTINGS: AppSettingsState = {
 	...APP_SETTING_DEFAULTS,
 	trayEnabled: true,
 	lastWorkspace: '',
+	terminalWorkspace: '',
+	terminalFollows: false,
 	keepAwake: false,
 	notificationsEnabled: process.platform !== 'darwin',
 	agentCursor: true,
@@ -192,6 +196,23 @@ export function getLastWorkspace(): string {
 
 export function setLastWorkspace(id: string): void {
 	if (getLastWorkspace() !== id) store.set('lastWorkspace', id);
+}
+
+// The workspace the terminal window shows, apart from the one the main window was on last.
+export function getTerminalWorkspace(): string {
+	return store.get('terminalWorkspace');
+}
+
+export function setTerminalWorkspace(id: string): void {
+	if (getTerminalWorkspace() !== id) store.set('terminalWorkspace', id);
+}
+
+export function getTerminalFollows(): boolean {
+	return store.get('terminalFollows');
+}
+
+export function setTerminalFollows(enabled: boolean): void {
+	store.set('terminalFollows', enabled);
 }
 
 export function getKeepAwake(): boolean {

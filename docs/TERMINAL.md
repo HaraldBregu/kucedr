@@ -17,7 +17,7 @@ A coding agent that answers in a normal chat in place of a model runs in no term
 | Place                                                                       | What runs there                                                                             | How to open it                                                                                                                                                                    |
 | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Home page, in the place of the chat                                         | The user's shells: one drawer for each workspace, each shell in the folder of the workspace | `` ⌃` `` (`` Ctrl+` `` on Windows and Linux), **Terminal** in the `/` menu of the prompt, or the **Terminal** button on the **New Chat** row of the sidebar |
-| The Terminal window, on every desktop and above other windows | The same shells, of the workspace used last when it opened; without **Ask in Chat** | **Terminal** in the menu of the tray icon |
+| The Terminal window | The same shells, of the workspace picked in it; without **Ask in Chat** | **Terminal** in the menu of the tray icon |
 | A terminal chat of a bot, on `/bots/<bot>/<session>` and in the Bots window | A coding agent's own program as the bot, or the user's shell in the bot's folder            | **Start terminal** in the bot's list of chats: **Terminal** for the shell, or a program under **Harness**                                                                         |
 
 The **Terminal** button shows the terminal used last in the workspace, or starts a first one. While the
@@ -70,10 +70,15 @@ A second window on the same workspace lists the same terminals and can show them
 
 ### The Terminal window
 
-**Terminal** in the tray menu opens the terminals of the workspace used last in a window of their own, with the
-system's title bar. It stays above other windows and is on every desktop, so it is there when you move from one to
-another; Windows cannot show a window on all its desktops, so there it only stays above the others. Another click on
-the item brings the open window up. Closing it leaves the shells running; killing the last one closes it.
+**Terminal** in the tray menu opens the terminals in a window of their own. Another click on the item brings the open
+window up. Closing it leaves the shells running; killing the last one closes it.
+
+- **Workspace.** The switcher at the left of its navigation bar picks the workspace whose terminals it shows. It is
+  the window's own: the main window stays on its workspace, and the terminal window opens again on the one it had.
+- **Every desktop.** Off at first. The pin in its navigation bar (**Show on every desktop**), or **Terminal window on
+  every desktop** in **Settings › General**, keeps the window above the others and shows it on every desktop you
+  move to. The window is made anew when this changes, its shells running on. Windows cannot show a window on all its
+  desktops, so there it only stays above the others.
 
 ### Split panes
 

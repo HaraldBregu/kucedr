@@ -399,6 +399,9 @@ app.whenReady().then(async () => {
 	trayManager.updateLanguage(storedLanguage);
 	nativeTheme.themeSource = getTheme();
 
+	// After the answer to the window that asked, which may be the one made anew.
+	eventBus.on('terminal:follows', () => void setImmediate(() => terminalWindow.renew()));
+
 	// Toggle tray from renderer settings
 	eventBus.on('tray:set-enabled', (event) => {
 		const { enabled } = event.payload as { enabled: boolean };

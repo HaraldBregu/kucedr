@@ -9,7 +9,9 @@ import './i18n';
 import './index.css';
 import './palette';
 import { stepAnimations } from '@/lib/motion';
+import { IS_MAC } from '@/lib/platform';
 
+document.documentElement.classList.toggle('native-window-corners', IS_MAC);
 stepAnimations();
 
 const rootElement = document.getElementById('root');

@@ -14,6 +14,7 @@ export interface AppEvents {
 	'window:closed': { windowId: number };
 	'microphone:changed': { inputId: string };
 	'tray:set-enabled': { enabled: boolean };
+	'terminal:follows': { enabled: boolean };
 	'updates:changed': { channel: import('../shared/app_types').UpdateChannel };
 	'main:opened': Record<string, never>;
 	'plugins:changed': Record<string, never>;

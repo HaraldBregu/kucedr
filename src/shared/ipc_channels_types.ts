@@ -1807,6 +1807,7 @@ export interface AppEventChannelMap {
 	[AppChannels.chatFullWidthChanged]: { data: boolean };
 	[AppChannels.chatOutlineChanged]: { data: boolean };
 	[AppChannels.keepAwakeChanged]: { data: boolean };
+	[AppChannels.terminalFollowsChanged]: { data: boolean };
 	[AppChannels.lockChanged]: { data: import('./lock').LockState };
 	[AppChannels.soundFeedbackEnabledChanged]: { data: boolean };
 	[AppChannels.chatTextSizeChanged]: { data: import('./app_types').ChatTextSize };
