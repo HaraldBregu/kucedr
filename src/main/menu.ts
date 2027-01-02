@@ -1,5 +1,6 @@
 import { app, BrowserWindow, Menu as ElectronMenu } from 'electron';
 import { is } from '@electron-toolkit/utils';
+import { FOLLOWING_WINDOWS, type FollowingWindow, type Follows } from '../shared/follows';
 import { loadTranslations } from './i18n';
 import { openAppWindows } from './apps/app_render';
 import { getWindowSize, setWindowSize } from './settings_store';
@@ -35,8 +36,8 @@ interface MenuManagerCallbacks {
 	onOpenDataFolder?: () => void;
 	getTrayEnabled?: () => boolean;
 	onTrayEnabledChange?: (enabled: boolean) => void;
-	getTerminalFollows?: () => boolean;
-	onTerminalFollowsChange?: (enabled: boolean) => void;
+	getFollows?: (window: FollowingWindow) => boolean;
+	onFollowsChange?: (follows: Follows) => void;
 	getKeepAwake?: () => boolean;
 	onKeepAwakeChange?: (enabled: boolean) => void;
 	getMicrophoneMenu?: (language: string) => Electron.MenuItemConstructorOptions;
@@ -283,13 +284,13 @@ export class Menu {
 						checked: this.callbacks.getTrayEnabled?.() ?? true,
 						click: switchTray,
 					},
-					{
-						id: 'terminal-follows',
-						label: m.terminalFollows,
+					...FOLLOWING_WINDOWS.map((window) => ({
+						id: `${window}-follows`,
+						label: m[`${window}Follows`],
 						type: 'checkbox' as const,
-						checked: this.callbacks.getTerminalFollows?.() ?? false,
-						click: ({ checked }): void => this.callbacks.onTerminalFollowsChange?.(checked),
-					},
+						checked: this.callbacks.getFollows?.(window) ?? false,
+						click: ({ checked }: Electron.MenuItem): void => this.callbacks.onFollowsChange?.({ window, enabled: checked }),
+					})),
 					{
 						id: 'keep-awake',
 						label: m.keepAwake,

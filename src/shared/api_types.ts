@@ -712,9 +712,9 @@ export interface AppApi extends AppStorageApi {
 	setKeepAwake: (enabled: boolean) => Promise<void>;
 	getKeepAwake: () => Promise<boolean>;
 	onKeepAwakeChanged: (callback: (enabled: boolean) => void) => () => void;
-	setTerminalFollows: (enabled: boolean) => Promise<void>;
-	getTerminalFollows: () => Promise<boolean>;
-	onTerminalFollowsChanged: (callback: (enabled: boolean) => void) => () => void;
+	setFollows: (window: import('./follows').FollowingWindow, enabled: boolean) => Promise<void>;
+	getFollows: (window: import('./follows').FollowingWindow) => Promise<boolean>;
+	onFollowsChanged: (callback: (follows: import('./follows').Follows) => void) => () => void;
 	getLock: () => Promise<import('./lock').LockState>;
 	setLock: (update: import('./lock').LockUpdate) => Promise<import('./lock').LockState>;
 	remoteImage: (url: string) => Promise<string>;

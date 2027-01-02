@@ -1,6 +1,7 @@
 import { Tray as ElectronTray, Menu, nativeImage } from 'electron';
 import path from 'node:path';
 
+import { FOLLOWING_WINDOWS, type FollowingWindow, type Follows } from '../shared/follows';
 import { loadTranslations } from './i18n';
 import { APP_SETTING_DEFAULTS } from '../shared/app_types';
 import { resourceRoot } from './shared/resource_root';
@@ -9,8 +10,8 @@ interface TrayManagerCallbacks {
 	onToggleChat: () => void;
 	onOpenBots: () => void;
 	onOpenTerminal: () => void;
-	getTerminalFollows: () => boolean;
-	onTerminalFollowsChange: (enabled: boolean) => void;
+	getFollows: (window: FollowingWindow) => boolean;
+	onFollowsChange: (follows: Follows) => void;
 	onOpenSettings: () => void;
 	onQuit: () => void;
 	getMicrophoneInputs?: () => Promise<readonly MicrophoneInput[]>;
@@ -122,16 +123,20 @@ export class Tray {
 			return;
 		}
 		const m = loadTranslations(this.currentLanguage, 'tray');
-		const terminal = nativeImage.createFromPath(path.join(resourceRoot(), 'resources/icons/terminal.png'));
-		if (process.platform === 'darwin') terminal.setTemplateImage(true);
+		const icon = (name: FollowingWindow): Electron.NativeImage => {
+			const image = nativeImage.createFromPath(path.join(resourceRoot(), `resources/icons/${name}.png`));
+			if (process.platform === 'darwin') image.setTemplateImage(true);
+			return image;
+		};
 		this.contextMenu = Menu.buildFromTemplate([
 			{
 				label: m.bots || 'Bots',
+				icon: icon('bots'),
 				click: () => this.callbacks.onOpenBots(),
 			},
 			{
 				label: m.terminal || 'Terminal',
-				icon: terminal,
+				icon: icon('terminal'),
 				click: () => this.callbacks.onOpenTerminal(),
 			},
 			{ type: 'separator' },
@@ -139,12 +144,12 @@ export class Tray {
 			{
 				label: m.settings || 'Settings',
 				submenu: [
-					{
-						label: m.terminalFollows || 'Terminal window on every desktop',
-						type: 'checkbox',
-						checked: this.callbacks.getTerminalFollows(),
-						click: ({ checked }) => this.callbacks.onTerminalFollowsChange(checked),
-					},
+					...FOLLOWING_WINDOWS.map((window) => ({
+						label: m[`${window}Follows`],
+						type: 'checkbox' as const,
+						checked: this.callbacks.getFollows(window),
+						click: ({ checked }: Electron.MenuItem): void => this.callbacks.onFollowsChange({ window, enabled: checked }),
+					})),
 					{ type: 'separator' },
 					{
 						label: m.allSettings || 'All settings…',

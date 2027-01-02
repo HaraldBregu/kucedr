@@ -5,7 +5,8 @@ import type { WindowFactory } from './window_factory';
 import type { WindowContextManager } from './window_context';
 import { attachWindowHandlers } from './window_events';
 import { reloadAfterCrash } from './reload_after_crash';
-import { getTerminalFollows, getTerminalWorkspace, setTerminalWorkspace } from './settings_store';
+import { follow } from './follow';
+import { getFollows, getTerminalWorkspace, setTerminalWorkspace } from './settings_store';
 import { getPlatformTranslucencyOptions } from './translucency';
 import { bindWorkspace } from './workspaces/bind';
 import { boundWorkspaces } from './workspaces/bound';
@@ -53,7 +54,7 @@ export class TerminalWindow {
 
 	private open(bounds?: Rectangle): void {
 		const isMac = process.platform === 'darwin';
-		const follows = getTerminalFollows();
+		const follows = getFollows('terminal');
 		const { workArea } = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
 		const win = this.windowFactory.create(
 			{
@@ -72,16 +73,13 @@ export class TerminalWindow {
 				...getPlatformTranslucencyOptions(),
 				// macOS shows only a panel above another app's full screen window.
 				...(follows && isMac && { type: 'panel' }),
-				fullscreenable: !follows,
-				alwaysOnTop: follows,
 				title: phrase('terminalWindow'),
 				show: false,
 			},
 			{ html: 'terminal.html' }
 		);
 		this.window = win;
-		// Without the skip macOS takes the app out of the Dock.
-		if (follows) win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true, skipTransformProcessType: true });
+		if (follows) follow(win, true);
 		this.windowContextManager.create(win);
 		transientContents.add(win.webContents.id);
 		const last = getTerminalWorkspace();

@@ -233,6 +233,7 @@ The board shows in two places, both the same list, newest first, read again ever
 - **List.** 288 px wide, grouped by workspace, with **New bot** and a search field at the top and **Settings** at the foot. Each workspace group starts with the row **Agent white board**.
 - **Middle.** The chat of the picked bot, or the board.
 - **Details.** A column of 240 to 480 px (288 by default) with the bot's name, detail and description, its **Workspace**, model, folder, **Chats** and **Background tasks**. It hides under a window width of 999 px or with **Toggle bot sidebar**.
+- **Every desktop.** Off at first. The pin at the top of the list (**Show on every desktop**), or **Bots window on every desktop** in **Settings › General**, the native **Settings** menu and the tray's **Settings**, keeps the window above the others and on every desktop you move to. On macOS the window is made anew for it; while a bot works in it or a form is open it stays as it is, and shows above other apps' full screen windows only from the next time it opens. On Windows it only stays above the others.
 - **Closing.** Closing only hides the window. A hidden window with nothing running is closed after about a minute. It opens again on the last bot and chat.
 - **Links.** Pages such as Settings, and web links, open in the main window.
 

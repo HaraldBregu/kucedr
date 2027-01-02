@@ -2,6 +2,7 @@
 	"bots": "Bots",
 	"terminal": "Terminal",
 	"settings": "Settings",
+	"botsFollows": "Bots window on every desktop",
 	"terminalFollows": "Terminal window on every desktop",
 	"allSettings": "All settings…",
 	"voice": "Voice",

@@ -23,6 +23,7 @@ import {
 	MoveHorizontal,
 	PenLine,
 	ZoomIn,
+	Bot as BotIcon,
 	SquareTerminal,
 } from '@kucedr/icons';
 import { DEFAULT_WINDOW_SIZE, WINDOW_SIZES, type WindowSize } from '../../../../../../shared/window_size';
@@ -46,6 +47,7 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from '@/components/ui/select';
+import { useFollows } from '@/hooks/follows';
 import { Switch } from '@/components/ui/switch';
 import { CHAT_TEXT_SIZES, useApp, type AppLanguage, type ChatTextSize } from '@/contexts';
 import {
@@ -99,7 +101,8 @@ const GeneralPage: React.FC = () => {
 	);
 	const [trayEnabled, setTrayEnabled] = useState(true);
 	const [keepAwake, setKeepAwake] = useState(false);
-	const [terminalFollows, setTerminalFollows] = useState(false);
+	const [botsFollow, setBotsFollow] = useFollows('bots');
+	const [terminalFollows, setTerminalFollows] = useFollows('terminal');
 	const [notificationsEnabled, setNotificationsEnabled] = useState(true);
 	const [updateChannel, setUpdateChannel] = useState<UpdateChannel>(APP_SETTING_DEFAULTS.updateChannel);
 	const [windowSize, setWindowSize] = useState<WindowSize>(DEFAULT_WINDOW_SIZE);
@@ -134,14 +137,12 @@ const GeneralPage: React.FC = () => {
 		});
 		void window.app.getTrayEnabled().then(setTrayEnabled);
 		void window.app.getKeepAwake().then(setKeepAwake);
-		void window.app.getTerminalFollows().then(setTerminalFollows);
 		void window.app.getNotificationsEnabled().then(setNotificationsEnabled);
 		void window.app.getUpdateChannel().then(setUpdateChannel);
 		void window.app.getZoomFactor().then(setZoomFactor);
 		void window.win.getSize().then(setWindowSize);
 		const offTrayEnabled = window.app.onTrayEnabledChanged(setTrayEnabled);
 		const offKeepAwake = window.app.onKeepAwakeChanged(setKeepAwake);
-		const offTerminalFollows = window.app.onTerminalFollowsChanged(setTerminalFollows);
 		const offZoomFactor = window.app.onZoomFactorChanged(setZoomFactor);
 		return () => {
 			active = false;
@@ -149,7 +150,6 @@ const GeneralPage: React.FC = () => {
 			offTranslucency();
 			offTrayEnabled();
 			offKeepAwake();
-			offTerminalFollows();
 			offZoomFactor();
 		};
 	}, []);
@@ -311,6 +311,19 @@ const GeneralPage: React.FC = () => {
 						}
 					/>
 					<SettingsRow
+						title={t('settings.application.botsFollows')}
+						description={t('settings.application.botsFollowsDescription')}
+						media={<BotIcon className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />}
+						actionClassName="w-auto justify-end"
+						actions={
+							<Switch
+								checked={botsFollow}
+								onCheckedChange={setBotsFollow}
+								aria-label={t('settings.application.botsFollows')}
+							/>
+						}
+					/>
+					<SettingsRow
 						title={t('settings.application.terminalFollows')}
 						description={t('settings.application.terminalFollowsDescription')}
 						media={<SquareTerminal className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />}
@@ -318,10 +331,7 @@ const GeneralPage: React.FC = () => {
 						actions={
 							<Switch
 								checked={terminalFollows}
-								onCheckedChange={(checked) => {
-									setTerminalFollows(checked);
-									void window.app.setTerminalFollows(checked).catch(() => setTerminalFollows(!checked));
-								}}
+								onCheckedChange={setTerminalFollows}
 								aria-label={t('settings.application.terminalFollows')}
 							/>
 						}

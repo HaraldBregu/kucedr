@@ -890,6 +890,8 @@
 			},
 			"keepAwake": "Keep Computer Active",
 			"keepAwakeDescription": "Keep the computer and display awake while Kucedr is running",
+			"botsFollows": "Bots window on every desktop",
+			"botsFollowsDescription": "Keep the Bots window above the others and show it on every desktop you move to",
 			"terminalFollows": "Terminal window on every desktop",
 			"terminalFollowsDescription": "Keep the terminal window above the others and show it on every desktop you move to",
 			"appData": "Application Data",
@@ -3994,6 +3996,7 @@
 		"restartApp": "Restart App"
 	},
 	"navigationBar": {
+		"follow": "Show on every desktop",
 		"applicationMenu": "Application menu",
 		"privacy": {
 			"title": "Privacy",
@@ -4767,7 +4770,6 @@
 		"killTitle": "Kill the terminal?",
 		"killDescription": "Still running: {{command}}",
 		"killContent": "What it shows will be lost.",
-		"follow": "Show on every desktop",
 		"copy": "Copy",
 		"paste": "Paste",
 		"selectAll": "Select All",

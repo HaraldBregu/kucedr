@@ -285,7 +285,7 @@ Privacy Mode has no control here or anywhere else: it is switched off in code. S
 - **Information**: **Name**, **Version**, and **Updates**, which is **Stable** (the default),
   **Beta**, or **Off**.
 - **Application Behavior**: **Sound feedback** (off by default), **Notifications**, **Show Tray
-  Icon**, **Terminal window on every desktop**, **Keep Computer Active**, and **Get help**, which opens the help page in the browser.
+  Icon**, **Bots window on every desktop**, **Terminal window on every desktop**, **Keep Computer Active**, and **Get help**, which opens the help page in the browser.
 - **Layout**: **Window size** resizes this window and sets the size of new ones: 650×850, 900×700,
   1000×700, 1200×800 (the default), or 1440×900.
 - **Appearance theme**:

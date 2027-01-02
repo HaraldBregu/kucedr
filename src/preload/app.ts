@@ -124,15 +124,9 @@ export const app: AppApi = {
 	onKeepAwakeChanged: (callback: (enabled: boolean) => void): (() => void) => {
 		return typedOn(AppChannels.keepAwakeChanged, callback);
 	},
-	setTerminalFollows: (enabled: boolean): Promise<void> => {
-		return typedInvokeUnwrap(AppChannels.setTerminalFollows, enabled);
-	},
-	getTerminalFollows: (): Promise<boolean> => {
-		return typedInvokeUnwrap(AppChannels.getTerminalFollows);
-	},
-	onTerminalFollowsChanged: (callback: (enabled: boolean) => void): (() => void) => {
-		return typedOn(AppChannels.terminalFollowsChanged, callback);
-	},
+	setFollows: (window, enabled) => typedInvokeUnwrap(AppChannels.setFollows, window, enabled),
+	getFollows: (window) => typedInvokeUnwrap(AppChannels.getFollows, window),
+	onFollowsChanged: (callback) => typedOn(AppChannels.followsChanged, callback),
 	getLock: () => typedInvokeUnwrap(AppChannels.getLock),
 	setLock: (update) => typedInvokeUnwrap(AppChannels.setLock, update),
 	remoteImage: (url) => typedInvokeUnwrap(AppChannels.remoteImage, url),

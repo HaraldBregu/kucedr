@@ -48,6 +48,7 @@ import type {
 } from '../../shared/app_types';
 import { workspaceFileType } from '../../shared/workspace';
 import { wrapIpcHandler, wrapSimpleHandler } from './core/error_handler';
+import { FOLLOWING_WINDOWS, type FollowingWindow } from '../../shared/follows';
 import { setKeepAwake as applyKeepAwake } from '../keep_awake';
 import { exportDocument } from '../export';
 import { autoUpdater, availableUpdateVersion } from '../updater';
@@ -56,7 +57,7 @@ import {
 	setTrayEnabled as setStoredTrayEnabled,
 	getKeepAwake as getStoredKeepAwake,
 	setKeepAwake as setStoredKeepAwake,
-	getTerminalFollows,
+	getFollows,
 	getSoundFeedbackEnabled as getStoredSoundFeedbackEnabled,
 	setSoundFeedbackEnabled as setStoredSoundFeedbackEnabled,
 	getNotificationsEnabled as getStoredNotificationsEnabled,
@@ -624,13 +625,16 @@ export class AppIpc implements IpcModule {
 		);
 
 		ipcMain.handle(
-			AppChannels.setTerminalFollows,
-			wrapTrustedHandler((enabled: boolean) => {
-				if (typeof enabled === 'boolean') eventBus.emit('terminal:follows', { enabled });
-			}, AppChannels.setTerminalFollows)
+			AppChannels.setFollows,
+			wrapTrustedHandler((window: FollowingWindow, enabled: boolean) => {
+				if (FOLLOWING_WINDOWS.includes(window) && typeof enabled === 'boolean') eventBus.emit('window:follows', { window, enabled });
+			}, AppChannels.setFollows)
 		);
 
-		ipcMain.handle(AppChannels.getTerminalFollows, wrapSimpleHandler(getTerminalFollows, AppChannels.getTerminalFollows));
+		ipcMain.handle(
+			AppChannels.getFollows,
+			wrapSimpleHandler((window: FollowingWindow) => FOLLOWING_WINDOWS.includes(window) && getFollows(window), AppChannels.getFollows)
+		);
 
 		ipcMain.handle(AppChannels.getLock, wrapTrustedHandler(getLock, AppChannels.getLock));
 		ipcMain.handle(AppChannels.setLock, wrapTrustedHandler(setLock, AppChannels.setLock));

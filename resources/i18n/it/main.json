@@ -890,6 +890,8 @@
 			},
 			"keepAwake": "Mantieni il computer attivo",
 			"keepAwakeDescription": "Mantieni attivi il computer e lo schermo mentre Kucedr è in esecuzione",
+			"botsFollows": "Finestra dei bot su ogni scrivania",
+			"botsFollowsDescription": "Tieni la finestra dei bot sopra le altre e mostrala su ogni scrivania in cui ti sposti",
 			"terminalFollows": "Finestra del terminale su ogni scrivania",
 			"terminalFollowsDescription": "Tieni la finestra del terminale sopra le altre e mostrala su ogni scrivania in cui ti sposti",
 			"appData": "Dati Applicazione",
@@ -3994,6 +3996,7 @@
 		"restartApp": "Riavvia App"
 	},
 	"navigationBar": {
+		"follow": "Mostra su ogni scrivania",
 		"applicationMenu": "Menu applicazione",
 		"privacy": {
 			"title": "Privacy",
@@ -4767,7 +4770,6 @@
 		"killTitle": "Terminare il terminale?",
 		"killDescription": "Ancora in esecuzione: {{command}}",
 		"killContent": "Il suo contenuto andrà perso.",
-		"follow": "Mostra su ogni scrivania",
 		"copy": "Copia",
 		"paste": "Incolla",
 		"selectAll": "Seleziona tutto",

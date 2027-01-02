@@ -2,6 +2,7 @@
 	"bots": "Bot",
 	"terminal": "Terminale",
 	"settings": "Impostazioni",
+	"botsFollows": "Finestra dei bot su ogni scrivania",
 	"terminalFollows": "Finestra del terminale su ogni scrivania",
 	"allSettings": "Tutte le impostazioni…",
 	"voice": "Voce",

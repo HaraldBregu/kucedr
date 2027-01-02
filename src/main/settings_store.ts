@@ -1,3 +1,4 @@
+import type { FollowingWindow } from '../shared/follows';
 import { DEFAULT_WORKSPACE } from '../shared/workspaces_types';
 import { withinWorkspace } from './workspaces/within';
 import { z } from 'zod';
@@ -56,6 +57,7 @@ export type AppSettingsState = {
 	trayEnabled: boolean;
 	lastWorkspace: string;
 	terminalWorkspace: string;
+	botsFollows: boolean;
 	terminalFollows: boolean;
 	keepAwake: boolean;
 	soundFeedbackEnabled: boolean;
@@ -92,6 +94,7 @@ const DEFAULT_APP_SETTINGS: AppSettingsState = {
 	trayEnabled: true,
 	lastWorkspace: '',
 	terminalWorkspace: '',
+	botsFollows: false,
 	terminalFollows: false,
 	keepAwake: false,
 	notificationsEnabled: process.platform !== 'darwin',
@@ -207,12 +210,13 @@ export function setTerminalWorkspace(id: string): void {
 	if (getTerminalWorkspace() !== id) store.set('terminalWorkspace', id);
 }
 
-export function getTerminalFollows(): boolean {
-	return store.get('terminalFollows');
+// Whether a window stays above the others and shows on every desktop.
+export function getFollows(window: FollowingWindow): boolean {
+	return store.get(`${window}Follows`);
 }
 
-export function setTerminalFollows(enabled: boolean): void {
-	store.set('terminalFollows', enabled);
+export function setFollows(window: FollowingWindow, enabled: boolean): void {
+	store.set(`${window}Follows`, enabled);
 }
 
 export function getKeepAwake(): boolean {

@@ -12,8 +12,8 @@ import {
 	setTrayEnabled as setStoredTrayEnabled,
 	getKeepAwake,
 	setKeepAwake as setStoredKeepAwake,
-	getTerminalFollows,
-	setTerminalFollows,
+	getFollows,
+	setFollows,
 	getSoundFeedbackEnabled,
 	setSoundFeedbackEnabled,
 	getChatFullWidth,
@@ -69,6 +69,7 @@ import { pluginLinkId, pluginLinks } from './plugins/plugins_link';
 import { loadLocalEnvironment } from './cloud/environment';
 import { BotsWindow } from './bots_window';
 import { ChannelsWindow } from './channels_window';
+import type { Follows } from '../shared/follows';
 import { TerminalWindow } from './terminal_window';
 import { findBrowserProfiles } from './agent/permissions/browsers';
 import { paneEvents, paneTabs, paneWindows } from './agent/tools/web/browser/pane';
@@ -197,8 +198,8 @@ const trayManager = new Tray({
 	onToggleChat: () => mainWindow.toggleVisibility(),
 	onOpenBots: () => openBots(),
 	onOpenTerminal: openTerminal,
-	getTerminalFollows,
-	onTerminalFollowsChange: (enabled) => eventBus.emit('terminal:follows', { enabled }),
+	getFollows,
+	onFollowsChange: (follows) => eventBus.emit('window:follows', follows),
 	onOpenSettings: () => (isLocked() ? mainWindow.showOrCreate() : mainWindow.showRoute('settings/general')),
 	onQuit: () => {
 		appState.setQuitting();
@@ -272,8 +273,8 @@ const menuManager = new Menu({
 		setTrayEnabled(trayManager, enabled);
 		eventBus.broadcast(AppChannels.trayEnabledChanged, enabled);
 	},
-	getTerminalFollows,
-	onTerminalFollowsChange: (enabled) => eventBus.emit('terminal:follows', { enabled }),
+	getFollows,
+	onFollowsChange: (follows) => eventBus.emit('window:follows', follows),
 	getKeepAwake,
 	onKeepAwakeChange: (enabled) => {
 		setKeepAwake(enabled);
@@ -406,17 +407,17 @@ app.whenReady().then(async () => {
 	trayManager.updateLanguage(storedLanguage);
 	nativeTheme.themeSource = getTheme();
 
-	// Asked for in Settings, the terminal window, the native menu or the tray, which all show it.
-	eventBus.on('terminal:follows', (event) => {
-		const { enabled } = event.payload as { enabled: boolean };
-		if (enabled === getTerminalFollows()) return;
-		setTerminalFollows(enabled);
-		const item = ElectronMenu.getApplicationMenu()?.getMenuItemById('terminal-follows');
+	// Asked for in Settings, the window itself, the native menu or the tray, which all show it.
+	eventBus.on('window:follows', (event) => {
+		const { window, enabled } = event.payload as Follows;
+		if (enabled === getFollows(window)) return;
+		setFollows(window, enabled);
+		const item = ElectronMenu.getApplicationMenu()?.getMenuItemById(`${window}-follows`);
 		if (item) item.checked = enabled;
 		trayManager.updateContextMenu();
-		eventBus.broadcast(AppChannels.terminalFollowsChanged, enabled);
+		eventBus.broadcast(AppChannels.followsChanged, { window, enabled });
 		// After the answer to the window that asked, which may be the one made anew.
-		setImmediate(() => terminalWindow.renew());
+		setImmediate(() => (window === 'bots' ? botsWindow : terminalWindow).renew());
 	});
 
 	// Toggle tray from renderer settings

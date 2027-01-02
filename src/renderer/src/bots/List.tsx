@@ -3,6 +3,7 @@ import { ChevronRight, Folder, Plus, Search, Settings, X } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import type { Bot, BotChats } from '@shared/bot';
 import { DEFAULT_WORKSPACE } from '@shared/workspaces_types';
+import { Follow } from '@/components/app/Follow';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group';
@@ -157,6 +158,7 @@ export function List({
 				style={{ WebkitAppRegion: 'drag' } as CSSProperties}
 			>
 				<h1 className="min-w-0 flex-1 truncate text-sm font-semibold">{t('bots.title', 'Bots')}</h1>
+				<Follow window="bots" />
 				<Tooltip>
 					<TooltipTrigger
 						render={
