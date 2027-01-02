@@ -209,7 +209,7 @@ export function UserMessage({
 						</Button>
 						<Hidden text={content} />
 						{createdAtMs !== undefined && (
-							<span className="text-[11px] tabular-nums">{messageTime(createdAtMs)}</span>
+							<span className="text-[11px] whitespace-nowrap tabular-nums">{messageTime(createdAtMs)}</span>
 						)}
 					</MessageActions>
 				) : null}
